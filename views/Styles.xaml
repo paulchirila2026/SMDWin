@@ -769,9 +769,9 @@
   <!-- colour dots for the accent; the colour comes from code (ThemeManager.AccentHex) -->
   <Style x:Key="AccentSwatchStyle" TargetType="RadioButton">
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Width" Value="34"/>
-    <Setter Property="Height" Value="34"/>
-    <Setter Property="Margin" Value="0,0,12,0"/>
+    <Setter Property="Width" Value="30"/>
+    <Setter Property="Height" Value="30"/>
+    <Setter Property="Margin" Value="0,0,4,0"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource AppFocusVisual}"/>
     <Setter Property="Template">
       <Setter.Value>
@@ -838,32 +838,6 @@
   </Style>
   <!-- a choice with a thumbnail (Settings › Theme, Close button, Display density). Content = the drawing + the label;
        the chosen one has an accent border (2 px), the rest a fine border. -->
-  <!-- S127: the accent colour dots in Settings › Appearance — the colour comes from Background; the chosen one gets a ring -->
-  <Style x:Key="AccentSwatchStyle" TargetType="RadioButton">
-    <Setter Property="Width" Value="28"/>
-    <Setter Property="Height" Value="28"/>
-    <Setter Property="Margin" Value="0,0,4,0"/>
-    <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="RadioButton">
-          <Grid Background="Transparent">
-            <Ellipse x:Name="Ring" Width="28" Height="28" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="2" Opacity="0"/>
-            <Ellipse Width="20" Height="20" Fill="{TemplateBinding Background}" Stroke="#33000000" StrokeThickness="1"/>
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="0.45"/></Trigger>
-            <MultiTrigger>
-              <MultiTrigger.Conditions><Condition Property="IsChecked" Value="True"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
-              <Setter TargetName="Ring" Property="Opacity" Value="1"/>
-            </MultiTrigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
   <Style x:Key="ThumbChipStyle" TargetType="RadioButton">
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FontSize" Value="{StaticResource FontSizeS}"/>
