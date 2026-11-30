@@ -119,8 +119,8 @@ namespace SMDWin.Views
                 TxtBatPower.Text = $"{(liveW.Value >= 0 ? "+" : "")}{liveW.Value:F1} W";
                 if (FindName("TxtPowerLabel") is System.Windows.Controls.TextBlock powerLabel)
                     powerLabel.Text = info.IsCharging
-                        ? LanguageService.S("Battery", "ChargingNowLabel", "CHARGING NOW")
-                        : LanguageService.S("Battery", "PowerLabel", "LIVE DRAW");
+                        ? LanguageService.S("Battery", "ChargingNowLabel", "Charging now")
+                        : LanguageService.S("Battery", "PowerLabel", "Live draw");
             }
 
             if (FindName("PanelBatTimeToFull") is System.Windows.FrameworkElement panelEta

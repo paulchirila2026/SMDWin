@@ -124,35 +124,35 @@
                       <Border Style="{StaticResource SetRowControl}"><StackPanel Orientation="Horizontal">
                                             <RadioButton x:Name="RbThemeLight" Tag="Light" GroupName="ThemeSegGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeSeg_Checked">
                           <StackPanel>
-                            <Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F4F2F6" Stroke="#D6D9E0" StrokeThickness="1"/>
-                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#E3E4EA"/>
+                            <Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F3F3F3" Stroke="#E0E0E0" StrokeThickness="1"/>
+                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#EBEBEB"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
-                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#1A6FE0"/></Canvas>
+                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"/></Canvas>
                             <TextBlock Text="Light" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="104" Margin="0,5,0,0"/>
                           </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="RbThemeDark" Tag="Dark" GroupName="ThemeSegGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeSeg_Checked">
                           <StackPanel>
-                            <Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#1C1F26" Stroke="#3A404C" StrokeThickness="1"/>
-                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#262A33"/>
-                              <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#2D323C"/>
-                              <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#2D323C"/>
-                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#5B9BFF"/></Canvas>
+                            <Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#202020" Stroke="#3A3A3A" StrokeThickness="1"/>
+                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#272727"/>
+                              <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#2C2C2C"/>
+                              <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#2C2C2C"/>
+                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"/></Canvas>
                             <TextBlock Text="Dark" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="104" Margin="0,5,0,0"/>
                           </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="RbThemeAuto" Tag="Auto" GroupName="ThemeSegGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeSeg_Checked" ToolTip="Follows the Windows light / dark setting">
                           <StackPanel>
-                            <Grid Width="72" Height="44"><Canvas><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F4F2F6" Stroke="#D6D9E0" StrokeThickness="1"/>
-                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#E3E4EA"/>
+                            <Grid Width="72" Height="44"><Canvas><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F3F3F3" Stroke="#E0E0E0" StrokeThickness="1"/>
+                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#EBEBEB"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
-                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#1A6FE0"/></Canvas><Canvas><Canvas.Clip><RectangleGeometry Rect="36,0,36,44"/></Canvas.Clip><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#1C1F26" Stroke="#3A404C" StrokeThickness="1"/>
-                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#262A33"/>
-                              <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#2D323C"/>
-                              <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#2D323C"/>
-                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#5B9BFF"/></Canvas></Grid>
+                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"/></Canvas><Canvas><Canvas.Clip><RectangleGeometry Rect="36,0,36,44"/></Canvas.Clip><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#202020" Stroke="#3A3A3A" StrokeThickness="1"/>
+                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#272727"/>
+                              <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#2C2C2C"/>
+                              <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#2C2C2C"/>
+                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"/></Canvas></Grid>
                             <TextBlock Text="System" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="104" Margin="0,5,0,0"/>
                           </StackPanel>
                         </RadioButton>
@@ -722,7 +722,7 @@
               <RadioButton Tag="10" GroupName="BatRefreshGroup" x:Name="BatRefreshChip10"/>
               <RadioButton Tag="30" GroupName="BatRefreshGroup" x:Name="BatRefreshChip30"/>
               <RadioButton Tag="60" GroupName="BatRefreshGroup" x:Name="BatRefreshChip60"/>
-              <TextBlock x:Name="TxtGroupMonitoring" Text="ALERTS"/>
+              <TextBlock x:Name="TxtGroupMonitoring" Text="Alerts"/>
               <TextBlock x:Name="TxtGpuWarningLabel" Text="GPU temperature warning"/>
               <RadioButton Tag="80"  GroupName="TempGpuGroup" x:Name="BtnGpuTemp80"/>
               <RadioButton Tag="85"  GroupName="TempGpuGroup" x:Name="BtnGpuTemp85"/>

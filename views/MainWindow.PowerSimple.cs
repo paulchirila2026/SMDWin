@@ -446,7 +446,7 @@ namespace SMDWin.Views
             d.Children.Add(t);
             d.ToolTip = hover;
             d.Background = System.Windows.Media.Brushes.Transparent;   // the tooltip also on the empty part of the row
-            var row = new Border { Child = d, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(12, 7, 10, 7), Margin = new Thickness(0, 0, 0, 8), MinHeight = 40 };
+            var row = new Border { Child = d, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(12, 7, 10, 7), Margin = new Thickness(0, 0, 0, 8), MinHeight = 40 };
             row.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
             row.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             return row;
@@ -608,7 +608,7 @@ namespace SMDWin.Views
             var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VAlign.Center, Margin = new Thickness(10, 0, 0, 0) };
             foreach (var a in actions) { if (a is FrameworkElement fe) fe.Margin = new Thickness(6, 0, 0, 0); acts.Children.Add(a); }
             Grid.SetColumn(acts, 2); g.Children.Add(acts);
-            var wrap = new Border { Child = g, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 8, 6), Margin = new Thickness(0, 0, 0, 5), BorderThickness = new Thickness(1) };
+            var wrap = new Border { Child = g, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 8, 6), Margin = new Thickness(0, 0, 0, 5), BorderThickness = new Thickness(1) };
             wrap.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
             wrap.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             g.Margin = new Thickness(0);
@@ -863,7 +863,7 @@ namespace SMDWin.Views
                     };
                     Grid.SetColumn(b, 2); g.Children.Add(b);
                 }
-                var wrap = new Border { Child = g, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 8) };
+                var wrap = new Border { Child = g, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 8) };
                 wrap.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
                 wrap.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
                 _list.Children.Add(wrap);

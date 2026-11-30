@@ -56,7 +56,7 @@
           <StackPanel>
 
             <!-- ── The SMD Win license (GPL-3.0) ─────────────────────────────── -->
-            <Border Margin="0,0,0,18" Padding="16,14" CornerRadius="12" Background="{DynamicResource CardSurfaceBrush}"
+            <Border Margin="0,0,0,18" Padding="16,14" CornerRadius="4" Background="{DynamicResource CardSurfaceBrush}"
                     BorderBrush="{DynamicResource CardEdgeBrush}" BorderThickness="1">
               <StackPanel>
                 <DockPanel Margin="0,0,0,8">

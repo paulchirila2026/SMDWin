@@ -157,7 +157,7 @@
           </WrapPanel>
 
           <!-- one row about the driver; the install progress appears inside it -->
-          <Border Margin="0,16,0,0" CornerRadius="12" Padding="14,12" Background="{DynamicResource CardSurfaceBrush}"
+          <Border Margin="0,16,0,0" CornerRadius="4" Padding="14,12" Background="{DynamicResource CardSurfaceBrush}"
                   BorderBrush="{DynamicResource CardEdgeBrush}" BorderThickness="1">
             <StackPanel>
               <Grid>

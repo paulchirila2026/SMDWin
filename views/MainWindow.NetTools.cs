@@ -226,7 +226,7 @@ namespace SMDWin.Views
             }
             foreach (var t in top)
             {
-                var box = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 6),
+                var box = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 6),
                     BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
                 box.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
                 box.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");

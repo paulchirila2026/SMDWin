@@ -378,19 +378,19 @@ namespace SMDWin.Services
                 resources["Lift.Shadow1"] = new System.Windows.Media.Effects.DropShadowEffect
                 {
                     BlurRadius=3, ShadowDepth=1, Direction=270,
-                    Opacity=0.10, Color=Color.FromRgb(0x1C,0x19,0x17),
+                    Opacity=0.0, Color=Color.FromRgb(0x1C,0x19,0x17),
                     RenderingBias=System.Windows.Media.Effects.RenderingBias.Performance
                 };
                 resources["Lift.Shadow2"] = new System.Windows.Media.Effects.DropShadowEffect
                 {
                     BlurRadius=6, ShadowDepth=2, Direction=270,
-                    Opacity=0.16, Color=Color.FromRgb(0x1C,0x19,0x17),
+                    Opacity=0.0, Color=Color.FromRgb(0x1C,0x19,0x17),
                     RenderingBias=System.Windows.Media.Effects.RenderingBias.Performance
                 };
                 resources["Lift.ShadowPrimary"] = new System.Windows.Media.Effects.DropShadowEffect
                 {
                     BlurRadius=4, ShadowDepth=1, Direction=270,
-                    Opacity=0.22, Color=Color.FromRgb(0x1C,0x19,0x17),
+                    Opacity=0.0, Color=Color.FromRgb(0x1C,0x19,0x17),
                     RenderingBias=System.Windows.Media.Effects.RenderingBias.Performance
                 };
             }
@@ -430,19 +430,19 @@ namespace SMDWin.Services
                 resources["Lift.Shadow1"] = new System.Windows.Media.Effects.DropShadowEffect
                 {
                     BlurRadius=6, ShadowDepth=1, Direction=270,
-                    Opacity=0.55, Color=Colors.Black,
+                    Opacity=0.0, Color=Colors.Black,
                     RenderingBias=System.Windows.Media.Effects.RenderingBias.Performance
                 };
                 resources["Lift.Shadow2"] = new System.Windows.Media.Effects.DropShadowEffect
                 {
                     BlurRadius=12, ShadowDepth=2, Direction=270,
-                    Opacity=0.70, Color=Colors.Black,
+                    Opacity=0.0, Color=Colors.Black,
                     RenderingBias=System.Windows.Media.Effects.RenderingBias.Performance
                 };
                 resources["Lift.ShadowPrimary"] = new System.Windows.Media.Effects.DropShadowEffect
                 {
                     BlurRadius=6, ShadowDepth=1, Direction=270,
-                    Opacity=0.45, Color=Colors.Black,
+                    Opacity=0.0, Color=Colors.Black,
                     RenderingBias=System.Windows.Media.Effects.RenderingBias.Performance
                 };
             }

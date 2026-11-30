@@ -227,7 +227,7 @@ namespace SMDWin.Views.Net
             _txtMax.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarningBrush");   // only MAX keeps the attention colour
             stats.Children.Add(StatTile("JITTER (ms)", out _txtJitter));
             stats.Children.Add(StatTile("STD DEV",     out _txtStdDev));
-            stats.Children.Add(StatTile(SMDWin.Services.LanguageService.S("NetTools", "PingUptimeLabel", "UPTIME"), out _txtUptime));
+            stats.Children.Add(StatTile(SMDWin.Services.LanguageService.S("NetTools", "PingUptimeLabel", "Uptime"), out _txtUptime));
             Grid.SetRow(stats, 2); root.Children.Add(stats);
 
             // ── The chart ──

@@ -554,14 +554,14 @@ namespace SMDWin.Views
             else
                 T(TxtPowerSubtitle, "Power plan and sleep", "Plan de energie și somn");
             IconB(BtnBatteryTest,"Battery Test","Test Baterie");
-            T(TxtBatTimeRemainingLabel,"TIME REMAINING","TIMP RĂMAS");
-            T(TxtVoltageLabel,"VOLTAGE","TENSIUNE");
-            T(TxtPowerLabel,"LIVE DRAW","CONSUM LIVE");
-            T(TxtTimeToFullLabel,"TIME TO FULL","TIMP PÂNĂ LA PLIN");
-            T(TxtCapacityNowLabel,"STORED NOW","ENERGIE ACUM");
-            T(TxtChemistryLabel,"TYPE","TIP BATERIE");
-            T(TxtManufacturerLabel,"MANUFACTURER","PRODUCĂTOR");
-            T(TxtMfgDateLabel,"MADE","FABRICATĂ");
+            T(TxtBatTimeRemainingLabel,"Time remaining","Timp rămas");
+            T(TxtVoltageLabel,"Voltage","Tensiune");
+            T(TxtPowerLabel,"Live draw","Consum live");
+            T(TxtTimeToFullLabel,"Time to full","Timp până la plin");
+            T(TxtCapacityNowLabel,"Stored now","Energie acum");
+            T(TxtChemistryLabel,"Type","Tip baterie");
+            T(TxtManufacturerLabel,"Manufacturer","Producător");
+            T(TxtMfgDateLabel,"Made","Fabricată");
             T(TxtCapacityRowLabel,"Max capacity","Capacitate maximă");
             T(TxtChargeCyclesLabel,"Charge cycles","Cicluri de încărcare");
             T(TxtBatteryHealthLabel, "Battery Health","Sănătate Baterie");
@@ -644,14 +644,14 @@ namespace SMDWin.Views
             if (TxtGpuStressActive != null) T(TxtGpuStressActive, "GPU Stress in progress…", "GPU Stress în progres…");
 
             // Driver detail panel — section labels
-            if (TxtDriverInfoLabel != null) T(TxtDriverInfoLabel, "INFO", "INFORMAȚII");
-            if (TxtDriverActLabel  != null) T(TxtDriverActLabel,  "ACTIONS", "ACȚIUNI");
+            if (TxtDriverInfoLabel != null) T(TxtDriverInfoLabel, "Info", "Informații");
+            if (TxtDriverActLabel  != null) T(TxtDriverActLabel,  "Actions", "Acțiuni");
 
             T(TxtDetailVersionLabel,      "Version",           "Versiune");
             T(TxtDetailProviderLabel,     "Provider",          "Furnizor");
             T(TxtDetailDateLabel,         "Driver Date",       "Data driver");
             T(TxtDetailSignedLabel,       "Digitally Signed",  "Semnat digital");
-            T(TxtDriverEnergyLabel,       "ENERGY",            "ENERGIE");
+            T(TxtDriverEnergyLabel,       "Energy",            "Energie");
             T(TxtDetailPowerProfileLabel, "Power Profile",     "Profil energie");
             T(TxtDetailPowerEstLabel,     "Estimated Power",   "Consum estimat");
             if (ColDriverVersion  != null) ColDriverVersion.Header  = Tr("Version", "Versiune");

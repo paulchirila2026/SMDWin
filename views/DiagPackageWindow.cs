@@ -151,7 +151,7 @@ namespace SMDWin.Views
             {
                 var row = new Border
                 {
-                    CornerRadius = new CornerRadius(8),
+                    CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(12, 8, 12, 8),
                     Margin = new Thickness(0, 0, 0, 4),
                     Background = GetBrush("BgCardBrush"),

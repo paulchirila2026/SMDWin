@@ -45,7 +45,7 @@ namespace SMDWin.Views
             string theme = SettingsService.Current.ThemeName == "Auto" ? ThemeManager.ResolveAuto() : SettingsService.Current.ThemeName;
             ThemeManager.Apply(theme, Resources);
 
-            var card = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(12) };
+            var card = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(12) };
             card.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
             card.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Direction = 270, Opacity = 0.35, Color = Colors.Black };

@@ -754,7 +754,7 @@ namespace SMDWin.Views
                 subTb.TextTrimming = TextTrimming.CharacterEllipsis;
                 sp.Children.Add(subTb);
             }
-            var tile = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(11, 7, 11, 7), Margin = new Thickness(4), Child = sp,
+            var tile = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(11, 7, 11, 7), Margin = new Thickness(4), Child = sp,
                                     BorderThickness = new Thickness(1), Background = Brushes.Transparent, ToolTip = tip.Length > 0 ? tip : null };
             tile.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             return tile;

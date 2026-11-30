@@ -101,7 +101,7 @@ namespace SMDWin.Views
 
             var listCard = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(20, 2, 20, 2), Child = list, VerticalAlignment = WpfVAlign.Top,
             };
             listCard.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
@@ -191,7 +191,7 @@ namespace SMDWin.Views
 
             var panel = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(20, 4, 20, 16), Child = grid,
             };
             panel.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");

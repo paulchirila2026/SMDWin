@@ -36,7 +36,7 @@
                   </Style>
                 </WrapPanel.Resources>
                 <!-- Keep awake (MainWindow.PowerSimple.cs): stops sleep and the screen turning off for a while, the plan stays as it is -->
-                <Border x:Name="PowerKeepAwakeBox" CornerRadius="8" BorderThickness="1" Padding="10,0,6,0" Height="30" Margin="0,0,8,0"
+                <Border x:Name="PowerKeepAwakeBox" CornerRadius="4" BorderThickness="1" Padding="10,0,6,0" Height="30" Margin="0,0,8,0"
                         BorderBrush="{DynamicResource CardBorderBrush}" Background="{DynamicResource BgCardBrush}" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtKeepAwakeTitle" Text="Keep awake" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -235,25 +235,25 @@
                   <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                       <Border x:Name="SepBatChemistry" Width="0" Height="0"/>
                       <StackPanel x:Name="PanelBatChemistry" Margin="0,2,32,10">
-                        <TextBlock x:Name="TxtChemistryLabel" Text="TYPE" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtChemistryLabel" Text="Type" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
                         <TextBlock x:Name="TxtBatChemistry" Text="" FontSize="{StaticResource FontSizeXXL}" FontWeight="SemiBold" FontFamily="{StaticResource NumFont}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                       </StackPanel>
                       <StackPanel Margin="0,2,32,10">
-                        <TextBlock x:Name="TxtVoltageLabel" Text="VOLTAGE" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtVoltageLabel" Text="Voltage" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
                         <TextBlock x:Name="TxtBatVoltage" Text="" FontSize="{StaticResource FontSizeXXL}" FontWeight="SemiBold" FontFamily="{StaticResource NumFont}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                       </StackPanel>
                       <StackPanel x:Name="PanelBatCapacityNow" Margin="0,2,32,10">
-                        <TextBlock x:Name="TxtCapacityNowLabel" Text="STORED NOW" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtCapacityNowLabel" Text="Stored now" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
                         <TextBlock x:Name="TxtBatCapacityNow" Text="" FontSize="{StaticResource FontSizeXXL}" FontWeight="SemiBold" FontFamily="{StaticResource NumFont}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                       </StackPanel>
                       <Border x:Name="SepBatManufacturer" Width="0" Height="0"/>
                       <StackPanel x:Name="PanelBatManufacturer" Margin="0,2,32,10">
-                        <TextBlock x:Name="TxtManufacturerLabel" Text="MANUFACTURER" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtManufacturerLabel" Text="Manufacturer" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
                         <TextBlock x:Name="TxtBatManufacturer" Text="" FontSize="{StaticResource FontSizeXXL}" FontWeight="SemiBold" FontFamily="{StaticResource NumFont}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
                       </StackPanel>
                       <Border x:Name="SepBatMfgDate" Width="0" Height="0"/>
                       <StackPanel x:Name="PanelBatMfgDate" Margin="0,2,32,10">
-                        <TextBlock x:Name="TxtMfgDateLabel" Text="MADE" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
+                        <TextBlock x:Name="TxtMfgDateLabel" Text="Made" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.8"/>
                         <TextBlock x:Name="TxtBatMfgDate" Text="" FontSize="{StaticResource FontSizeXXL}" FontWeight="SemiBold" FontFamily="{StaticResource NumFont}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
                       </StackPanel>
                   </WrapPanel>
@@ -262,17 +262,17 @@
                        estimates / in the chart header (no duplicates). -->
                   <StackPanel DockPanel.Dock="Top" Visibility="Collapsed">
                     <StackPanel x:Name="PanelBatTimeRemaining">
-                      <TextBlock x:Name="TxtBatTimeRemainingLabel" Text="TIME REMAINING"/>
+                      <TextBlock x:Name="TxtBatTimeRemainingLabel" Text="Time remaining"/>
                       <TextBlock x:Name="TxtBatRuntime" Text=""/>
                     </StackPanel>
                     <Border x:Name="SepBatPower"/>
                     <StackPanel x:Name="PanelBatPower">
-                      <TextBlock x:Name="TxtPowerLabel" Text="LIVE DRAW"/>
+                      <TextBlock x:Name="TxtPowerLabel" Text="Live draw"/>
                       <TextBlock x:Name="TxtBatPower" Text=""/>
                     </StackPanel>
                     <Border x:Name="SepBatTimeToFull"/>
                     <StackPanel x:Name="PanelBatTimeToFull">
-                      <TextBlock x:Name="TxtTimeToFullLabel" Text="TIME TO FULL"/>
+                      <TextBlock x:Name="TxtTimeToFullLabel" Text="Time to full"/>
                       <TextBlock x:Name="TxtBatTimeToFull" Text=""/>
                     </StackPanel>
                   </StackPanel>
@@ -282,7 +282,7 @@
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="BatEstTile1" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="10"
+                    <Border x:Name="BatEstTile1" Grid.Column="0" BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="4"
                             Padding="14,9" Margin="0,0,10,0" Visibility="Collapsed">
                       <StackPanel>
                         <TextBlock x:Name="TxtBatEst1Label" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
@@ -292,7 +292,7 @@
                                    TextWrapping="Wrap"/>
                       </StackPanel>
                     </Border>
-                    <Border x:Name="BatEstTile2" Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="10"
+                    <Border x:Name="BatEstTile2" Grid.Column="1" BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="4"
                             Padding="14,9" Margin="0,0,10,0" Visibility="Collapsed">
                       <StackPanel>
                         <TextBlock x:Name="TxtBatEst2Label" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
@@ -302,7 +302,7 @@
                                    TextWrapping="Wrap"/>
                       </StackPanel>
                     </Border>
-                    <Border x:Name="BatEstTile3" Grid.Column="2" BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="10"
+                    <Border x:Name="BatEstTile3" Grid.Column="2" BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="4"
                             Padding="14,9" Margin="0" Visibility="Collapsed">
                       <StackPanel>
                         <TextBlock x:Name="TxtBatEst3Label" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
@@ -369,7 +369,7 @@
                     <Viewbox Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,11,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M12,2 C12.41,2 12.75,2.34 12.75,2.75 L12.75,4.25 A0.75,0.75 0 0 1 11.25,4.25 L11.25,2.75 C11.25,2.34 11.59,2 12,2 M12,17 A5,5 0 0 0 12,7 A5,5 0 0 0 12,17 M12,15.5 A3.5,3.5 0 0 1 12,8.5 A3.5,3.5 0 0 1 12,15.5 M21.25,12.75 A0.75,0.75 0 0 0 21.25,11.25 L19.75,11.25 A0.75,0.75 0 0 0 19.75,12.75 Z M12,19 C12.41,19 12.75,19.34 12.75,19.75 L12.75,21.25 A0.75,0.75 0 0 1 11.25,21.25 L11.25,19.75 C11.25,19.34 11.59,19 12,19 M4.25,12.75 A0.75,0.75 0 0 0 4.25,11.25 L2.75,11.25 A0.75,0.75 0 0 0 2.75,12.75 Z M4.22,4.22 C4.52,3.92 4.99,3.92 5.28,4.22 L6.78,5.72 A0.75,0.75 0 0 1 5.72,6.78 L4.22,5.28 A0.75,0.75 0 0 1 4.22,4.22 M5.28,19.78 A0.75,0.75 0 1 1 4.22,18.72 L5.72,17.22 A0.75,0.75 0 1 1 6.78,18.28 Z M19.78,4.22 A0.75,0.75 0 0 0 18.72,4.22 L17.22,5.72 A0.75,0.75 0 0 0 18.28,6.78 L19.78,5.28 C20.08,4.98 20.08,4.51 19.78,4.22 M18.72,19.78 A0.75,0.75 0 1 0 19.78,18.72 L18.28,17.22 A0.75,0.75 0 1 0 17.22,18.28 Z"/></Viewbox>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Text="Active plan" Style="{StaticResource DashRowCaption}"/>
-                      <TextBlock x:Name="TxtLabelActivePowerPlan" Visibility="Collapsed" Text="ACTIVE POWER PLAN" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
+                      <TextBlock x:Name="TxtLabelActivePowerPlan" Visibility="Collapsed" Text="Active power plan" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="0,0,0,2"/><TextBlock x:Name="TxtActivePowerPlan" Text="—" Style="{StaticResource DashRowName}"/>
                     </StackPanel>
                   </StackPanel>
@@ -402,8 +402,8 @@
                          IsOpen="{Binding IsChecked, ElementName=BtnPowerAdvanced, Mode=TwoWay}" StaysOpen="False" AllowsTransparency="True">
                     <Grid x:Name="PowerAdvancedPanel" Width="420" Margin="0,4,12,14">
                       <!-- the shadow sits on its own layer: an effect on the element with text would blur the text -->
-                      <Border Background="{DynamicResource BgCardBrush}" CornerRadius="10" Effect="{StaticResource CardShadow}" IsHitTestVisible="False"/>
-                      <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16,12,16,10">
+                      <Border Background="{DynamicResource BgCardBrush}" CornerRadius="4" IsHitTestVisible="False"/>
+                      <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="16,12,16,10">
                 <StackPanel Margin="0,2,0,4">
 
                 <!-- Plugged in / On battery: laptop only (a PC has a single profile) — FitPowerCards -->

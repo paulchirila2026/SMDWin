@@ -88,7 +88,7 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel LastChildFill="False" Margin="0,0,0,6">
               <Viewbox DockPanel.Dock="Left" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,9,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M21.62,6.88 A3,3 0 0 0 19.5,6 L19.5,3.75 A0.75,0.75 0 0 0 18,3.75 L18,6 L15,6 L15,3.75 A0.75,0.75 0 0 0 13.5,3.75 L13.5,6 L10.5,6 L10.5,3.75 A0.75,0.75 0 0 0 9,3.75 L9,6 L6,6 L6,3.75 A0.75,0.75 0 0 0 4.5,3.75 L4.5,6 A3,3 0 0 0 1.5,9 L1.5,15 A3,3 0 0 0 4.5,18 L4.5,20.25 A0.75,0.75 0 0 0 6,20.25 L6,18 L9,18 L9,20.25 A0.75,0.75 0 0 0 10.5,20.25 L10.5,18 L13.5,18 L13.5,20.25 A0.75,0.75 0 0 0 15,20.25 L15,18 L18,18 L18,20.25 A0.75,0.75 0 0 0 19.5,20.25 L19.5,18 A3,3 0 0 0 22.5,15 L22.5,9 A3,3 0 0 0 21.62,6.88 M21,15 A1.5,1.5 0 0 1 19.5,16.5 L4.5,16.5 A1.5,1.5 0 0 1 3,15 L3,9 A1.5,1.5 0 0 1 4.5,7.5 L19.5,7.5 A1.5,1.5 0 0 1 21,9 Z M18.75,9 L5.25,9 A0.75,0.75 0 0 0 4.5,9.75 L4.5,14.25 A0.75,0.75 0 0 0 5.25,15 L18.75,15 A0.75,0.75 0 0 0 19.5,14.25 L19.5,9.75 A0.75,0.75 0 0 0 18.75,9 M18,13.5 L6,13.5 L6,10.5 L18,10.5 Z"/></Viewbox>
-              <TextBlock DockPanel.Dock="Left" Text="MEMORY" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
+              <TextBlock DockPanel.Dock="Left" Text="Memory" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
               <TextBlock x:Name="TxtLiveRam" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}"/>
             </DockPanel>
             <local:MiniLineChart x:Name="RamChart" Grid.Row="1" MinHeight="70" Margin="0,0,0,10"/>
@@ -127,7 +127,7 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel LastChildFill="False" Margin="0,0,0,6">
               <Viewbox DockPanel.Dock="Left" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,9,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M17.74,10.75 Q18.64,11.65 19.24,12.82 A0.75,0.75 0 1 1 17.9,13.5 A6.56,6.56 0 0 0 6.19,13.48 A0.75,0.75 0 1 1 4.85,12.81 Q5.42,11.67 6.35,10.75 A8.06,8.06 0 0 1 17.75,10.75 M15.65,13.82 Q16.33,14.52 16.73,15.4 A0.75,0.75 0 1 1 15.35,16 A3.6,3.6 0 0 0 8.75,16 A0.75,0.75 0 1 1 7.38,15.4 Q7.78,14.51 8.44,13.83 A5.1,5.1 0 0 1 15.64,13.83 M20.44,8.29 Q21.23,9.06 21.86,9.99 A0.75,0.75 0 0 1 20.62,10.84 Q20.06,10.02 19.39,9.34 A10.45,10.45 0 0 0 3.39,10.84 A0.75,0.75 0 0 1 2.16,9.98 Q2.81,9.04 3.56,8.28 A11.95,11.95 0 0 1 20.45,8.28 M13.07,16.44 A1.5,1.5 0 1 1 10.95,18.56 A1.5,1.5 0 0 1 13.07,16.44"/></Viewbox>
-              <TextBlock DockPanel.Dock="Left" Text="NETWORK · WHOLE SYSTEM" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
+              <TextBlock DockPanel.Dock="Left" Text="Network · whole system" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <TextBlock Text="↑ " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
                 <TextBlock x:Name="TxtLiveNetSend" Text="—" FontFamily="{StaticResource NumFont}" FontSize="17" FontWeight="SemiBold" Margin="0,0,12,0"/>
@@ -167,7 +167,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <DockPanel Margin="18,0,18,8" LastChildFill="False">
           <Viewbox DockPanel.Dock="Left" Width="19" Height="19" VerticalAlignment="Center" Margin="0,0,11,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M2,5.75 C2,5.34 2.34,5 2.75,5 L18.25,5 A0.75,0.75 0 0 1 18.25,6.5 L2.75,6.5 A0.75,0.75 0 0 1 2,5.75 M2,18.75 C2,18.34 2.34,18 2.75,18 L13.25,18 A0.75,0.75 0 0 1 13.25,19.5 L2.75,19.5 A0.75,0.75 0 0 1 2,18.75 M2.75,11.5 A0.75,0.75 0 0 0 2.75,13 L21.25,13 A0.75,0.75 0 0 0 21.25,11.5 Z"/></Viewbox>
-          <TextBlock DockPanel.Dock="Left" Text="INSIDE THE PROCESS" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+          <TextBlock DockPanel.Dock="Left" Text="Inside the process" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center" Margin="0,0,16,0"/>
           <Border Style="{StaticResource SegmentTrackStyle}" Tag="SegTrack" DockPanel.Dock="Left" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><ui:Button x:Name="BtnTabModules" DockPanel.Dock="Left" Content="Modules" Click="TabModules_Click" Appearance="Secondary" Background="{DynamicResource SelBtnBg}" BorderBrush="{DynamicResource SelBtnBorderBrush}" BorderThickness="1" FontWeight="SemiBold" Padding="12,4" Margin="0,0,6,0"/>
           <ui:Button x:Name="BtnTabThreads" DockPanel.Dock="Left" Content="Threads" Click="TabThreads_Click" Appearance="Secondary" Padding="12,4"/></StackPanel></Border>
           <ui:Button x:Name="BtnRefreshModules" DockPanel.Dock="Right" Content="↺" Click="RefreshModules_Click" Appearance="Secondary" Padding="8,4"

@@ -126,7 +126,7 @@ namespace SMDWin.Views
         // ───────────────────────────── Radius / spacing ─────────────────────────────
 
         public static CornerRadius RadiusControl => Res("RadiusControl", new CornerRadius(4));
-        public static CornerRadius RadiusCard    => Res("RadiusCard", new CornerRadius(8));
+        public static CornerRadius RadiusCard    => Res("RadiusCard", new CornerRadius(4));
         public static CornerRadius RadiusDialog  => Res("RadiusDialog", new CornerRadius(8));
         public static CornerRadius RadiusPill    => Res("RadiusPill", new CornerRadius(999));
 

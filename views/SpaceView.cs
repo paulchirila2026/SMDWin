@@ -98,7 +98,7 @@ namespace SMDWin.Views
 
         private static Border Card(UIElement child, Thickness pad)
         {
-            var b = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = pad, Child = child };
+            var b = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = pad, Child = child };
             b.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
             b.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
             return b;

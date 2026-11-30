@@ -148,7 +148,7 @@ namespace SMDWin.Views
                 // Tag = the component key: FocusCard (a click from the Dashboard) finds the row
                 var card = new Border
                 {
-                    Tag = r.Tag, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1),
+                    Tag = r.Tag, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                     Padding = new Thickness(18, 10, 18, 10), Margin = new Thickness(0, 0, 0, last ? 0 : TableRowGap), ToolTip = r.Tip,
                 };
                 card.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
@@ -307,7 +307,7 @@ namespace SMDWin.Views
 
         private static Border HeaderBox(UIElement child)
         {
-            var b = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(18, 14, 18, 14), Child = child };
+            var b = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(18, 14, 18, 14), Child = child };
             b.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
             b.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
             return b;

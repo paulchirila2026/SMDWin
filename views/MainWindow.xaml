@@ -289,7 +289,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock x:Name="NavCatPrincipal" Text="PRINCIPAL" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
+                  <TextBlock x:Name="NavCatPrincipal" Text="Principal" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
@@ -451,7 +451,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock x:Name="NavCatHw" Text="HARDWARE" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
+                  <TextBlock x:Name="NavCatHw" Text="Hardware" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
@@ -634,7 +634,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock x:Name="NavCatSys" Text="SOFTWARE" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
+                  <TextBlock x:Name="NavCatSys" Text="Software" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
@@ -746,7 +746,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock x:Name="NavCatDiag" Text="DIAGNOSTICARE" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
+                  <TextBlock x:Name="NavCatDiag" Text="Diagnosticare" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
@@ -1419,7 +1419,7 @@
                       <Ellipse x:Name="EvDetDot" Width="8" Height="8" Fill="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
                       <TextBlock x:Name="TxtEvDetCount" Text="" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Border x:Name="EvDetMeaningBox" Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                    <Border x:Name="EvDetMeaningBox" Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,10">
                       <StackPanel>
                         <TextBlock Text="What it means" Style="{StaticResource DashRowCaption}"/>
                         <TextBlock x:Name="TxtEvDetMeaning" Text="" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="{StaticResource FontSizeM}"/>
@@ -1638,7 +1638,7 @@
                     <TextBlock x:Name="TxtCrDetTitle" Text="—" Style="{StaticResource DashRowName}" TextWrapping="Wrap" TextTrimming="None"/>
                     <TextBlock x:Name="TxtCrDetWhen" Text="" Style="{StaticResource DashRowSub}" Margin="0,0,0,10"/>
                     <TextBlock x:Name="TxtCrDetSummary" Text="" TextWrapping="Wrap" FontSize="{StaticResource FontSizeM}" Margin="0,0,0,10"/>
-                    <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                    <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10" Margin="0,0,0,10">
                       <StackPanel>
                         <TextBlock Text="What to try" Style="{StaticResource DashRowCaption}"/>
                         <TextBlock x:Name="TxtCrDetSteps" Text="" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="{StaticResource FontSizeM}"/>
@@ -2167,7 +2167,7 @@
                           Margin="0,12,0,12" Opacity="0.4"/>
 
                   <!-- ── Profil energie + consum estimat ── -->
-                  <TextBlock x:Name="TxtDriverEnergyLabel" Text="ENERGY" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
+                  <TextBlock x:Name="TxtDriverEnergyLabel" Text="Energy" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              Margin="0,0,0,8"/>
 
@@ -2205,7 +2205,7 @@
                           Margin="0,0,0,12" Opacity="0.4"/>
 
                   <!-- ── Quick actions ── -->
-                  <TextBlock x:Name="TxtDriverActLabel" Text="ACTIONS" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
+                  <TextBlock x:Name="TxtDriverActLabel" Text="Actions" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              Margin="0,0,0,10"/>
 
@@ -2989,7 +2989,7 @@
                         <ui:Button x:Name="BtnSetManual" Appearance="Secondary" Content="Manual" HorizontalAlignment="Stretch" Click="SetManual_Click" Margin="1,0,1,0" Padding="6,4"/>
                         <ui:Button x:Name="BtnDisableService" Appearance="Secondary" Content="Disabled" HorizontalAlignment="Stretch" Click="DisableService_Click" Margin="1,0,0,0" Padding="6,4"/>
                       </UniformGrid></Border>
-                      <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                      <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="12,10">
                         <StackPanel>
                           <TextBlock Text="If you change it" Style="{StaticResource DashRowCaption}"/>
                           <TextBlock x:Name="TxtSvcDetailAdvice" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="{StaticResource FontSizeM}"/>
@@ -3135,7 +3135,7 @@
                          Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
             </StackPanel>
             <Border Grid.Column="2" Height="34" Background="{DynamicResource BgCardBrush}"
-                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,0">
+                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,0">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Viewbox Width="13" Height="13" Margin="0,0,8,0" VerticalAlignment="Center" Opacity="0.5">
@@ -3352,7 +3352,7 @@
                   </Grid>
                 </StackPanel>
               </Grid>
-              <Border x:Name="BootDegradationBanner" Visibility="Collapsed" Margin="0,0,0,12" CornerRadius="8" Padding="12,8"
+              <Border x:Name="BootDegradationBanner" Visibility="Collapsed" Margin="0,0,0,12" CornerRadius="4" Padding="12,8"
                       Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                 <TextBlock x:Name="TxtBootDegradationInfo" TextWrapping="Wrap" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource StatusWarningBrush}"
                            Text="Windows marked the last start as slower than usual."/>

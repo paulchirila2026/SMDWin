@@ -147,7 +147,7 @@ namespace SMDWin.Views
         {
             var b = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 6), Child = child,
                 Cursor = onClick != null ? System.Windows.Input.Cursors.Hand : null,
             };
@@ -214,7 +214,7 @@ namespace SMDWin.Views
             Grid.SetColumn(sp, 1); g.Children.Add(sp);
             var f = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 10, 12, 10), Margin = new Thickness(0, 8, 0, 0), Child = g,
             };
             f.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");

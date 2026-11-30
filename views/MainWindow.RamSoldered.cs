@@ -66,7 +66,7 @@ namespace SMDWin.Views
         /// the type and the speed, the maker and the part number.</summary>
         private Border MakeRamBoardTile(List<RamEntry> chips)
         {
-            var tile = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 12) };
+            var tile = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 12) };
             tile.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             var sp = new StackPanel { VerticalAlignment = VAlign.Center };
             tile.Child = sp;

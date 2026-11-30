@@ -589,7 +589,7 @@ namespace SMDWin.Views
                 {
                     serial.Text = sn;
                     if (FindName("TxtDashSerialLabel") is TextBlock lblReal)
-                        lblReal.Text = LanguageService.S("Dashboard", "SerialNumber", "SERIAL NUMBER");
+                        lblReal.Text = LanguageService.S("Dashboard", "SerialNumber", "Serial number");
                 }
                 else
                 {
@@ -604,8 +604,8 @@ namespace SMDWin.Views
                     serial.Text = hasDisplay ? dispVal : "—";
                     if (FindName("TxtDashSerialLabel") is TextBlock lblFallback)
                         lblFallback.Text = hasDisplay
-                            ? LanguageService.S("Dashboard", "DisplayInfo", "DISPLAY")
-                            : LanguageService.S("Dashboard", "SerialNumber", "SERIAL NUMBER");
+                            ? LanguageService.S("Dashboard", "DisplayInfo", "Display")
+                            : LanguageService.S("Dashboard", "SerialNumber", "Serial number");
                 }
             }
 
@@ -1440,7 +1440,7 @@ namespace SMDWin.Views
                         rowName.ToolTip = string.Join("\n", groupsOrdered.Select(g => g[0].model + " · " + g[0].mediaType));
                     }
                     if (FindName("TxtDashRowDiskCaption") is System.Windows.Controls.TextBlock rowCap)
-                        rowCap.Text = groupsOrdered.Count > 1 ? $"STORAGE · {groupsOrdered.Count} DRIVES" : "STORAGE";
+                        rowCap.Text = groupsOrdered.Count > 1 ? $"Storage · {groupsOrdered.Count} drives" : "Storage";
                     // used space shows in the partition bars; the dial shows disk activity (UpdateDashCardsLive).
                     // Critical space on the main disk → the same discreet glow as for hot CPU / GPU.
                     {

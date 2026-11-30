@@ -929,7 +929,7 @@
                       <Grid Margin="8,4,8,2">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                           <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
-                            <TextBlock Text="SYSTEM" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="System" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
                           </Border>
                           <TextBlock x:Name="TxtMemoryModelHeader" Text="" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                      Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.9"

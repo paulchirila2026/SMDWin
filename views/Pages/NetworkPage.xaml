@@ -198,7 +198,7 @@
                   <ItemsControl x:Name="AdapterCardsPanel" Grid.Row="2" Margin="0,0,0,10">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6" ToolTip="{Binding AdapterTooltip}">
+                        <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,6" ToolTip="{Binding AdapterTooltip}">
                           <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="115"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
                             <Viewbox Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Center"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="{Binding TypeIcon}"/></Viewbox>

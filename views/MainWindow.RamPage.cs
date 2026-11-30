@@ -222,7 +222,7 @@ namespace SMDWin.Views
         {
             var tile = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, lastInRow ? 0 : 12, 0),
             };
             tile.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
@@ -300,7 +300,7 @@ namespace SMDWin.Views
         /// <summary>The "Upgrade" block: all slots are occupied — what can be done and how far.</summary>
         private Border MakeRamUpgradeTile(int slots, RamEntry? first)
         {
-            var tile = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(14, 12, 14, 12) };
+            var tile = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(14, 12, 14, 12) };
             tile.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             tile.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
             var sp = new StackPanel { VerticalAlignment = VAlign.Center };

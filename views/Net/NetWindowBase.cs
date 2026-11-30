@@ -548,7 +548,7 @@ namespace SMDWin.Views.Net
 
         public static Border ContentCard(UIElement child, double cornerRadius = -1)
         {
-            double radius = cornerRadius >= 0 ? cornerRadius : 10;
+            double radius = cornerRadius >= 0 ? cornerRadius : 4;   // Windows 11 card corner
             var b = new Border
             {
                 CornerRadius    = new CornerRadius(radius),

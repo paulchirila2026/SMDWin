@@ -62,7 +62,7 @@
             </ItemsControl.GroupStyle>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Background="{DynamicResource BgInputBrush}" CornerRadius="10" Margin="0,0,0,8"
+                <Border Background="{DynamicResource BgInputBrush}" CornerRadius="4" Margin="0,0,0,8"
                         BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ClipToBounds="True">
                   <Grid>
                     <Grid.ColumnDefinitions>

@@ -469,7 +469,7 @@ namespace SMDWin.Views
                 Background = (System.Windows.Media.Brush)(TryFindResource("BgDarkBrush") ?? System.Windows.Media.Brushes.Black),
                 BorderBrush = (System.Windows.Media.Brush)(TryFindResource("CardBorderBrush") ?? System.Windows.Media.Brushes.Gray),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(4),
                 ClipToBounds = true,
                 Child = grid,
             };

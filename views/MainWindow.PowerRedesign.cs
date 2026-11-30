@@ -253,7 +253,7 @@ namespace SMDWin.Views
 
         private Border PrSurface(UIElement child, Thickness? pad = null)
         {
-            var b = new Border { Child = child, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = pad ?? new Thickness(12, 8, 12, 8) };
+            var b = new Border { Child = child, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = pad ?? new Thickness(12, 8, 12, 8) };
             b.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
             b.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             return b;

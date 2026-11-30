@@ -1352,7 +1352,7 @@ namespace SMDWin.Views
             for (int pos = 0; pos < 4; pos++)
             {
                 int i = BenchOrder[pos];
-                var st = new Border { CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(pos == 0 ? 0 : 4, 0, pos == 3 ? 0 : 4, 0) };
+                var st = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(pos == 0 ? 0 : 4, 0, pos == 3 ? 0 : 4, 0) };
                 st.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
                 var sp = new StackPanel();
                 var nm = new TextBlock { Text = _benchComps[i].Name, FontSize = Ui.FontS, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };

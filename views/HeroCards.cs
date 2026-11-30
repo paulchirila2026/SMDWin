@@ -233,7 +233,7 @@ namespace SMDWin.Views
 
             var card = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(16, 8, 16, 6), Margin = new Thickness(0, 0, 12, 6), Child = root,
             };
             card.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");

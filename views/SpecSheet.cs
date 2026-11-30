@@ -436,7 +436,7 @@ namespace SMDWin.Views
 
             var card = new Border
             {
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
                 Padding = new Thickness(0, 16, 0, 14), Child = g,
             };
             card.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");

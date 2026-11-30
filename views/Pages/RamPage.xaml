@@ -328,7 +328,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="DIMM SLOTS" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Opacity="0.55"
+                  <TextBlock Text="DIMM slots" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Opacity="0.55"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              VerticalAlignment="Center"/>
                   <TextBlock x:Name="TxtRamSlots" Text="— / —" Grid.Column="1" FontSize="{StaticResource FontSizeS}"
