@@ -6,6 +6,8 @@ Dates are in day.month.year format.
 ## [0.4.3 Beta] — November 2026
 
 ### Changed
+- Logo retouched: a thinner pulse, one violet segment between the blues and the warm colours, unlit segments drawn as a faint version of their own colour; under 30 px (taskbar, tray, menu) a simpler ten-segment ring without the pulse. New app icon.
+- "CPU temp", "GPU temp", "Disk I/O", "Top CPU" and "Top RAM" on the Dashboard are translated (Romanian, German, French).
 - Windows look, round 2: the cards built directly in code (Power, RAM, System Info, Storage, Drivers, Network, dialogs) use the same 4 px corners; buttons have no shadow; the theme previews in Settings show the new colours.
 - Section labels in normal letters on every page ("CPU temp", "Storage", "Time remaining" instead of capitals); status badges (STRESS, THROTTLE, LIVE) stay in capitals.
 - New look, closer to Windows 11 (Settings / Task Manager): neutral grey colours instead of the navy tint, cards with 4 px corners, a fine edge and no shadow, no coloured lights in the background; on Windows 11 the window uses Mica, as Settings does. Layout, charts and buttons are unchanged.

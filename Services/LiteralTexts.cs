@@ -52,7 +52,7 @@ namespace SMDWin.Services
             "SMART", "TRIM", "Diskpart", "chkdsk /scan", "msconfig", "services.msc", "SysMain", "PowerShell", "EventID",
             "XMP / EXPO", "XMP/EXPO", "VCore", "BD PROCHOT", "⚠ BD PROCHOT", "Uncore / DRAM", "VRM / MOSFET", "Chipset / PCH", "NVMe / SSD",
             "Driver", "Driver OK", "Manual", "KB/s ↓", "— GB / — GB", "Hot Spot", "Throttling", "THROTTLE", "Cache", "Timings", "Min", "Max", "Build", "Slot", "LIVE", "PORTABLE", "STRESS", "BENCHMARK",
-            "DISK I/O", "TOP CPU", "TOP RAM", "CPU TEMP", "GPU TEMP", "VRAM Temp", "Device ID",
+            "VRAM Temp", "Device ID",   // S130: "CPU temp", "GPU temp", "Disk I/O", "Top CPU", "Top RAM" are translated now
             // names of the pages and of the Windows tools opened from the app
             "Dashboard", "Temp & Stress", "BSOD / Crash", "Windows Memory Diagnostic", "Disk Management", "Device Manager",
             "Task Manager", "Programs & Features", "Disk Cleanup", "Auto Clean",

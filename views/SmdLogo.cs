@@ -34,13 +34,15 @@ namespace SMDWin.Views
         private sealed record Spec(int N, string[] Colors, double RIn, double ROut, double Gap, double PulseW);
 
         private static readonly Spec Full = new(14,
-            new[] { "#22DDFF", "#23D2FF", "#25C7FF", "#26BBFF", "#27B1FF", "#29A7FF", "#2B9CFF", "#2C91FF", "#2E86FF", "#2F7BFF",
-                    "#FFB81A", "#FF8A25", "#FF5A2E", "#FF2D3A" }, 98, 124, 3.4, 14);
+            // S130 retouch: nine blues, one violet segment bridging blue → amber, four warm ones; the pulse ~20% thinner
+            new[] { "#22DDFF", "#24CEFF", "#25C0FF", "#27B3FF", "#29A5FF", "#2A97FF", "#2C89FF", "#2D7EFF", "#2F7BFF",
+                    "#8A6CF2", "#FFB81A", "#FF8A25", "#FF5A2E", "#FF2D3A" }, 98, 124, 3.4, 11);
         // the ring and pulse 30 % thicker, wider gaps — only for the taskbar / tray / .ico, where the normal
         // drawing looked thin next to other apps' icons; inside the program it would look heavy, so the program keeps Full
-        private static readonly Spec Thick = Full with { RIn = 124 - 26 * 1.3, Gap = 7, PulseW = 18.2 };
-        private static readonly Spec Simple = new(9,
-            new[] { "#22DDFF", "#25C7FF", "#27B1FF", "#2B9CFF", "#2E86FF", "#2F7BFF", "#FFB81A", "#FF7A28", "#FF2D3A" }, 86, 126, 6.5, 24);
+        private static readonly Spec Thick = Full with { RIn = 124 - 26 * 1.3, Gap = 7, PulseW = 14.3 };
+        // the small drawing (under 30 px: taskbar, tray, sidebar): ten segments with wider gaps and no pulse, so it stays readable
+        private static readonly Spec Simple = new(10,
+            new[] { "#22DDFF", "#25C3FF", "#28A9FF", "#2B92FF", "#2D83FF", "#2F7BFF", "#8A6CF2", "#FFB81A", "#FF6A2A", "#FF2D3A" }, 86, 126, 7, 24);
 
         private const double Cx = 128, Cy = 150, Start = 221.25, Span = 262.5;
         private static readonly Point[] PulsePts =
@@ -143,7 +145,13 @@ namespace SMDWin.Views
                 }
                 else on = Math.Clamp(lit - i, 0, 1);
 
-                dc.DrawGeometry(dim, null, segs[i]);
+                if (DimColor.HasValue) dc.DrawGeometry(dim, null, segs[i]);
+                else
+                {
+                    dc.PushOpacity(Math.Min(1, DimOpacity + 0.12));
+                    dc.DrawGeometry(brushes[i], null, segs[i]);
+                    dc.Pop();
+                }
                 if (on > 0.001)
                 {
                     dc.PushOpacity(on);
@@ -161,7 +169,7 @@ namespace SMDWin.Views
                 }
             }
 
-            DrawPulse(dc, spec, spin >= 0 ? 0.35 : 1.0);
+            if (!ReferenceEquals(spec, Simple)) DrawPulse(dc, spec, spin >= 0 ? 0.35 : 1.0);
             dc.Pop(); dc.Pop();
         }
 
