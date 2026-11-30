@@ -58,7 +58,9 @@ namespace SMDWin.Views.Net
         private (double f0, double f1) Range()
         {
             var chs = WifiAnalysis.Channels(_band);
-            if (_band == "2.4") return (2401, 2495);
+            // 2.4 GHz: up to the edge of channel 13 (2472 + 12 MHz), so the chart uses the whole width; channel 14 (Japan, 2484)
+            // only when a network actually uses it
+            if (_band == "2.4") return (2401, _aps.Any(a => a.Band == "2.4" && a.Channel == 14) ? 2495 : 2484);
             int lo = WifiAnalysis.FrequencyOf(_band, chs[0]) - 12, hi = WifiAnalysis.FrequencyOf(_band, chs[^1]) + 12;
             // on 6 GHz show only the part with networks (or the lower UNII-5 band when nothing is there)
             if (_band == "6")

@@ -230,26 +230,14 @@
                   </Button.Template>
                 </Button>
                 <!-- Search box (hidden when collapsed) -->
-                <Border x:Name="SidebarSearchBox" Grid.Column="1" Height="32"
-                        CornerRadius="8" Background="{DynamicResource BgInputBrush}"
-                        BorderThickness="1">
-                  <Border.Style>
-                    <Style TargetType="Border">
-                      <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource Self}}" Value="True">
-                          <Setter Property="BorderBrush" Value="{DynamicResource TextSecondaryBrush}"/>
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </Border.Style>
+                <Border x:Name="SidebarSearchBox" Grid.Column="1" Style="{StaticResource SearchFieldBorderStyle}" Padding="8,0,6,0">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto"/>
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Viewbox Width="10" Height="10" Margin="7,0,3,0" VerticalAlignment="Center" Opacity="0.4">
+                    <Viewbox Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center" Opacity="0.6">
                       <Canvas Width="24" Height="24"><Path Fill="{DynamicResource TextPrimaryBrush}" Data="F1 M16.1,17.16 A8,8 0 1 1 17.16,16.1 L21.78,20.72 A0.75,0.75 0 1 1 20.72,21.78 Z M17.5,11 A6.5,6.5 0 0 0 4.5,11 A6.5,6.5 0 0 0 17.5,11"/></Canvas>
                     </Viewbox>
                     <TextBox Style="{StaticResource VanillaTextBoxBareStyle}" x:Name="TxtSidebarSearch" Grid.Column="1"
@@ -3058,7 +3046,7 @@
                   <TextBlock DockPanel.Dock="Left" Text="CPU" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
                   <TextBlock x:Name="TxtProcCpuTotal" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
                 </DockPanel>
-                <local:MiniLineChart x:Name="ProcCpuChart" Grid.Row="1" MinHeight="44" Capacity="30" Margin="0,6,0,6"/>
+                <local:MiniLineChart x:Name="ProcCpuChart" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
                 <DockPanel Grid.Row="2" LastChildFill="True">
                   <TextBlock x:Name="TxtProcCpuTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   <TextBlock x:Name="TxtProcCpuTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
@@ -3073,7 +3061,7 @@
                   <TextBlock DockPanel.Dock="Left" Text="Memory" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
                   <TextBlock x:Name="TxtProcRamUsed" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
                 </DockPanel>
-                <local:MiniLineChart x:Name="ProcRamChart" Grid.Row="1" MinHeight="44" Capacity="30" Margin="0,6,0,6"/>
+                <local:MiniLineChart x:Name="ProcRamChart" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
                 <DockPanel Grid.Row="2" LastChildFill="True">
                   <TextBlock x:Name="TxtProcRamTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   <TextBlock x:Name="TxtProcRamTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
@@ -3088,7 +3076,7 @@
                   <TextBlock DockPanel.Dock="Left" Text="Disk" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
                   <TextBlock x:Name="TxtProcDiskTotal" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
                 </DockPanel>
-                <local:MiniLineChart x:Name="ProcDiskChart" MinSpan="64" Grid.Row="1" MinHeight="44" Capacity="30" Margin="0,6,0,6"/>
+                <local:MiniLineChart x:Name="ProcDiskChart" MinSpan="64" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
                 <DockPanel Grid.Row="2" LastChildFill="True">
                   <TextBlock x:Name="TxtProcDiskTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   <TextBlock x:Name="TxtProcDiskTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
@@ -3103,7 +3091,7 @@
                   <TextBlock DockPanel.Dock="Left" Text="Network" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
                   <TextBlock x:Name="TxtProcNetTotal" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
                 </DockPanel>
-                <local:MiniLineChart x:Name="ProcNetChart" MinSpan="64" Grid.Row="1" MinHeight="44" Capacity="30" Margin="0,6,0,6"/>
+                <local:MiniLineChart x:Name="ProcNetChart" MinSpan="64" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
                 <DockPanel Grid.Row="2" LastChildFill="True">
                   <TextBlock x:Name="TxtProcNetTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   <TextBlock x:Name="TxtProcNetTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
@@ -3134,15 +3122,14 @@
               <TextBlock x:Name="TxtProcCountLabel" Text="processes" FontSize="{StaticResource FontSizeM}"
                          Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
             </StackPanel>
-            <Border Grid.Column="2" Height="34" Background="{DynamicResource BgCardBrush}"
-                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,0">
+            <Border Grid.Column="2" Style="{StaticResource SearchFieldBorderStyle}" MinWidth="260">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Viewbox Width="13" Height="13" Margin="0,0,8,0" VerticalAlignment="Center" Opacity="0.5">
                   <Canvas Width="24" Height="24"><Path Fill="{DynamicResource TextPrimaryBrush}" Data="F1 M16.1,17.16 A8,8 0 1 1 17.16,16.1 L21.78,20.72 A0.75,0.75 0 1 1 20.72,21.78 Z M17.5,11 A6.5,6.5 0 0 0 4.5,11 A6.5,6.5 0 0 0 17.5,11"/></Canvas>
                 </Viewbox>
                 <TextBox Style="{StaticResource VanillaTextBoxBareStyle}" x:Name="TxtProcSearch" Grid.Column="1" Background="Transparent"
-                         BorderThickness="0" FontSize="{StaticResource FontSizeM}" VerticalAlignment="Center"
+                         BorderThickness="0" Padding="0" FontSize="{StaticResource FontSizeM}" VerticalAlignment="Center"
                          VerticalContentAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"
                          ToolTip="Search by name, publisher or PID" TextChanged="ProcSearch_TextChanged"/>
               </Grid>

@@ -3,9 +3,16 @@
 All notable changes to SMD Win are listed here, newest first.
 Dates are in day.month.year format.
 
-## [0.4.3 Beta] — November 2026
+## [0.4.4 Beta] — November 2026
 
 ### Changed
+- Process analysis: the CPU chart uses a fixed 0–100 % scale (3 % no longer looks like a full chart).
+- The small logo (under 30 px: taskbar, tray, menu) keeps its pulse, so it does not look empty; new app icon.
+- Wi-Fi channel analysis: the 2.4 GHz chart ends at channel 13 and uses the whole width (channel 14 only when a network uses it).
+- Network › LAN: the device details open as a separate panel with an edge and a shadow, clearly above the list.
+- Process Monitor: the charts in the four cards are about twice as tall.
+- Search fields in the menu and in Process Monitor look like the Windows ones (the typed text was cut off in Process Monitor).
+- Toggle switches as in Windows 11: an outlined track when off, a solid accent track with a small white knob when on.
 - Storage › Space usage: right-click on a block — open the folder in Explorer, show it, copy its path or move it to the Recycle Bin (with a confirmation); Windows, program and system folders, the Users folder and profile folders are protected.
 - Storage › SMART: "Life left (estimate)" for SSDs — the years left at today's writing rate, from the saved SMART readings (shown only after a few days of history).
 - Surface Scan watchdog: SMART is read every minute; the scan pauses while the disk is too hot (HDD 55 °C, SSD 70 °C) and stops if 8 or more sectors are reallocated during the scan.
@@ -18,6 +25,10 @@ Dates are in day.month.year format.
 - New look, closer to Windows 11 (Settings / Task Manager): neutral grey colours instead of the navy tint, cards with 4 px corners, a fine edge and no shadow, no coloured lights in the background; on Windows 11 the window uses Mica, as Settings does. Layout, charts and buttons are unchanged.
 - Accent colour: follows the Windows accent by default; Settings › Appearance offers presets or any colour ("Custom…"). Charts use the accent colour (they stay blue when the accent looks like a warning colour, e.g. red or orange).
 - Menu group titles in normal letters ("Hardware" instead of "HARDWARE").
+
+## [0.4.3 Beta] — November 2026
+
+### Changed
 - Network › Apps: new "Group by program" button — all processes of the same program (for example several ffmpeg) become one row with the traffic and connections added up.
 - Network › Wi-Fi › Channel analysis: the channel map now uses the whole width; the "Your connection" card moved next to Interference and Recommendations; the −67 dBm caption was removed (the line stays).
 - Event Viewer: the year map follows the level buttons — Critical, Error or Warning show only the days with that kind of event.

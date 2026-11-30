@@ -149,11 +149,14 @@ namespace SMDWin.Views.Net
             // Detail overlay
             _detailPanel = new Border
             {
+                // S132: a Windows flyout over the table — overlay corners (8 px), a visible edge and a soft shadow, so it
+                // reads as a separate panel and not as part of the list behind it
                 Background = NetWindowHelper.Res("BgCardBrush"),
-                CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
-                BorderBrush = NetWindowHelper.Res("CardBorderBrush"),
+                CornerRadius = new CornerRadius(8),
+                BorderBrush = NetWindowHelper.Res("ControlStrokeBrush"),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(20,16,20,16), Margin = new Thickness(8),
+                Padding = new Thickness(20,16,20,16), Margin = new Thickness(16, 10, 16, 16),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 32, ShadowDepth = 8, Direction = 270, Opacity = 0.45, Color = System.Windows.Media.Colors.Black },
                 VerticalAlignment = VerticalAlignment.Top,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 MinWidth = 340, MaxWidth = 500,

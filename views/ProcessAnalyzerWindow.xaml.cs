@@ -221,7 +221,7 @@ namespace SMDWin.Views
         /// <summary>The scale of each chart (the rounded upper limit + its label) and the menu with the time window.</summary>
         private void SetupCharts()
         {
-            CpuChart.NiceMax = peak => Math.Min(100, Math.Max(10, ChartScale.NiceCeilWithHeadroom(peak)));
+            CpuChart.NiceMax = _ => 100;   // a fixed 0–100 % scale, as in Task Manager: 3 % must not look like a full chart
             CpuChart.ScaleText = v => $"{v:0}%";
             RamChart.NiceMax = peak => ChartScale.NiceSizeMaxMB(peak);
             RamChart.ScaleText = ChartScale.FormatSizeMB;

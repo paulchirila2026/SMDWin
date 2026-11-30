@@ -2188,6 +2188,25 @@
     <Setter Property="BorderThickness" Value="0"/>
   </Style>
   <Style x:Key="VanillaSliderStyle" TargetType="Slider"/>
+  <!-- S132: a search field as in Windows 11 (Settings, Task Manager): 32 px, 4 px corners, the control fill, a fine edge with a
+       darker bottom line, and an accent line at the bottom while typing -->
+  <Style x:Key="SearchFieldBorderStyle" TargetType="Border">
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeBrush}"/>
+    <Setter Property="BorderThickness" Value="1,1,1,1"/>
+    <Setter Property="Padding" Value="10,0,8,0"/>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
+      </Trigger>
+      <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource Self}}" Value="True">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="BorderThickness" Value="1,1,1,2"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
 
   <Style x:Key="DangerButtonStyle" TargetType="Button">
     <Setter Property="FontFamily"          Value="{StaticResource AppFont}"/>
@@ -3345,25 +3364,25 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <Grid VerticalAlignment="Center" Width="42" Height="22">
-            <Border x:Name="Track" Width="42" Height="22" CornerRadius="12"
-                    Background="{DynamicResource InputBorderBrush}"
+          <Grid VerticalAlignment="Center" Width="40" Height="20" Background="Transparent">
+            <!-- S132: as the Windows 11 toggle — off: an outlined track with a small grey knob; on: a solid accent track with a
+                 white knob; the knob grows a little under the mouse; no shadow, no gradient -->
+            <Border x:Name="Track" Width="40" Height="20" CornerRadius="10"
+                    Background="Transparent" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1"
                     VerticalAlignment="Center" HorizontalAlignment="Left"/>
-            <Ellipse x:Name="Thumb" Width="16" Height="16"
-                     Fill="White" Margin="3,0,0,0"
+            <Ellipse x:Name="Thumb" Width="12" Height="12"
+                     Fill="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,0"
                      HorizontalAlignment="Left" VerticalAlignment="Center">
               <Ellipse.RenderTransform>
                 <TranslateTransform x:Name="ThumbTranslate" X="0"/>
               </Ellipse.RenderTransform>
-              <Ellipse.Effect>
-                <DropShadowEffect BlurRadius="3" ShadowDepth="1" Direction="270"
-                                  Opacity="0.30" Color="#000000" RenderingBias="Quality"/>
-              </Ellipse.Effect>
             </Ellipse>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentSwitchGradientBrush}"/>
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+              <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              <Setter TargetName="Thumb" Property="Fill" Value="White"/>
               <Trigger.EnterActions>
                 <BeginStoryboard>
                   <Storyboard>
@@ -3388,7 +3407,10 @@
               </Trigger.ExitActions>
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Track" Property="Opacity" Value="0.88"/>
+              <!-- 14 px under the mouse, centred on the same spot (margin 3 instead of 4) -->
+              <Setter TargetName="Thumb" Property="Width" Value="14"/>
+              <Setter TargetName="Thumb" Property="Height" Value="14"/>
+              <Setter TargetName="Thumb" Property="Margin" Value="3,0,0,0"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="0.4"/>
@@ -3418,7 +3440,7 @@
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentSwitchGradientBrush}"/>
+              <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
               <Trigger.EnterActions>
                 <BeginStoryboard>
                   <Storyboard>

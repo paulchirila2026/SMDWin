@@ -40,7 +40,7 @@ namespace SMDWin.Views
         // the ring and pulse 30 % thicker, wider gaps — only for the taskbar / tray / .ico, where the normal
         // drawing looked thin next to other apps' icons; inside the program it would look heavy, so the program keeps Full
         private static readonly Spec Thick = Full with { RIn = 124 - 26 * 1.3, Gap = 7, PulseW = 14.3 };
-        // the small drawing (under 30 px: taskbar, tray, sidebar): ten segments with wider gaps and no pulse, so it stays readable
+        // the small drawing (under 30 px: taskbar, tray, sidebar): ten segments with wider gaps and a bolder pulse, so it stays readable
         private static readonly Spec Simple = new(10,
             new[] { "#22DDFF", "#25C3FF", "#28A9FF", "#2B92FF", "#2D83FF", "#2F7BFF", "#8A6CF2", "#FFB81A", "#FF6A2A", "#FF2D3A" }, 86, 126, 7, 24);
 
@@ -169,7 +169,7 @@ namespace SMDWin.Views
                 }
             }
 
-            if (!ReferenceEquals(spec, Simple)) DrawPulse(dc, spec, spin >= 0 ? 0.35 : 1.0);
+            DrawPulse(dc, spec, spin >= 0 ? 0.35 : 1.0);   // S132: the small ring keeps its pulse too (it looked empty without)
             dc.Pop(); dc.Pop();
         }
 
