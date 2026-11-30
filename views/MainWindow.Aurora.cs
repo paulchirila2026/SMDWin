@@ -138,10 +138,18 @@ namespace SMDWin.Views
             return new AuroraSpec(w, h, bg, lights, 96 * sx, 96 * sy, dark);
         }
 
+        /// <summary>The Windows 11 look (S127): no aurora lights.</summary>
+        private static readonly bool WindowsLook = true;
+
         private void RenderAurora()
         {
             try
             {
+                // Windows look (S127): no coloured lights behind the pages — the page is the Windows 11 backdrop (Mica) or plain
+                // grey, as in Settings. The pictures are cleared; the drawing code below is kept for reference.
+                if (AuroraImage != null) AuroraImage.Source = null;
+                if (AuroraAlertImage != null) { AuroraAlertImage.BeginAnimation(UIElement.OpacityProperty, null); AuroraAlertImage.Opacity = 0; AuroraAlertImage.Source = null; }
+                if (WindowsLook) return;
                 if (AuroraImage == null || BuildAuroraSpec(0) is not AuroraSpec spec) return;
                 if (_auroraAlertLevel == 0)
                 {

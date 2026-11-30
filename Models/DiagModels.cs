@@ -1460,7 +1460,11 @@ namespace SMDWin.Models
         public float GpuTempAlertThreshold  { get; set; } = 85f;
         public float CpuUsageAlertThreshold { get; set; } = 95f;
         /// <summary>Secondary/accent color name: "Blue" | "Red" | "Green" | "Orange"</summary>
-        public string AccentName { get; set; } = "Blue";
+        public string AccentName { get; set; } = "MatchWindows";   // MatchWindows | Blue | Purple | Teal | Green | Orange | Red | Custom
+        /// <summary>S127: the one-time move to the Windows look (accent from Windows, charts in the accent colour) was done.</summary>
+        public bool WindowsLookMigrated { get; set; }
+        /// <summary>The colour picked with "Custom…" in Settings › Appearance (#RRGGBB); used when AccentName is "Custom".</summary>
+        public string? UserAccentHex { get; set; }
         public string? CustomAccentHex { get; set; } = null;
         /// <summary>Enable/disable all system notifications (throttle, temperature, network etc.)</summary>
         public bool EnableNotifications { get; set; } = true;
@@ -1480,7 +1484,7 @@ namespace SMDWin.Models
         public bool RamProcTableExpanded { get; set; } = false;
         /// <summary>Show gradient fill under chart lines</summary>
         public bool ChartShowFill      { get; set; } = true;
-        public string ChartColorMode   { get; set; } = "LightBlue"; // Colored | Accent | LightBlue | Gray
+        public string ChartColorMode   { get; set; } = "Accent"; // Colored | Accent | LightBlue | Gray
         // Marking of stress tests on the Temp & Stress charts: Band (bottom band) | Full | Subtle
         public string StressMarkMode   { get; set; } = "Subtle";
         /// <summary>Temp &amp; Stress: the line under the charts that shows how long a stress test ran.</summary>

@@ -1227,7 +1227,7 @@
               <ContextMenu x:Key="DashChartMenu" x:Shared="False">
                 <MenuItem Header="Fill on/off" Click="ChartCtxFill_Click"/>
                 <MenuItem Header="Chart color:" IsEnabled="False" FontWeight="SemiBold"/>
-                <MenuItem Header="   Blue" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Accent" Loaded="ChartColorMenuItem_Loaded"/>
+                <MenuItem Header="   Accent colour" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Accent" Loaded="ChartColorMenuItem_Loaded"/>
                 <MenuItem Header="   Light blue" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="LightBlue" Loaded="ChartColorMenuItem_Loaded"/>
                 <MenuItem Header="   Colorful" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Gradient" Loaded="ChartColorMenuItem_Loaded"/>
                 <MenuItem Header="   Gray" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Gray" Loaded="ChartColorMenuItem_Loaded"/>

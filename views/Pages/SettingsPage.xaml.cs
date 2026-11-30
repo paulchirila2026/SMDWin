@@ -56,6 +56,7 @@ namespace SMDWin.Views.Pages
         private void WorkshopMode_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.WorkshopMode_Click(sender, e); }
         private void WidgetStyle_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.WidgetStyle_Click(sender, e); }
         private void AccentSwatch_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentSwatch_Checked(sender, e); }
+        private void AccentCustom_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentCustom_Click(sender, e); }
         private void ChangeReportFolder_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ChangeReportFolder_Click(sender, e); }
         private void CloseAction_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.CloseAction_Checked(sender, e); }
         private void CpuTempLimit_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.CpuTempLimit_Checked(sender, e); }

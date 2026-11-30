@@ -31,7 +31,7 @@
   <sys:String x:Key="TempUnitSymbol">°C</sys:String>
 
   <sys:Double x:Key="RadiusControlD">4</sys:Double>
-  <sys:Double x:Key="RadiusCardD">8</sys:Double>
+  <sys:Double x:Key="RadiusCardD">4</sys:Double>
   <sys:Double x:Key="RadiusDialogD">8</sys:Double>
   <sys:Double x:Key="RadiusPillD">999</sys:Double>
   <CornerRadius x:Key="RadiusControl">4</CornerRadius>
@@ -106,10 +106,10 @@
       </Setter.Value>
     </Setter>
   </Style>
-  <CornerRadius x:Key="RadiusCard">8</CornerRadius>
+  <CornerRadius x:Key="RadiusCard">4</CornerRadius>   <!-- Windows 11 card corner (ControlCornerRadius) -->
   <CornerRadius x:Key="RadiusDialog">8</CornerRadius>
   <CornerRadius x:Key="RadiusPill">999</CornerRadius>
-  <CornerRadius x:Key="RadiusCardTop">8,8,0,0</CornerRadius>
+  <CornerRadius x:Key="RadiusCardTop">4,4,0,0</CornerRadius>
 
   <Thickness x:Key="CardPadding">16,14,16,14</Thickness>
   <Thickness x:Key="CardPaddingSm">12,10,12,10</Thickness>
@@ -317,14 +317,14 @@
 
   <!-- SHARED EFFECTS -->
   <DropShadowEffect x:Key="SubtleShadow"     x:Shared="False" BlurRadius="8"  ShadowDepth="1" Direction="270" Color="#000000" Opacity="0.18" RenderingBias="Quality"/>
-  <DropShadowEffect x:Key="CardShadow"       x:Shared="False" BlurRadius="16" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.26" RenderingBias="Quality"/>
-  <DropShadowEffect x:Key="CardHoverShadow"  x:Shared="False" BlurRadius="24" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.34" RenderingBias="Quality"/>
+  <DropShadowEffect x:Key="CardShadow"       x:Shared="False" BlurRadius="16" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0" RenderingBias="Quality"/>
+  <DropShadowEffect x:Key="CardHoverShadow"  x:Shared="False" BlurRadius="24" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0" RenderingBias="Quality"/>
   <DropShadowEffect x:Key="AccentGlowShadow" x:Shared="False" BlurRadius="14" ShadowDepth="0" Color="{DynamicResource AccentColor}" Opacity="0.30" RenderingBias="Quality"/>
   <!-- CardShadowEffect: default for dark themes. Light theme overrides this in ThemeManager with a blue-tinted shadow. -->
-  <DropShadowEffect x:Key="CardShadowEffect" x:Shared="False" BlurRadius="10" ShadowDepth="1" Direction="270" Color="#000000" Opacity="0.20" RenderingBias="Quality"/>
-  <DropShadowEffect x:Key="CardHoverShadowEffect" x:Shared="False" BlurRadius="18" ShadowDepth="3" Direction="270" Color="#40000000" Opacity="0.14" RenderingBias="Quality"/>
+  <DropShadowEffect x:Key="CardShadowEffect" x:Shared="False" BlurRadius="10" ShadowDepth="1" Direction="270" Color="#000000" Opacity="0" RenderingBias="Quality"/>
+  <DropShadowEffect x:Key="CardHoverShadowEffect" x:Shared="False" BlurRadius="18" ShadowDepth="3" Direction="270" Color="#40000000" Opacity="0" RenderingBias="Quality"/>
 
-  <DropShadowEffect x:Key="DashCardRestShadowEffect" x:Shared="False" BlurRadius="24" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.10" RenderingBias="Quality"/>
+  <DropShadowEffect x:Key="DashCardRestShadowEffect" x:Shared="False" BlurRadius="24" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0" RenderingBias="Quality"/>
 
   <!-- Dashboard card border — the same CardBorderColor, but more transparent (0.55 opacity) for a more "glassy" look, less
        "pencil outlined" than the solid border used in the rest of the app (CardBorderBrush). -->
@@ -380,12 +380,12 @@
   <!-- Card shadow Light: a soft blue-grey shadow instead of black -->
   <DropShadowEffect x:Key="CardShadowLightEffect" x:Shared="False"
                     BlurRadius="16" ShadowDepth="2" Direction="270"
-                    Color="#64748B" Opacity="0.07" RenderingBias="Quality"/>
+                    Color="#64748B" Opacity="0" RenderingBias="Quality"/>
 
   <!-- Card hover shadow Light: a slightly stronger blue-grey shadow on hover -->
   <DropShadowEffect x:Key="CardHoverShadowLightEffect" x:Shared="False"
                     BlurRadius="22" ShadowDepth="0" Direction="270"
-                    Color="#6B86B8" Opacity="0.12" RenderingBias="Quality"/>
+                    Color="#6B86B8" Opacity="0" RenderingBias="Quality"/>
 
   <!-- Sidebar shadow Light: a subtle shadow on the right, metallic -->
   <DropShadowEffect x:Key="SidebarShadowLightEffect" x:Shared="False"
@@ -693,7 +693,7 @@
     <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="CornerRadius" Value="4"/>
     <Setter Property="Padding" Value="18,2,18,4"/>
     <Setter Property="Margin" Value="0,0,0,14"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -838,6 +838,32 @@
   </Style>
   <!-- a choice with a thumbnail (Settings › Theme, Close button, Display density). Content = the drawing + the label;
        the chosen one has an accent border (2 px), the rest a fine border. -->
+  <!-- S127: the accent colour dots in Settings › Appearance — the colour comes from Background; the chosen one gets a ring -->
+  <Style x:Key="AccentSwatchStyle" TargetType="RadioButton">
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="Margin" Value="0,0,4,0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Ellipse x:Name="Ring" Width="28" Height="28" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="2" Opacity="0"/>
+            <Ellipse Width="20" Height="20" Fill="{TemplateBinding Background}" Stroke="#33000000" StrokeThickness="1"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="0.45"/></Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions><Condition Property="IsChecked" Value="True"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
+              <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+            </MultiTrigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="ThumbChipStyle" TargetType="RadioButton">
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FontSize" Value="{StaticResource FontSizeS}"/>
@@ -891,7 +917,7 @@
     <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="CornerRadius" Value="4"/>
     <Setter Property="Padding" Value="18,14,18,0"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>

@@ -6,6 +6,9 @@ Dates are in day.month.year format.
 ## [0.4.3 Beta] — November 2026
 
 ### Changed
+- New look, closer to Windows 11 (Settings / Task Manager): neutral grey colours instead of the navy tint, cards with 4 px corners, a fine edge and no shadow, no coloured lights in the background; on Windows 11 the window uses Mica, as Settings does. Layout, charts and buttons are unchanged.
+- Accent colour: follows the Windows accent by default; Settings › Appearance offers presets or any colour ("Custom…"). Charts use the accent colour (they stay blue when the accent looks like a warning colour, e.g. red or orange).
+- Menu group titles in normal letters ("Hardware" instead of "HARDWARE").
 - Network › Apps: new "Group by program" button — all processes of the same program (for example several ffmpeg) become one row with the traffic and connections added up.
 - Network › Wi-Fi › Channel analysis: the channel map now uses the whole width; the "Your connection" card moved next to Interference and Recommendations; the −67 dBm caption was removed (the line stays).
 - Event Viewer: the year map follows the level buttons — Critical, Error or Warning show only the days with that kind of event.

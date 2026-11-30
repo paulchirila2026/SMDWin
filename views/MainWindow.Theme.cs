@@ -522,10 +522,8 @@ namespace SMDWin.Views
                 if (micaActive)
                 {
                     // A neutral translucent layer: low alpha so Mica dominates the colour.
-                    var neutral = isDark
-                        ? System.Windows.Media.Color.FromArgb(110, 18, 22, 30)    // translucent dark grey
-                        : System.Windows.Media.Color.FromArgb(96, 250, 251, 253); // gri-alb translucid
-                    var micaBrush = new System.Windows.Media.SolidColorBrush(neutral);
+                    // Windows look: the menu sits directly on Mica, as the Settings navigation does
+                    var micaBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.Transparent);
                     micaBrush.Freeze();
                     System.Windows.Application.Current.Resources["SidebarAcrylicBrush"] = micaBrush;
                     return;
@@ -540,7 +538,7 @@ namespace SMDWin.Views
                 if (TryFindResource("AccentColor") is System.Windows.Media.Color ac)
                     acc = ac;
                 static byte Mix(byte a, byte b, double t) => (byte)(a + (b - a) * t);
-                const double tint = 0.04;
+                const double tint = 0.0;   // Windows look: no accent tint in the menu
                 var tinted = System.Windows.Media.Color.FromRgb(
                     Mix(baseC.R, acc.R, tint), Mix(baseC.G, acc.G, tint), Mix(baseC.B, acc.B, tint));
                 var brush = new System.Windows.Media.SolidColorBrush(

@@ -369,11 +369,22 @@ namespace SMDWin.Services
             if (!Array.Exists(ValidThemes, t => t == Current.ThemeName))
                 Current.ThemeName = "Auto";
 
-            // Validate AccentName
-            // No accent colours: a red / green / orange accent made charts and selections look like warnings.
-            // Blue is fixed; the setting stays in the file only for compatibility.
-            Current.AccentName = "Blue";
-            Current.CustomAccentHex = "";
+            // Windows look (S127): the accent follows Windows by default and can be any colour (Settings › Appearance).
+            // Charts stay blue when the accent looks like a status colour (ThemeManager.IsStatusLikeAccent), so a red accent
+            // does not make a normal chart look like a warning. Before S127 the accent was forced to Blue: move everyone to
+            // the Windows accent and the charts to the accent colour once.
+            if (!Current.WindowsLookMigrated)
+            {
+                Current.AccentName = "MatchWindows";
+                Current.CustomAccentHex = "";
+                if (Current.ChartColorMode == "LightBlue") Current.ChartColorMode = "Accent";
+                Current.WindowsLookMigrated = true;
+            }
+            if (Current.AccentName is not ("MatchWindows" or "Blue" or "Purple" or "Teal" or "Green" or "Orange" or "Red" or "Custom"))
+                Current.AccentName = "MatchWindows";
+            if (Current.AccentName == "Custom" && !System.Text.RegularExpressions.Regex.IsMatch(Current.UserAccentHex ?? "", "^#[0-9A-Fa-f]{6}$"))
+                Current.AccentName = "MatchWindows";
+            if (Current.AccentName is not ("MatchWindows" or "Custom")) Current.CustomAccentHex = "";
             // the design variants removed from the Developer window: the decided ones only
             Current.DesignExperimentSysInfoLayout = "";
             Current.DesignExperimentPowerMap = false;

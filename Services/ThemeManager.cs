@@ -56,34 +56,33 @@ namespace SMDWin.Services
         {
             ["Dark"] = new()
             {
-                // a deep navy page: the aurora lights and the glass cards stand out on it
-                ["BgDark"]        = "#0A0E16",
-                ["BgCard"]        = "#161B25",   // opaque: popups, menus, dialogs (cards use CardSurface)
-                ["BgHover"]       = "#1C2230",
+                // Windows 11 dark: neutral greys (Settings / Task Manager), no blue tint
+                ["BgDark"]        = "#202020",
+                ["BgCard"]        = "#2C2C2C",   // opaque: popups, menus, dialogs (cards use CardSurface)
+                ["BgHover"]       = "#2D2D2D",
                 ["TextPrimary"]   = "#FFFFFF",
-                ["TextSecondary"] = "#D4E4F7",
-                ["Border"]        = "#2A3345",
-                ["SidebarBg"]     = "#0B0F18",
-                ["NavActive"]     = "#1E3A64",
-                ["NavActiveFg"]   = "#93C5FD",
-                ["ChartGreen"]    = "#22C55E",
-                ["ChartGreenDim"] = "#16A34A",
+                ["TextSecondary"] = "#C5C5C5",
+                ["Border"]        = "#3A3A3A",
+                ["SidebarBg"]     = "#202020",
+                ["NavActive"]     = "#2D2D2D",
+                ["NavActiveFg"]   = "#FFFFFF",
+                ["ChartGreen"]    = "#6CCB5F",
+                ["ChartGreenDim"] = "#4CA543",
             },
             ["Light"] = new()
             {
-                // Blue Frost — crisp whites, a very pale blue-grey page background,
-                // pure white cards, a sidebar with a subtle accent gradient (metal feel)
-                ["BgDark"]        = "#EBEEF4",   // page bg — a pale blue-grey (half the blue of the first proposal), so the white cards float (+ the spotlight and two faint blue-grey lights)
-                ["BgCard"]        = "#FFFFFF",   // pure white cards — clear contrast against the page
-                ["BgHover"]       = "#F5F8FC",   // very subtle hover on Light (the shadow provides the accent)
-                ["TextPrimary"]   = "#0F172A",   // slate-900 — near-black, contrastant
-                ["TextSecondary"] = "#3B475A",   // slate, good contrast on small text
-                ["Border"]        = "#CBD5E1",   // slate-300 — clear border, but not harsh
-                ["SidebarBg"]     = "#FFFFFF",   // white — the gradient comes from ApplySidebarGradient
-                ["NavActive"]     = "#DBEAFE",   // blue-100 — active item bg subtil
-                ["NavActiveFg"]   = "#1D4ED8",   // blue-700 — accent text vizibil
-                ["ChartGreen"]    = "#16A34A",
-                ["ChartGreenDim"] = "#15803D",
+                // Windows 11 light: the Settings page grey, white cards, neutral text
+                ["BgDark"]        = "#F3F3F3",
+                ["BgCard"]        = "#FFFFFF",
+                ["BgHover"]       = "#F0F0F0",
+                ["TextPrimary"]   = "#1B1B1B",
+                ["TextSecondary"] = "#5F5F5F",
+                ["Border"]        = "#E0E0E0",
+                ["SidebarBg"]     = "#F3F3F3",
+                ["NavActive"]     = "#EAEAEA",
+                ["NavActiveFg"]   = "#1B1B1B",
+                ["ChartGreen"]    = "#0F7B0F",
+                ["ChartGreenDim"] = "#0B5E0B",
             },
         };
 
@@ -159,6 +158,10 @@ namespace SMDWin.Services
         // ── Accent helpers ────────────────────────────────────────────────────
         public static string GetAccentHex(string? accentName)
         {
+            // S127: the Windows accent by default, a preset, or any colour picked in Settings
+            if (accentName == "MatchWindows") return GetWindowsAccentColorHex();
+            if (accentName == "Custom")
+                return IsValidHexColor(SettingsService.Current.UserAccentHex ?? "") ? SettingsService.Current.UserAccentHex! : AccentHex["Blue"];
             var custom = SettingsService.Current.CustomAccentHex;
             if (!string.IsNullOrWhiteSpace(custom) && IsValidHexColor(custom))
                 return custom;
@@ -475,23 +478,23 @@ namespace SMDWin.Services
             SetColor("BgInput",  isLight ? "#FFFFFF" : t["BgHover"]);
             // Selection controls (dropdown/ComboBox): on Dark, BgInput (#1E2635) is almost identical to BgCard (#1C2431) and the
             // card outline has ~27% opacity -> the box looks flat and blends into the card. Slightly raised background + visible outline.
-            SetColor("ControlFill",   isLight ? "#FFFFFF" : "#243044");
-            SetColor("ControlStroke", isLight ? t["Border"] : "#3A4861");
+            SetColor("ControlFill",   isLight ? "#FFFFFF" : "#2D2D2D");
+            SetColor("ControlStroke", isLight ? t["Border"] : "#3D3D3D");
             // choice controls (boxes, toggles, grouped buttons): visible outline and background in both themes
-            SetColor("InputBorder", isLight ? "#9AA3AF" : "#5A6371");
+            SetColor("InputBorder", isLight ? "#8A8A8A" : "#6E6E6E");
             // outline-free buttons: a grey track + the chosen option as a lighter, raised pill;
             // ordinary buttons have a neutral background, slightly different from the card. Blue stays only on the main action.
             // ordinary buttons are "raised white" (as in Windows 11): white / grey-blue background, a fine darker outline at the bottom
-            SetColor("SegTrack",    isLight ? "#E6E9EE" : "#1A1F27");
-            SetColor("SegOn",       isLight ? "#FFFFFF" : "#3D485C");
+            SetColor("SegTrack",    isLight ? "#EBEBEB" : "#1C1C1C");
+            SetColor("SegOn",       isLight ? "#FFFFFF" : "#3A3A3A");
             SetColor("SelBorder",   isLight ? "#1F000000" : "#33FFFFFF");
-            SetColor("BtnNeutral",        isLight ? "#FFFFFF" : "#2B3240");
-            SetColor("BtnNeutralHover",   isLight ? "#F6F7F9" : "#333B4B");
-            SetColor("BtnNeutralPressed", isLight ? "#EEF0F3" : "#252B37");
+            SetColor("BtnNeutral",        isLight ? "#FBFBFB" : "#2D2D2D");
+            SetColor("BtnNeutralHover",   isLight ? "#F6F6F6" : "#323232");
+            SetColor("BtnNeutralPressed", isLight ? "#F0F0F0" : "#272727");
             {
                 var edge = new System.Windows.Media.LinearGradientBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(isLight ? "#E3E6EA" : "#3D4555"),
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(isLight ? "#C9CED6" : "#1E232C"),
+                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(isLight ? "#E5E5E5" : "#3B3B3B"),
+                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(isLight ? "#CCCCCC" : "#303030"),
                     90);
                 edge.Freeze();
                 resources["BtnNeutralBorderBrush"] = edge;
@@ -509,11 +512,12 @@ namespace SMDWin.Services
             // ── Card surfaces ────────────────────────────────────────────────
             // Dark: glass cards — translucent white over the aurora background. Light: plain white cards on an even page.
             // BgCard stays opaque, for popups, menus and dialogs that sit over other content.
-            SetColor("CardSurface",  isLight ? "#FFFFFF"   : "#0CFFFFFF");
-            SetColor("CardEdge",     isLight ? "#140F172A" : "#17FFFFFF");
-            SetColor("CardFoot",     isLight ? "#F8FAFC"   : "#07FFFFFF");
-            SetColor("CardFootLine", isLight ? "#100F172A" : "#10FFFFFF");
-            SetColor("CardHover",    isLight ? "#FBFCFE"   : "#12FFFFFF");
+            // Windows 11 card: CardBackgroundFillColorDefault / CardStrokeColorDefault (a faint fill and a fine edge, no shadow)
+            SetColor("CardSurface",  isLight ? "#B3FFFFFF" : "#0DFFFFFF");
+            SetColor("CardEdge",     isLight ? "#0F000000" : "#33000000");
+            SetColor("CardFoot",     isLight ? "#06000000" : "#06FFFFFF");
+            SetColor("CardFootLine", isLight ? "#0F000000" : "#0FFFFFFF");
+            SetColor("CardHover",    isLight ? "#D9FFFFFF" : "#14FFFFFF");
             resources["CardHoverBg"] = resources["CardHoverBrush"];
 
             // ── One colour per component: the icon colour; no tile behind it (Windows look — icons sit on the card) ──
@@ -534,10 +538,12 @@ namespace SMDWin.Services
             //    Mica, so the app looks the same on every monitor ─────────
             {
                 var bg = ParseHex(t["BgDark"]);
-                resources["AuroraBaseBrush"] = new SolidColorBrush(Color.FromRgb(bg.R, bg.G, bg.B));
+                resources["AuroraBaseBrush"] = IsWindows11()
+                    ? new SolidColorBrush(Colors.Transparent)      // Mica (the Windows 11 backdrop) shows through, as in Settings
+                    : new SolidColorBrush(Color.FromRgb(bg.R, bg.G, bg.B));
             }
             // the unlit segments of the dials: a neutral grey that stays visible on the translucent Dark cards
-            SetColor("GaugeTrack", isLight ? t["Border"] : "#2EFFFFFF");
+            SetColor("GaugeTrack", isLight ? "#D6D6D6" : "#2EFFFFFF");
 
             // NavActive/NavActiveFg tinted by accent
             try
@@ -596,7 +602,7 @@ namespace SMDWin.Services
                 {
                     var bc = ParseHex(t["Border"]);
                     // opaque outline, visible on Dark (at 27 % opacity the cards were lost on the background)
-                    var cardBorder = ParseHex("#30363F");
+                    var cardBorder = ParseHex("#1D1D1D");   // Windows card edge on dark: a little darker than the page
                     resources["CardBorderColor"] = cardBorder;
                     resources["CardBorderBrush"] = new SolidColorBrush(cardBorder);
                     var border2 = Color.FromArgb(220, bc.R, bc.G, bc.B);
@@ -632,7 +638,7 @@ namespace SMDWin.Services
                             (byte)Math.Max(0, ac.R - 80),
                             (byte)Math.Max(0, ac.G - 60),
                             (byte)Math.Max(0, ac.B - 20)),
-                        Opacity        = 0.14,
+                        Opacity        = 0.0,   // Windows look: cards have no shadow
                         RenderingBias  = System.Windows.Media.Effects.RenderingBias.Performance,
                     };
                 }
@@ -763,7 +769,7 @@ namespace SMDWin.Services
                 resources["SbItemActiveEdge"] = new SolidColorBrush(Colors.Transparent);
                 resources["SbItemActiveShadowColor"] = Colors.Transparent;
                 resources["SbItemActiveShadowOpacity"] = 0.0;
-                resources["SbItemActiveIconBrush"] = new SolidColorBrush(ParseHex(isLight ? "#2563EB" : "#5B9BFF"));
+                resources["SbItemActiveIconBrush"] = new SolidColorBrush(ParseHex(accentHex));
             }
             resources["SbItemActivePillFg"] = new SolidColorBrush(ParseHex(isLight ? "#15181D" : "#ECEEF1"));
             resources["SbItemActiveFg"]  = resources.Contains("AccentBrush") ? resources["AccentBrush"] : new SolidColorBrush(accentForSb);
@@ -848,10 +854,10 @@ namespace SMDWin.Services
             }
 
             // DataGrid row colors
-            SetColor("RowSeparator", isLight ? t["Border"] : "#1A2438");
-            SetColor("RowAlt",       isLight ? "#E8EFF8"   : "#111620");  // more visible alternating rows
-            SetColor("RowHover",     isLight ? "#D8E4F2"   : t["BgHover"]);
-            SetColor("TableHeaderBg",isLight ? "#DDE6F2"   : "#0D1422");  // stronger header bg
+            SetColor("RowSeparator", isLight ? "#EAEAEA" : "#2E2E2E");
+            SetColor("RowAlt",       isLight ? "#05000000" : "#06FFFFFF");  // more visible alternating rows
+            SetColor("RowHover",     isLight ? "#0A000000" : "#0FFFFFFF");
+            SetColor("TableHeaderBg",isLight ? "#F7F7F7"   : "#06FFFFFF");  // stronger header bg
 
             // Sidebar (and title bar) hover — a quiet neutral tint, not blue: the colour stays for the selected page only
             {
@@ -863,7 +869,8 @@ namespace SMDWin.Services
             }
 
             // Sidebar gradient (metal brush accent-tinted, 4 stopuri)
-            var (sTop, sMidHi, sMid, sBot) = GetSidebarGradientHex(themeName, accentHex);
+            // Windows look: a flat menu in the page colour (no accent glint)
+            var (sTop, sMidHi, sMid, sBot) = (t["SidebarBg"], t["SidebarBg"], t["SidebarBg"], t["SidebarBg"]);
             resources["_SidebarTopHex"]   = sTop;
             resources["_SidebarMidHiHex"] = sMidHi;
             resources["_SidebarMidHex"]   = sMid;
@@ -875,15 +882,13 @@ namespace SMDWin.Services
             {
                 var ac = ParseHex(accentHex);
                 // Glass Border: right accent line — more visible alpha
-                var sideBorder = isDark
-                    ? Color.FromArgb(110, ac.R, ac.G, ac.B)
-                    : Color.FromArgb(80,  ac.R, ac.G, ac.B);
+                var sideBorder = Colors.Transparent;   // Windows look: no line between the menu and the page
                 resources["SidebarBorderColor"] = sideBorder;
                 resources["SidebarBorderBrush"] = new SolidColorBrush(sideBorder);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.unknown"); }
 
-            SetColor("NavCatFg", isLight ? "#5B6677" : "#8EA3C7");   // the menu group titles: muted, but about 4.5:1 on the sidebar (the labels are drawn at 75% opacity)
+            SetColor("NavCatFg", isLight ? "#616161" : "#A0A0A0");   // the menu group titles: muted, but about 4.5:1 on the sidebar (the labels are drawn at 75% opacity)
 
             // Relief colours for the active nav item
             // Light: rim = pure white (bright highlight), inner = very pale blue
@@ -895,12 +900,12 @@ namespace SMDWin.Services
                 if (isLight)
                 {
                     rim   = Color.FromArgb(255, 255, 255, 255);
-                    inner = Color.FromArgb(255, 235, 244, 255);
+                    inner = Color.FromArgb(255, 0xEA, 0xEA, 0xEA);
                 }
                 else
                 {
                     rim   = Color.FromArgb(55, ac.R, ac.G, ac.B);
-                    inner = Color.FromArgb(255, 18, 30, 52);
+                    inner = Color.FromArgb(255, 0x2D, 0x2D, 0x2D);
                 }
                 resources["NavActiveRimColor"]   = rim;
                 resources["NavActiveInnerColor"] = inner;
@@ -925,7 +930,7 @@ namespace SMDWin.Services
             {
                 // the pages not selected: text and icon in the secondary grey (sidebar decision) — about 7:1 on the Light menu,
                 // 7.5:1 on the Dark one; the selected page stands out by its tinted pill, not by a brighter grey everywhere else
-                var c = ParseHex(isLight ? "#4B5563" : "#A0A7B1");
+                var c = ParseHex(isLight ? "#1B1B1B" : "#FFFFFF");   // Windows menu: the items in the primary text colour
                 resources["SidebarTextColor"] = c;
                 resources["SidebarTextBrush"] = new SolidColorBrush(c);
             }
@@ -934,7 +939,7 @@ namespace SMDWin.Services
             {
                 // On Light: slate-900 (#0F172A) — almost black, maximum contrast
                 // On Dark:  bluish white (#F4F8FF) — very visible on dark
-                var c = ParseHex(isLight ? "#0F172A" : "#F4F8FF");
+                var c = ParseHex(isLight ? "#1B1B1B" : "#FFFFFF");
                 resources["SidebarTextPrimaryColor"] = c;
                 resources["SidebarTextPrimaryBrush"] = new SolidColorBrush(c);
             }
@@ -1196,10 +1201,11 @@ namespace SMDWin.Services
 
         public static void SetNavPageAccent(string pageTag, ResourceDictionary resources)
         {
-            if (!NavPageAccents.TryGetValue(pageTag, out var hex)) return;
+            if (!NavPageAccents.ContainsKey(pageTag)) return;
             try
             {
-                var c = ParseHex(hex);
+                // Windows look: every page uses the one accent colour (no colour per page)
+                var c = resources["AccentColor"] is Color ac ? ac : ParseHex(GetAccentHex(SettingsService.Current.AccentName));
                 resources["NavPageAccentColor"] = c;
                 resources["NavPageAccentBrush"] = new SolidColorBrush(c);
                 resources["NavPageActiveBgBrush"] = new SolidColorBrush(Color.FromArgb(30, c.R, c.G, c.B));

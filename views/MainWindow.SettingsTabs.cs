@@ -147,7 +147,7 @@ namespace SMDWin.Views
                 if (RbCloseTray != null) RbCloseTray.IsChecked = s.CloseToTray;
                 if (RbCloseQuit != null) RbCloseQuit.IsChecked = !s.CloseToTray;
 
-                PaintAccentSwatches(s.AccentName ?? "Blue");
+                PaintAccentSwatches(s.AccentName ?? "MatchWindows");
 
                 ApplyTempLimits();
                 SelectLimitChip("Cpu", s.CpuTempLimit);
@@ -184,7 +184,7 @@ namespace SMDWin.Views
 
         // ── Accent ───────────────────────────────────────────────────────────────
 
-        private static readonly string[] AccentTags = { "MatchWindows", "Blue", "Purple", "Teal", "Green", "Orange", "Red" };
+        private static readonly string[] AccentTags = { "MatchWindows", "Blue", "Purple", "Teal", "Green", "Orange", "Red", "Custom" };
 
         private static string AccentControlName(string tag) => tag == "MatchWindows" ? "RbAccentWindows" : "RbAccent" + tag;
 
@@ -198,13 +198,44 @@ namespace SMDWin.Views
                 foreach (var tag in AccentTags)
                 {
                     if (FindName(AccentControlName(tag)) is not RadioButton rb) continue;
-                    string hex = tag == "MatchWindows" ? ThemeManager.GetWindowsAccentColorHex() : ThemeManager.GetPresetAccentHex(tag);
+                    string? user = SettingsService.Current.UserAccentHex;
+                    if (tag == "Custom")
+                    {
+                        // the picked colour gets its own dot once there is one
+                        bool has = !string.IsNullOrWhiteSpace(user);
+                        rb.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+                        if (!has) { rb.IsChecked = false; continue; }
+                    }
+                    string hex = tag == "MatchWindows" ? ThemeManager.GetWindowsAccentColorHex()
+                               : tag == "Custom" ? user!
+                               : ThemeManager.GetPresetAccentHex(tag);
                     try { rb.Background = new WpfSolidBrush(ThemeManager.ParseHex(hex)); }
                     catch (Exception ex) { AppLogger.Swallowed(ex); }
                     rb.IsChecked = tag == active;
                 }
             }
             finally { _settingsUiLoading = was; }
+        }
+
+        /// <summary>"Custom…": the Windows colour dialog; the colour becomes the accent and gets its own dot.</summary>
+        internal void AccentCustom_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                using var dlg = new System.Windows.Forms.ColorDialog { FullOpen = true, AnyColor = true };
+                try
+                {
+                    var cur = ThemeManager.ParseHex(ThemeManager.GetAccentHex(SettingsService.Current.AccentName));
+                    dlg.Color = System.Drawing.Color.FromArgb(cur.R, cur.G, cur.B);
+                }
+                catch (Exception ex) { AppLogger.Swallowed(ex); }
+                if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                var c = dlg.Color;
+                SettingsService.Current.UserAccentHex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+                SetAccentPreset("Custom");
+                PaintAccentSwatches("Custom");
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "AccentCustom_Click"); }
         }
 
         internal void AccentSwatch_Checked(object sender, RoutedEventArgs e)

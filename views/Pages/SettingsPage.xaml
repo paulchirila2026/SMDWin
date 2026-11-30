@@ -164,6 +164,25 @@
                   </Border>
                   <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
                     <DockPanel>
+                      <Border Style="{StaticResource SetRowControl}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <RadioButton x:Name="RbAccentWindows" Tag="MatchWindows" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Windows accent colour"/>
+                          <RadioButton x:Name="RbAccentBlue" Tag="Blue" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Blue"/>
+                          <RadioButton x:Name="RbAccentPurple" Tag="Purple" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Purple"/>
+                          <RadioButton x:Name="RbAccentTeal" Tag="Teal" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Teal"/>
+                          <RadioButton x:Name="RbAccentGreen" Tag="Green" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Green"/>
+                          <RadioButton x:Name="RbAccentOrange" Tag="Orange" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Orange"/>
+                          <RadioButton x:Name="RbAccentRed" Tag="Red" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Red"/>
+                          <RadioButton x:Name="RbAccentCustom" Tag="Custom" GroupName="AccentGroup" Style="{StaticResource AccentSwatchStyle}" Checked="AccentSwatch_Checked" ToolTip="Your colour"/>
+                          <ui:Button x:Name="BtnAccentCustom" Appearance="Secondary" Content="Custom…" Padding="12,4" Margin="6,0,0,0" Click="AccentCustom_Click"/>
+                      </StackPanel></Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SetRowTitle}" Text="Accent colour"/>
+                        <TextBlock Style="{StaticResource SetRowDesc}" Text="The first dot follows the Windows accent colour"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
+                    <DockPanel>
                       <Border Style="{StaticResource SetRowControl}"><Border Style="{StaticResource SegmentTrackStyle}"><StackPanel Orientation="Horizontal">
                           <RadioButton x:Name="RbDensityAuto" Content="Auto" Tag="Auto" GroupName="DensitySegGroup" Style="{StaticResource SegmentChipStyle}" Checked="DensitySeg_Checked" ToolTip="Compact on small screens, Standard on larger ones"/>
                           <RadioButton x:Name="RbDensityCompact" Content="Compact" Tag="Compact" GroupName="DensitySegGroup" Style="{StaticResource SegmentChipStyle}" Checked="DensitySeg_Checked"/>
@@ -192,7 +211,7 @@
                       </StackPanel>
                     </DockPanel>
                   </Border>
-                  <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
+                  <Border Style="{StaticResource SetRow}" Padding="0,8,0,8" Visibility="Collapsed"><!-- S127: no aurora background any more; kept for the code that reads it -->
                     <DockPanel>
                       <Border Style="{StaticResource SetRowControl}"><CheckBox x:Name="ChkAuroraAlert" Style="{StaticResource ToggleSwitchStyle}" IsChecked="True" Checked="Settings_Changed" Unchecked="Settings_Changed"/></Border>
                       <StackPanel VerticalAlignment="Center">

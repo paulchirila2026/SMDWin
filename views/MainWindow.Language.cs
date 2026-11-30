@@ -335,11 +335,11 @@ namespace SMDWin.Views
             if (BtnPowerShell != null) BtnPowerShell.Visibility = System.Windows.Visibility.Collapsed;
 
             // ── Nav category labels ───────────────────────────────────────────────
-            if (NavCatPrincipal != null) NavCatPrincipal.Text = LanguageService.S("Nav","CatMain","MAIN");
-            if (NavCatDiag != null) NavCatDiag.Text = LanguageService.S("Nav","CatDiag","DIAGNOSTICS");
-            if (NavCatHw != null) NavCatHw.Text = LanguageService.S("Nav","CatHw","HARDWARE");
-            if (NavCatSys != null) NavCatSys.Text = LanguageService.S("Nav","CatSys","SOFTWARE");
-            if (NavCatCfg != null) NavCatCfg.Text = LanguageService.S("Nav","CatCfg","CONFIGURATION");
+            if (NavCatPrincipal != null) NavCatPrincipal.Text = LanguageService.S("Nav","CatMain","Main");
+            if (NavCatDiag != null) NavCatDiag.Text = LanguageService.S("Nav","CatDiag","Diagnostics");
+            if (NavCatHw != null) NavCatHw.Text = LanguageService.S("Nav","CatHw","Hardware");
+            if (NavCatSys != null) NavCatSys.Text = LanguageService.S("Nav","CatSys","Software");
+            if (NavCatCfg != null) NavCatCfg.Text = LanguageService.S("Nav","CatCfg","Configuration");
 
             // ── Dashboard ─────────────────────────────────────────────────────────
             T(TxtDashTitle,"Dashboard","Sumar Sistem");
