@@ -709,6 +709,15 @@ namespace SMDWin.Views
                 string? nvW = N("Data Units Written"), nvR = N("Data Units Read");
                 if (wr != null && wr.RawValue > 0) tiles.Add(("Data written", LifetimeData.Format(SsdLifeDetector.AttributeToBytes(wr)), "over its lifetime"));
                 else if (nvW != null) tiles.Add(("Data written", nvW, "over its lifetime"));
+                // S131: the life left at today's writing rate, from the saved SMART readings (only when there is enough history)
+                try
+                {
+                    var hist = SmartHistoryService.LoadHistory(disk.SerialNumber ?? "");
+                    if (hist != null && SmartHistoryService.TryEnduranceForecast(hist.Snapshots, out double perDay, out double years))
+                        tiles.Add(("Life left (estimate)", years >= 20 ? PT("20+ years") : years < 1 ? PT("under a year") : PT("~{0} years", years.ToString("0")),
+                                   PT("at {0} GB written per day", perDay.ToString(perDay < 10 ? "0.0" : "0"))));
+                }
+                catch (Exception ex) { AppLogger.Debug("Endurance forecast: " + ex.Message); }
                 if (rd != null && rd.RawValue > 0) tiles.Add(("Data read", LifetimeData.Format(SsdLifeDetector.AttributeToBytes(rd)), "over its lifetime"));
                 else if (nvR != null) tiles.Add(("Data read", nvR, "over its lifetime"));
 

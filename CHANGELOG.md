@@ -6,6 +6,11 @@ Dates are in day.month.year format.
 ## [0.4.3 Beta] — November 2026
 
 ### Changed
+- Storage › Space usage: right-click on a block — open the folder in Explorer, show it, copy its path or move it to the Recycle Bin (with a confirmation); Windows, program and system folders, the Users folder and profile folders are protected.
+- Storage › SMART: "Life left (estimate)" for SSDs — the years left at today's writing rate, from the saved SMART readings (shown only after a few days of history).
+- Surface Scan watchdog: SMART is read every minute; the scan pauses while the disk is too hot (HDD 55 °C, SSD 70 °C) and stops if 8 or more sectors are reallocated during the scan.
+- Storage › Overview: the drive cards fill the page from the first display (they used to leave an empty strip until the window was resized).
+- Event Viewer: the "Last year" map uses the whole card width; the "Last year / Selected range" switch is readable on the Light theme.
 - Logo retouched: a thinner pulse, one violet segment between the blues and the warm colours, unlit segments drawn as a faint version of their own colour; under 30 px (taskbar, tray, menu) a simpler ten-segment ring without the pulse. New app icon.
 - "CPU temp", "GPU temp", "Disk I/O", "Top CPU" and "Top RAM" on the Dashboard are translated (Romanian, German, French).
 - Windows look, round 2: the cards built directly in code (Power, RAM, System Info, Storage, Drivers, Network, dialogs) use the same 4 px corners; buttons have no shadow; the theme previews in Settings show the new colours.

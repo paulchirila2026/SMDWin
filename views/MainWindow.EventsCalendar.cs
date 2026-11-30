@@ -76,7 +76,13 @@ namespace SMDWin.Views
         private void PaintSeg(Border? b, bool on)
         {
             if (b?.Child is not TextBlock t) return;
-            if (on) { b.SetResourceReference(Border.BackgroundProperty, "SelBtnBg"); t.Foreground = Brushes.White; t.FontWeight = FontWeights.SemiBold; }
+            if (on)
+            {
+                // the chosen option as in the other segmented choices: a raised neutral pill with the normal text colour
+                // (white text on SelBtnBg was invisible on the Light theme)
+                b.SetResourceReference(Border.BackgroundProperty, "SegOnBrush");
+                t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush"); t.FontWeight = FontWeights.SemiBold;
+            }
             else { b.Background = Brushes.Transparent; t.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush"); t.FontWeight = FontWeights.Normal; }
         }
 
@@ -165,7 +171,10 @@ namespace SMDWin.Views
                 start = start.AddDays(-MondayIdx(start));
                 int weeks = (today - start).Days / 7 + 1;
                 const double left = 30, top = 16, gap = 3;
-                double cell = Math.Clamp(Math.Floor((width - left) / weeks - gap), 7, 15);
+                // the squares stretch to the card's full width (no empty strip on the right); the height stays square-ish up to
+                // 16 px, so the map does not grow too tall on a wide window
+                double cellW = Math.Max(7, (width - left) / weeks - gap);
+                double cell = Math.Clamp(Math.Floor(cellW), 7, 16);
                 cv.Height = top + 7 * (cell + gap);
                 DateTime? oldest = _evCalRaw?.OldestSystem?.Date;
                 var neutral = TryFindResource("BorderBrush2") as Brush ?? Brushes.Gray;
@@ -183,7 +192,7 @@ namespace SMDWin.Views
                 for (var d = start; d <= today; d = d.AddDays(1))
                 {
                     int col = (d - start).Days / 7, row = MondayIdx(d);
-                    double x = left + col * (cell + gap), y = top + row * (cell + gap);
+                    double x = left + col * (cellW + gap), y = top + row * (cell + gap);
                     // the month name above the column that holds the 1st of the month
                     if (d.Day == 1 && x - lastLabelX > 28)
                     {
@@ -197,7 +206,7 @@ namespace SMDWin.Views
                     _evCalDays.TryGetValue(d, out var day);
                     bool noData = oldest.HasValue && d < oldest.Value && (day == null || day.Level == CalendarDayLevel.None);
                     var lvl = day?.Level ?? CalendarDayLevel.None;
-                    var rect = new Rectangle { Width = cell, Height = cell, RadiusX = 2.5, RadiusY = 2.5, Cursor = Cursors.Hand };
+                    var rect = new Rectangle { Width = cellW, Height = cell, RadiusX = 2.5, RadiusY = 2.5, Cursor = Cursors.Hand };
                     rect.Fill = lvl switch
                     {
                         CalendarDayLevel.BlueScreen => crit,

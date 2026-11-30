@@ -163,6 +163,46 @@ namespace SMDWin.Services
             catch (Exception ex) { AppLogger.Warning(ex, "SpaceCleanup.ToRecycleBin " + path); return 0; }
         }
 
+        /// <summary>
+        /// Folders that must not be removed from Space usage: a drive root, Windows and the program / system folders,
+        /// the Users folder and a user's own profile folder (anything inside Windows, Program Files or ProgramData too).
+        /// Works by the folder names under the drive root, so it holds for another drive with Windows on it as well.
+        /// </summary>
+        public static bool IsProtectedFolder(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return true;
+            string p;
+            try { p = Path.GetFullPath(path).TrimEnd('\\'); } catch (Exception) { return true; }
+            string? root = Path.GetPathRoot(p)?.TrimEnd('\\');
+            if (string.IsNullOrEmpty(root) || p.Length <= root.Length) return true;          // the drive itself
+            string rel = p.Substring(root.Length).TrimStart('\\');
+            string first = rel.Split('\\')[0];
+            string[] inside = { "Windows", "Program Files", "Program Files (x86)", "ProgramData", "System Volume Information",
+                                "$Recycle.Bin", "Recovery", "Boot", "$WinREAgent", "$Windows.~BT", "$Windows.~WS" };
+            if (inside.Any(n => string.Equals(first, n, StringComparison.OrdinalIgnoreCase))) return true;
+            if (string.Equals(first, "Users", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = rel.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length <= 2) return true;                                           // Users, Users\<name>
+                if (parts.Length == 3 && string.Equals(parts[2], "AppData", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Moves a folder (with everything in it) to the Recycle Bin. Returns true if it is gone.</summary>
+        public static bool FolderToRecycleBin(string path)
+        {
+            if (IsProtectedFolder(path)) return false;
+            try
+            {
+                Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(path,
+                    Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                    Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                return !Directory.Exists(path);
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "SpaceCleanup.FolderToRecycleBin " + path); return false; }
+        }
+
         public static long FolderSize(string path, string pattern = "*")
         {
             try

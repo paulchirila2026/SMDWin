@@ -192,6 +192,8 @@ namespace SMDWin.Views
             };
             WpfCanvas.SetLeft(box, r.X); WpfCanvas.SetTop(box, r.Y);
             box.MouseLeftButtonUp += Tile_Click;
+            if (t.Dir != null || t.File != null) box.ContextMenuOpening += (_, _) => box.ContextMenu = TileMenu(t);
+            box.ContextMenu = new System.Windows.Controls.ContextMenu();   // filled when it opens (TileMenu)
             _map.Children.Add(box);
 
             // a large folder: a header + its content, drawn inside
@@ -258,6 +260,65 @@ namespace SMDWin.Views
             if (t.Dir != null)
                 return $"{t.Dir.Path}\n{Size(t.Dir.Size)} · {string.Format(S("FilesCountFmt", "{0:N0} files"), t.Dir.Files)}\n{S("ClickToOpen", "Click to open")}";
             return $"{t.Label}\n{Size(t.Size)} · {string.Format(S("FilesCountFmt", "{0:N0} files"), t.Rest)}";
+        }
+
+        /// <summary>S131: right-click on a block — open it in Explorer, copy its path, move it to the Recycle Bin.</summary>
+        private System.Windows.Controls.ContextMenu TileMenu(Tile t)
+        {
+            var menu = new System.Windows.Controls.ContextMenu();
+            string path = t.Dir?.Path ?? t.File?.FullPath ?? "";
+            System.Windows.Controls.MenuItem Item(string text, Action act, bool enabled = true)
+            {
+                var mi = new System.Windows.Controls.MenuItem { Header = text, IsEnabled = enabled };
+                mi.Click += (_, _) => act();
+                menu.Items.Add(mi);
+                return mi;
+            }
+            if (t.Dir != null)
+            {
+                Item(S("MenuOpenFolder", "Open in Explorer"), () =>
+                {
+                    try { System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\""); }
+                    catch (Exception ex) { AppLogger.Warning(ex, "SpaceView.OpenFolder"); }
+                });
+                Item(S("MenuShowFolder", "Show inside its parent folder"), () => RevealInExplorer(path));
+            }
+            else Item(S("MenuShowFile", "Show in Explorer"), () => RevealInExplorer(path));
+            Item(S("CopyPath", "Copy path"), () => { try { System.Windows.Clipboard.SetText(path); } catch (Exception ex) { AppLogger.Debug("Copy path: " + ex.Message); } });
+            menu.Items.Add(new System.Windows.Controls.Separator());
+            if (t.Dir != null)
+            {
+                bool prot = SpaceCleanup.IsProtectedFolder(path);
+                var mi = Item(S("ToRecycle", "Move to Recycle Bin"), () => RecycleFolder(t.Dir), !prot);
+                if (prot) { mi.ToolTip = S("FolderProtected", "A Windows or system folder — it cannot be removed from here."); System.Windows.Controls.ToolTipService.SetShowOnDisabled(mi, true); }
+            }
+            else if (t.File != null)
+            {
+                var f = t.File;
+                Item(S("ToRecycle", "Move to Recycle Bin"), () => { Select(f); RecycleSelected(); }, !f.IsSystem);
+            }
+            return menu;
+        }
+
+        private void RecycleFolder(SpaceDir d)
+        {
+            string msg = string.Format(S("RecycleFolderConfirm", "Move the folder {0} ({1}, {2:N0} files) to the Recycle Bin?"), d.Path, Size(d.Size), d.Files)
+                         + "\n\n" + S("RecycleFolderWarn", "Everything inside goes with it. Programs and games should be uninstalled instead.");
+            if (!AppDialog.ConfirmDanger(msg, S("ToRecycle", "Move to Recycle Bin"), S("ToRecycle", "Move to Recycle Bin"), LanguageService.S("Common", "Cancel"), Window.GetWindow(this))) return;
+            if (!SpaceCleanup.FolderToRecycleBin(d.Path)) { _status.Text = S("RecycleFolderFailed", "The folder could not be moved (a file in it is in use, or no access)."); return; }
+            long freed = d.Size;
+            if (ReferenceEquals(_cur, d) || IsUnder(_cur, d)) _cur = d.Parent ?? _cur;
+            d.Parent?.RemoveDir(d);
+            if (_scan != null) _scan.DriveFree += freed;
+            _status.Text = string.Format(S("Freed", "{0} freed. Scan again to update the map."), Size(freed));
+            UpdateTotals();
+            DrawMap();
+        }
+
+        private static bool IsUnder(SpaceDir? node, SpaceDir ancestor)
+        {
+            for (var x = node; x != null; x = x.Parent) if (ReferenceEquals(x, ancestor)) return true;
+            return false;
         }
 
         private void Tile_Click(object sender, MouseButtonEventArgs e)

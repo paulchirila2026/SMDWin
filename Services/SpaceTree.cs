@@ -85,6 +85,13 @@ namespace SMDWin.Services
             for (var d = this; d != null; d = d.Parent) { d.Size -= f.Size; d.Files--; }
         }
 
+        /// <summary>Takes a deleted / moved sub-folder out of the tree and subtracts it from the folders above.</summary>
+        public void RemoveDir(SpaceDir child)
+        {
+            if (!Dirs.Remove(child)) return;
+            for (var d = this; d != null; d = d.Parent) { d.Size -= child.Size; d.Files -= child.Files; }
+        }
+
         public IEnumerable<SpaceFile> AllBigFiles()
         {
             var stack = new Stack<SpaceDir>();

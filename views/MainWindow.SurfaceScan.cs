@@ -886,8 +886,12 @@ namespace SMDWin.Views
                 // Every extra seek resets the disk driver's prefetch
                 NativeMethods.SetFilePointerEx(handle, 0, out _, 0);
 
+                // S131 watchdog (idea from SSD Sentinel): the SMART temperature and the reallocated sectors every minute
+                var watch = new SurfaceWatch(devicePath, looksLikeSpinningHdd);
+                _surfaceWatchStop = null;
                 while (sector < totalSectors && !ct.IsCancellationRequested)
                 {
+                    if (watch.Due && !SurfaceWatchCheck(watch, ct)) break;
                     int toRead      = (int)Math.Min(BLOCK_SECTORS, totalSectors - sector);
                     int toReadBytes = toRead * bytesPerSector;
 
@@ -1175,7 +1179,8 @@ namespace SMDWin.Views
                 string nonMediaNote = finalNonMediaErrors > 0
                     ? $" ({finalNonMediaErrors} non-media I/O anomal{(finalNonMediaErrors == 1 ? "y" : "ies")} skipped, not counted as bad)"
                     : "";
-                TxtSurfaceStatus.Text = disconnected
+                TxtSurfaceStatus.Text = _surfaceWatchStop != null ? _surfaceWatchStop
+                    : disconnected
                     ? PT("✕ The drive stopped answering at {0} GB (unplugged or lost power) — the scan was stopped. Only the part read before is shown.",
                          (processed * (double)bytesPerSector / 1_073_741_824.0).ToString("F1"))
                     : ct.IsCancellationRequested

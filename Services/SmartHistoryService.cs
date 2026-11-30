@@ -333,6 +333,30 @@ namespace SMDWin.Services
             return new SmartDegradationAlert { HasAlert = false };
         }
 
+        /// <summary>
+        /// S131 (idea from SSD Sentinel): how long an SSD lasts at the rate it is written now. From the saved readings: the data
+        /// written per day between the oldest and the newest reading (at least 3 days apart), and the wear so far (WearLevel =
+        /// life left, %). Years left = data written per 1 % of wear × % left ÷ data written per day. False when there is not
+        /// enough to go on (a new history, no wear counter, under 1 % worn, nothing written) — never a made-up figure.
+        /// </summary>
+        public static bool TryEnduranceForecast(IReadOnlyList<SmartSnapshot> snaps, out double gbPerDay, out double yearsLeft)
+        {
+            gbPerDay = 0; yearsLeft = 0;
+            var pts = snaps.Where(s => s.TbwGB > 0).OrderBy(s => s.Timestamp).ToList();
+            if (pts.Count < 2) return false;
+            var first = pts[0]; var last = pts[^1];
+            double days = (last.Timestamp - first.Timestamp).TotalDays;
+            if (days < 3 || last.TbwGB <= first.TbwGB) return false;
+            gbPerDay = (last.TbwGB - first.TbwGB) / days;
+            int left = last.WearLevel;
+            if (left < 0 || left > 99) return false;          // no wear counter, or still under 1 % worn
+            double used = 100 - left;
+            double gbPerPercent = last.TbwGB / used;
+            if (gbPerDay <= 0 || double.IsNaN(gbPerPercent)) return false;
+            yearsLeft = Math.Clamp(gbPerPercent * left / gbPerDay / 365.25, 0, 99);
+            return true;
+        }
+
         private static string HistoryPath(string serial) =>
             Path.Combine(HistoryDir,
                 string.Concat(serial.Where(c => char.IsLetterOrDigit(c) || c == '-')) + ".json");

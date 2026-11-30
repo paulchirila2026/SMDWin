@@ -257,6 +257,20 @@ namespace SMDWin.Views
             if (_driveFitPending) return;
             _driveFitPending = true;
             Dispatcher.BeginInvoke(new Action(() => { _driveFitPending = false; FitDriveCards(); }), System.Windows.Threading.DispatcherPriority.Background);
+            // S131: on the first display the blocks around the cards (the header, the maintenance cards, a second disk that
+            // arrives later) are still settling when the first pass runs, so it measured too little room and the page kept an
+            // empty strip until the window was resized. Two later passes measure again once the layout is final.
+            ScheduleDriveRefit(350);
+            ScheduleDriveRefit(1200);
+        }
+
+        private readonly HashSet<int> _driveRefitDelays = new();
+        private void ScheduleDriveRefit(int ms)
+        {
+            if (!_driveRefitDelays.Add(ms)) return;   // one pending timer per delay
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+            t.Tick += (_, _) => { t.Stop(); _driveRefitDelays.Remove(ms); FitDriveCards(); };
+            t.Start();
         }
 
         private void HookDriveFit()
