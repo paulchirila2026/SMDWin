@@ -660,7 +660,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="VRM / MOSFET" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock Text="Motherboard" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                          <TextBlock Text="Motherboard" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtVrmTempNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
@@ -672,7 +672,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="Chipset / PCH" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock Text="Motherboard" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                          <TextBlock Text="Motherboard" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtChipsetTempNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
@@ -861,7 +861,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="Hot Spot" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock Text="Junction / die max" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                          <TextBlock Text="Junction / die max" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtGpuHotSpotNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
@@ -873,7 +873,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="VRAM Temp" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock Text="Memory junction" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                          <TextBlock Text="Memory junction" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtGpuVramTempNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
@@ -885,7 +885,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="NVMe / SSD" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock Text="Storage temperature" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                          <TextBlock Text="Storage temperature" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtNvmeTempNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
@@ -972,7 +972,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="System Power" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock Text="CPU + GPU + base (est.)" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                          <TextBlock Text="CPU + GPU + base (est.)" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtGpuPowerVal"  Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"

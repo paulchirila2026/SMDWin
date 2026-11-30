@@ -1399,7 +1399,7 @@ namespace SMDWin.Views
             else if (loadPct >= busyAt)
                 SetStateLabel(label, LanguageService.S("Dashboard", "StateBusy", "Busy"), (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"));
             else if (loadPct < idleBelow)
-                SetStateLabel(label, LanguageService.S("Dashboard", "StateIdle", "Idle"), (System.Windows.Media.Brush)FindResource("AccentBrush"));
+                SetStateLabel(label, LanguageService.S("Dashboard", "StateIdle", "Idle"), (System.Windows.Media.Brush)FindResource("DataBrush"));   // DataBrush: stays blue with a red/orange accent (red "Idle" looked like a problem)
             else
                 SetStateLabel(label, LanguageService.S("Dashboard", "StateOk", "OK"), _brGreen);
         }

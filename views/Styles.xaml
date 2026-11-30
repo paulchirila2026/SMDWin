@@ -2462,7 +2462,7 @@
     <Setter Property="FontSize"   Value="{StaticResource FontSizeS}"/>
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     <Setter Property="Margin"     Value="0,0,0,14"/>
-    <Setter Property="Opacity"    Value="0.6"/>
+    <!-- full secondary colour (was 60 %: about 2.5:1 on the Light page, under the 4.5:1 needed for small text) -->
   </Style>
 
   <!-- DATAGRID -->
@@ -3337,7 +3337,6 @@
   <Style x:Key="TimeRangeLabelStyle" TargetType="TextBlock">
     <Setter Property="FontSize"   Value="{StaticResource FontSizeS}"/>
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-    <Setter Property="Opacity"    Value="0.7"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
   <Style x:Key="TimeRangeSegmentStyle" TargetType="Border">

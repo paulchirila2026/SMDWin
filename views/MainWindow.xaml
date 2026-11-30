@@ -250,7 +250,7 @@
                              TextChanged="SidebarSearch_TextChanged"/>
                     <TextBlock x:Name="SidebarSearchHint" Grid.Column="1" Text="Search…"
                                FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                IsHitTestVisible="False"/>
                     <Button x:Name="BtnSidebarSearchClear" Grid.Column="2"
                             Width="18" Height="18" Margin="0,0,3,0"
@@ -2856,7 +2856,7 @@
                   </StackPanel>
                   <Grid DockPanel.Dock="Right" Width="220" VerticalAlignment="Center">
                     <TextBox Style="{StaticResource VanillaTextBoxStyle}" x:Name="TxtSvcSearch" Height="30" Padding="9,0,8,0" VerticalContentAlignment="Center" TextChanged="SvcSearch_TextChanged"/>
-                    <TextBlock IsHitTestVisible="False" Text="Search…" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6">
+                    <TextBlock IsHitTestVisible="False" Text="Search…" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Visibility" Value="Collapsed"/>
@@ -3370,7 +3370,7 @@
                   </ui:Button>
                   <Grid DockPanel.Dock="Right" Width="200" VerticalAlignment="Center">
                     <TextBox Style="{StaticResource VanillaTextBoxStyle}" x:Name="TxtStartupSearch" Height="30" Padding="9,0,8,0" VerticalContentAlignment="Center" TextChanged="StartupSearch_TextChanged"/>
-                    <TextBlock IsHitTestVisible="False" Text="Search…" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6">
+                    <TextBlock IsHitTestVisible="False" Text="Search…" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Visibility" Value="Collapsed"/>

@@ -3,6 +3,13 @@
 All notable changes to SMD Win are listed here, newest first.
 Dates are in day.month.year format.
 
+## [Unreleased]
+
+### Changed
+- Self-test fixes (build 133): Wi-Fi access points table — the Security column stayed white after switching to the Light theme; it now follows the theme. Manufacturer column wider.
+- Better contrast for page subtitles, the sidebar search hint, stress plan labels and secondary card labels (no extra transparency on top of the secondary text colour).
+- Dashboard: an idle CPU/GPU is no longer drawn in the accent colour (a red accent made it look like an error).
+
 ## [0.4.4 Beta] — November 2026
 
 ### Changed

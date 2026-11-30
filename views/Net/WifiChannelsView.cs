@@ -242,14 +242,22 @@ namespace SMDWin.Views.Net
                 var st = new Style(typeof(TextBlock));
                 st.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center));
                 st.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
-                if (brushPath != null) st.Setters.Add(new Setter(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(brushPath)));
+                if (brushPath == "SecurityWeak")
+                {
+                    // Theme brushes by reference, so rows built before a theme switch stay readable.
+                    st.Setters.Add(new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("TextPrimaryBrush")));
+                    var weak = new DataTrigger { Binding = new System.Windows.Data.Binding("SecurityWeak"), Value = true };
+                    weak.Setters.Add(new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("StatusCritBrush")));
+                    st.Triggers.Add(weak);
+                }
+                else if (brushPath != null) st.Setters.Add(new Setter(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(brushPath)));
                 if (bold) st.Setters.Add(new Setter(TextBlock.FontWeightProperty, new System.Windows.Data.Binding("Weight")));
                 c.ElementStyle = st;
                 _grid.Columns.Add(c);
             }
             Col(PT("Network"), "Name", 170, bold: true);
             Col("BSSID", "Bssid", 128, PT("The MAC address of the access point — one router has one per band."));
-            Col(PT("Manufacturer"), "Vendor", 120, PT("From the first half of the MAC address. Empty when the router uses a random MAC."));
+            Col(PT("Manufacturer"), "Vendor", 150, PT("From the first half of the MAC address. Empty when the router uses a random MAC."));
             Col(PT("Band"), "BandText", 68, null, "BandSort");
             Col(PT("Channel"), "Channel", 80);
             Col(PT("Width"), "WidthText", 72, PT("How many MHz the network takes: 20 MHz = one channel; 40 / 80 / 160 MHz join neighbouring channels — faster, but more exposed to neighbours."), "Width");
@@ -257,7 +265,7 @@ namespace SMDWin.Views.Net
             Col(PT("Standard"), "Standard", 88, PT("Wi-Fi 4 = 802.11n, Wi-Fi 5 = 802.11ac, Wi-Fi 6 / 6E = 802.11ax, Wi-Fi 7 = 802.11be."));
             Col(PT("Streams"), "StreamsText", 82, PT("Spatial streams (MIMO): how many antennas transmit at the same time. 2×2 doubles the speed of 1×1."), "Streams");
             Col(PT("Max speed"), "RateText", 94, PT("The highest link speed the access point announces, with the best signal. Real transfers are about half of it."), "Rate");
-            Col(PT("Security"), "Security", 130, null, null, "SecurityBrush");
+            Col(PT("Security"), "Security", 130, null, null, "SecurityWeak");
             Col(PT("Clients"), "ClientsText", 74, PT("Devices connected to it, when the router announces it (BSS Load)."), "ClientsSort");
             Col(PT("Busy"), "BusyText", 64, PT("How much of the time the router hears its channel busy, when it announces it (BSS Load)."), "BusySort");
             Col(PT("Seen for"), "SeenText", 88, PT("Since when this window has seen it."), "SeenSort");
@@ -504,7 +512,7 @@ namespace SMDWin.Views.Net
             public int Rate { get; init; }
             public string RateText { get; init; } = "";
             public string Security { get; init; } = "";
-            public Brush SecurityBrush { get; init; } = Brushes.Gray;
+            public bool SecurityWeak { get; init; }
             public int ClientsSort { get; init; }
             public string ClientsText { get; init; } = "";
             public int BusySort { get; init; }
@@ -535,7 +543,7 @@ namespace SMDWin.Views.Net
                 Standard = a.Standard, Streams = a.Streams, StreamsText = a.Streams + "×" + a.Streams,
                 Rate = a.MaxRateMbps, RateText = a.MaxRateMbps + " Mb/s",
                 Security = SecText(a.Security) + (a.Pmf == "required" ? " · PMF" : "") + (a.Wps ? " · WPS" : ""),
-                SecurityBrush = R(a.WeakSecurity || a.OpenNetwork ? "StatusCritBrush" : "TextPrimaryBrush"),
+                SecurityWeak = a.WeakSecurity || a.OpenNetwork,
                 ClientsSort = a.Clients ?? -1, ClientsText = a.Clients?.ToString(CultureInfo.InvariantCulture) ?? "—",
                 BusySort = a.UtilizationPct ?? -1, BusyText = a.UtilizationPct is int u ? u + "%" : "—",
                 SeenSort = (now - a.FirstSeen).TotalSeconds, SeenText = Ago(now - a.FirstSeen),

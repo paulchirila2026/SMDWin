@@ -177,7 +177,7 @@
 
     <!-- Footer -->
     <Border Grid.Row="2" Padding="0,6,0,10">
-      <TextBlock x:Name="TxtFooter" FontSize="{StaticResource FontSizeXS}" Opacity="0.4"
+      <TextBlock x:Name="TxtFooter" FontSize="{StaticResource FontSizeXS}"
                  HorizontalAlignment="Center"
                  Foreground="{DynamicResource TextSecondaryBrush}"/>
     </Border>
