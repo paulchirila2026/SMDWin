@@ -15,13 +15,13 @@ namespace SMDWin.Services
         [DllImport("user32.dll")] private static extern int GetGuiResources(IntPtr hProcess, int uiFlags);
 
         private const int WarnAt = 8000;
-        private static Timer? _timer;
+        private static System.Threading.Timer? _timer;
         private static int _lastGdi = -1, _lastUser = -1, _ticks;
 
         public static void Start()
         {
             if (_timer != null) return;
-            _timer = new Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+            _timer = new System.Threading.Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
         }
 
         /// <summary>One line with the current counts (also used when error 1816 happens).</summary>
