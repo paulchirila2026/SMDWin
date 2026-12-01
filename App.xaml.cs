@@ -80,6 +80,7 @@ namespace SMDWin
             }
 
             // 1. Register crash handlers FIRST — before anything else
+            SMDWin.Services.ResourceWatch.Start();
             DispatcherUnhandledException += (s, ex) =>
             {
                 if (ex.Exception is ArgumentNullException anex
@@ -95,6 +96,16 @@ namespace SMDWin
                 {
                     try { AppLogger.Warning(ex.Exception, "WindowChrome DWM composition disabled — cosmetic only, app continues"); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                     ex.Handled = true;
+                    return;
+                }
+
+                // Win32 error 1816 ("Not enough quota"): Windows ran out of window/drawing resources for this process.
+                // Nothing can be drawn reliably any more, so log the resource counts and close cleanly instead of asking.
+                if (ex.Exception is System.ComponentModel.Win32Exception w32 && w32.NativeErrorCode == 1816)
+                {
+                    try { AppLogger.Fatal(ex.Exception, "Out of Windows resources (1816) — " + SMDWin.Services.ResourceWatch.Snapshot() + " — closing cleanly"); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+                    ex.Handled = true;
+                    try { Shutdown(2); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                     return;
                 }
 

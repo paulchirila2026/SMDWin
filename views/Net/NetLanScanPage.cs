@@ -110,6 +110,7 @@ namespace SMDWin.Views.Net
             rowStyle.Triggers.Add(routerTrigger);
             _grid.RowStyle = rowStyle;
             _grid.Columns.Add(new DataGridTextColumn { Header = "IP",        Binding = new System.Windows.Data.Binding("IpAddress"),  Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 130 });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Type"), Binding = new System.Windows.Data.Binding("TypeDisplay"), Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 120 });
             _grid.Columns.Add(new DataGridTextColumn { Header = "Hostname",  Binding = new System.Windows.Data.Binding("Hostname"),   Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
             _grid.Columns.Add(new DataGridTextColumn { Header = "MAC",       Binding = new System.Windows.Data.Binding("MacAddress"), Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 160 });
             var vendorCol = new DataGridTextColumn { Header = "Vendor", Binding = new System.Windows.Data.Binding("Vendor"),
@@ -145,6 +146,11 @@ namespace SMDWin.Views.Net
             _grid.Tag = null; // ensure no conflict
             gridHost.Children.Add(_grid);
             gridHost.Children.Add(_phLan);
+            // before the first device: what the scan does (then, while it runs, what it is doing) instead of an empty table
+            _intro = new NetIntroCard("\uE968", MainWindow.PT("Devices on your network"),
+                MainWindow.PT("Finds every device connected to the same network as this PC — router, computers, phones, printers, cameras, TVs — with its address, maker and probable type."),
+                MainWindow.PT("about 40 seconds"), MainWindow.PT("devices appear as they answer"));
+            gridHost.Children.Add(_intro);
 
             // Detail overlay
             _detailPanel = new Border
@@ -252,7 +258,11 @@ namespace SMDWin.Views.Net
             }
 
             _btnScan.IsEnabled = false; _btnStop.IsEnabled = true;
-            _grid.ItemsSource = null;
+            var live = new System.Collections.ObjectModel.ObservableCollection<LocalNetworkDevice>();
+            _grid.ItemsSource = live;
+            _intro.SetText(MainWindow.PT("Scanning the network…"), MainWindow.PT("Each device appears in the table as soon as it answers; names and makers are filled in at the end."),
+                MainWindow.PT("about 40 seconds"));
+            _intro.Visibility = Visibility.Visible;
             _txtStatus.Text = LanguageService.S("Network", "ScanningLocalNetwork");
             try
             {
@@ -261,10 +271,32 @@ namespace SMDWin.Views.Net
                     if (myGen != _scanGeneration) return; // an older scan — ignored
                     Dispatcher.Invoke(() => _txtStatus.Text = msg);
                 });
-                var devices = await _netSvc.ScanLocalNetworkAsync(progress, cts.Token);
+                var thisPc = LocalAddresses();
+                void OnFound(LocalNetworkDevice d) => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (myGen != _scanGeneration) return;
+                    Classify(d, thisPc, null);
+                    // kept in address order while it fills
+                    int i = 0;
+                    while (i < live.Count && IpSortKey(live[i].IpAddress) < IpSortKey(d.IpAddress)) i++;
+                    live.Insert(i, d);
+                    _intro.Visibility = Visibility.Collapsed;
+                }));
+                var devices = await _netSvc.ScanLocalNetworkAsync(progress, OnFound, cts.Token);
                 if (myGen != _scanGeneration) return; // a new scan started in the meantime
-                _grid.ItemsSource = devices;
-                _txtStatus.Text = $"Found {devices.Count} device(s).";
+
+                // new since the previous scan of this network (the network is known by its router's MAC)
+                var router = devices.FirstOrDefault(d => d.IsRouter);
+                string netKey = router != null ? LanKnownDevices.KeyOf(router.IpAddress, router.MacAddress) : "subnet:" + string.Join(".", (devices.FirstOrDefault()?.IpAddress ?? "").Split('.').Take(3));
+                var previous = LanKnownDevices.Previous(netKey);
+                foreach (var d in devices) Classify(d, thisPc, previous);
+                LanKnownDevices.Save(netKey, devices.Select(d => LanKnownDevices.KeyOf(d.IpAddress, d.MacAddress)));
+
+                _grid.ItemsSource = devices.OrderBy(d => IpSortKey(d.IpAddress)).ToList();
+                _intro.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (devices.Count == 0)
+                    _intro.SetText(MainWindow.PT("No devices answered"), MainWindow.PT("Check that this PC is connected to a network (not only to a VPN) and try again."));
+                _txtStatus.Text = LanSummary(devices);
             }
             catch (OperationCanceledException)
             {
@@ -278,6 +310,65 @@ namespace SMDWin.Views.Net
             {
                 if (myGen == _scanGeneration) { _btnScan.IsEnabled = true; _btnStop.IsEnabled = false; }
             }
+        }
+
+        private NetIntroCard _intro = null!;
+
+        private static string KindText(LanDeviceKind k) => k switch
+        {
+            LanDeviceKind.Router        => MainWindow.PT("Router"),
+            LanDeviceKind.ThisPc        => MainWindow.PT("This PC"),
+            LanDeviceKind.Computer      => MainWindow.PT("Computer"),
+            LanDeviceKind.Phone         => MainWindow.PT("Phone"),
+            LanDeviceKind.Printer       => MainWindow.PT("Printer"),
+            LanDeviceKind.Camera        => MainWindow.PT("Camera"),
+            LanDeviceKind.Tv            => MainWindow.PT("TV / media"),
+            LanDeviceKind.Console       => MainWindow.PT("Game console"),
+            LanDeviceKind.NetworkDevice => MainWindow.PT("Network device"),
+            LanDeviceKind.SmartDevice   => MainWindow.PT("Smart device"),
+            LanDeviceKind.Apple         => MainWindow.PT("Apple device"),
+            _                           => MainWindow.PT("Unknown"),
+        };
+
+        /// <summary>Sets the probable type (and "new" when the previous scan of this network did not have it).</summary>
+        private static void Classify(LocalNetworkDevice d, HashSet<string> thisPc, HashSet<string>? previous)
+        {
+            var kind = LanDeviceInfo.Guess(d.Vendor, d.Hostname, d.IsRouter, thisPc.Contains(d.IpAddress));
+            d.DeviceType = KindText(kind);
+            d.IsNew = previous != null && !previous.Contains(LanKnownDevices.KeyOf(d.IpAddress, d.MacAddress));
+            d.TypeDisplay = d.IsNew ? d.DeviceType + " · " + MainWindow.PT("new") : d.DeviceType;
+        }
+
+        /// <summary>"7 devices · Computer 2 · Phone 3 · Router 1 · 1 new since the last scan".</summary>
+        private static string LanSummary(List<LocalNetworkDevice> devices)
+        {
+            var parts = new List<string> { MainWindow.PT("{0} devices", devices.Count) };
+            parts.AddRange(devices.GroupBy(d => d.DeviceType).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
+            int fresh = devices.Count(d => d.IsNew);
+            if (fresh > 0) parts.Add(MainWindow.PT("{0} new since the last scan", fresh));
+            return string.Join("  ·  ", parts);
+        }
+
+        private static HashSet<string> LocalAddresses()
+        {
+            var set = new HashSet<string>();
+            try
+            {
+                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                    foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                        if (ua.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) set.Add(ua.Address.ToString());
+            }
+            catch (Exception ex) { AppLogger.Debug($"LAN local addresses: {ex.Message}"); }
+            return set;
+        }
+
+        private static uint IpSortKey(string ip)
+        {
+            var p = ip.Split('.');
+            if (p.Length != 4) return uint.MaxValue;
+            uint k = 0;
+            foreach (var x in p) k = (k << 8) | (uint)(byte.TryParse(x, out var b) ? b : 0);
+            return k;
         }
 
         private void LanScanStop_Click(object s, RoutedEventArgs e)

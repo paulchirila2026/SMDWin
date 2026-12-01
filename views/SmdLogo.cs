@@ -335,7 +335,7 @@ namespace SMDWin.Views
         private void Heartbeat(TimeSpan? begin, bool forever, double speed = 1.0)
         {
             if (!AnimationsOn) return;
-            var cycle = TimeSpan.FromMilliseconds(forever ? 1700 : 720);
+            var cycle = TimeSpan.FromMilliseconds(forever ? 2600 : 720);
             var repeat = forever ? RepeatBehavior.Forever : new RepeatBehavior(1);
             var fill = forever ? FillBehavior.HoldEnd : FillBehavior.Stop;
             var scale = new DoubleAnimationUsingKeyFrames { Duration = cycle, RepeatBehavior = repeat, BeginTime = begin, FillBehavior = fill, SpeedRatio = speed };

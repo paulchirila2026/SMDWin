@@ -638,7 +638,7 @@ namespace SMDWin.Views
                         Grid.SetColumn(age, 2); devRow.Children.Add(age);
                     }
 
-                    var chev = new TextBlock { Text = "›", FontSize = Ui.FontL, Opacity = 0.4, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+                    var chev = new TextBlock { Text = "›", FontSize = Ui.FontL, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
                     chev.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                     Grid.SetColumn(chev, 3); devRow.Children.Add(chev);
 

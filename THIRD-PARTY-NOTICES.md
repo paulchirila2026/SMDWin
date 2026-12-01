@@ -40,5 +40,8 @@ SMD Win uses the following open-source components and data. Each remains under i
 | Hardware database (`Data/HardwareDB`) | [buildcores-open-db](https://github.com/buildcores/buildcores-open-db), completed from manufacturer specifications | ODC-By 1.0 |
 | IP to country (`Assets/geo-country-v4.bin`) | [DB-IP Lite](https://db-ip.com) "IP to Country", via [ip-location-db](https://github.com/sapics/ip-location-db); converted to a compact table | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — "IP Geolocation by DB-IP" |
 | Malware control server addresses (optional network alert, downloaded at run time to `Data\net-blocklist-feodo.txt`, not shipped) | [abuse.ch Feodo Tracker](https://feodotracker.abuse.ch/) IP blocklist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| World map outline (`Services/WorldLand.cs`, Network › Traceroute and DNS maps) | [Natural Earth](https://www.naturalearthdata.com) 1:110m land, via [world-atlas](https://github.com/topojson/world-atlas) (Copyright 2013-2019 Michael Bostock); simplified | Natural Earth: public domain · world-atlas: ISC |
+| Country centres for the maps (`Services/NetRouteInfo.cs`) | Computed from the same Natural Earth outlines | Public domain |
+| Owner and city of public addresses (optional, only after the user agrees, not shipped) | [ipinfo.io](https://ipinfo.io) free lookup, at run time | ipinfo.io terms of service |
 | MAC vendor list (`Assets/oui_database.csv`) | IEEE OUI registry, via the Wireshark `manuf` file | Public IEEE data / Wireshark |
 | Windows event explanations (`Data/EventDB`) | Written for SMD Win; sources listed in `Data/EventDB/SOURCES.md` | Same as SMD Win |

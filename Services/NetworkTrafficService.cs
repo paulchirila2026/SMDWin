@@ -24,7 +24,8 @@ namespace SMDWin.Services
         public async Task<List<PortScanResult>> ScanPortsAsync(
             string host, int startPort, int endPort,
             IProgress<PortScanResult>? progress = null,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            IReadOnlyList<int>? onlyPorts = null)   // a preset list (e.g. "common ports") instead of the range
         {
             var results = new List<PortScanResult>();
 
@@ -58,8 +59,9 @@ namespace SMDWin.Services
             var sem = new SemaphoreSlim(isLocalTarget ? 100 : 50);
             var tasks = new List<Task>();
 
-            for (int port = startPort; port <= endPort && !ct.IsCancellationRequested; port++)
+            foreach (int port in onlyPorts ?? Enumerable.Range(startPort, Math.Max(0, endPort - startPort + 1)))
             {
+                if (ct.IsCancellationRequested) break;
                 int p = port;
                 await sem.WaitAsync(ct);
                 tasks.Add(Task.Run(async () =>

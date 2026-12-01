@@ -49,8 +49,11 @@ namespace SMDWin.Views
                 double w = root.ActualWidth, h = root.ActualHeight;
                 int pw = (int)Math.Ceiling(w * dpi.DpiScaleX), ph = (int)Math.Ceiling(h * dpi.DpiScaleY);
 
-                var bg = TryFindResource("AuroraBaseBrush") as Brush
-                      ?? (TryFindResource("BgDarkColor") is Color c ? new SolidColorBrush(c) : Brushes.Black);
+                // Always a solid theme colour under the picture: with Mica the window background is transparent,
+                // and the saved PNG showed a checkerboard under the interface.
+                Brush bg = TryFindResource("BgDarkColor") is System.Windows.Media.Color c ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(c.R, c.G, c.B))
+                         : TryFindResource("BgDarkBrush") is SolidColorBrush sb ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(sb.Color.R, sb.Color.G, sb.Color.B))
+                         : Brushes.Black;
                 var dv = new DrawingVisual();
                 using (var dc = dv.RenderOpen())
                 {

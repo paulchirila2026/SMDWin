@@ -343,15 +343,15 @@ namespace SMDWin.Services
 
             if (isLight)
             {
-                SetLift("Lift.Canvas",           "#F3F4F6");
-                SetLift("Lift.Surface",          "#FAFAFA");
-                SetLift("Lift.Surface2",         "#E9EEF5");
-                SetLift("Lift.Border",           "#D1CDC9");
-                SetLift("Lift.Border2",          "#C4C0BB");
-                SetLift("Lift.Text",             "#1C1917");
-                SetLift("Lift.TextMuted",        "#44403C");
-                SetLift("Lift.TextSoft",         "#57534E");
-                SetLift("Lift.TextDim",          "#A8A29E");
+                SetLift("Lift.Canvas",           "#F3F3F3");
+                SetLift("Lift.Surface",          "#FFFFFF");
+                SetLift("Lift.Surface2",         "#F5F5F5");
+                SetLift("Lift.Border",           "#E0E0E0");
+                SetLift("Lift.Border2",          "#D1D1D1");
+                SetLift("Lift.Text",             "#1B1B1B");
+                SetLift("Lift.TextMuted",        "#3B3B3B");
+                SetLift("Lift.TextSoft",         "#5F5F5F");
+                SetLift("Lift.TextDim",          "#6E6E6E");
                 SetLift("Lift.AccentBrush",      accentHex);
                 // Hover: slightly lighter variant
                 var acL = ParseHex(accentHex);
@@ -365,9 +365,9 @@ namespace SMDWin.Services
                         (byte)Math.Max(0, acL.R - 20),
                         (byte)Math.Max(0, acL.G - 20),
                         (byte)Math.Max(0, acL.B - 20)));
-                SetLift("Lift.PrimaryBg",        "#1C1917");
-                SetLift("Lift.PrimaryBgHover",   "#292524");
-                SetLift("Lift.PrimaryBgPress",   "#0C0A09");
+                SetLift("Lift.PrimaryBg",        "#1B1B1B");
+                SetLift("Lift.PrimaryBgHover",   "#2B2B2B");
+                SetLift("Lift.PrimaryBgPress",   "#000000");
                 SetLift("Lift.PrimaryFg",        "#FFFFFF");
                 SetLift("Lift.DangerText",       "#B91C1C");
                 SetLift("Lift.DangerBorder",     "#FECACA");
@@ -396,15 +396,15 @@ namespace SMDWin.Services
             }
             else
             {
-                SetLift("Lift.Canvas",           "#0C0A09");
-                SetLift("Lift.Surface",          "#242D3D");
-                SetLift("Lift.Surface2",         "#2E3A4E");  // hover: brighter
-                SetLift("Lift.Border",           "#3D5070");  // a visible border on dark
-                SetLift("Lift.Border2",          "#6B6560");
-                SetLift("Lift.Text",             "#FAFAF9");
-                SetLift("Lift.TextMuted",        "#D6D3D1");
-                SetLift("Lift.TextSoft",         "#A8A29E");
-                SetLift("Lift.TextDim",          "#78716C");
+                SetLift("Lift.Canvas",           "#202020");
+                SetLift("Lift.Surface",          "#2B2B2B");
+                SetLift("Lift.Surface2",         "#323232");  // hover: brighter
+                SetLift("Lift.Border",           "#3A3A3A");  // a visible border on dark
+                SetLift("Lift.Border2",          "#454545");
+                SetLift("Lift.Text",             "#FFFFFF");
+                SetLift("Lift.TextMuted",        "#D6D6D6");
+                SetLift("Lift.TextSoft",         "#ABABAB");
+                SetLift("Lift.TextDim",          "#9A9A9A");
                 SetLift("Lift.AccentBrush",      accentHex);
                 var acD = ParseHex(accentHex);
                 resources["Lift.AccentHover"] = new SolidColorBrush(
@@ -417,10 +417,10 @@ namespace SMDWin.Services
                         (byte)Math.Min(255, acD.R + 50),
                         (byte)Math.Min(255, acD.G + 50),
                         (byte)Math.Min(255, acD.B + 50)));
-                SetLift("Lift.PrimaryBg",        "#FAFAF9");
-                SetLift("Lift.PrimaryBgHover",   "#E7E5E4");
-                SetLift("Lift.PrimaryBgPress",   "#D6D3D1");
-                SetLift("Lift.PrimaryFg",        "#0C0A09");
+                SetLift("Lift.PrimaryBg",        "#FFFFFF");
+                SetLift("Lift.PrimaryBgHover",   "#E6E6E6");
+                SetLift("Lift.PrimaryBgPress",   "#D1D1D1");
+                SetLift("Lift.PrimaryFg",        "#1B1B1B");
                 SetLift("Lift.DangerText",       "#FCA5A5");
                 SetLift("Lift.DangerBorder",     "#7F1D1D");
                 SetLift("Lift.DangerHoverBg",    "#450A0A");

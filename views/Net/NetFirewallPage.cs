@@ -67,7 +67,7 @@ namespace SMDWin.Views.Net
             hdrSp.Children.Add(new TextBlock { Text = MainWindow.PT("Firewall Rules"), FontSize = Ui.FontXL, FontWeight = FontWeights.Bold,
                 Foreground = NetWindowHelper.Res("TextPrimaryBrush") });
             hdrSp.Children.Add(new TextBlock { Text = MainWindow.PT("Windows Defender Firewall — inbound & outbound"),
-                FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,2,0,0), Opacity = 0.7 });
+                FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,2,0,0) });
             Grid.SetColumn(hdrSp, 0); hdr.Children.Add(hdrSp);
             var hdrRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             hdrRight.Children.Add(new TextBlock { Text = "Filter:", VerticalAlignment = VerticalAlignment.Center,

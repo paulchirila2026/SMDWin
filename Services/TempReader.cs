@@ -705,6 +705,9 @@ namespace SMDWin.Services
                     snap.GpuSensorName += " (≈ CPU pkg)";
             }
 
+            // the processor load the way Task Manager shows it (see WinCpuUtility); the sensor value stays when it is missing
+            if (WinCpuUtility.Read() is float winLoad) snap.CpuLoadPct = winLoad;
+
             SensorValidation.Sanitize(snap);
             snap.CapturedUtc = DateTime.UtcNow;
             return snap;

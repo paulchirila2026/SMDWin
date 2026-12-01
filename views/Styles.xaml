@@ -1277,7 +1277,7 @@
   <!-- ═══════════════════════════════════════════════════════════════════════
        LIFT DESIGN SYSTEM — tokens (default dark, suprascrise de ThemeManager)
        ─────────────────────────────────────────────────────────────────────── -->
-  <SolidColorBrush x:Key="Lift.Canvas"           Color="#0C0A09"/>
+  <SolidColorBrush x:Key="Lift.Canvas"           Color="#202020"/>
   <!-- Design handoff tokens — sidebar active item -->
   <!-- defaults = Dark (ThemeManager replaces them per theme) -->
   <SolidColorBrush x:Key="SbItemActiveBg"        Color="#425B9BFF"/>
@@ -1288,21 +1288,21 @@
   <SolidColorBrush x:Key="SbItemActivePillFg"    Color="#ECEEF1"/>
   <SolidColorBrush x:Key="SbItemActiveIconBrush" Color="#5B9BFF"/>
   <SolidColorBrush x:Key="SbRailBrush"           Color="#4F8AF0"/>
-  <SolidColorBrush x:Key="Lift.Surface"          Color="#1C1917"/>
-  <SolidColorBrush x:Key="Lift.Surface2"         Color="#292524"/>
-  <SolidColorBrush x:Key="Lift.Border"           Color="#3C3633"/>
-  <SolidColorBrush x:Key="Lift.Border2"          Color="#57534E"/>
-  <SolidColorBrush x:Key="Lift.Text"             Color="#FAFAF9"/>
-  <SolidColorBrush x:Key="Lift.TextMuted"        Color="#D6D3D1"/>
-  <SolidColorBrush x:Key="Lift.TextSoft"         Color="#A8A29E"/>
-  <SolidColorBrush x:Key="Lift.TextDim"          Color="#78716C"/>
+  <SolidColorBrush x:Key="Lift.Surface"          Color="#2B2B2B"/>
+  <SolidColorBrush x:Key="Lift.Surface2"         Color="#323232"/>
+  <SolidColorBrush x:Key="Lift.Border"           Color="#3A3A3A"/>
+  <SolidColorBrush x:Key="Lift.Border2"          Color="#454545"/>
+  <SolidColorBrush x:Key="Lift.Text"             Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="Lift.TextMuted"        Color="#D6D6D6"/>
+  <SolidColorBrush x:Key="Lift.TextSoft"         Color="#ABABAB"/>
+  <SolidColorBrush x:Key="Lift.TextDim"          Color="#9A9A9A"/>
   <SolidColorBrush x:Key="Lift.AccentBrush"      Color="#818CF8"/>
   <SolidColorBrush x:Key="Lift.AccentHover"      Color="#A5B4FC"/>
   <SolidColorBrush x:Key="Lift.AccentPress"      Color="#C7D2FE"/>
-  <SolidColorBrush x:Key="Lift.PrimaryBg"        Color="#FAFAF9"/>
-  <SolidColorBrush x:Key="Lift.PrimaryBgHover"   Color="#E7E5E4"/>
-  <SolidColorBrush x:Key="Lift.PrimaryBgPress"   Color="#D6D3D1"/>
-  <SolidColorBrush x:Key="Lift.PrimaryFg"        Color="#0C0A09"/>
+  <SolidColorBrush x:Key="Lift.PrimaryBg"        Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="Lift.PrimaryBgHover"   Color="#E6E6E6"/>
+  <SolidColorBrush x:Key="Lift.PrimaryBgPress"   Color="#D1D1D1"/>
+  <SolidColorBrush x:Key="Lift.PrimaryFg"        Color="#1B1B1B"/>
   <SolidColorBrush x:Key="Lift.DangerText"       Color="#FCA5A5"/>
   <SolidColorBrush x:Key="Lift.DangerBorder"     Color="#7F1D1D"/>
   <SolidColorBrush x:Key="Lift.DangerHoverBg"    Color="#450A0A"/>

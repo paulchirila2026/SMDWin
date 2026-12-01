@@ -675,7 +675,7 @@ namespace SMDWin.Views
                 if (_cachedTpmText != null)
                 {
                     tpm.Text = _cachedTpmText;
-                    tpm.Foreground = _cachedTpmBrush ?? _brGray;
+                    SetCachedValueFg(tpm, _cachedTpmBrush ?? _brGray);
                 }
                 else if (DashSlowWaiting) { tpm.Text = "…"; }
                 else
@@ -733,7 +733,7 @@ namespace SMDWin.Views
                 if (_cachedLicenseText != null)
                 {
                     lic.Text = _cachedLicenseText;
-                    lic.Foreground = _cachedLicenseBrush ?? _brGray;
+                    SetCachedValueFg(lic, _cachedLicenseBrush ?? _brGray);
                 }
                 else if (DashSlowWaiting) { lic.Text = "…"; }
                 else
@@ -1683,5 +1683,17 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug(ex.Message); }
             finally { _glanceBusy = false; }
         }
-    }
+    
+        /// <summary>
+        /// A cached value colour: the normal text colour is set as a theme reference, so it follows a theme switch
+        /// (a cached brush object kept the Light text colour on the Dark theme — dark text on a dark card).
+        /// </summary>
+        private void SetCachedValueFg(TextBlock t, System.Windows.Media.Brush b)
+        {
+            if (b is SolidColorBrush sc && (sc.Color == System.Windows.Media.Color.FromRgb(0x1B, 0x1B, 0x1B) || sc.Color == System.Windows.Media.Colors.White
+                || ReferenceEquals(b, TryFindResource("TextPrimaryBrush"))))
+                t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            else t.Foreground = b;
+        }
+}
 }

@@ -24,34 +24,54 @@ namespace SMDWin.Views
         private HashSet<Style>? _cardStyles;
 
         /// <summary>
-        /// Opening a page has ONE motion: the cards coming in one after another. The page itself stays hidden until that starts
-        /// (set here, before the first frame), so it is never shown whole and then restarted card by card. A page without
-        /// cards of the shared styles gets a short fade of the whole page instead.
+        /// Opening a page has ONE motion, as in Windows 11 Settings: the whole page fades in and rises 12 px (short, slowing down
+        /// at the end). It replaced the card-by-card entrance, which animated up to 16 cards at once while the page was still
+        /// filling itself and looked jerky on slower PCs. During the motion the page is drawn as one cached picture
+        /// (BitmapCache), so the graphics card only moves a bitmap; the cache is removed at the end so the text stays sharp.
         /// </summary>
         private void AnimateCardsIn(FrameworkElement page)
         {
             if (!Fx.Motion) return;
             page.BeginAnimation(UIElement.OpacityProperty, null);
             page.Opacity = 0;
-            // after layout, so the positions (for the order) are known
+            // after layout, so the first frame of the motion is the finished page
             _ = Dispatcher.InvokeAsync(() =>
             {
-                bool animated = false;
-                try { animated = RunCardsIn(page); }
-                catch (Exception ex) { AppLogger.Debug($"AnimateCardsIn: {ex.Message}"); }
-                finally
-                {
-                    if (animated) page.Opacity = 1;   // the cards now hold the motion (each starts at 0)
-                    else
-                    {
-                        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-                        fade.Completed += (_, _) => { page.BeginAnimation(UIElement.OpacityProperty, null); page.Opacity = 1; };
-                        page.BeginAnimation(UIElement.OpacityProperty, fade);
-                    }
-                }
+                try { RunPageIn(page); }
+                catch (Exception ex) { AppLogger.Debug($"AnimateCardsIn: {ex.Message}"); page.BeginAnimation(UIElement.OpacityProperty, null); page.Opacity = 1; }
             }, DispatcherPriority.Loaded);
         }
 
+        private static void RunPageIn(FrameworkElement page)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            ease.Freeze();
+            var oldCache = page.CacheMode;
+            double scale = 1.0;
+            try { scale = VisualTreeHelper.GetDpi(page).DpiScaleX; } catch (Exception ex) { AppLogger.Debug($"RunPageIn dpi: {ex.Message}"); }
+            page.CacheMode = new BitmapCache(scale) { SnapsToDevicePixels = true };
+
+            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease };
+            fade.Completed += (_, _) =>
+            {
+                page.BeginAnimation(UIElement.OpacityProperty, null);
+                page.Opacity = 1;
+                page.CacheMode = oldCache;
+            };
+
+            // the rise only when the page has no transform of its own
+            if (page.RenderTransform == null || page.RenderTransform == Transform.Identity)
+            {
+                var tt = new TranslateTransform(0, 12);
+                page.RenderTransform = tt;
+                var rise = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(230)) { EasingFunction = ease };
+                rise.Completed += (_, _) => page.RenderTransform = Transform.Identity;
+                tt.BeginAnimation(TranslateTransform.YProperty, rise);
+            }
+            page.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
+
+        /// <summary>The previous entrance (cards one after another) — kept for the developer window, not used when a page opens.</summary>
         private bool RunCardsIn(FrameworkElement page)
         {
             if (!page.IsVisible) return false;

@@ -30,7 +30,11 @@ namespace SMDWin.Views.Net
 
         private sealed class TraceHop : INotifyPropertyChanged
         {
-            private string _host = "";
+            private string _host = "", _role = "", _owner = "";
+            public string Role     { get => _role;  set { _role = value;  PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Role))); } }
+            public string Owner    { get => _owner; set { _owner = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Owner))); } }
+            public double? Ms      { get; set; }
+            public bool   IsTarget { get; set; }
             public int    Hop      { get; set; }
             public string Ip       { get; set; } = "";
             public string Host     { get => _host; set { _host = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Host))); } }
@@ -56,6 +60,7 @@ namespace SMDWin.Views.Net
             var root = new Grid { Margin = new Thickness(20, 16, 20, 16) };
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });                       // antet
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });                       // stare
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });                       // chart + map
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });   // tabel
 
             var header = NetWindowHelper.ToolHeader(
@@ -83,6 +88,8 @@ namespace SMDWin.Views.Net
             _grid.Columns.Add(new DataGridTextColumn { Header = "#",        Binding = new System.Windows.Data.Binding("Hop"),  Width = new DataGridLength(40) });
             _grid.Columns.Add(new DataGridTextColumn { Header = "IP",       Binding = new System.Windows.Data.Binding("Ip"),   Width = new DataGridLength(130) });
             _grid.Columns.Add(new DataGridTextColumn { Header = "Hostname", Binding = new System.Windows.Data.Binding("Host"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("What it is"), Binding = new System.Windows.Data.Binding("Role"), Width = new DataGridLength(1, DataGridLengthUnitType.Star), FontWeight = FontWeights.SemiBold });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Owner · place"), Binding = new System.Windows.Data.Binding("Owner"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
             _grid.Columns.Add(new DataGridTextColumn { Header = LanguageService.S("NetTools", "TraceLossColumn", "Loss"), Binding = new System.Windows.Data.Binding("Loss"), Width = new DataGridLength(70) });
 
             var rttCol = new DataGridTemplateColumn { Header = LanguageService.S("NetTools", "TraceRttColumn", "Time (avg)"), Width = new DataGridLength(110) };
@@ -95,7 +102,7 @@ namespace SMDWin.Views.Net
             rttFef.SetValue(TextBlock.MarginProperty, new Thickness(4, 0, 0, 0));
             rttTpl.VisualTree = rttFef; rttCol.CellTemplate = rttTpl;
             _grid.Columns.Add(rttCol);
-            var placeholder = NetWindowHelper.MakePlaceholder(LanguageService.S("NetTools", "TraceHint", "Type a host and press Trace — every router on the way appears here"), "🌐");
+            var placeholder = NetWindowHelper.MakePlaceholder(MainWindow.PT("Type a site or an address and press Trace — every router on the way appears here, with what it is (your router, your provider, the internet) and where it is."), "🌐");
             NetWindowHelper.ShowWhenEmpty(_grid, placeholder);
             var gridWrap = new Grid();
             gridWrap.Children.Add(_grid);
@@ -106,7 +113,22 @@ namespace SMDWin.Views.Net
             withHead.Children.Add(NetWindowHelper.CardHead("Route", "Every router on the way, in order", "M4 6h16 M4 12h16 M4 18h10"));
             Grid.SetRow(gridWrap, 1); withHead.Children.Add(gridWrap);
             gridBorder.Child = withHead;
-            Grid.SetRow(gridBorder, 2); root.Children.Add(gridBorder);
+            Grid.SetRow(gridBorder, 3); root.Children.Add(gridBorder);
+
+            // the time to each hop (where the delay comes from) and the map of the route, side by side
+            var visuals = new Grid { Height = 240, Margin = new Thickness(0, 0, 0, 12) };
+            visuals.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            visuals.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            visuals.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
+            _chart = new HopChart();
+            var chartCard = NetWindowHelper.CardWithHead("Delay", MainWindow.PT("Time to each hop"), _chart, "M3 17l6-6 4 4 8-8");
+            visuals.Children.Add(chartCard);
+            _map = new WorldMapView { EmptyText = MainWindow.PT("The places of the route appear here — private addresses (your router, your provider's network) have no place.") };
+            _btnOnline = NetWindowHelper.SecondaryButton(MainWindow.PT("Owners and cities (online)"));
+            _btnOnline.Click += async (_, _) => await OnlineLookupAsync(askFirst: true);
+            var mapCard = NetWindowHelper.CardWithHead("Map", MainWindow.PT("Where the route goes (approximate)"), _map, "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20", _btnOnline);
+            Grid.SetColumn(mapCard, 2); visuals.Children.Add(mapCard);
+            Grid.SetRow(visuals, 2); root.Children.Add(visuals);
             return root;
         }
 
@@ -130,6 +152,10 @@ namespace SMDWin.Views.Net
             string okHex = StatusHex("StatusOkBrush"), warnHex = StatusHex("StatusWarnBrush"), critHex = StatusHex("StatusCritBrush"), naHex = StatusHex("StatusNaBrush");
             bool reached = false;
             double lastRtt = 0;
+            string? gateway = DefaultGateway();
+            bool sawPublic = false;
+            _hops = hops;
+            RefreshVisuals(hops);
 
             try
             {
@@ -170,8 +196,13 @@ namespace SMDWin.Views.Net
                             Loss = $"{lossPct}%",
                             Rtt = times.Count > 0 ? FormatMs(avg) : "*",
                             RttColor = times.Count == 0 ? naHex : avg > 150 ? critHex : avg > 60 ? warnHex : okHex,
+                            Ms = times.Count > 0 ? avg : null,
+                            IsTarget = done,
                         };
-                        await Dispatcher.InvokeAsync(() => hops.Add(hop));
+                        hop.Role = RoleOf(hop, gateway, ref sawPublic);
+                        if (ip == "*") hop.Host = MainWindow.PT("no answer to this test — normal when the next hops answer");
+                        hop.Owner = OfflineOwner(ip);
+                        await Dispatcher.InvokeAsync(() => { hops.Add(hop); RefreshVisuals(hops); });
                         silent = times.Count == 0 ? silent + 1 : 0;
                         if (times.Count > 0) lastRtt = avg;
                         if (ip != "*") _ = ResolveHostAsync(hop, ip, ct);   // the names are filled in as they arrive, without stopping the trace
@@ -188,8 +219,100 @@ namespace SMDWin.Views.Net
                 : reached
                     ? string.Format(LanguageService.S("NetTools", "TraceCompleteFmt", "Complete — {0} hops."), hops.Count) + $"  ·  {FormatMs(lastRtt)}"
                     : string.Format(LanguageService.S("NetTools", "TraceNotReachedFmt", "Stopped after {0} hops — the host did not answer."), hops.Count);
+            if (!ct.IsCancellationRequested && Conclusion(hops, reached) is { Length: > 0 } verdict)
+                _txtStatus.Text += "   " + verdict;
             _btnStart.IsEnabled = true; _btnStop.IsEnabled = false;
+            if (SettingsService.Current.NetOnlineIpInfo && !ct.IsCancellationRequested) await OnlineLookupAsync(askFirst: false);
         }
+
+        // ── what each hop is, the chart, the map ────────────────────────────────────────────────────────────────
+
+        private HopChart _chart = null!;
+        private WorldMapView _map = null!;
+        private Button _btnOnline = null!;
+        private ObservableCollection<TraceHop>? _hops;
+
+        private static string? DefaultGateway()
+        {
+            try
+            {
+                return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                    .SelectMany(n => n.GetIPProperties().GatewayAddresses)
+                    .Select(g => g.Address)
+                    .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !a.Equals(System.Net.IPAddress.Any))?.ToString();
+            }
+            catch (Exception ex) { AppLogger.Debug($"Traceroute gateway: {ex.Message}"); return null; }
+        }
+
+        /// <summary>Which part of the path a hop belongs to, in plain words.</summary>
+        private static string RoleOf(TraceHop hop, string? gateway, ref bool sawPublic)
+        {
+            if (hop.Ip == "*") return MainWindow.PT("No answer");
+            if (!System.Net.IPAddress.TryParse(hop.Ip, out var a)) return "";
+            if (hop.Ip == gateway || (hop.Hop == 1 && NetRouteInfo.IsPrivate(a))) return MainWindow.PT("Your router");
+            if (hop.IsTarget)
+                return NetRouteInfo.WellKnown(hop.Ip) is { } wk ? MainWindow.PT("Destination") + " — " + wk : MainWindow.PT("Destination");
+            if (NetRouteInfo.IsPrivate(a) || NetRouteInfo.IsCarrierNat(a))
+                return sawPublic ? MainWindow.PT("Private network on the way") : MainWindow.PT("Your provider's network (ISP)");
+            if (!sawPublic) { sawPublic = true; return MainWindow.PT("Provider's exit to the internet"); }
+            return MainWindow.PT("Internet");
+        }
+
+        private static string OfflineOwner(string ip) => ip == "*" ? "" : GeoIpService.CountryDisplay(ip);
+
+        private void RefreshVisuals(IEnumerable<TraceHop> hops)
+        {
+            var list = hops.ToList();
+            _chart.SetHops(list.Select(h => (h.Hop, h.Ms)));
+            var pts = new List<WorldMapView.MapPoint>();
+            foreach (var h in list)
+            {
+                if (h.Ip == "*") continue;
+                if (NetRouteInfo.Locate(h.Ip, h.Host) is { } place)
+                    pts.Add(new WorldMapView.MapPoint(place.Lat, place.Lon, $"{h.Hop} · {place.Label}", place.Precise, h.IsTarget));
+            }
+            _map.SetPoints(pts);
+        }
+
+        /// <summary>One sentence about the route: is it fine, and where does most of the delay come from.</summary>
+        private static string Conclusion(IList<TraceHop> hops, bool reached)
+        {
+            if (!reached) return MainWindow.PT("The destination did not answer — it may block this test (many servers do), or the route stops at the last hop that answered.");
+            var jump = HopChart.BiggestJump(hops.Select(h => (h.Hop, h.Ms)).ToList());
+            var last = hops.LastOrDefault();
+            string verdict = last?.Ms is double ms && ms > 150 ? MainWindow.PT("The route is slow.") : MainWindow.PT("The route is fine.");
+            if (jump is { } j && j.Delta >= 15)
+            {
+                var to = hops.FirstOrDefault(h => h.Hop == j.To);
+                verdict += " " + MainWindow.PT("Most of the delay is added at hop {0} ({1}, +{2} ms).", j.To, to?.Role ?? "", j.Delta.ToString("0"));
+            }
+            return verdict;
+        }
+
+        /// <summary>The owner and city of each public hop from ipinfo.io — asked once, then remembered in Settings.</summary>
+        private async System.Threading.Tasks.Task OnlineLookupAsync(bool askFirst)
+        {
+            if (_hops == null || _hops.Count == 0) return;
+            if (!SettingsService.Current.NetOnlineIpInfo)
+            {
+                if (!askFirst) return;
+                if (!NetConsent.AskOnlineLookup(this)) return;
+            }
+            _btnOnline.IsEnabled = false;
+            try
+            {
+                var hops = _hops.ToList();
+                await NetRouteInfo.LookupOnlineAsync(hops.Select(h => h.Ip), CancellationToken.None);
+                foreach (var h in hops)
+                    if (NetRouteInfo.Online(h.Ip) is { } o)
+                        h.Owner = string.Join(" · ", new[] { o.Org, string.IsNullOrEmpty(o.City) ? "" : $"{o.City}, {o.Country}" }.Where(x => x.Length > 0));
+                RefreshVisuals(hops);
+            }
+            catch (Exception ex) { AppLogger.Debug($"Traceroute online lookup: {ex.Message}"); }
+            finally { _btnOnline.IsEnabled = true; }
+        }
+
 
         private async System.Threading.Tasks.Task ResolveHostAsync(TraceHop hop, string ip, CancellationToken ct)
         {

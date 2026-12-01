@@ -153,6 +153,7 @@ namespace SMDWin.Services
         /// </summary>
         public async Task<List<SMDWin.Models.LocalNetworkDevice>> ScanLocalNetworkAsync(
             IProgress<string>? progress = null,
+            Action<SMDWin.Models.LocalNetworkDevice>? onFound = null,
             System.Threading.CancellationToken ct = default)
         {
             // subnet and gateway chosen NOW from the SAME adapter — the one with the real default route (not the first active
@@ -244,6 +245,8 @@ namespace SMDWin.Services
                                 }
 
                                 found.Add(dev);
+                                // the page shows each device as soon as it answers (the table no longer waits for the whole scan)
+                                try { onFound?.Invoke(dev); } catch (Exception cbEx) { AppLogger.Debug($"LAN onFound: {cbEx.Message}"); }
                                 try { progress?.Report($"Found: {ip}  ({found.Count} devices so far)"); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                             }
                         }

@@ -10,17 +10,17 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!-- ===== Surfaces (warm stone) ===== -->
-  <SolidColorBrush x:Key="Lift.Canvas"    Color="#F3F4F6" />
-  <SolidColorBrush x:Key="Lift.Surface"   Color="#FAFAFA" />
-  <SolidColorBrush x:Key="Lift.Surface2"  Color="#F5F5F4" />
-  <SolidColorBrush x:Key="Lift.Border"    Color="#D1CDC9" />
-  <SolidColorBrush x:Key="Lift.Border2"   Color="#C4C0BB" />
+  <SolidColorBrush x:Key="Lift.Canvas"    Color="#F3F3F3" />
+  <SolidColorBrush x:Key="Lift.Surface"   Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Lift.Surface2"  Color="#F5F5F5" />
+  <SolidColorBrush x:Key="Lift.Border"    Color="#E0E0E0" />
+  <SolidColorBrush x:Key="Lift.Border2"   Color="#D1D1D1" />
 
   <!-- ===== Text ===== -->
-  <SolidColorBrush x:Key="Lift.Text"        Color="#1C1917" />
-  <SolidColorBrush x:Key="Lift.TextMuted"   Color="#44403C" />
-  <SolidColorBrush x:Key="Lift.TextSoft"    Color="#57534E" />
-  <SolidColorBrush x:Key="Lift.TextDim"     Color="#A8A29E" />
+  <SolidColorBrush x:Key="Lift.Text"        Color="#1B1B1B" />
+  <SolidColorBrush x:Key="Lift.TextMuted"   Color="#3B3B3B" />
+  <SolidColorBrush x:Key="Lift.TextSoft"    Color="#5F5F5F" />
+  <SolidColorBrush x:Key="Lift.TextDim"     Color="#6E6E6E" />
 
   <!-- ===== Accent (indigo) ===== -->
   <SolidColorBrush x:Key="Lift.Accent"       Color="#4338CA" />
@@ -28,9 +28,9 @@
   <SolidColorBrush x:Key="Lift.AccentPress"  Color="#312E81" />
 
   <!-- ===== Primary CTA (near-black on light) ===== -->
-  <SolidColorBrush x:Key="Lift.PrimaryBg"       Color="#1C1917" />
-  <SolidColorBrush x:Key="Lift.PrimaryBgHover"  Color="#292524" />
-  <SolidColorBrush x:Key="Lift.PrimaryBgPress"  Color="#0C0A09" />
+  <SolidColorBrush x:Key="Lift.PrimaryBg"       Color="#1B1B1B" />
+  <SolidColorBrush x:Key="Lift.PrimaryBgHover"  Color="#2B2B2B" />
+  <SolidColorBrush x:Key="Lift.PrimaryBgPress"  Color="#000000" />
   <SolidColorBrush x:Key="Lift.PrimaryFg"       Color="#FFFFFF" />
 
   <!-- ===== Danger ===== -->

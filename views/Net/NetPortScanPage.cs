@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -68,8 +69,34 @@ namespace SMDWin.Views.Net
             Grid.SetRow(header, 0); root.Children.Add(header);
             NetWindowHelper.MakeDraggable(header, this);
 
-            _txtStatus = NetWindowHelper.StatusText("Enter host and press Scan…");
-            Grid.SetRow(_txtStatus, 2); root.Children.Add(_txtStatus);
+            // quick choices: who to scan and which ports, without typing ranges
+            var presets = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
+            presets.Children.Add(NetWindowHelper.HeaderLabel(MainWindow.PT("Quick:")));
+            void Preset(string label, Func<string?> host, int a, int b, int[]? list)
+            {
+                var btn = NetWindowHelper.SecondaryButton(label);
+                btn.Margin = new Thickness(0, 0, 6, 0);
+                btn.Click += (_, _) =>
+                {
+                    if (host() is { } h) _txtHost.Text = h;
+                    _txtPortStart.Text = a.ToString(); _txtPortStop.Text = b.ToString();
+                    _presetPorts = list;
+                    ScanRun_Click(btn, new RoutedEventArgs());
+                };
+                presets.Children.Add(btn);
+            }
+            Preset(MainWindow.PT("This PC · common ports"), () => "127.0.0.1", 1, 65535, PortKnowledge.Common);
+            Preset(MainWindow.PT("Router · common ports"), DefaultGateway, 1, 65535, PortKnowledge.Common);
+            Preset(MainWindow.PT("Printer / camera"), () => null, 1, 65535, PortKnowledge.PrinterCamera);
+            Preset(MainWindow.PT("Ports 1–1024"), () => null, 1, 1024, null);
+            Grid.SetRow(presets, 1); root.Children.Add(presets);
+
+            var statusRow = new DockPanel();
+            _bar = new System.Windows.Controls.ProgressBar { Width = 180, Height = 4, Minimum = 0, Maximum = 1, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            DockPanel.SetDock(_bar, Dock.Right); statusRow.Children.Add(_bar);
+            _txtStatus = NetWindowHelper.StatusText(MainWindow.PT("Choose a quick option, or type a host and a port range and press Scan."));
+            statusRow.Children.Add(_txtStatus);
+            Grid.SetRow(statusRow, 2); root.Children.Add(statusRow);
 
             var gridBorder = NetWindowHelper.ContentCard(null!);
             _grid = NetWindowHelper.StandardDataGrid();
@@ -85,8 +112,27 @@ namespace SMDWin.Views.Net
             fef.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
             statusTpl.VisualTree = fef; statusCol.CellTemplate = statusTpl;
             _grid.Columns.Add(statusCol);
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Service", Binding = new System.Windows.Data.Binding("Service"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-            var _ph = NetWindowHelper.MakePlaceholder(LanguageService.S("NetTools", "PortsHint", "Type a host and a port range, then press Scan — the ports that answer appear here"), "🔍");
+            _grid.Columns.Add(new DataGridTextColumn { Header = "Service", Binding = new System.Windows.Data.Binding("Service"), Width = new DataGridLength(90) });
+            var riskCol = new DataGridTemplateColumn { Header = MainWindow.PT("Attention"), Width = new DataGridLength(110) };
+            var riskTpl = new DataTemplate();
+            var rf = new FrameworkElementFactory(typeof(TextBlock));
+            rf.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("RiskText"));
+            rf.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("RiskHex") { Converter = new NetStringToBrushConverter() });
+            rf.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+            rf.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+            riskTpl.VisualTree = rf; riskCol.CellTemplate = riskTpl;
+            _grid.Columns.Add(riskCol);
+            var meaningCol = new DataGridTextColumn { Header = MainWindow.PT("What it is"), Binding = new System.Windows.Data.Binding("Meaning"), Width = new DataGridLength(2, DataGridLengthUnitType.Star) };
+            var wrap = new Style(typeof(TextBlock));
+            wrap.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+            wrap.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Meaning")));
+            wrap.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center));
+            meaningCol.ElementStyle = wrap;
+            _grid.Columns.Add(meaningCol);
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Program"), Binding = new System.Windows.Data.Binding("Program"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+            var _ph = new NetIntroCard("\uE72E", MainWindow.PT("Open ports"),
+                MainWindow.PT("Checks which TCP ports of a device answer — each open port is a door a program keeps open. For each one: what it usually is, whether it deserves attention and, on this PC, which program opened it."),
+                MainWindow.PT("Common ports: a few seconds"), MainWindow.PT("1–1024: under a minute"));
             NetWindowHelper.ShowWhenEmpty(_grid, _ph);
             var _gridWrap = new Grid();
             _gridWrap.Children.Add(_grid);
@@ -120,25 +166,35 @@ namespace SMDWin.Views.Net
             if (!int.TryParse(_txtPortStop.Text,  out int pStop))  pStop  = 1024;
             pStart = Math.Max(1, Math.Min(65535, pStart));
             pStop  = Math.Max(pStart, Math.Min(65535, pStop));
-            if (pStop - pStart > 5000) { NetWindowHelper.ShowInfo("Max 5 000 ports per scan.", "SMD Win", this); return; }
+            var list = _presetPorts; _presetPorts = null;
+            if (list == null && pStop - pStart > 5000) { NetWindowHelper.ShowInfo("Max 5 000 ports per scan.", "SMD Win", this); return; }
+            var listeners = IsThisPc(host) ? ListeningPrograms() : new System.Collections.Generic.Dictionary<int, string>();
 
             _btnScan.IsEnabled = false; _btnStop.IsEnabled = true;
-            _txtStatus.Text = $"Scanning {host} ports {pStart}–{pStop}…";
+            int total = list?.Length ?? pStop - pStart + 1;
+            _txtStatus.Text = list != null ? MainWindow.PT("Checking {0} common ports of {1}…", total, host) : $"Scanning {host} ports {pStart}–{pStop}…";
             var results = new ObservableCollection<PortScanResult>();
             _grid.ItemsSource = results;
-            int scanned = 0, total = pStop - pStart + 1;
+            int scanned = 0;
+            _bar.Value = 0; _bar.Visibility = Visibility.Visible;
             var progress = new Progress<PortScanResult>(r => {
                 if (myGen != _scanGeneration) return;   // an older scan — ignored
-                if (r.IsOpen) results.Add(r);
+                if (r.IsOpen)
+                {
+                    Describe(r, listeners);
+                    int i = 0; while (i < results.Count && results[i].Port < r.Port) i++;
+                    results.Insert(i, r);
+                }
                 scanned++;
-                if (scanned % 50 == 0 || scanned == total)
+                _bar.Value = (double)scanned / Math.Max(1, total);
+                if (scanned % 25 == 0 || scanned == total)
                     _txtStatus.Text = $"Scanned {scanned}/{total} — {results.Count} open";
             });
             try
             {
-                await new NetworkTrafficService().ScanPortsAsync(host, pStart, pStop, progress, cts.Token);
+                await new NetworkTrafficService().ScanPortsAsync(host, pStart, pStop, progress, cts.Token, list);
                 if (myGen != _scanGeneration) return;    // a new scan started in the meantime
-                _txtStatus.Text = $"Complete — {results.Count} open ports out of {total}";
+                _txtStatus.Text = Summary(results, total);
             }
             catch (OperationCanceledException)
             {
@@ -146,8 +202,75 @@ namespace SMDWin.Views.Net
             }
             finally
             {
-                if (myGen == _scanGeneration) { _btnScan.IsEnabled = true; _btnStop.IsEnabled = false; }
+                if (myGen == _scanGeneration) { _btnScan.IsEnabled = true; _btnStop.IsEnabled = false; _bar.Visibility = Visibility.Collapsed; }
             }
+        }
+
+        private System.Windows.Controls.ProgressBar _bar = null!;
+        private int[]? _presetPorts;
+
+        private static string? DefaultGateway()
+        {
+            try
+            {
+                return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                    .SelectMany(n => n.GetIPProperties().GatewayAddresses).Select(g => g.Address)
+                    .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !a.Equals(System.Net.IPAddress.Any))?.ToString();
+            }
+            catch (Exception ex) { AppLogger.Debug($"Ports gateway: {ex.Message}"); return null; }
+        }
+
+        private static bool IsThisPc(string host)
+        {
+            if (host is "127.0.0.1" or "localhost" or "::1") return true;
+            try
+            {
+                return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                    .SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(u => u.Address.ToString() == host);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Port → the program listening on it (this PC only), from the Windows connection table.</summary>
+        private static System.Collections.Generic.Dictionary<int, string> ListeningPrograms()
+        {
+            var map = new System.Collections.Generic.Dictionary<int, string>();
+            try
+            {
+                foreach (var c in TcpEStatsService.GetTcpConnectionsWithPid())
+                {
+                    if (!c.State.StartsWith("Listen", StringComparison.OrdinalIgnoreCase)) continue;
+                    int colon = c.Local.LastIndexOf(':');
+                    if (colon < 0 || !int.TryParse(c.Local[(colon + 1)..], out int port) || map.ContainsKey(port)) continue;
+                    string name;
+                    try { using var p = System.Diagnostics.Process.GetProcessById(c.Pid); name = c.Pid == 4 ? "System (Windows)" : p.ProcessName; }
+                    catch { name = $"PID {c.Pid}"; }
+                    map[port] = name;
+                }
+            }
+            catch (Exception ex) { AppLogger.Debug($"Ports listeners: {ex.Message}"); }
+            return map;
+        }
+
+        private static void Describe(PortScanResult r, System.Collections.Generic.Dictionary<int, string> listeners)
+        {
+            var info = PortKnowledge.Lookup(r.Port);
+            r.Meaning = info is { } i ? MainWindow.PT(i.Meaning) : MainWindow.PT("Not a well-known port — the program column (this PC) or the device's manual tells what it is");
+            int level = info?.Level ?? 1;
+            r.RiskText = level switch { 2 => MainWindow.PT("Risky"), 1 => MainWindow.PT("Check"), _ => MainWindow.PT("Normal") };
+            r.RiskHex = Hex(level switch { 2 => "StatusCritBrush", 1 => "StatusWarnBrush", _ => "StatusOkBrush" });
+            if (listeners.TryGetValue(r.Port, out var prog)) r.Program = prog;
+        }
+
+        private static string Hex(string key) => NetWindowHelper.Res(key) is SolidColorBrush b ? b.Color.ToString() : "";
+
+        /// <summary>"Complete — 6 open: 1 risky, 2 to check, 3 normal."</summary>
+        private static string Summary(System.Collections.Generic.IList<PortScanResult> open, int total)
+        {
+            if (open.Count == 0) return MainWindow.PT("Complete — no open ports out of {0}. Nothing answers from outside on these ports.", total);
+            int risky = open.Count(r => r.RiskText == MainWindow.PT("Risky")), check = open.Count(r => r.RiskText == MainWindow.PT("Check"));
+            return MainWindow.PT("Complete — {0} open out of {1}: {2} risky, {3} to check, {4} normal.", open.Count, total, risky, check, open.Count - risky - check);
         }
 
         private void ScanStop_Click(object s, RoutedEventArgs e)

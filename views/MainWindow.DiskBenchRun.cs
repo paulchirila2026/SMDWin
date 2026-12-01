@@ -507,7 +507,8 @@ namespace SMDWin.Views
             SegmentedGauge MakeGauge(WpfColor c) => new SegmentedGauge
             {
                 // the same dial as in the rest of the app — the accent colour
-                Width = 150, Height = 130, Stops = DiskGaugeStops, Unit = "MB/s",
+                Width = 250, Height = 215, Stops = DiskGaugeStops,   // the dials are the main element while the test runs
+                Unit = "MB/s",
             };
             _liveWriteGauge = MakeGauge(writeColor);
             _liveReadGauge  = MakeGauge(readColor);
@@ -531,7 +532,7 @@ namespace SMDWin.Views
             var dialsRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
             // Read first, then Write — the same order as everywhere else
             var rp = GaugePanel(L("READ", "CITIRE", "LESEN", "LECTURE"), readColor, _liveReadGauge);
-            rp.Margin = new Thickness(0, 0, 28, 0);
+            rp.Margin = new Thickness(0, 0, 56, 0);
             dialsRow.Children.Add(rp);
             dialsRow.Children.Add(GaugePanel(L("WRITE", "SCRIERE", "SCHREIBEN", "ÉCRITURE"), writeColor, _liveWriteGauge));
 
@@ -539,7 +540,7 @@ namespace SMDWin.Views
             var pctTb = new TextBlock { Text = "0%", FontSize = Ui.FontL, FontWeight = FontWeights.Bold, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
             pctTb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             progressBlock.Children.Add(pctTb);
-            var barTrack = new Border { Width = 280, Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+            var barTrack = new Border { Width = 420, Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
             barTrack.SetResourceReference(Border.BackgroundProperty, "BgInputBrush");
             var barFill = new Border { Width = 0, Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             barFill.SetResourceReference(Border.BackgroundProperty, "DataBrush");
@@ -557,7 +558,7 @@ namespace SMDWin.Views
             _liveChartCanvas.SizeChanged += (_, _) => { if (_liveChartCanvas != null) DrawSeqChart(_liveChartCanvas); };
             var chartHost = new Border
             {
-                Margin = new Thickness(0, 8, 0, 0), Height = 220, MaxWidth = 1500, CornerRadius = new CornerRadius(6),
+                Margin = new Thickness(0, 8, 0, 0), Height = 170, MaxWidth = 1500, CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(8, 6, 8, 4), Child = _liveChartCanvas, HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             };
             // no box behind the chart: like every other chart, only the grid

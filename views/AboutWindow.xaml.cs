@@ -57,6 +57,8 @@ namespace SMDWin.Views
         {
             AboutLogo.Level = SmdLogo.SegmentCount;
             AboutLogo.PulseProgress = 1;
+            TitleLogo.Level = SmdLogo.SegmentCount;
+            TitleLogo.PulseProgress = 1;
         }
 
         /// <summary>
@@ -79,11 +81,6 @@ namespace SMDWin.Views
 
                 PlayLogoAnimation(AboutLogo, SMDWin.Services.SettingsService.Current.DesignExperimentAboutAnim, AboutAnimSpeed);
 
-                if (TryFindResource("GlowBreathStoryboard") is System.Windows.Media.Animation.Storyboard glow)
-                {
-                    glow.Begin(this, true);
-                    Closed += (_, _) => glow.Stop(this);
-                }
                 Closed += (_, _) => StopLogoAnimation(AboutLogo);
             }
             catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "AboutWindow animations"); }
@@ -227,7 +224,7 @@ namespace SMDWin.Views
                 default:   // "Heartbeat"
                     Intro(logo, 120, speed);
                     logo.PulseDot = -1;
-                    logo.StartHeartbeat(TimeSpan.FromMilliseconds(2000 / speed), speed);
+                    logo.StartHeartbeat(TimeSpan.FromMilliseconds(2000 / speed), 1.0);   // the beat at its natural pace: one every 2.6 s
                     break;
             }
         }
@@ -347,6 +344,7 @@ namespace SMDWin.Views
         private void ApplyLocalizedText()
         {
             static string S(string key, string en) => SMDWin.Services.LanguageService.S("About", key, en);
+            TxtWindowTitle.Text = MainWindow.PT("About SMD Win");
             TxtLabelVersion.Text = S("Build", "Build");
             TxtLabelBuild.Text = S("BuiltOn", "Built on");
             TxtLabelLicense.Text = S("License", "License");

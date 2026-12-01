@@ -6,6 +6,20 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Network › LAN: devices appear in the table as soon as they answer (no more 40 s of empty table); a Type column (router, this PC, computer, phone, printer, camera, TV…, guessed from the maker and the name); devices not seen in the previous scan of the same network are marked "new"; a summary line (how many of each type).
+- Network › Traceroute: what each hop is (your router, your provider's network, the provider's exit to the internet, the destination — e.g. "Google Public DNS"), an explanation for hops that do not answer, a chart of the time to each hop with the biggest increase marked, a map of the route (approximate: router names with airport codes, or the country), a one-sentence verdict. Optional, after asking once: owner and city of each public address (ipinfo.io).
+- Network › DNS: country / owner of each address, mail servers (MX), name servers (NS), alias (CNAME), IPv6, text records, e-mail protection (SPF, DMARC), reverse name for an address, the same name asked to your DNS server and to Cloudflare, Google and Quad9 with the answer time, a warning when your DNS server blocks or redirects the name, and a map of the servers.
+- Network › Ports: quick choices (this PC, the router, printer / camera — common ports in a few seconds, or 1–1024), for each open port what it usually is and whether it deserves attention (normal / check / risky), on this PC the program that opened it, a progress bar and a summary.
+- Network tools start with a card that explains the test instead of an empty table.
+- Processor load as in Task Manager ("% Processor Utility", counts turbo); the first reading after start, which showed 100 %, is skipped. The Benchmark "processor busy" note now says it was measured at the start of the test, and the check card refreshes every 2 s.
+- About window in the Windows 11 style: a standard title bar, the values one per row (the build date is no longer cut), standard buttons, the new logo; the logo's heartbeat is slower.
+- Storage › Benchmark: much larger read/write dials while the test runs, a lower chart.
+- Ping chart: the newest point slides in from the right edge instead of appearing at once.
+- Opening a page: one short fade and rise of the whole page (as in Windows 11 Settings) instead of the cards coming in one by one, which looked jerky on slower PCs.
+- Dark theme: the remaining warm (brownish) greys of tables and cards replaced with the neutral Windows greys; Light theme greys neutral too.
+- Screenshots (camera button and self-test) have a solid background again (they showed a transparent checkerboard with Mica).
+- Contrast: TPM and licence values on the Dashboard kept the Light text colour after switching to Dark; driver arrows, disabled firewall rules; wider columns in Apps (name, "old → new" version) and Startup; long service names in a tooltip.
+- Stability: the app's Windows resource counts (drawing and window objects, handles, threads) are written to the log every few minutes; when Windows runs out of them (error 1816 "Not enough quota") the app logs the counts and closes cleanly instead of showing an error dialog.
 - Self-test fixes (build 133): Wi-Fi access points table — the Security column stayed white after switching to the Light theme; it now follows the theme. Manufacturer column wider.
 - Better contrast for page subtitles, the sidebar search hint, stress plan labels and secondary card labels (no extra transparency on top of the secondary text colour).
 - Dashboard: an idle CPU/GPU is no longer drawn in the accent colour (a red accent made it look like an error).

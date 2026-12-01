@@ -288,7 +288,9 @@ namespace SMDWin.Views
             var rtb = new RenderTargetBitmap(w, h, 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
             var bgVisual = new DrawingVisual();
             using (var dc = bgVisual.RenderOpen())
-                dc.DrawRectangle(win.TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, null, new Rect(0, 0, win.ActualWidth, win.ActualHeight));
+                dc.DrawRectangle(win.TryFindResource("BgDarkColor") is System.Windows.Media.Color bc ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(bc.R, bc.G, bc.B))
+                                 : win.TryFindResource("BgDarkBrush") is SolidColorBrush sbb ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(sbb.Color.R, sbb.Color.G, sbb.Color.B))
+                                 : Brushes.White, null, new Rect(0, 0, win.ActualWidth, win.ActualHeight));
             rtb.Render(bgVisual);
             rtb.Render(win);
             var enc = new PngBitmapEncoder();

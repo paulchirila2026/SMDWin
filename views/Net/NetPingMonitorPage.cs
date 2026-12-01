@@ -570,9 +570,10 @@ namespace SMDWin.Views.Net
                 Canvas.SetLeft(lbl, 2); Canvas.SetTop(lbl, y - 11); _chart.Children.Add(lbl);
             }
 
-            // the data layer shows only the plot (and, below it, the time labels): while it slides, nothing crosses the value labels
+            // the data layer shows only the plot (and, below it, the time labels): while it slides, nothing crosses the value labels;
+            // clipped at the plot edge, so the newest point slides in from the right instead of appearing at once
             var clip = new GeometryGroup();
-            clip.Children.Add(new RectangleGeometry(new Rect(pL, 0, cW + pR, pT + cH + 2)));
+            clip.Children.Add(new RectangleGeometry(new Rect(pL, 0, cW + 1, pT + cH + 2)));
             clip.Children.Add(new RectangleGeometry(new Rect(0, pT + cH + 2, w, Math.Max(0, h - (pT + cH + 2)))));
             _dataClip.Clip = clip;
             long newPings = _lastDrawnIdx >= 0 && _lastDrawnWindow == _windowMinutes && Math.Abs(_lastDrawnWidth - w) < 0.5 ? histIdx - _lastDrawnIdx : 0;

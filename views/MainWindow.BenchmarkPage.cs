@@ -392,7 +392,7 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"Benchmark power plan: {ex.Message}"); }
             if (BenchDiskSpaceShort(_benchDrive) is string spaceMsg) list.Add(spaceMsg);
             if (BenchRecentCpuLoad() is float load && load >= 15)
-                list.Add(PT("The processor is already busy ({0} %) — close the programs that run in the background.", load.ToString("0")));
+                list.Add(PT("At the start of the test the processor was already busy ({0} %) — programs running in the background lower the marks.", load.ToString("0")));
             return list;
         }
 
@@ -441,7 +441,7 @@ namespace SMDWin.Views
         private void StartBenchReadyWatch()
         {
             if (_benchReadyTimer != null) return;
-            _benchReadyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _benchReadyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _benchReadyTimer.Tick += (_, _) =>
             {
                 var chips = _benchReadyChips;

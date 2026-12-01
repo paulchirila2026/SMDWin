@@ -766,8 +766,93 @@ namespace SMDWin.Views.Net
     internal class NetBoolToOpacityConverter : System.Windows.Data.IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-            => (value is bool b && b) ? 1.0 : 0.45;
+            => (value is bool b && b) ? 1.0 : 0.7;   // a disabled rule stays readable (0.45 gave 1.7:1 on the Light theme)
         public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
             => throw new NotImplementedException();
+    }
+
+    /// <summary>
+    /// The card shown in a network tool before there is a result (instead of an empty table): an icon, a title, what the
+    /// test does and two short facts (how long, what it needs). While a test runs the same card says what is happening.
+    /// </summary>
+    internal sealed class NetIntroCard : Border
+    {
+        private readonly TextBlock _title, _body;
+        private readonly WrapPanel _facts;
+
+        public NetIntroCard(string glyph, string title, string body, params string[] facts)
+        {
+            CornerRadius = new CornerRadius(8);
+            BorderThickness = new Thickness(1);
+            Padding = new Thickness(20, 16, 24, 16);
+            Margin = new Thickness(24);
+            MaxWidth = 760;
+            HorizontalAlignment = HorizontalAlignment.Center;
+            VerticalAlignment = VerticalAlignment.Center;
+            SetResourceReference(BackgroundProperty, "CardSurfaceBrush");
+            SetResourceReference(BorderBrushProperty, "CardEdgeBrush");
+
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            var iconBox = new Border { Width = 52, Height = 52, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 16, 0) };
+            iconBox.SetResourceReference(BackgroundProperty, "ControlFillBrush");
+            var icon = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 22,
+                                       HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            icon.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            iconBox.Child = icon;
+            g.Children.Add(iconBox);
+
+            var sp = new StackPanel();
+            _title = new TextBlock { Text = title, FontSize = Ui.FontL, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            _title.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            _body = new TextBlock { Text = body, FontSize = Ui.FontS, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap };
+            _body.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            _facts = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            sp.Children.Add(_title); sp.Children.Add(_body); sp.Children.Add(_facts);
+            Grid.SetColumn(sp, 1); g.Children.Add(sp);
+            Child = g;
+            SetFacts(facts);
+        }
+
+        public void SetText(string title, string body, params string[] facts)
+        {
+            _title.Text = title; _body.Text = body; SetFacts(facts);
+        }
+
+        private void SetFacts(string[] facts)
+        {
+            _facts.Children.Clear();
+            foreach (var f in facts)
+            {
+                if (string.IsNullOrWhiteSpace(f)) continue;
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 18, 2) };
+                var dot = new System.Windows.Shapes.Ellipse { Width = 5, Height = 5, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
+                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
+                var t = new TextBlock { Text = f, FontSize = Ui.FontS };
+                t.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                row.Children.Add(dot); row.Children.Add(t);
+                _facts.Children.Add(row);
+            }
+        }
+    }
+
+    /// <summary>The one question before public addresses are sent to ipinfo.io (Traceroute, DNS); the answer is kept in Settings.</summary>
+    internal static class NetConsent
+    {
+        public static bool AskOnlineLookup(DependencyObject from)
+        {
+            if (SettingsService.Current.NetOnlineIpInfo) return true;
+            string text = MainWindow.PT("To show the owner and the city of each public address, SMD Win sends those addresses (only them) to ipinfo.io over HTTPS. Private addresses never leave the PC. Allow it from now on?");
+            string title = MainWindow.PT("Owners and cities (online)");
+            var owner = Window.GetWindow(from);
+            var r = owner != null
+                ? System.Windows.MessageBox.Show(owner, text, title, MessageBoxButton.YesNo, MessageBoxImage.Question)
+                : System.Windows.MessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (r != MessageBoxResult.Yes) return false;
+            SettingsService.Current.NetOnlineIpInfo = true;
+            SettingsService.Save();
+            return true;
+        }
     }
 }

@@ -1236,6 +1236,12 @@ namespace SMDWin.Models
             _        => "#94A3B8"
         };
 
+        /// <summary>What the port usually is, in plain words (filled by the Ports page).</summary>
+        public string Meaning     { get; set; } = "";
+        /// <summary>The program that listens on the port (only for this PC).</summary>
+        public string Program     { get; set; } = "";
+        public string RiskText    { get; set; } = "";
+        public string RiskHex     { get; set; } = "";
         public string StatusText  => IsOpen ? "✔ Open" : "✘ Closed";
         public string StatusColor => IsOpen ? "#22C55E" : "#94A3B8";
         public string PortDisplay => Port.ToString();
@@ -1376,6 +1382,8 @@ namespace SMDWin.Models
         public bool   PingBackgroundTrackingEnabled { get; set; } = true;
         public string PingBackgroundHost { get; set; } = "8.8.8.8";
         public bool   PingUptimeSustainedOnly { get; set; } = false;
+        /// <summary>Network tools: the user agreed to look up the owner and city of public addresses online (ipinfo.io).</summary>
+        public bool   NetOnlineIpInfo { get; set; } = false;
         public bool EnableAnimations { get; set; } = true;
         /// <summary>The quiet sounds: screenshot shutter, test done, temperature warning.</summary>
         public bool PlaySounds { get; set; } = true;
@@ -1708,6 +1716,11 @@ namespace SMDWin.Models
         public string PingMs     { get; set; } = "—";
         public string Status     { get; set; } = "Online";
         public bool IsRouter     { get; set; }
+        /// <summary>What the device probably is (router, phone, printer…), guessed from the maker, the name and the address.</summary>
+        public string DeviceType { get; set; } = "";
+        /// <summary>Not seen in the previous scan of this network.</summary>
+        public bool IsNew        { get; set; }
+        public string TypeDisplay { get; set; } = "";
 
         // "ms" is added only to a number; "—" and "no ping" stay as they are
         public string PingDisplay => int.TryParse(PingMs.Trim(), out _) ? $"{PingMs.Trim()} ms" : PingMs;
