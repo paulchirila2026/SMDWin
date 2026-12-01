@@ -101,18 +101,7 @@ namespace SMDWin.Views.Net
             var gridBorder = NetWindowHelper.ContentCard(null!);
             _grid = NetWindowHelper.StandardDataGrid();
             _grid.Columns.Add(new DataGridTextColumn { Header = "Port",     Binding = new System.Windows.Data.Binding("PortDisplay"), Width = new DataGridLength(65) });
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Protocol", Binding = new System.Windows.Data.Binding("Protocol"),    Width = new DataGridLength(70) });
 
-            var statusCol = new DataGridTemplateColumn { Header = "Status", Width = new DataGridLength(100) };
-            var statusTpl = new DataTemplate();
-            var fef = new FrameworkElementFactory(typeof(TextBlock));
-            fef.SetBinding(TextBlock.TextProperty,       new System.Windows.Data.Binding("StatusText"));
-            fef.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("StatusColor") { Converter = new NetStringToBrushConverter() });
-            fef.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
-            fef.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
-            statusTpl.VisualTree = fef; statusCol.CellTemplate = statusTpl;
-            _grid.Columns.Add(statusCol);
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Service", Binding = new System.Windows.Data.Binding("Service"), Width = new DataGridLength(90) });
             var riskCol = new DataGridTemplateColumn { Header = MainWindow.PT("Attention"), Width = new DataGridLength(110) };
             var riskTpl = new DataTemplate();
             var rf = new FrameworkElementFactory(typeof(TextBlock));
@@ -130,6 +119,18 @@ namespace SMDWin.Views.Net
             meaningCol.ElementStyle = wrap;
             _grid.Columns.Add(meaningCol);
             _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Program"), Binding = new System.Windows.Data.Binding("Program"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+            // a button on the rows that can be closed from here (the old "Simple TCP/IP Services": ports 7, 9, 13, 17, 19)
+            var actCol = new DataGridTemplateColumn { Header = "", Width = new DataGridLength(110) };
+            var actTpl = new DataTemplate();
+            var bf = new FrameworkElementFactory(typeof(Button));
+            bf.SetValue(Button.ContentProperty, MainWindow.PT("Turn off…"));
+            bf.SetValue(Button.PaddingProperty, new Thickness(10, 2, 10, 2));
+            bf.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            bf.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+            bf.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("CanTurnOff") { Converter = new System.Windows.Controls.BooleanToVisibilityConverter() });
+            bf.AddHandler(Button.ClickEvent, new RoutedEventHandler(TurnOffSimpleTcp_Click));
+            actTpl.VisualTree = bf; actCol.CellTemplate = actTpl;
+            _grid.Columns.Add(actCol);
             var _ph = new NetIntroCard("\uE72E", MainWindow.PT("Open ports"),
                 MainWindow.PT("Checks which TCP ports of a device answer — each open port is a door a program keeps open. For each one: what it usually is, whether it deserves attention and, on this PC, which program opened it."),
                 MainWindow.PT("Common ports: a few seconds"), MainWindow.PT("1–1024: under a minute"));
@@ -209,6 +210,31 @@ namespace SMDWin.Views.Net
         private System.Windows.Controls.ProgressBar _bar = null!;
         private int[]? _presetPorts;
 
+        /// <summary>Stops the "Simple TCP/IP Services" Windows service (simptcp) and sets it to Disabled; then scans again.</summary>
+        private async void TurnOffSimpleTcp_Click(object sender, RoutedEventArgs e)
+        {
+            var owner = Window.GetWindow(this);
+            string text = MainWindow.PT("Ports 7, 9, 13, 17 and 19 come from \"Simple TCP/IP Services\", an old Windows feature that nothing uses today. Stop it and keep it off? (It can be turned on again from Windows Services.)");
+            var ok = owner != null
+                ? System.Windows.MessageBox.Show(owner, text, "SMD Win", MessageBoxButton.YesNo, MessageBoxImage.Question)
+                : System.Windows.MessageBox.Show(text, "SMD Win", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (ok != MessageBoxResult.Yes) return;
+            try
+            {
+                await Task.Run(() =>
+                {
+                    foreach (var args in new[] { "stop simptcp", "config simptcp start= disabled" })
+                    {
+                        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("sc.exe", args) { CreateNoWindow = true, UseShellExecute = false });
+                        p?.WaitForExit(15000);
+                    }
+                });
+                AppLogger.Info("Ports: Simple TCP/IP Services (simptcp) stopped and disabled by the user");
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "Ports: turn off simptcp"); }
+            ScanRun_Click(this, new RoutedEventArgs());
+        }
+
         private static string? DefaultGateway()
         {
             try
@@ -261,6 +287,7 @@ namespace SMDWin.Views.Net
             r.RiskText = level switch { 2 => MainWindow.PT("Risky"), 1 => MainWindow.PT("Check"), _ => MainWindow.PT("Normal") };
             r.RiskHex = Hex(level switch { 2 => "StatusCritBrush", 1 => "StatusWarnBrush", _ => "StatusOkBrush" });
             if (listeners.TryGetValue(r.Port, out var prog)) r.Program = prog;
+            r.CanTurnOff = (r.Port is 7 or 9 or 13 or 17 or 19) && string.Equals(r.Program, "TCPSVCS", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string Hex(string key) => NetWindowHelper.Res(key) is SolidColorBrush b ? b.Color.ToString() : "";

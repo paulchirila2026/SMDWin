@@ -474,7 +474,7 @@ namespace SMDWin.Services
             catch { return null; }
         }
 
-        private static string LookupVendor(string mac)
+        internal static string LookupVendor(string mac)
         {
             return OuiLookupService.Lookup(mac) ?? "—";
         }

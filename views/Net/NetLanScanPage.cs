@@ -95,7 +95,7 @@ namespace SMDWin.Views.Net
             _grid = new DataGrid
             { Style = (Style)System.Windows.Application.Current.Resources["VanillaDataGridStyle"],
                 AutoGenerateColumns = false, IsReadOnly = true,
-                Background = NetWindowHelper.Res("BgCardBrush"),
+                Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 Foreground = NetWindowHelper.Res("TextPrimaryBrush"),
                 BorderThickness = new Thickness(0), GridLinesVisibility = DataGridGridLinesVisibility.None,
                 RowHeight = 34, ColumnHeaderHeight = 38, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow
@@ -284,6 +284,13 @@ namespace SMDWin.Views.Net
                 }));
                 var devices = await _netSvc.ScanLocalNetworkAsync(progress, OnFound, cts.Token);
                 if (myGen != _scanGeneration) return; // a new scan started in the meantime
+                // the broadcast address (.255, FF:FF:FF:FF:FF:FF) and multicast entries from the ARP table are not devices
+                devices = devices.Where(d => !d.IpAddress.EndsWith(".255", StringComparison.Ordinal)
+                                             && !d.MacAddress.StartsWith("FF:FF:FF", StringComparison.OrdinalIgnoreCase)
+                                             && !d.MacAddress.StartsWith("01:00:5E", StringComparison.OrdinalIgnoreCase)).ToList();
+                // this PC: its own MAC and maker (the ARP table never lists the PC itself)
+                foreach (var d in devices.Where(d => thisPc.Contains(d.IpAddress) && (d.MacAddress == "—" || string.IsNullOrEmpty(d.MacAddress))))
+                    if (OwnMac(d.IpAddress) is { } mac) { d.MacAddress = mac; d.Vendor = NetworkService.LookupVendor(mac); }
 
                 // new since the previous scan of this network (the network is known by its router's MAC)
                 var router = devices.FirstOrDefault(d => d.IsRouter);
@@ -293,6 +300,21 @@ namespace SMDWin.Views.Net
                 LanKnownDevices.Save(netKey, devices.Select(d => LanKnownDevices.KeyOf(d.IpAddress, d.MacAddress)));
 
                 _grid.ItemsSource = devices.OrderBy(d => IpSortKey(d.IpAddress)).ToList();
+
+                // a closer look at the unclear ones: a camera answers on 554, a printer on 9100 / 631 / 515
+                var unclear = devices.Where(d => LanDeviceInfo.Guess(d.Vendor, d.Hostname, d.IsRouter, thisPc.Contains(d.IpAddress))
+                                                 is LanDeviceKind.Unknown or LanDeviceKind.NetworkDevice or LanDeviceKind.SmartDevice or LanDeviceKind.Apple or LanDeviceKind.Computer).ToList();
+                var refined = await Task.WhenAll(unclear.Select(async d => (d, k: await LanDeviceProbe.RefineAsync(d.IpAddress, cts.Token))));
+                if (myGen != _scanGeneration) return;
+                bool changed = false;
+                foreach (var (d, k) in refined)
+                    if (k is { } kind)
+                    {
+                        d.DeviceType = KindText(kind);
+                        d.TypeDisplay = d.IsNew ? d.DeviceType + " · " + MainWindow.PT("new") : d.DeviceType;
+                        changed = true;
+                    }
+                if (changed) _grid.Items.Refresh();
                 _intro.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 if (devices.Count == 0)
                     _intro.SetText(MainWindow.PT("No devices answered"), MainWindow.PT("Check that this PC is connected to a network (not only to a VPN) and try again."));
@@ -327,6 +349,7 @@ namespace SMDWin.Views.Net
             LanDeviceKind.NetworkDevice => MainWindow.PT("Network device"),
             LanDeviceKind.SmartDevice   => MainWindow.PT("Smart device"),
             LanDeviceKind.Apple         => MainWindow.PT("Apple device"),
+            LanDeviceKind.Pos           => MainWindow.PT("Cash register / POS"),
             _                           => MainWindow.PT("Unknown"),
         };
 
@@ -360,6 +383,21 @@ namespace SMDWin.Views.Net
             }
             catch (Exception ex) { AppLogger.Debug($"LAN local addresses: {ex.Message}"); }
             return set;
+        }
+
+        private static string? OwnMac(string ip)
+        {
+            try
+            {
+                foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                    if (ni.GetIPProperties().UnicastAddresses.Any(u => u.Address.ToString() == ip))
+                    {
+                        var b = ni.GetPhysicalAddress().GetAddressBytes();
+                        return b.Length == 6 ? string.Join(":", b.Select(x => x.ToString("X2"))) : null;
+                    }
+            }
+            catch (Exception ex) { AppLogger.Debug($"LAN own MAC: {ex.Message}"); }
+            return null;
         }
 
         private static uint IpSortKey(string ip)

@@ -6,6 +6,15 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Cards and tables are the same everywhere: slightly see-through, taking the Mica tint like Windows Settings (the network tables, the storage drive header and some buttons were opaque grey and looked brownish next to the tinted window).
+- Settings › Window transparency (Mica): how much of the desktop colour shows through the window, from all Mica to almost solid (Windows 11).
+- Storage overview: "Drive 1 of 1" is no longer shown with a single drive (the model is the title).
+- Traceroute: a looked-up city that cannot be true for the measured time (a company answering from many cities, e.g. Cloudflare listed in San Francisco while answering in 16 ms) is shown as "a server near you"; the provider's name on its internal hops; "—" instead of repeating the address as the name; a dotted line over hops that did not answer; "8, 9 · Bucharest" on the map.
+- DNS: long answers (e.g. google.com's text records) are no longer cut, so SPF and the TXT list are right (EDNS0, then TCP when still cut); the map moved to the right column.
+- Ports: no more repeated columns (protocol, status, service); a "Turn off…" button for the old Simple TCP/IP Services (ports 7, 9, 13, 17, 19).
+- LAN: the broadcast address is no longer listed as a device; this PC shows its MAC and maker; cameras (answer on 554) and printers (9100 / 631 / 515) are recognised by a short port check; cash registers / POS (Datecs and others).
+- Network › Apps: the Risk column appears only when a program has a risk mark; narrower columns so Location fits.
+- Power › Power use now: a line from the first reading instead of "Collecting data…".
 - Network › LAN: devices appear in the table as soon as they answer (no more 40 s of empty table); a Type column (router, this PC, computer, phone, printer, camera, TV…, guessed from the maker and the name); devices not seen in the previous scan of the same network are marked "new"; a summary line (how many of each type).
 - Network › Traceroute: what each hop is (your router, your provider's network, the provider's exit to the internet, the destination — e.g. "Google Public DNS"), an explanation for hops that do not answer, a chart of the time to each hop with the biggest increase marked, a map of the route (approximate: router names with airport codes, or the country), a one-sentence verdict. Optional, after asking once: owner and city of each public address (ipinfo.io).
 - Network › DNS: country / owner of each address, mail servers (MX), name servers (NS), alias (CNAME), IPv6, text records, e-mail protection (SPF, DMARC), reverse name for an address, the same name asked to your DNS server and to Cloudflare, Google and Quad9 with the answer time, a warning when your DNS server blocks or redirects the name, and a map of the servers.

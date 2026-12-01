@@ -1343,6 +1343,8 @@ namespace SMDWin.Views
         /// takes the height its parent gives it.</summary>
         private FrameworkElement PrSparkline(List<double> values, double fixedHeight, string brushKey)
         {
+            // one reading so far: a flat line at that value instead of an empty card with "Collecting data…"
+            if (values.Count == 1) values = new List<double> { values[0], values[0] };
             var canvas = new Canvas { ClipToBounds = true, Margin = new Thickness(0, 8, 0, 6), Background = System.Windows.Media.Brushes.Transparent, MinHeight = 46 };
             if (fixedHeight > 0) canvas.Height = fixedHeight;
             void Draw()

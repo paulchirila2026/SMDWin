@@ -81,9 +81,6 @@ namespace SMDWin.Views.Net
 
             // left: where the name points (with owner and country), the other records, the map of the addresses
             var left = new Grid();
-            left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10) });
-            left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             _addresses = new StackPanel();
             _addresses.Children.Add(NetWindowHelper.Hint(MainWindow.PT("Type a site name (google.com) or an address and press Lookup: the addresses it points to, who owns them, the mail and name servers, how fast each DNS server answers and where the servers are.")));
             _btnOnline = NetWindowHelper.SecondaryButton(MainWindow.PT("Owners and cities (online)"));
@@ -91,16 +88,17 @@ namespace SMDWin.Views.Net
             _records = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
             var addrBody = new StackPanel(); addrBody.Children.Add(_addresses); addrBody.Children.Add(_records);
             var addressCard = NetWindowHelper.CardWithHead(T("DnsAddressesCaption", "Addresses"), T("DnsAddressesName", "Where this name points"),
-                new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = addrBody, MaxHeight = 360 },
+                new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = addrBody },
                 "M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20 M2 12h20 M12 2c3 3 3 17 0 20 M12 2c-3 3-3 17 0 20", _btnOnline);
             left.Children.Add(addressCard);
             _map = new WorldMapView { ConnectPoints = false, EmptyText = MainWindow.PT("The servers' places appear here after Lookup (approximate).") };
             var mapCard = NetWindowHelper.CardWithHead("Map", MainWindow.PT("Where the servers are (approximate)"), _map, "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20");
             mapCard.MinHeight = 200;
-            Grid.SetRow(mapCard, 2); left.Children.Add(mapCard);
             Grid.SetColumn(left, 0); body.Children.Add(left);
 
             var right = new Grid();
+            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10) });
             right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10) });
             right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -113,6 +111,7 @@ namespace SMDWin.Views.Net
             var resolverCard = NetWindowHelper.CardWithHead(T("DnsResolverCaption", "Your DNS servers"), MainWindow.PT("DNS servers compared"),
                 new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _resolvers }, "M4 6h16 M4 12h16 M4 18h10");
             Grid.SetRow(resolverCard, 2); right.Children.Add(resolverCard);
+            Grid.SetRow(mapCard, 4); right.Children.Add(mapCard);
             Grid.SetColumn(right, 2); body.Children.Add(right);
             Grid.SetRow(body, 2); root.Children.Add(body);
 

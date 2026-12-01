@@ -25,6 +25,7 @@ namespace SMDWin.Views.Net
 {
     public class NetAppsPage : NetToolPage
     {
+        private DataGridTemplateColumn? _riskCol;
         private readonly MainWindow _owner;
         private readonly FirewallService _fw = new();
 
@@ -125,7 +126,7 @@ namespace SMDWin.Views.Net
 
             var gridBorder = new Border
             {
-                Background = NetWindowHelper.Res("BgCardBrush"),
+                Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(0)
             };
             _grid = NetWindowHelper.StandardDataGrid();
@@ -154,6 +155,8 @@ namespace SMDWin.Views.Net
             riskFef.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("RiskLabel"));
             riskTpl.VisualTree = riskFef;
             riskCol.CellTemplate = riskTpl;
+            _riskCol = riskCol;
+            riskCol.Visibility = Visibility.Collapsed;   // shown only when a program has a risk mark (it was an empty column)
             _grid.Columns.Add(riskCol);
 
             _grid.Columns.Add(new DataGridTextColumn { Header = "Process", Binding = new System.Windows.Data.Binding("NameDisplay"), Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 150, FontWeight = FontWeights.SemiBold });
@@ -189,11 +192,11 @@ namespace SMDWin.Views.Net
             }
             _grid.Columns.Add(TextCol("Now ↓ ↑", "NowDisplay", new DataGridLength(134)));   // "↓184 KB/s ↑0.0 KB/s" was cut
             _grid.Columns.Add(TextCol("Total", "TotalDisplay", new DataGridLength(124)));
-            _grid.Columns.Add(TextCol("Proto", "Protocol", new DataGridLength(72)));
-            _grid.Columns.Add(TextCol("Conns", "ConnectionCount", new DataGridLength(56)));
+            _grid.Columns.Add(TextCol("Proto", "Protocol", new DataGridLength(64)));
+            _grid.Columns.Add(TextCol("Conns", "ConnectionCount", new DataGridLength(52)));
             _grid.Columns.Add(TextCol("Remote", "RemoteEndpoint", new DataGridLength(150), tipPath: "EndpointsTip"));
             _grid.Columns.Add(TextCol("Site / service", "SiteDisplay", new DataGridLength(1, DataGridLengthUnitType.Star), 170));
-            _grid.Columns.Add(TextCol("State", "StateDisplay", new DataGridLength(96), tipPath: "State"));
+            _grid.Columns.Add(TextCol("State", "StateDisplay", new DataGridLength(86), tipPath: "State"));
             _grid.Columns.Add(TextCol("Location", "GeoShort", new DataGridLength(130), tipPath: "GeoDisplay"));
 
             var actionCol = new DataGridTemplateColumn { Header = "Firewall", Width = new DataGridLength(90) };
@@ -275,6 +278,8 @@ namespace SMDWin.Views.Net
             if (_grouped) list = GroupByProgram(list);
             int? selPid = (_grid.SelectedItem as SMDWin.Models.NetAppEntry)?.Pid;
             _grid.ItemsSource = list;
+            if (_riskCol != null)
+                _riskCol.Visibility = list.Any(x => !string.IsNullOrWhiteSpace(x.RiskIcon)) ? Visibility.Visible : Visibility.Collapsed;
             if (selPid != null) _grid.SelectedItem = list.FirstOrDefault(x => x.Pid == selPid);
             var mon = EtwNetMonitor.Instance;
             _txtStatus.Text = $"{list.Count} / {_allEntries.Count} programs";

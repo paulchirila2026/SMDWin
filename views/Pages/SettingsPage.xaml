@@ -181,6 +181,20 @@
                       </StackPanel>
                     </DockPanel>
                   </Border>
+                  <Border x:Name="RowMicaTint" Style="{StaticResource SetRow}" Padding="0,8,0,8">
+                    <DockPanel>
+                      <Border Style="{StaticResource SetRowControl}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="More" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeS}"/>
+                          <Slider x:Name="SliderMicaTint" Width="180" Minimum="0" Maximum="70" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True"
+                                  VerticalAlignment="Center" ValueChanged="SliderMicaTint_ValueChanged"/>
+                          <TextBlock Text="Less" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeS}"/>
+                      </StackPanel></Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SetRowTitle}" Text="Window transparency (Mica)"/>
+                        <TextBlock Style="{StaticResource SetRowDesc}" Text="How much of the desktop colour shows through the window (Windows 11)"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
                   <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
                     <DockPanel>
                       <Border Style="{StaticResource SetRowControl}"><Border Style="{StaticResource SegmentTrackStyle}"><StackPanel Orientation="Horizontal">

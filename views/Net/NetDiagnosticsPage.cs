@@ -79,7 +79,7 @@ namespace SMDWin.Views.Net
             HeaderCell(1, "STEP"); HeaderCell(2, "STATUS"); HeaderCell(3, "PING"); HeaderCell(4, "MONITOR");
             tableStack.Children.Add(headerRow);
             tableStack.Children.Add(new Border { Height = 1, Opacity = 0.15, Margin = new Thickness(4,0,4,8),
-                Background = NetWindowHelper.Res("CardBorderBrush") });
+                Background = NetWindowHelper.Res("CardEdgeBrush") });
 
             string gateway = DetectGateway() ?? "192.168.1.1";
             AddRow(tableStack, "Loopback", "127.0.0.1", "Tests this PC's own network adapter — catches a disabled adapter or a broken driver.");
@@ -155,7 +155,7 @@ namespace SMDWin.Views.Net
 
             parent.Children.Add(outer);
             parent.Children.Add(new Border { Height = 1, Opacity = 0.08, Margin = new Thickness(4,0,4,0),
-                Background = NetWindowHelper.Res("CardBorderBrush") });
+                Background = NetWindowHelper.Res("CardEdgeBrush") });
 
             _rows.Add(row);
         }

@@ -36,12 +36,26 @@ namespace SMDWin.Services
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(timeoutMs);
                 var resp = await udp.ReceiveAsync(cts.Token).ConfigureAwait(false);
+                byte[] buf = resp.Buffer;
+                // still cut (the TC bit): the same question over TCP, which has no size limit
+                if (buf.Length > 2 && (buf[2] & 0x02) != 0)
+                {
+                    using var tcp = new TcpClient(server.AddressFamily);
+                    await tcp.ConnectAsync(server, 53, cts.Token).ConfigureAwait(false);
+                    var ns = tcp.GetStream();
+                    await ns.WriteAsync(new byte[] { (byte)(q.Length >> 8), (byte)q.Length }, cts.Token).ConfigureAwait(false);
+                    await ns.WriteAsync(q, cts.Token).ConfigureAwait(false);
+                    var lenBuf = new byte[2];
+                    await ns.ReadExactlyAsync(lenBuf, cts.Token).ConfigureAwait(false);
+                    buf = new byte[lenBuf[0] << 8 | lenBuf[1]];
+                    await ns.ReadExactlyAsync(buf, cts.Token).ConfigureAwait(false);
+                }
                 sw.Stop();
-                var (rcode, answers) = Parse(resp.Buffer, id);
+                var (rcode, answers) = Parse(buf, id);
                 return new Result(rcode == 0, rcode, sw.Elapsed.TotalMilliseconds, answers);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return new Result(false, -1, sw.Elapsed.TotalMilliseconds, new(), "timeout"); }
-            catch (Exception ex) when (ex is SocketException or FormatException or IndexOutOfRangeException or ArgumentException)
+            catch (Exception ex) when (ex is SocketException or FormatException or IndexOutOfRangeException or ArgumentException or System.IO.IOException or System.IO.EndOfStreamException)
             { return new Result(false, -1, sw.Elapsed.TotalMilliseconds, new(), ex.Message); }
         }
 
@@ -51,7 +65,9 @@ namespace SMDWin.Services
 
         private static byte[] BuildQuery(ushort id, string name, RType type)
         {
-            var b = new List<byte> { (byte)(id >> 8), (byte)id, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0 };   // recursion desired, 1 question
+            // recursion desired, 1 question, 1 additional record (EDNS0: answers up to 4096 bytes over UDP — long TXT lists
+            // such as google.com's no longer come back cut at 512 bytes)
+            var b = new List<byte> { (byte)(id >> 8), (byte)id, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 1 };
             foreach (var label in name.TrimEnd('.').Split('.'))
             {
                 var bytes = Encoding.ASCII.GetBytes(new IdnMapping().GetAscii(label));
@@ -60,6 +76,7 @@ namespace SMDWin.Services
             }
             b.Add(0);
             b.Add((byte)((ushort)type >> 8)); b.Add((byte)type); b.Add(0); b.Add(1);   // class IN
+            b.AddRange(new byte[] { 0, 0, 41, 0x10, 0x00, 0, 0, 0, 0, 0, 0 });          // OPT: root name, type 41, size 4096, no options
             return b.ToArray();
         }
 

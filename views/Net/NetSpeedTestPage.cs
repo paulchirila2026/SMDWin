@@ -129,7 +129,7 @@ namespace SMDWin.Views.Net
             NetWindowHelper.MakeDraggable(hdr, this);
 
             // Info bar
-            var infoCard = new Border { Background = NetWindowHelper.Res("BgCardBrush"),
+            var infoCard = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(0,10,0,10),
                 Margin = new Thickness(0,0,0,10) };
             var infoRow = new StackPanel { Orientation = Orientation.Horizontal,
@@ -143,7 +143,7 @@ namespace SMDWin.Views.Net
             Grid.SetRow(infoCard, 1); root.Children.Add(infoCard);
 
             // Dials card
-            var dialsCard = new Border { Background = NetWindowHelper.Res("BgCardBrush"),
+            var dialsCard = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(24,16,24,18),
                 Margin = new Thickness(0,0,0,10) };
             var dialsGrid = new Grid();

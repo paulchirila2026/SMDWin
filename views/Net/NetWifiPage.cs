@@ -235,7 +235,7 @@ namespace SMDWin.Views.Net
             // Header bar
             var header = new Border
             {
-                Background   = NetWindowHelper.Res("BgCardBrush"),
+                Background   = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
                 Padding      = new Thickness(16,10,16,10)
             };
@@ -312,7 +312,7 @@ namespace SMDWin.Views.Net
             var statusGrid = new UniformGrid { Columns = 3, Rows = 2, Margin = new Thickness(0, 0, 0, 12) };
             (TextBlock label, TextBlock value) MakeStatCard(string label)
             {
-                var card = new Border { Background = NetWindowHelper.Res("BgCardBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
+                var card = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
                     Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 8) };
                 var stack = new StackPanel();
                 var lbl = new TextBlock { Text = label, FontSize = Ui.FontXS, Foreground = NetWindowHelper.Res("TextSecondaryBrush") };
@@ -335,7 +335,7 @@ namespace SMDWin.Views.Net
             var header = new Grid();
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var routerCard = new Border { Background = NetWindowHelper.Res("BgCardBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
+            var routerCard = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
                 Padding = new Thickness(14, 10, 14, 8), Margin = new Thickness(0, 0, 12, 20), Width = 176 };
             var routerStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             _routerPicture = HardwareIllustrations.WifiRouter(0, true, false);
@@ -374,7 +374,7 @@ namespace SMDWin.Views.Net
             Grid.SetRow(bestBorder, 1); root.Children.Add(bestBorder);
 
             // ── Chart ────────────────────────────────────────────────────────
-            var chartBorder = new Border { Background = NetWindowHelper.Res("BgCardBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(12) };
+            var chartBorder = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(12) };
             var chartStack = new Grid();
             chartStack.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             chartStack.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });

@@ -519,6 +519,7 @@ namespace SMDWin.Views.Net
             content.Children.Add(btnOk);
 
             var card = ContentCard(content);
+            card.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");   // a dialog stays opaque
             var cardShadow = new Border
             {
                 CornerRadius = new CornerRadius(10), IsHitTestVisible = false,
@@ -556,8 +557,9 @@ namespace SMDWin.Views.Net
                 Padding         = new Thickness(16, 12, 16, 12),
                 Child           = child
             };
-            b.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
-            b.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            // the same card as the other pages: slightly see-through, it takes the Mica tint like the rest of the app
+            b.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            b.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
             return b;
         }
 

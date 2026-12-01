@@ -192,7 +192,7 @@ namespace SMDWin.Views.Net
                         int lossPct = (int)Math.Round((ProbesPerHop - times.Count) * 100.0 / ProbesPerHop);
                         var hop = new TraceHop
                         {
-                            Hop = ttl, Ip = ip, Host = ip == "*" ? "" : ip,
+                            Hop = ttl, Ip = ip, Host = ip == "*" ? "" : "—",   // the name replaces the dash when it arrives
                             Loss = $"{lossPct}%",
                             Rtt = times.Count > 0 ? FormatMs(avg) : "*",
                             RttColor = times.Count == 0 ? naHex : avg > 150 ? critHex : avg > 60 ? warnHex : okHex,
@@ -259,18 +259,50 @@ namespace SMDWin.Views.Net
             return MainWindow.PT("Internet");
         }
 
-        private static string OfflineOwner(string ip) => ip == "*" ? "" : GeoIpService.CountryDisplay(ip);
+        private static string OfflineOwner(string ip)
+        {
+            if (ip == "*" || !System.Net.IPAddress.TryParse(ip, out var a)) return "";
+            if (NetRouteInfo.IsPrivate(a) || NetRouteInfo.IsCarrierNat(a))
+                return MainWindow.PT("private address (not on the internet)");
+            return GeoIpService.CountryDisplay(ip);
+        }
+
+        /// <summary>
+        /// Hops whose looked-up city cannot be true: the time says the server is close, the place says it is far (a company
+        /// that answers from many cities under one address — "anycast" — is listed at its head office, e.g. Cloudflare in
+        /// San Francisco while it answers from Bucharest in 16 ms). Light in fibre covers about 100 km per ms of round trip.
+        /// </summary>
+        private readonly HashSet<int> _nearbyHops = new();
+
+        private static double Km(double lat1, double lon1, double lat2, double lon2)
+        {
+            double r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+            double h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(lat1 * r) * Math.Cos(lat2 * r) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            return 6371 * 2 * Math.Asin(Math.Min(1, Math.Sqrt(h)));
+        }
 
         private void RefreshVisuals(IEnumerable<TraceHop> hops)
         {
             var list = hops.ToList();
             _chart.SetHops(list.Select(h => (h.Hop, h.Ms)));
             var pts = new List<WorldMapView.MapPoint>();
+            _nearbyHops.Clear();
+            (NetRouteInfo.Place P, double Ms)? anchor = null;   // the first located hop: where the route leaves the provider
             foreach (var h in list)
             {
                 if (h.Ip == "*") continue;
-                if (NetRouteInfo.Locate(h.Ip, h.Host) is { } place)
-                    pts.Add(new WorldMapView.MapPoint(place.Lat, place.Lon, $"{h.Hop} · {place.Label}", place.Precise, h.IsTarget));
+                if (NetRouteInfo.Locate(h.Ip, h.Host) is not { } place) continue;
+                if (anchor is { } an && h.Ms is double ms)
+                {
+                    double reach = Math.Max(0, ms - an.Ms) * 100 + 300;
+                    if (Km(an.P.Lat, an.P.Lon, place.Lat, place.Lon) > Math.Max(1000, reach * 1.5))
+                    {
+                        _nearbyHops.Add(h.Hop);
+                        place = new NetRouteInfo.Place(an.P.Lat, an.P.Lon, an.P.Label, an.P.Precise);
+                    }
+                }
+                anchor ??= h.Ms is double m0 ? (place, m0) : null;
+                pts.Add(new WorldMapView.MapPoint(place.Lat, place.Lon, $"{h.Hop} · {place.Label}", place.Precise, h.IsTarget));
             }
             _map.SetPoints(pts);
         }
@@ -304,10 +336,20 @@ namespace SMDWin.Views.Net
             {
                 var hops = _hops.ToList();
                 await NetRouteInfo.LookupOnlineAsync(hops.Select(h => h.Ip), CancellationToken.None);
+                RefreshVisuals(hops);   // first: it finds the hops whose looked-up city is too far for their time
+                string? provider = null;
                 foreach (var h in hops)
                     if (NetRouteInfo.Online(h.Ip) is { } o)
-                        h.Owner = string.Join(" · ", new[] { o.Org, string.IsNullOrEmpty(o.City) ? "" : $"{o.City}, {o.Country}" }.Where(x => x.Length > 0));
-                RefreshVisuals(hops);
+                    {
+                        provider ??= o.Org;
+                        string where = _nearbyHops.Contains(h.Hop) ? MainWindow.PT("a server near you (the company answers from many cities)")
+                                     : string.IsNullOrEmpty(o.City) ? "" : $"{o.City}, {o.Country}";
+                        h.Owner = string.Join(" · ", new[] { o.Org, where }.Where(x => x.Length > 0));
+                    }
+                // the private hops after your router belong to the provider that owns the first public hop
+                if (provider != null)
+                    foreach (var h in hops.Where(h => h.Role == MainWindow.PT("Your provider's network (ISP)")))
+                        h.Owner = MainWindow.PT("{0} · internal network", provider);
             }
             catch (Exception ex) { AppLogger.Debug($"Traceroute online lookup: {ex.Message}"); }
             finally { _btnOnline.IsEnabled = true; }

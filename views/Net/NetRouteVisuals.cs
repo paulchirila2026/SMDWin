@@ -117,7 +117,8 @@ namespace SMDWin.Views.Net
             {
                 var p = P(mp.Lon, mp.Lat);
                 var same = placed.FindIndex(x => (x.P - p).Length < 6);
-                if (same >= 0) { if (!placed[same].Labels.Contains(mp.Label)) placed[same].Labels.Add(mp.Label); placed[same] = (placed[same].P, placed[same].Labels, placed[same].Precise || mp.Precise, placed[same].End || mp.IsEnd); }
+                if (same >= 0) { if (!placed[same].Labels.Contains(mp.Label)) placed[same].Labels.Add(mp.Label);
+                                 MergeHopLabels(placed[same].Labels); placed[same] = (placed[same].P, placed[same].Labels, placed[same].Precise || mp.Precise, placed[same].End || mp.IsEnd); }
                 else placed.Add((p, new List<string> { mp.Label }, mp.Precise, mp.IsEnd));
             }
             var ring2 = new Pen(bg, 2); ring2.Freeze();
@@ -137,6 +138,15 @@ namespace SMDWin.Views.Net
                 dc.DrawText(ft, new Point(lx, ly));
             }
             dc.Pop();
+        }
+
+        /// <summary>"8 · Bucharest", "9 · Bucharest" → "8, 9 · Bucharest".</summary>
+        private static void MergeHopLabels(List<string> labels)
+        {
+            var groups = labels.Select(l => { int i = l.IndexOf(" · ", StringComparison.Ordinal); return i > 0 ? (Num: l[..i], Place: l[(i + 3)..]) : (Num: "", Place: l); })
+                               .GroupBy(x => x.Place).ToList();
+            var merged = groups.Select(g => g.All(x => x.Num.Length > 0) ? string.Join(", ", g.Select(x => x.Num)) + " · " + g.Key : g.Key).ToList();
+            labels.Clear(); labels.AddRange(merged);
         }
 
         private FormattedText Text(string s, Brush b, double size, FontWeight? weight = null) =>
@@ -203,10 +213,14 @@ namespace SMDWin.Views.Net
             var line = new Pen(accent, 2) { LineJoin = PenLineJoin.Round }; line.Freeze();
             var jump = BiggestJump(_hops);
             var warnPen = new Pen(warn, 2.5); warnPen.Freeze();
-            (int Hop, double Ms)? prev = null;
+            var gapPen = new Pen(accent, 1.5) { DashStyle = new DashStyle(new double[] { 2, 3 }, 0) }; gapPen.Freeze();
+            (int Hop, double Ms)? prev = null, lastSeen = null;
             foreach (var (hop, ms) in _hops)
             {
                 if (ms is not double v) { prev = null; continue; }
+                // a dotted line over the hops that did not answer, so the route reads as one line
+                if (prev == null && lastSeen is { } ls) dc.DrawLine(gapPen, new Point(X(ls.Hop), Y(ls.Ms)), new Point(X(hop), Y(v)));
+                lastSeen = (hop, v);
                 if (prev is { } p)
                 {
                     bool isJump = jump is { } j && j.From == p.Hop && j.To == hop && j.Delta >= 15;

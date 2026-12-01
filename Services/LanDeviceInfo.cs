@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace SMDWin.Services
 {
     /// <summary>The kinds of device the LAN scan can tell apart (shown as a word in the Type column).</summary>
-    public enum LanDeviceKind { Router, ThisPc, Computer, Phone, Printer, Camera, Tv, Console, NetworkDevice, SmartDevice, Apple, Unknown }
+    public enum LanDeviceKind { Router, ThisPc, Computer, Phone, Printer, Camera, Tv, Console, NetworkDevice, SmartDevice, Apple, Pos, Unknown }
 
     /// <summary>
     /// Guesses what a device on the local network is from the maker of its network card (the first half of the MAC), its
@@ -25,6 +25,8 @@ namespace SMDWin.Services
             string both = v + " " + h;
             if (Any(both, "printer", "laserjet", "officejet", "deskjet", "epson", "canon", "brother", "kyocera", "lexmark", "ricoh", "xerox", "konica", "npi", "prn"))
                 return LanDeviceKind.Printer;
+            if (Any(v, "datecs", "tremol", "daisy tech", "ingenico", "verifone", "pax technology"))
+                return LanDeviceKind.Pos;
             if (Any(both, "hikvision", "dahua", "ezviz", "reolink", "axis comm", "uniview", "imou", "ipcam", "-cam", "nvr", "dvr", "camera"))
                 return LanDeviceKind.Camera;
             if (Any(both, "xbox", "playstation", "nintendo", "sony interactive"))
@@ -46,6 +48,32 @@ namespace SMDWin.Services
             if (Any(v, "intel", "realtek", "dell", "lenovo", "asustek", "micro-star", "msi", "gigabyte", "acer", "azurewave", "liteon", "hon hai", "hewlett", "microsoft", "giga-byte", "elitegroup", "qualcomm atheros", "killer"))
                 return LanDeviceKind.Computer;
             return LanDeviceKind.Unknown;
+        }
+    }
+
+    /// <summary>
+    /// A closer look at what a device is from the services it answers on: 554 (video stream) = camera, 9100 / 631 / 515 =
+    /// printer. A short TCP connect to each port (no data sent), done after the scan only for devices still unclear.
+    /// </summary>
+    public static class LanDeviceProbe
+    {
+        public static async System.Threading.Tasks.Task<LanDeviceKind?> RefineAsync(string ip, System.Threading.CancellationToken ct)
+        {
+            async System.Threading.Tasks.Task<bool> Open(int port)
+            {
+                try
+                {
+                    using var tcp = new System.Net.Sockets.TcpClient();
+                    var conn = tcp.ConnectAsync(ip, port, ct).AsTask();
+                    return await System.Threading.Tasks.Task.WhenAny(conn, System.Threading.Tasks.Task.Delay(400, ct)).ConfigureAwait(false) == conn && conn.IsCompletedSuccessfully;
+                }
+                catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException or ObjectDisposedException) { return false; }
+            }
+            var cam = Open(554); var p9100 = Open(9100); var ipp = Open(631); var lpd = Open(515);
+            await System.Threading.Tasks.Task.WhenAll(cam, p9100, ipp, lpd).ConfigureAwait(false);
+            if (cam.Result) return LanDeviceKind.Camera;
+            if (p9100.Result || ipp.Result || lpd.Result) return LanDeviceKind.Printer;
+            return null;
         }
     }
 

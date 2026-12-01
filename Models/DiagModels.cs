@@ -1242,6 +1242,8 @@ namespace SMDWin.Models
         public string Program     { get; set; } = "";
         public string RiskText    { get; set; } = "";
         public string RiskHex     { get; set; } = "";
+        /// <summary>The Ports page can close this port itself (the old Simple TCP/IP Services).</summary>
+        public bool   CanTurnOff  { get; set; }
         public string StatusText  => IsOpen ? "✔ Open" : "✘ Closed";
         public string StatusColor => IsOpen ? "#22C55E" : "#94A3B8";
         public string PortDisplay => Port.ToString();
@@ -1384,6 +1386,8 @@ namespace SMDWin.Models
         public bool   PingUptimeSustainedOnly { get; set; } = false;
         /// <summary>Network tools: the user agreed to look up the owner and city of public addresses online (ipinfo.io).</summary>
         public bool   NetOnlineIpInfo { get; set; } = false;
+        /// <summary>Window transparency: a layer of the theme colour over Mica, 0–70 % (0 = all Mica).</summary>
+        public int    MicaTintPercent { get; set; } = 0;
         public bool EnableAnimations { get; set; } = true;
         /// <summary>The quiet sounds: screenshot shutter, test done, temperature warning.</summary>
         public bool PlaySounds { get; set; } = true;

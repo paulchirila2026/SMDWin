@@ -344,8 +344,8 @@ namespace SMDWin.Services
             if (isLight)
             {
                 SetLift("Lift.Canvas",           "#F3F3F3");
-                SetLift("Lift.Surface",          "#FFFFFF");
-                SetLift("Lift.Surface2",         "#F5F5F5");
+                SetLift("Lift.Surface",          "#B3FFFFFF");   // the same see-through card as CardSurface (takes the Mica tint)
+                SetLift("Lift.Surface2",         "#D9FFFFFF");
                 SetLift("Lift.Border",           "#E0E0E0");
                 SetLift("Lift.Border2",          "#D1D1D1");
                 SetLift("Lift.Text",             "#1B1B1B");
@@ -397,8 +397,8 @@ namespace SMDWin.Services
             else
             {
                 SetLift("Lift.Canvas",           "#202020");
-                SetLift("Lift.Surface",          "#2B2B2B");
-                SetLift("Lift.Surface2",         "#323232");  // hover: brighter
+                SetLift("Lift.Surface",          "#0DFFFFFF");   // the same see-through card as CardSurface (takes the Mica tint)
+                SetLift("Lift.Surface2",         "#15FFFFFF");  // hover: brighter
                 SetLift("Lift.Border",           "#3A3A3A");  // a visible border on dark
                 SetLift("Lift.Border2",          "#454545");
                 SetLift("Lift.Text",             "#FFFFFF");
@@ -478,7 +478,7 @@ namespace SMDWin.Services
             SetColor("BgInput",  isLight ? "#FFFFFF" : t["BgHover"]);
             // Selection controls (dropdown/ComboBox): on Dark, BgInput (#1E2635) is almost identical to BgCard (#1C2431) and the
             // card outline has ~27% opacity -> the box looks flat and blends into the card. Slightly raised background + visible outline.
-            SetColor("ControlFill",   isLight ? "#FFFFFF" : "#2D2D2D");
+            SetColor("ControlFill",   isLight ? "#B3FFFFFF" : "#0FFFFFFF");   // Windows ControlFillColorDefault: see-through, so it takes the Mica tint like the cards
             SetColor("ControlStroke", isLight ? t["Border"] : "#3D3D3D");
             // choice controls (boxes, toggles, grouped buttons): visible outline and background in both themes
             SetColor("InputBorder", isLight ? "#8A8A8A" : "#6E6E6E");
@@ -537,10 +537,8 @@ namespace SMDWin.Services
             // ── The page colour under everything, opaque on both themes: the desktop wallpaper must not tint the window through
             //    Mica, so the app looks the same on every monitor ─────────
             {
-                var bg = ParseHex(t["BgDark"]);
-                resources["AuroraBaseBrush"] = IsWindows11()
-                    ? new SolidColorBrush(Colors.Transparent)      // Mica (the Windows 11 backdrop) shows through, as in Settings
-                    : new SolidColorBrush(Color.FromRgb(bg.R, bg.G, bg.B));
+                _lastBgHex = t["BgDark"];
+                ApplyMicaTint(resources);
             }
             // the unlit segments of the dials: a neutral grey that stays visible on the translucent Dark cards
             SetColor("GaugeTrack", isLight ? "#D6D6D6" : "#2EFFFFFF");
@@ -1119,6 +1117,21 @@ namespace SMDWin.Services
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.unknown"); }
         }
 
+
+        private static string _lastBgHex = "#202020";
+
+        /// <summary>
+        /// The page colour under everything. On Windows 11 Mica (the backdrop) shows through; Settings › "Window transparency"
+        /// lays the theme colour over it, 0–70 % (Windows itself has no strength setting for Mica). Elsewhere: opaque.
+        /// </summary>
+        public static void ApplyMicaTint(ResourceDictionary resources)
+        {
+            var bg = ParseHex(_lastBgHex);
+            int pct = Math.Clamp(SettingsService.Current.MicaTintPercent, 0, 70);
+            resources["AuroraBaseBrush"] = IsWindows11()
+                ? new SolidColorBrush(Color.FromArgb((byte)Math.Round(pct * 2.55), bg.R, bg.G, bg.B))
+                : new SolidColorBrush(Color.FromRgb(bg.R, bg.G, bg.B));
+        }
 
         public static bool IsWindows11()
         {

@@ -85,7 +85,7 @@ namespace SMDWin.Views.Net
             NetWindowHelper.MakeDraggable(hdrSpd, this);
 
             // Info card
-            var info = new Border { Background = NetWindowHelper.Res("BgCardBrush"),
+            var info = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(12,8,12,8), Margin = new Thickness(0,0,0,12) };
             info.Child = new TextBlock
             {
@@ -99,7 +99,7 @@ namespace SMDWin.Views.Net
             Grid.SetRow(info, 1); root.Children.Add(info);
 
             // Metric tiles
-            var tiles = new Border { Background = NetWindowHelper.Res("BgCardBrush"),
+            var tiles = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(20,16,20,16), Margin = new Thickness(0,0,0,12) };
             var tilesGrid = new Grid();
             tilesGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -131,7 +131,7 @@ namespace SMDWin.Views.Net
                 FontSize = Ui.FontM, Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                 Margin = new Thickness(0,0,0,8), TextWrapping = TextWrapping.Wrap };
             bottom.Children.Add(_txtStatus);
-            var logBorder = new Border { Background = NetWindowHelper.Res("BgCardBrush"),
+            var logBorder = new Border { Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()), Padding = new Thickness(12) };
             _txtLog = new TextBox { Style = (Style)System.Windows.Application.Current.Resources["VanillaTextBoxStyle"], IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
                 Background = Brushes.Transparent, BorderThickness = new Thickness(0),

@@ -468,7 +468,7 @@ namespace SMDWin.Views
         {
             var band = new Border { Margin = new Thickness(-18, -14, -18, 12), Padding = new Thickness(18, 9, 18, 9),
                                     BorderThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(8, 8, 0, 0) };
-            band.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
+            band.SetResourceReference(Border.BackgroundProperty, "ControlFillBrush");   // see-through, like the cards (an opaque grey looked brown on Mica)
             band.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             var dock = new DockPanel { LastChildFill = true };
             band.Child = dock;
@@ -488,7 +488,7 @@ namespace SMDWin.Views
                 string letter = (p.Letter ?? "").TrimEnd('\\');
                 if (letter.Length == 0) continue;
                 var chip = new Border { CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(6, 0, 0, 0) };
-                chip.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
+                chip.SetResourceReference(Border.BackgroundProperty, "ControlFillBrush");
                 var ct = new TextBlock { FontSize = Ui.FontS, VerticalAlignment = VAlign.Center };
                 ct.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                 ct.Inlines.Add(new System.Windows.Documents.Run(letter) { FontWeight = FontWeights.SemiBold });
@@ -504,8 +504,10 @@ namespace SMDWin.Views
 
             var title = new TextBlock { VerticalAlignment = VAlign.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = Ui.FontM };
             title.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            title.Inlines.Add(new System.Windows.Documents.Run(PT("Drive {0} of {1}", number, total)) { FontWeight = FontWeights.SemiBold });
             string model = string.IsNullOrWhiteSpace(d.Model) ? "" : d.Model.Trim();
+            // "Drive 1 of 1" says nothing with a single drive: then only the model, in the title style
+            if (total > 1) title.Inlines.Add(new System.Windows.Documents.Run(PT("Drive {0} of {1}", number, total)) { FontWeight = FontWeights.SemiBold });
+            else if (model.Length > 0) { title.Inlines.Add(new System.Windows.Documents.Run(model) { FontWeight = FontWeights.SemiBold }); model = ""; }
             if (model.Length > 0)
             {
                 var mr = new System.Windows.Documents.Run("   " + model);

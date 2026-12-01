@@ -5,7 +5,7 @@ namespace SMDWin.Views.Pages
     /// <summary>The "Settings" page — interface only; the logic is in MainWindow (the MainWindow.*.cs files).</summary>
     public partial class SettingsPage : System.Windows.Controls.UserControl
     {
-        public SettingsPage() { InitializeComponent(); _ready = true; }
+        public SettingsPage() { InitializeComponent(); _ready = true; InitMicaTint(); }
 
         // events fired by the XAML load itself (e.g. IsChecked="True") do not reach MainWindow: at that point the page is not
         // yet attached to the window and its elements are not reachable from there
@@ -57,6 +57,22 @@ namespace SMDWin.Views.Pages
         private void WidgetStyle_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.WidgetStyle_Click(sender, e); }
         private void AccentSwatch_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentSwatch_Checked(sender, e); }
         private void AccentCustom_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentCustom_Click(sender, e); }
+
+        // Window transparency: a layer of the theme colour over Mica (0 % = all Mica, 70 % = almost solid). Applied at once.
+        private bool _micaTintLoaded;
+        private void SliderMicaTint_ValueChanged(object s, System.Windows.RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_micaTintLoaded) return;
+            SMDWin.Services.SettingsService.Current.MicaTintPercent = (int)System.Math.Round(e.NewValue);
+            SMDWin.Services.SettingsService.Save();
+            SMDWin.Services.ThemeManager.ApplyMicaTint(System.Windows.Application.Current.Resources);
+        }
+        private void InitMicaTint()
+        {
+            SliderMicaTint.Value = System.Math.Clamp(SMDWin.Services.SettingsService.Current.MicaTintPercent, 0, 70);
+            RowMicaTint.Visibility = SMDWin.Services.ThemeManager.IsWindows11() ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            _micaTintLoaded = true;
+        }
         private void ChangeReportFolder_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ChangeReportFolder_Click(sender, e); }
         private void CloseAction_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.CloseAction_Checked(sender, e); }
         private void CpuTempLimit_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.CpuTempLimit_Checked(sender, e); }
