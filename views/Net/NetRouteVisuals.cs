@@ -140,7 +140,7 @@ namespace SMDWin.Views.Net
         }
 
         private FormattedText Text(string s, Brush b, double size, FontWeight? weight = null) =>
-            new(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            new(s, CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
                 size, b, VisualTreeHelper.GetDpi(this).PixelsPerDip);
     }
@@ -213,7 +213,7 @@ namespace SMDWin.Views.Net
                     dc.DrawLine(isJump ? warnPen : line, new Point(X(p.Hop), Y(p.Ms)), new Point(X(hop), Y(v)));
                     if (isJump)
                     {
-                        var ft = Text($"+{j!.Value.Delta:0} ms", warn, 11.5, FontWeights.SemiBold);
+                        var ft = Text($"+{v - p.Ms:0} ms", warn, 11.5, FontWeights.SemiBold);
                         dc.DrawText(ft, new Point((X(p.Hop) + X(hop)) / 2 - ft.Width - 4, (Y(p.Ms) + Y(v)) / 2 - ft.Height));
                     }
                 }
@@ -226,7 +226,7 @@ namespace SMDWin.Views.Net
         }
 
         private FormattedText Text(string s, Brush b, double size, FontWeight? weight = null) =>
-            new(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            new(s, CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
                 size, b, VisualTreeHelper.GetDpi(this).PixelsPerDip);
     }

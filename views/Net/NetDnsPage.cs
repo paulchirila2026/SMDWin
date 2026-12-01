@@ -376,11 +376,11 @@ namespace SMDWin.Views.Net
                 var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 track.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
                 var bar = new Border { Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left,
-                                       Width = r.Ok ? Math.Max(4, 100 * r.R.Ms / max) : 100 };
+                                       Width = r.Ok ? Math.Max(4, 100 * r.Ms / max) : 100 };
                 bar.SetResourceReference(Border.BackgroundProperty, r.Ok ? (mine ? "AccentBrush" : "DataBrush") : "StatusCritBrush");
                 track.Child = bar;
                 Grid.SetColumn(track, 1); row.Children.Add(track);
-                var t = Line(r.Ok ? $"{r.R.Ms:0} ms" : MainWindow.PT("no answer"), r.Ok ? "TextPrimaryBrush" : "StatusCritBrush", Ui.FontS, semibold: true);
+                var t = Line(r.Ok ? $"{r.Ms:0} ms" : MainWindow.PT("no answer"), r.Ok ? "TextPrimaryBrush" : "StatusCritBrush", Ui.FontS, semibold: true);
                 t.HorizontalAlignment = HorizontalAlignment.Right;
                 Grid.SetColumn(t, 2); row.Children.Add(t);
                 _resolvers.Children.Add(row);
