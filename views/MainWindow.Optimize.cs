@@ -76,9 +76,9 @@ namespace SMDWin.Views
                       @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize",
 "StartupDelayInMSec") == 0,
             // 11 — Disable News & Interests
-            11 => ReadRegDWord(Microsoft.Win32.Registry.LocalMachine,
-                      @"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds",
-"EnableFeeds") == 0,
+            11 => Environment.OSVersion.Version.Build >= 22000
+                      ? ReadRegDWord(Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests") == 0
+                      : ReadRegDWord(Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds") == 0,
             _ => false
         };
 
@@ -161,6 +161,8 @@ namespace SMDWin.Views
                     () => RegSetDWord(@"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 1)),
                 ("🔋", OL("OptPowerLabel"), OL("OptPowerDesc"),
                     () => { OptimizeBackup.Remember(OptimizeBackup.PowerKey, () => new OptimizeBackup.Entry { Exists = true, Text = ReadActiveSchemeGuid() });
+                            // many laptops (Modern Standby) have no High performance plan: Windows refuses it, nothing changes,
+                            // and the row stays "not applied" (the refusal is in the log and the activity list)
                             RunCmd("powercfg", "/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"); },
                     () => { var prev = OptimizeBackup.Take(OptimizeBackup.PowerKey);   // the plan that was active before, not a fixed one
                             string guid = !string.IsNullOrWhiteSpace(prev?.Text) ? prev!.Text : "381b4222-f694-41f0-9685-ff5bb260df2e";
@@ -168,9 +170,12 @@ namespace SMDWin.Views
                 ("🚀", OL("OptStartupLabel"), OL("OptStartupDesc"),
                     () => RegSetDWord(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0),
                     () => RegSetDWord(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 10000)),
+                // Windows 10: News and interests; Windows 11: Widgets (another policy) — both, so it works on either
                 ("📰", OL("OptNewsLabel"), OL("OptNewsDesc"),
-                    () => RegSetDWord(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 0, Microsoft.Win32.Registry.LocalMachine),
-                    () => RegSetDWord(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 1, Microsoft.Win32.Registry.LocalMachine)),
+                    () => { RegSetDWord(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 0, Microsoft.Win32.Registry.LocalMachine);
+                            if (Environment.OSVersion.Version.Build >= 22000) RegSetDWord(@"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0, Microsoft.Win32.Registry.LocalMachine); },
+                    () => { RegSetDWord(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 1, Microsoft.Win32.Registry.LocalMachine);
+                            if (Environment.OSVersion.Version.Build >= 22000) RegSetDWord(@"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 1, Microsoft.Win32.Registry.LocalMachine); }),
             };
 
             // The window is in views/OptimizeDialog.cs (DialogKit, groups, discrete states, "Admin" chip, result in the footer).
@@ -237,6 +242,10 @@ namespace SMDWin.Views
                 var prev = OptimizeBackup.Take(OptimizeBackup.SvcKey(serviceName));
                 if (prev is { Exists: true }) target = OptimizeBackup.ScStartType(prev);
                 try { RunCmd("sc", $"config \"{serviceName}\" start= {target}"); } catch (Exception logEx) { AppLogger.Warning(logEx, "Optimize.Restore " + serviceName); }
+                // it was stopped when the optimisation was applied: a service that starts by itself runs again now, not only
+                // after the next restart
+                if (target is "auto" or "delayed-auto")
+                    try { RunCmd("sc", $"start \"{serviceName}\""); } catch (Exception logEx) { AppLogger.Warning(logEx, "Optimize.Start " + serviceName); }
                 ToolActivityLog.Add("Optimize", $"Service {serviceName}: start type restored to {target}", "ok");
                 return;
             }
@@ -255,7 +264,14 @@ namespace SMDWin.Views
                 RedirectStandardOutput = true, RedirectStandardError = true,
             };
             using var p = System.Diagnostics.Process.Start(psi);
-            p?.WaitForExit(3000);
+            if (p == null) return;
+            if (!p.WaitForExit(5000)) { AppLogger.Warning($"Optimize: {exe} {args} did not finish in 5 s"); return; }
+            // a refused change (no rights, a protected service) is written to the log and the activity list, not shown as done
+            if (p.ExitCode != 0)
+            {
+                AppLogger.Warning($"Optimize: {exe} {args} ended with code {p.ExitCode}");
+                ToolActivityLog.Add("Optimize", $"{exe} {args}: failed (code {p.ExitCode})", "warn");
+            }
         }
         private static void RegSetDWord(string subKey, string name, int value,
             Microsoft.Win32.RegistryKey? hive = null)
@@ -276,10 +292,21 @@ namespace SMDWin.Views
                     ToolActivityLog.Add("Optimize", $"{hn}\\{subKey}\\{name}: removed (did not exist before)", "ok");
                     return;
                 }
+                if (prev is { IsText: true })
+                {
+                    using var kt = hive.CreateSubKey(subKey, true);
+                    kt?.SetValue(name, prev.Text, Microsoft.Win32.RegistryValueKind.String);
+                    ToolActivityLog.Add("Optimize", $"{hn}\\{subKey}\\{name} = \"{prev.Text}\" (restored)", "ok");
+                    return;
+                }
                 if (prev != null) value = prev.Value;
             }
             using var key2 = hive.CreateSubKey(subKey, true);
-            key2?.SetValue(name, value, Microsoft.Win32.RegistryValueKind.DWord);
+            // a value that Windows keeps as text stays text (MinAnimate is "0" / "1"; a number there is ignored)
+            if (key2?.GetValue(name) is string)
+                key2.SetValue(name, value.ToString(System.Globalization.CultureInfo.InvariantCulture), Microsoft.Win32.RegistryValueKind.String);
+            else
+                key2?.SetValue(name, value, Microsoft.Win32.RegistryValueKind.DWord);
             ToolActivityLog.Add("Optimize", $"{hn}\\{subKey}\\{name} = {value}", "ok");
         }
         private static void SystemParameterSet(string param, bool value)

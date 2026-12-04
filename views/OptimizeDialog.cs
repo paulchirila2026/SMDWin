@@ -227,7 +227,8 @@ namespace SMDWin.Views
             string list = string.Join("\n", sel.Select(i => "• " + _items[i].Label));
             string ask = revert
                 ? MainWindow.PT("Restore the original value for these settings?") + "\n\n" + list + "\n\n" + MainWindow.PT("The values saved before the first change are put back.")
-                : MainWindow.PT("Change these Windows settings?") + "\n\n" + list + "\n\n" + MainWindow.PT("The current values are saved first, so Revert can restore them. Every change is written to the Activity log.");
+                : MainWindow.PT("Change these Windows settings?") + "\n\n" + list + "\n\n" + MainWindow.PT("The current values are saved first, so Revert can restore them. Every change is written to the Activity log.")
+                  + "\n\n" + MainWindow.PT("For extra safety, Tools › Restore point saves the whole Windows state before.");
             if (!AppDialog.Confirm(ask, MainWindow.PT(revert ? "Revert settings" : "Apply settings"), this)) return;
             int ok = 0, failed = 0, noEffect = 0;
             var prevCursor = System.Windows.Input.Mouse.OverrideCursor;

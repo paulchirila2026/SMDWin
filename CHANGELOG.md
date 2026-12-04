@@ -6,6 +6,7 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- PC optimisation (audit): Undo no longer deletes text values (MinAnimate) and writes them back as text; a service turned back on also starts again right away; "News and interests" also works on Windows 11 (Widgets); refused commands are logged as failed; clearer descriptions of what each change costs; a hint about a restore point before applying.
 - SMART: an SSD shows how much it writes per day and about how many years of life are left at that pace (from the history kept on this PC).
 - Network › Apps: the columns fit a narrower window; a note when Windows sends no network events.
 - Storage: on USB drives the serial is labelled as possibly the adapter's.

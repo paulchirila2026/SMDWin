@@ -23,6 +23,8 @@ namespace SMDWin.Services
             public int Value { get; set; }
             public int Delayed { get; set; }
             public string Text { get; set; } = "";
+            /// <summary>The value was a text (REG_SZ), not a number — it is written back as text.</summary>
+            public bool IsText { get; set; }
         }
 
         private static readonly object _lock = new();
@@ -80,7 +82,10 @@ namespace SMDWin.Services
         {
             using var k = hive.OpenSubKey(sub);
             var v = k?.GetValue(name);
-            return v is int i ? new Entry { Exists = true, Value = i } : new Entry { Exists = false };
+            // a text value (e.g. MinAnimate "1") was seen as missing, and Undo deleted it
+            return v is int i ? new Entry { Exists = true, Value = i }
+                 : v is string t ? new Entry { Exists = true, IsText = true, Text = t }
+                 : new Entry { Exists = false };
         }
 
         public static Entry ReadService(string name)
