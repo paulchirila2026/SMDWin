@@ -3174,6 +3174,7 @@
     "the_storage_test_could_not_run": "Der Speichertest konnte nicht laufen.",
     "storage_test_skipped": "Speichertest übersprungen",
     "welcome_to_smd_win": "Willkommen bei SMD Win",
+    "about_0_gb_written_per_day_at_this_pace_about_1_years_of_lif": "Etwa {0} GB pro Tag geschrieben — bei diesem Tempo etwa {1} Jahre Lebensdauer übrig.",
     "windows_sends_no_network_events_here_traffic_per_program_com": "Windows sendet hier keine Netzwerkereignisse — der Datenverkehr pro Programm kommt nur aus den TCP-Zählern",
     "serial_may_be_the_usb_adapter_s": "Seriennummer (evtl. die des USB-Adapters)",
     "life_left": "Verbleibende Lebensdauer",

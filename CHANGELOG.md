@@ -6,6 +6,9 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- SMART: an SSD shows how much it writes per day and about how many years of life are left at that pace (from the history kept on this PC).
+- Network › Apps: the columns fit a narrower window; a note when Windows sends no network events.
+- Storage: on USB drives the serial is labelled as possibly the adapter's.
 - Disks: one word for the state — Healthy, Warning or Critical — with the reason in the tooltip; the figure never says more than the word (at most 80 % with a warning, 40 % when critical). Unstable sectors are a warning, unreadable ones critical; read/write errors in the Windows log make a warning.
 - Partitions under 4 GB and system partitions (System Reserved, Recovery, EFI) no longer raise "almost full".
 - RAM: "Critical" only when memory really runs out; 90 % in use is "High".

@@ -2982,6 +2982,7 @@
     "the_storage_test_could_not_run": "The storage test could not run.",
     "storage_test_skipped": "Storage test skipped",
     "welcome_to_smd_win": "Welcome to SMD Win",
+    "about_0_gb_written_per_day_at_this_pace_about_1_years_of_lif": "About {0} GB written per day — at this pace about {1} years of life left.",
     "windows_sends_no_network_events_here_traffic_per_program_com": "Windows sends no network events here — traffic per program comes from the TCP counters only",
     "serial_may_be_the_usb_adapter_s": "Serial (may be the USB adapter's)",
     "life_left": "Life left",

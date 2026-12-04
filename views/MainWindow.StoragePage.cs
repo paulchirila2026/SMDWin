@@ -223,6 +223,33 @@ namespace SMDWin.Views
 
         /// <summary>The exact type ("M.2 SATA SSD", "2.5\" HDD · 5400 rpm") and, for USB disks, the link ("USB 3.0"), with a
         /// warning when a USB 3 device runs at USB 2 speed.</summary>
+        /// <summary>
+        /// "About 25 GB written per day — at this pace about 9 years left": from the SMART history kept on this PC (data written
+        /// and life left). Only with two readings at least a day apart and a life left the drive reports; otherwise nothing —
+        /// no invented figure.
+        /// </summary>
+        private string SsdLifeEstimate(DiskHealthEntry disk, DriveVerdict dv)
+        {
+            try
+            {
+                if (dv.LifeLeft is not int life || life <= 0 || life >= 100) return "";
+                var h = SmartHistoryService.LoadHistory(SmartHistoryService.HistoryKey(disk));
+                var snaps = h?.Snapshots.Where(x => x.TbwGB > 0).OrderBy(x => x.Timestamp).ToList();
+                if (snaps == null || snaps.Count < 2) return "";
+                var first = snaps[0]; var last = snaps[^1];
+                double days = (last.Timestamp - first.Timestamp).TotalDays;
+                if (days < 1 || last.TbwGB <= first.TbwGB) return "";
+                double perDay = (last.TbwGB - first.TbwGB) / days;
+                double used = 100 - life;
+                double totalGb = last.TbwGB / (used / 100.0);            // what the drive can take, at the wear seen so far
+                double years = (totalGb - last.TbwGB) / perDay / 365.0;
+                if (!double.IsFinite(years) || years <= 0) return "";
+                string y = years >= 20 ? "20+" : years >= 2 ? years.ToString("F0") : years.ToString("F1");
+                return PT("About {0} GB written per day — at this pace about {1} years of life left.", perDay.ToString(perDay >= 10 ? "F0" : "F1"), y);
+            }
+            catch (Exception ex) { AppLogger.Debug($"SsdLifeEstimate: {ex.Message}"); return ""; }
+        }
+
         private static string KindLabel(DiskHealthEntry d)
         {
             string usb = d.UsbConnected.Length == 0 ? ""
@@ -627,6 +654,8 @@ namespace SMDWin.Views
                                                : PT("The drive reports reduced health. Back up important data.");
                 }
                 if (FindName("TxtSmartVerdictStatus") is TextBlock st) { st.Text = PT(status); st.SetResourceReference(TextBlock.ForegroundProperty, key); }
+                string lifeEstimate = SsdLifeEstimate(disk, dv);
+                if (lifeEstimate.Length > 0 && count > 0) text += " " + lifeEstimate;
                 if (FindName("TxtSmartVerdictText") is TextBlock tx) tx.Text = text;
                 UpdateSmartLife(disk, disk.NvmeHealthRows);
                 if (FindName("TxtSmartAttrCount") is TextBlock ac) ac.Text = count > 0 ? PT("{0} values", count) : PT("Values reported by the drive");
