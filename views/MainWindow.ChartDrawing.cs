@@ -528,10 +528,15 @@ namespace SMDWin.Views
                         if (reply.Status == System.Net.NetworkInformation.IPStatus.Success)
                             ms = (float)reply.RoundtripTime;
                     }
-                    catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); /* timeout or no network — ms stays NaN */ }
+                    catch (System.Exception pingEx)
+                    {
+                        // timeout or no network — ms stays NaN; the first 30 s after start the network is often not ready yet
+                        if (_appStartStopwatch.Elapsed.TotalSeconds > 30) SMDWin.Services.AppLogger.Swallowed(pingEx);
+                    }
 
                     _dashPingHasRunOnce = true;
                     _dashLastPingFailed = float.IsNaN(ms);
+                    _dashPingFailStreak = float.IsNaN(ms) ? _dashPingFailStreak + 1 : 0;
 
                     // Scriere atomica a indexului — evita race condition cu UI thread
                     int idx = System.Threading.Interlocked.Increment(ref _pingHistIdx) - 1;

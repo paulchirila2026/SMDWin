@@ -125,6 +125,7 @@ namespace SMDWin.Views
                 sel = _benchDrives.FindIndex(x => x.All.Contains(sys));
             }
             CbBenchDrive.SelectedIndex = sel >= 0 ? sel : 0;
+            HookDiskButtons(CbBenchDrive);
         }
 
         /// <summary>Letter of the volume the benchmark runs on, for the disk chosen in the combo.</summary>

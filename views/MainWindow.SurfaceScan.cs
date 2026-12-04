@@ -556,6 +556,7 @@ namespace SMDWin.Views
                 CbSurfaceDisk.SelectionChanged += (_, _) => { if (_surfaceScanCts == null) UpdateSurfaceDriveFacts(); };
             }
             UpdateSurfaceDriveFacts();
+            HookDiskButtons(CbSurfaceDisk);
         }
 
         internal async void RefreshDiskCombos_Click(object sender, RoutedEventArgs e)

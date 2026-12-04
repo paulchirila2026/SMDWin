@@ -58,6 +58,7 @@ namespace SMDWin.Views
             foreach (var d in _allDisks)
                 CbSmartDisk.Items.Add(DiskComboName(d));
             if (CbSmartDisk.Items.Count > 0) CbSmartDisk.SelectedIndex = 0;
+            HookDiskButtons(CbSmartDisk);
         }
 
         private DiskHealthEntry? _currentSmartDisk;

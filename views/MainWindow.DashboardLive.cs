@@ -583,7 +583,9 @@ namespace SMDWin.Views
                 {
                     if (float.IsNaN(lastPing) || lastPing <= 0)
                     {
-                        if (_dashPingHasRunOnce && _dashLastPingFailed)
+                        // patient: "failed" (red) only after about a minute without any answer and never in the first 30 s
+                        // after start — a Wi-Fi hiccup or a network that is still starting only shows "no data"
+                        if (_dashPingHasRunOnce && _dashLastPingFailed && _dashPingFailStreak >= 20 && _appStartStopwatch.Elapsed.TotalSeconds > 30)
                         {
                             TxtDashPingStatus.Text = _LS("Network", "PingFailed");
                             TxtDashPingStatus.Foreground = _brRed;
@@ -830,6 +832,7 @@ namespace SMDWin.Views
             }
         }
 
+        private volatile int _dashPingFailStreak;
         private DateTime _dashGlideStartUtc = DateTime.MinValue, _dashLastDataUtc = DateTime.MinValue;
         private double _dashGlideMs = 1000, _dashGlidePhase, _dashHeadT = 1;
         private bool _dashGlideActive;
