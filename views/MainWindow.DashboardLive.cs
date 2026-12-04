@@ -801,7 +801,11 @@ namespace SMDWin.Views
 
             // Animations: while the glide lasts, redraw every frame; afterwards only on new data
             double phase = 0;
-            if (SettingsService.Current.EnableAnimations && _dashGlideStartUtc != DateTime.MinValue)
+            // The glide redraws every chart ~30 times a second. Only while the window is in front: behind another window or
+            // on "Saver" the charts move once per reading, which costs almost nothing.
+            bool glideAllowed = SettingsService.Current.EnableAnimations && IsActive
+                && !string.Equals(SettingsService.Current.UpdateSpeed, "Saver", StringComparison.OrdinalIgnoreCase);
+            if (glideAllowed && _dashGlideStartUtc != DateTime.MinValue)
                 phase = Math.Max(0, 1 - (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / _dashGlideMs);
             bool gliding = phase > 0 || _dashGlideActive;
             _dashGlideActive = phase > 0;
@@ -814,8 +818,13 @@ namespace SMDWin.Views
                 double t = Math.Min(1, (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / Math.Clamp(_dashGlideMs * 0.45, 100, 600));
                 _dashHeadT = 1 - (1 - t) * (1 - t);
             }
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try { DrawDashCharts(); }
-            finally { _dashGlidePhase = 0; _dashHeadT = 1; }
+            finally
+            {
+                _dashGlidePhase = 0; _dashHeadT = 1;
+                SMDWin.Services.CostMeter.Add("dashboard charts", t0);
+            }
         }
 
         private DateTime _dashGlideStartUtc = DateTime.MinValue, _dashLastDataUtc = DateTime.MinValue;

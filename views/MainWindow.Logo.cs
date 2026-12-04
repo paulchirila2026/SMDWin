@@ -141,7 +141,6 @@ namespace SMDWin.Views
         private System.Windows.Threading.DispatcherTimer? _cpuWatch;
         private TimeSpan _cpuWatchPrev;
         private DateTime _cpuWatchAt;
-        private int _cpuWatchHigh;
         private readonly System.Collections.Generic.Dictionary<int, double> _cpuWatchThreads = new();
 
         /// <summary>
@@ -162,37 +161,46 @@ namespace SMDWin.Views
             ThreadTags.Set("UI");
             using (var me = System.Diagnostics.Process.GetCurrentProcess()) _cpuWatchPrev = me.TotalProcessorTime;
             _cpuWatchAt = DateTime.UtcNow;
-            _cpuWatch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _cpuWatch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+            int cpuWatchTicks = 0;
             _cpuWatch.Tick += (_, _) =>
             {
                 try
                 {
                     using var me = System.Diagnostics.Process.GetCurrentProcess();
                     var now = DateTime.UtcNow;
+                    double secs = (now - _cpuWatchAt).TotalSeconds;
                     double pct = (me.TotalProcessorTime - _cpuWatchPrev).TotalMilliseconds
-                                 / ((now - _cpuWatchAt).TotalMilliseconds * Environment.ProcessorCount) * 100;
+                                 / (secs * 1000 * Environment.ProcessorCount) * 100;
                     _cpuWatchPrev = me.TotalProcessorTime; _cpuWatchAt = now;
-                    if (pct < 15 || ThreadTags.SelfTestRunning) { _cpuWatchHigh = 0; RememberThreadTimes(me); return; }
-                    if (++_cpuWatchHigh < 2) { RememberThreadTimes(me); return; }          // a minute in a row
-                    if (_cpuWatchHigh > 2 && _cpuWatchHigh % 10 != 0) { RememberThreadTimes(me); return; }   // then every 5 minutes
-                    string panel = string.IsNullOrEmpty(_currentPanel) ? "Dashboard" : _currentPanel;
-                    var windows = string.Join(", ", System.Windows.Application.Current.Windows.OfType<Window>()
-                        .Where(w => w.IsVisible && w != this).Select(w => w.GetType().Name));
+                    cpuWatchTicks++;
+                    string costs = SMDWin.Services.CostMeter.TakeReport(secs);
                     // per thread: CPU seconds in the LAST interval (not since the thread started), with its tag when known
                     var nowTimes = new System.Collections.Generic.Dictionary<int, double>();
                     foreach (System.Diagnostics.ProcessThread t in me.Threads)
                         try { nowTimes[t.Id] = t.TotalProcessorTime.TotalSeconds; } catch (Exception tex) { AppLogger.Swallowed(tex); }
-                    double secs = _cpuWatch!.Interval.TotalSeconds;
                     var threads = nowTimes
                         .Select(kv => (kv.Key, d: kv.Value - (_cpuWatchThreads.TryGetValue(kv.Key, out var pv) ? pv : 0)))
-                        .OrderByDescending(x => x.d).Take(5)
-                        .Select(x => { string tag = ThreadTags.Of(x.Key); return $"#{x.Key}{(tag.Length > 0 ? " " + tag : "")} {x.d / secs * 100:F0}%"; });
+                        .OrderByDescending(x => x.d).Take(6)
+                        .Select(x => { string tag = ThreadTags.Of(x.Key); return $"#{x.Key} {(tag.Length > 0 ? tag : "untagged (WPF drawing / .NET)")} {x.d / secs * 100:F0}%"; });
                     _cpuWatchThreads.Clear();
                     foreach (var kv in nowTimes) _cpuWatchThreads[kv.Key] = kv.Value;
+                    bool high = pct >= 15 && !ThreadTags.SelfTestRunning;
+                    // a line every minute while SMD Win uses 3 % or more, otherwise every 10 minutes
+                    if (!high && pct < 3 && cpuWatchTicks % 10 != 0) return;
+                    string panel = string.IsNullOrEmpty(_currentPanel) ? "Dashboard" : _currentPanel;
+                    var windows = string.Join(", ", System.Windows.Application.Current.Windows.OfType<Window>()
+                        .Where(w => w.IsVisible && w != this).Select(w => w.GetType().Name));
                     var etw = EtwNetMonitor.Instance;
-                    AppLogger.Warning($"CPU-WATCH: SMD Win used {pct:F0}% of the PC for the last minute — page {panel}, " +
-                        $"{(WindowState == WindowState.Minimized || !IsVisible ? "minimized/hidden" : "visible")}, other windows [{windows}], " +
-                        $"ETW {(etw.Running ? $"on ({etw.Totals.events} recorded / {etw.RawEvents} callbacks)" : "off")}, busiest threads (share of one core) {string.Join(", ", threads)}");
+                    var st = SettingsService.Current;
+                    string line = $"CPU-WATCH: SMD Win used {pct:F1}% of the whole PC ({Environment.ProcessorCount} logical CPUs) in the last {secs:F0} s — page {panel}, " +
+                        $"{(WindowState == WindowState.Minimized || !IsVisible ? "minimized/hidden" : IsActive ? "in front" : "behind other windows")}, other windows [{windows}], " +
+                        $"sensor interval {st.RefreshInterval:0.#} s, speed {st.UpdateSpeed}, animations {(st.EnableAnimations ? "on" : "off")}, Mica {(st.UseMica ? "on" : "off")}, " +
+                        $"drawing tier {System.Windows.Media.RenderCapability.Tier >> 16}, " +
+                        $"ETW {(etw.Running ? $"on ({etw.Totals.events} recorded / {etw.RawEvents} callbacks)" : "off")}, " +
+                        $"memory {me.PrivateMemorySize64 / 1048576} MB, GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} | " +
+                        $"busiest threads (share of one core): {string.Join(", ", threads)} | timed work: {costs}";
+                    if (high) AppLogger.Warning(line); else AppLogger.Info(line);
                 }
                 catch (Exception ex) { AppLogger.Debug($"CPU-WATCH: {ex.Message}"); }
             };

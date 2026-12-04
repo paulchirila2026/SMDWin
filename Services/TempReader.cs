@@ -576,6 +576,7 @@ namespace SMDWin.Services
         public TempSnapshot Read()
         {
             ThreadTags.Set("sensor read (LHM)");
+            long costStart = System.Diagnostics.Stopwatch.GetTimestamp();
             var th = System.Threading.Thread.CurrentThread;
             var oldPrio = th.Priority;
             try { th.Priority = System.Threading.ThreadPriority.AboveNormal; } catch (Exception ex) { AppLogger.Debug(ex.Message); }

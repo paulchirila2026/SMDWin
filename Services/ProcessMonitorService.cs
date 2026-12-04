@@ -193,6 +193,8 @@ namespace SMDWin.Services
             return await Task.Run(() =>
             {
                 ThreadTags.Set(light ? "process list (light)" : "process list");
+                long costStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                try {
                 if (_disposed) return new ProcessSnapshot();
                 var snap = new ProcessSnapshot();
                 try
@@ -538,6 +540,7 @@ namespace SMDWin.Services
                     snap.Error = ex.Message;
                     return snap;
                 }
+                } finally { CostMeter.Add(light ? "process list (light)" : "process list", costStart); }
             });
         }
 

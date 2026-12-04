@@ -238,6 +238,7 @@ namespace SMDWin.Views
             _perfPollRunning = true;
             _perfPollThread = new System.Threading.Thread(() =>
             {
+                SMDWin.Services.ThreadTags.Set("performance counters");
                 // Init CPU counter on background thread — first call can block 200ms+
                 // "% Processor Utility" (Processor Information category) matches Task Manager exactly.
                 // Falls back to "% Processor Time" if Processor Information is unavailable (older OS).
@@ -438,8 +439,16 @@ namespace SMDWin.Views
                             } // end else (delay == 0)
                         }
 
-                        // Sum utilization across engine types (clamped to 100%) — matches Task Manager.
-                        if (_gpuCounters != null && _gpuCounters.Count > 0)
+                        // Busiest engine, summed over processes — what Task Manager shows (GpuEngineLoad); the per-instance
+                        // counters below are only the fallback when that read is not possible.
+                        var gpuEngines = SMDWin.Services.GpuEngineLoad.Read();
+                        if (gpuEngines.ok)
+                        {
+                            _cachedGpuPct = gpuEngines.load;
+                            _cachedGpuEncodePct = gpuEngines.encode;
+                            _cachedGpuDecodePct = gpuEngines.decode;
+                        }
+                        else if (_gpuCounters != null && _gpuCounters.Count > 0)
                         {
                             float gpuSum = 0;
                             var   toRemove = new List<System.Diagnostics.PerformanceCounter>();
