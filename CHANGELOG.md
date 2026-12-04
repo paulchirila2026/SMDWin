@@ -6,6 +6,14 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Disks: one word for the state — Healthy, Warning or Critical — with the reason in the tooltip; the figure never says more than the word (at most 80 % with a warning, 40 % when critical). Unstable sectors are a warning, unreadable ones critical; read/write errors in the Windows log make a warning.
+- Partitions under 4 GB and system partitions (System Reserved, Recovery, EFI) no longer raise "almost full".
+- RAM: "Critical" only when memory really runs out; 90 % in use is "High".
+- GPU load is read like Task Manager (the busiest engine, not the sum of all engines).
+- Surface scan: the sector map fills its card, slow and unreadable blocks are clearly different (unreadable with a cross), big "now" speed and scanned size, the first blocks are read again before being called slow, SSDs show "Life left", texts translated.
+- Storage: drive picker as buttons on SMART, Surface scan and Benchmark (the choice is shared); taller activity charts with two or three disks; SMART table without side scrolling.
+- Lower CPU use: the Dashboard charts glide only while the window is in front; a CPU-WATCH line in the log every minute shows what uses the processor.
+- Pages open with a short fade only; slimmer card headers and footers; the ping status turns red only after about a minute without an answer.
 - Cards and tables are the same everywhere: slightly see-through, taking the Mica tint like Windows Settings (the network tables, the storage drive header and some buttons were opaque grey and looked brownish next to the tinted window).
 - Settings › Window transparency (Mica): how much of the desktop colour shows through the window, from all Mica to almost solid (Windows 11).
 - Storage overview: "Drive 1 of 1" is no longer shown with a single drive (the model is the title).
