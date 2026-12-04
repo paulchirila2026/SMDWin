@@ -492,11 +492,14 @@ namespace SMDWin.Views
                 }
                 else if (GpuStatusText != null) GpuStatusText.ToolTip = null;
             }
-            UpdateStatusPill(RamStatusPill, RamStatusText, ramPct, 90, 75, "critical", "high", "ok");   // the same words as the RAM page
+            // the same words as the RAM page (RamStateLevel): high use is normal, "critical" only when memory really runs out
+            int ramLevel = RamStateLevel(ramPct, _cachedAvailRamMB);
+            UpdateStatusPill(RamStatusPill, RamStatusText, ramLevel, 2, 1, "critical", "high", "ok");
 
             if (TxtDashRamUsed != null)
             {
-                var ramBr = ramPct > 90 ? _brRed : ramPct > 80 ? _brOrange : _brValue;
+                int ramLvlColor = RamStateLevel(ramPct, _cachedAvailRamMB);
+                var ramBr = ramLvlColor == 2 ? _brRed : ramLvlColor == 1 ? _brOrange : _brValue;
                 TxtDashRamUsed.Foreground = ramBr;
                 if (TxtRamDashSub != null) TxtRamDashSub.Foreground = ramBr;
             }
@@ -1333,8 +1336,9 @@ namespace SMDWin.Views
             if (cpuPct > 90)      { issues.Add($"CPU {cpuPct:F0}% — very high load"); isCritical = true; }
             else if (cpuPct > 75) { issues.Add($"CPU {cpuPct:F0}% — high load"); isWarning = true; }
 
-            if (ramPct > 90)      { issues.Add($"RAM {ramPct:F0}% full"); isCritical = true; }
-            else if (ramPct > 80) { issues.Add($"RAM {ramPct:F0}% — consider closing apps"); isWarning = true; }
+            int ramLvl = RamStateLevel(ramPct, _cachedAvailRamMB);
+            if (ramLvl == 2)      { issues.Add($"RAM {ramPct:F0}% full — very little memory left"); isCritical = true; }
+            else if (ramLvl == 1) { issues.Add($"RAM {ramPct:F0}% in use"); isWarning = true; }
 
             if (!float.IsNaN(cpuTemp) && cpuTemp > 90) { issues.Add($"CPU {TempUnit.Fmt(cpuTemp)} — critical"); isCritical = true; }
             else if (!float.IsNaN(cpuTemp) && cpuTemp > 75) { issues.Add($"CPU {TempUnit.Fmt(cpuTemp)} — hot"); isWarning = true; }
@@ -1411,6 +1415,21 @@ namespace SMDWin.Views
                 SetStateLabel(label, LanguageService.S("Dashboard", "StateIdle", "Idle"), (System.Windows.Media.Brush)FindResource("DataBrush"));   // DataBrush: stays blue with a red/orange accent (red "Idle" looked like a problem)
             else
                 SetStateLabel(label, LanguageService.S("Dashboard", "StateOk", "OK"), _brGreen);
+        }
+
+        /// <summary>
+        /// The RAM state: 0 OK, 1 High (90 % or more in use — Windows keeps memory full on purpose, so this is only a note),
+        /// 2 Critical only when the memory really runs out: less than 300 MB or 4 % available.
+        /// </summary>
+        internal static int RamStateLevel(double usedPct, double availMb)
+        {
+            if (usedPct < 0) return 0;
+            if (availMb > 0 && usedPct < 100)
+            {
+                double totalMb = availMb / Math.Max(0.001, 1 - usedPct / 100);
+                if (availMb < 300 || availMb < totalMb * 0.04) return 2;
+            }
+            return usedPct >= 90 ? 1 : 0;
         }
 
         private void UpdateStatusPill(Border? pill, TextBlock? label,

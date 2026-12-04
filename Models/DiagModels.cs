@@ -386,6 +386,12 @@ namespace SMDWin.Models
                                    : TotalGB > 0 && (UsedGB / TotalGB) >= 0.75 ? "#F59E0B"
                                    : "#22C55E";
         public string DisplayUsed => $"{UsedGB:F1} GB / {TotalGB:F1} GB";
+        /// <summary>false for small partitions (under 4 GB) and for system ones (System Reserved, Recovery, EFI): they are
+        /// always nearly full and must not raise "almost full" warnings, notifications or colour the drive state.</summary>
+        public bool CountsForSpace => TotalGB >= 4
+            && !System.Text.RegularExpressions.Regex.IsMatch(Label ?? "", "reserved|recovery|rezervat|recuperare|wiederherstellung|reserviert|récupération|réservé|EFI|SYSTEM_DRV|WINRE", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        /// <summary>The used share for warnings: 0 for a partition that does not count (see <see cref="CountsForSpace"/>).</summary>
+        public int AlertUsedPct => CountsForSpace ? UsedPct : 0;
 
         // Partition metadata
         public bool   IsActive       { get; set; }  // active (bootable) partition

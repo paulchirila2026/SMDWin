@@ -226,6 +226,7 @@ namespace SMDWin.Views
 
         private void UpdateSurfaceEmptyState()
         {
+            EnsureMapLegend();
             if (_histVals == null) UpdateSurfaceHistogram(new long[6], false);
             if (FindName("SurfaceEmptyState") is Border empty)
             {

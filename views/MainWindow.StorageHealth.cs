@@ -190,16 +190,18 @@ namespace SMDWin.Views
             string statusKey = dv.Level switch { DriveVerdict.State.Good => "StatusGoodBrush", DriveVerdict.State.Watch => "StatusCheckBrush", _ => "StatusProblemBrush" };
             // the figure is in the dial; next to it, the state in one word
             right.Children.Add(BandKey(DS("StatusWord", "Status")));
-            right.Children.Add(BandBig(PT(dv.Word), statusKey));
+            var word = BandBig(PT(dv.Word), statusKey);
+            right.Children.Add(word);
             f.WarnNames = dv.Problems.ToList();
+            // only the word under "Status"; the reason is in the tooltip of the whole cell
             string verdict = f.WarnNames.Count == 0
                 ? string.Format(DS("AllWithinLimits", "All {0} SMART values within limits"), f.SmartCount)
                 : string.Format(DS("ValuesNeedAttention", "{0} of {1} values need attention"), f.WarnNames.Count, f.SmartCount);
-            var v = Txt2(verdict, f.WarnNames.Count == 0 ? "TextSecondaryBrush" : "StatusCheckBrush", Ui.FontS);
-            v.TextWrapping = TextWrapping.Wrap;
-            v.Margin = new Thickness(0, 4, 0, 0);
-            if (f.WarnNames.Count > 0) v.ToolTip = string.Join("\n", f.WarnNames.Take(8));
-            right.Children.Add(v);
+            var tip = new System.Text.StringBuilder(verdict);
+            foreach (var w in f.WarnNames.Take(8)) tip.Append("\n• ").Append(PT(w));
+            if (dv.Problems.Contains("Windows log errors"))
+                tip.Append("\n\n").Append(PT("Windows logged read or write errors for this drive. When SMART and the Surface scan look fine, they usually come from the cable, the adapter or the USB port — try another cable or port."));
+            dock.ToolTip = tip.ToString();
             dock.Children.Add(right);
             return dock;
         }

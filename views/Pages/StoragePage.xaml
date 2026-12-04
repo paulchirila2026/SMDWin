@@ -1082,13 +1082,13 @@
                       <TextBlock x:Name="TxtSurfaceMapTitle" Text="Sector map" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                  Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource StatusOkBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Rectangle x:Name="MapLegendOk" Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource StatusOkBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <TextBlock Text="OK" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource YellowBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Rectangle x:Name="MapLegendSlow" Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource YellowBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <TextBlock Text="Slow" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource RedBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Rectangle x:Name="MapLegendBad" Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource RedBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <TextBlock Text="Unreadable" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource BorderBrush2}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Rectangle x:Name="MapLegendNone" Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource BorderBrush2}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <TextBlock Text="Not scanned" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Grid>

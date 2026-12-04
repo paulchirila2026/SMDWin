@@ -865,7 +865,7 @@ namespace SMDWin.Services
                     var sysPart = allParts.FirstOrDefault(p => string.Equals(p.Letter?.TrimEnd(':', '\\'), sysRoot.TrimEnd(':'), StringComparison.OrdinalIgnoreCase))
                                   ?? allParts.First(); // defensive fallback — should not happen, but better than an exception
 
-                    double SysUsedFrac(SMDWin.Models.PartitionEntry p) => p.TotalGB > 0 ? p.UsedGB / p.TotalGB : 0;
+                    double SysUsedFrac(SMDWin.Models.PartitionEntry p) => p.TotalGB > 0 && p.CountsForSpace ? p.UsedGB / p.TotalGB : 0;
                     double sysFrac = SysUsedFrac(sysPart);
                     // same thresholds as the Dashboard and System Info (StatusRules)
                     var sysSeverity = sysFrac * 100 >= StatusRules.DiskCritPct ? DiagnosticSeverity.Critical

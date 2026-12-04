@@ -104,9 +104,22 @@ namespace SMDWin.Views
             // How much a square represents — helps reading the map ("a yellow square = ~450 MB slow")
             double cellMb = totalSectors * (double)bytesPerSector / 1048576.0 / Math.Max(1, _sectorMapSeverity.Length);
             TxtSurfaceMapTitle.Text = cellMb >= 1024
-                ? $"Sector map  ·  each square ≈ {cellMb / 1024:F1} GB"
-                : $"Sector map  ·  each square ≈ {cellMb:F0} MB";
+                ? PT("Sector map · each square ≈ {0} GB", (cellMb / 1024).ToString("F1"))
+                : PT("Sector map · each square ≈ {0} MB", cellMb.ToString("F0"));
+            EnsureMapLegend();
             UpdateSurfaceEmptyState();
+        }
+
+        /// <summary>The legend next to the map title takes the map's own colours.</summary>
+        private void EnsureMapLegend()
+        {
+            if (SurfaceBlockMap == null || SurfaceBlockMap.Legend != null) return;
+            if (FindName("MapLegendOk") is System.Windows.Shapes.Rectangle a && FindName("MapLegendSlow") is System.Windows.Shapes.Rectangle b
+                && FindName("MapLegendBad") is System.Windows.Shapes.Rectangle c && FindName("MapLegendNone") is System.Windows.Shapes.Rectangle d)
+            {
+                SurfaceBlockMap.Legend = new[] { a, b, c, d };
+                SurfaceBlockMap.InvalidateVisual();
+            }
         }
 
         private int CellIndexForSector(long sector)
@@ -267,8 +280,8 @@ namespace SMDWin.Views
             TxtSurfaceHistNote.Text = total == 0
                 ? PT("A healthy drive keeps almost everything in the top rows.")
                 : problems == 0
-                    ? (final ? "Every block responded normally." : "Every block so far responded normally.")
-                    : $"{problems:N0} block{(problems == 1 ? "" : "s")} slow or unreadable — see Problems found below.";
+                    ? (final ? PT("Every block responded normally.") : PT("Every block read so far responded normally."))
+                    : PT("{0} slow or unreadable blocks — see Problems found below.", problems.ToString("N0"));
         }
 
         // ── The list of problems ────────────────────────────────────────────────────
@@ -415,10 +428,12 @@ namespace SMDWin.Views
                 SurfaceSpeedChart.ViewEnd = ve;
                 SurfaceSpeedChart.SetData(binSum, binCount, marks);
                 SurfaceSpeedChart.CurrentPos = final ? -1 : pos;
-                TxtSurfaceSpeedSubtitle.Text = complete ? "  ·  start → end of the drive"
-                    : _surfaceChartWindowMin > 0 ? $"  ·  last {_surfaceChartWindowMin} min · right-click to change"
-                    : _surfaceChartWindowMin == 0 ? "  ·  everything scanned so far · right-click to change"
-                    : PT("  ·  start → end of the drive · right-click to zoom in");
+                // short subtitles (the long ones ran into "Now … MB/s"); how to zoom is in the tooltip of the chart
+                TxtSurfaceSpeedSubtitle.Text = complete ? "  ·  " + PT("start → end of the drive")
+                    : _surfaceChartWindowMin > 0 ? "  ·  " + PT("last {0} min", _surfaceChartWindowMin)
+                    : _surfaceChartWindowMin == 0 ? "  ·  " + PT("everything scanned so far")
+                    : "  ·  " + PT("start → end of the drive");
+                TxtSurfaceSpeedSubtitle.ToolTip = PT("Right-click the chart to zoom in or change the time window.");
                 UpdateSurfaceHistogram(hist, final);
                 RenderSurfaceProblems(probs, overflow);
                 SurfaceBlockMap.CurrentCell = final ? -1 : CellIndexForSector(currentSector);
@@ -731,24 +746,24 @@ namespace SMDWin.Views
             if (bad > 0)
             {
                 text = state == SurfaceScanState.Running
-                    ? $"{bad:N0} bad sector{(bad == 1 ? "" : "s")} found so far"
-                    : $"{bad:N0} bad sector{(bad == 1 ? "" : "s")} found";
+                    ? PT("{0} unreadable sectors so far", bad.ToString("N0"))
+                    : PT("{0} unreadable sectors found", bad.ToString("N0"));
                 brushKey = "StatusErrorBrush";
             }
             else if (slow > 0)
             {
                 text = state == SurfaceScanState.Running
-                    ? $"No bad sectors so far · {slow:N0} slow"
-                    : $"No bad sectors · {slow:N0} slow";
+                    ? PT("No unreadable sectors so far · {0} slow", slow.ToString("N0"))
+                    : PT("No unreadable sectors · {0} slow", slow.ToString("N0"));
                 brushKey = "StatusWarningBrush";
             }
             else
             {
                 text = state switch
                 {
-                    SurfaceScanState.Running  => "No problems so far",
-                    SurfaceScanState.Stopped  => "No problems in the scanned area",
-                    _                         => "No problems found",
+                    SurfaceScanState.Running  => PT("No problems so far"),
+                    SurfaceScanState.Stopped  => PT("No problems in the scanned area"),
+                    _                         => PT("No problems found"),
                 };
                 brushKey = "StatusSuccessBrush";
             }
@@ -1184,10 +1199,10 @@ namespace SMDWin.Views
                     ? PT("✕ The drive stopped answering at {0} GB (unplugged or lost power) — the scan was stopped. Only the part read before is shown.",
                          (processed * (double)bytesPerSector / 1_073_741_824.0).ToString("F1"))
                     : ct.IsCancellationRequested
-                    ? $"Stopped at {processed:N0} sectors. Bad: {finalBad}, Slow: {finalSlow}{nonMediaNote}"
+                    ? PT("Stopped at {0} GB. Unreadable sectors: {1}, slow blocks: {2}", (processed * (double)bytesPerSector / 1_073_741_824.0).ToString("F1"), finalBad, finalSlow) + nonMediaNote
                     : finalBad == 0
-                        ? $"✓ Scan complete — no bad sectors found! ({finalSlow} slow){nonMediaNote}"
-                        : $"⚠ Scan complete — {finalBad} bad sector(s), {finalSlow} slow{nonMediaNote}";
+                        ? PT("Scan complete — no unreadable sectors ({0} slow blocks)", finalSlow) + nonMediaNote
+                        : PT("Scan complete — {0} unreadable sectors, {1} slow blocks", finalBad, finalSlow) + nonMediaNote;
 
                 if (!stopped && disk != null)
                 {
@@ -1213,7 +1228,7 @@ namespace SMDWin.Views
                     // physically bad sector.
                     if (finalBad > 0 && mediaType.Equals("USB", StringComparison.OrdinalIgnoreCase))
                     {
-                        TxtSurfaceStatus.Text += "  (External/USB drive — a bad cable or adapter can also cause read errors; try a different cable/port and rescan before assuming the drive itself is failing.)";
+                        TxtSurfaceStatus.Text += "  " + PT("(External drive — a bad cable or adapter can also cause read errors; try another cable or port and scan again before assuming the drive is failing.)");
                     }
 
                     // 3) History — save the result of this scan, then check whether the number of bad sectors GROWS compared with the
@@ -1242,8 +1257,7 @@ namespace SMDWin.Views
                     if (finalBad > 0) SurfaceProblemsCard.Visibility = Visibility.Visible;
                     if (TxtSurfaceRepairInfo != null && finalBad > 0)
                         TxtSurfaceRepairInfo.Text =
-                            $"{finalBad} bad sector(s) found. chkdsk /r will attempt to remap them " +
-                            $"so Windows never writes data to them again. This requires a reboot and takes 30–90 min.";
+                            PT("{0} unreadable sectors found. chkdsk /r tries to replace them so Windows never writes data there again. It needs a restart and takes 30–90 min.", finalBad);
                 }
             });
         }

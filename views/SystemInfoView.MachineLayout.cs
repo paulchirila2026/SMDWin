@@ -301,7 +301,7 @@ namespace SMDWin.Views
             var items = new List<(string Text, string BrushKey)>();
 
             foreach (var d in _tileDisks.Where(d => d.SizeBytes > 0))
-                foreach (var p in d.Partitions.Where(p => p.TotalGB >= 0.5 && !string.IsNullOrWhiteSpace(p.Letter)))
+                foreach (var p in d.Partitions.Where(p => p.CountsForSpace && !string.IsNullOrWhiteSpace(p.Letter)))
                 {
                     double used = Math.Clamp((p.TotalGB - p.FreeGB) / p.TotalGB * 100, 0, 100);
                     if (used < StatusRules.DiskWarnPct) continue;

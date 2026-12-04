@@ -36,10 +36,10 @@ namespace SMDWin.Services
         /// <summary>Values out of the green that do not change the state (temperature history, light thermal throttling).</summary>
         public IReadOnlyList<string> Notes { get; init; } = Array.Empty<string>();
 
-        /// <summary>The state in English (the key of the language files): Healthy / Needs attention / Failing / No health data.</summary>
+        /// <summary>The state in English (the key of the language files): Healthy / Warning / Critical / No health data.</summary>
         public string Word => Level switch
         {
-            State.Good => "Healthy", State.Watch => "Needs attention", State.Failing => "Failing", _ => "No health data",
+            State.Good => "Healthy", State.Watch => "Warning", State.Failing => "Critical", _ => "No health data",
         };
         /// <summary>The theme brush of the state.</summary>
         public string BrushKey => Level switch
@@ -75,7 +75,9 @@ namespace SMDWin.Services
                 string c = a.TrafficLightColor;
                 if (c == Green) continue;
                 if (a.Id is 0xC2 or 0xBE) { notes.Add(a.Name); continue; }   // the temperature now
-                (c == Red && (a.Id is 0x05 or 0xC5 or 0xC6 or 0xBB || a.IsRuntimeBadBlock || (a.ThresholdValue > 0 && a.CurrentValue <= a.ThresholdValue)) ? red : amber).Add(a.Name);
+                // Critical: sectors the drive cannot read (C6, BB, runtime bad blocks) or a value at the drive's own failure limit.
+                // Unstable (C5) and replaced (05) sectors are a warning: they are often fixed by the drive itself on the next write.
+                (c == Red && (a.Id is 0xC6 or 0xBB || a.IsRuntimeBadBlock || (a.ThresholdValue > 0 && a.CurrentValue <= a.ThresholdValue)) ? red : amber).Add(a.Name);
             }
             foreach (var r in d.NvmeHealthRows)
             {
@@ -90,6 +92,12 @@ namespace SMDWin.Services
             // the drive itself predicts a failure (SMART "predict failure" flag read by HardwareService)
             if ((d.Status ?? "").StartsWith("\u26a0", StringComparison.Ordinal)) red.Insert(0, "SMART failure prediction");
 
+            // what Windows logged for this drive (read / write failures, file system damage): a warning, since on external drives
+            // it is often the cable, adapter or port and not the drive
+            var (logErrors, fsErrors) = StorageChecks.KnownErrors(d);
+            if (logErrors >= 5) amber.Add("Windows log errors");
+            if (fsErrors > 0) amber.Add("File system errors");
+
             // 0 % with no problem found means "not worked out", not "dead"
             int score = d.HealthPercent > 0 ? Math.Clamp(d.HealthPercent, 0, 100) : red.Count > 0 ? 0 : 100;
             int? life = LifeLeftOf(d);
@@ -100,6 +108,10 @@ namespace SMDWin.Services
             if (red.Count > 0 || score < 60 || life is <= 10) level = State.Failing;
             else if (amber.Count > 0 || score < 90 || life is <= 30) level = State.Watch;
             else level = State.Good;
+
+            // the figure never says more than the word: at most 80 % with a warning, 40 % when critical
+            if (level == State.Watch) percent = Math.Min(percent, 80);
+            else if (level == State.Failing) percent = Math.Min(percent, 40);
 
             return new DriveVerdict
             {

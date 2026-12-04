@@ -67,38 +67,38 @@ namespace SMDWin.Views
             InvalidateVisual();
         }
 
-        private void Layout(out int cols, out int rows, out double cell, out double ox, out double oy)
+        /// <summary>
+        /// The grid fills the whole control: the column count (a divisor of the cell count, so the last row is complete) is
+        /// the one whose cells come closest to squares, then the cells stretch a little to fill the width and the height
+        /// exactly (no empty strips left and right).
+        /// </summary>
+        private void Layout(out int cols, out int rows, out double cw, out double ch)
         {
             int n = Math.Max(1, _severity.Length);
             double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight);
-            // the number of columns is chosen on every draw by the current card size (the largest square that fits): the number of
-            // cells is fixed at the start of the scan, and the card may widen afterwards
             cols = Math.Max(1, Math.Min(_cols, n));
-            // only column counts that divide the number of cells exactly, so the last row is always complete (no missing squares
-            // at the bottom right); the fallback below is for an array whose length has no usable divisor
-            double best = 0;
-            for (int pass = 0; pass < 2 && best <= 0; pass++)
+            double best = double.MaxValue;
+            for (int pass = 0; pass < 2 && best == double.MaxValue; pass++)
             {
                 for (int c = 4; c <= Math.Min(n, 400); c++)
                 {
                     if (pass == 0 && n % c != 0) continue;
                     int r = (int)Math.Ceiling(n / (double)c);
-                    double sz = Math.Min(w / c, h / r);
-                    if (sz > best + 0.01) { best = sz; cols = c; }
+                    double score = Math.Abs(Math.Log((w / c) / (h / r)));
+                    if (score < best - 1e-9) { best = score; cols = c; }
                 }
             }
             rows = (int)Math.Ceiling(n / (double)cols);
-            cell = Math.Max(3, Math.Floor(Math.Min(w / cols, h / rows)));
-            ox = Math.Floor((w - cell * cols) / 2);
-            oy = 0;
+            cw = w / cols;
+            ch = h / rows;
         }
 
         /// <summary>The cell under the mouse, or -1.</summary>
         public int CellAt(Point p)
         {
             if (_severity.Length == 0) return -1;
-            Layout(out int cols, out int rows, out double cell, out double ox, out double oy);
-            int c = (int)((p.X - ox) / cell), r = (int)((p.Y - oy) / cell);
+            Layout(out int cols, out int rows, out double cw, out double ch);
+            int c = (int)(p.X / cw), r = (int)(p.Y / ch);
             if (c < 0 || c >= cols || r < 0 || r >= rows) return -1;
             int idx = r * cols + c;
             return idx < _severity.Length ? idx : -1;
@@ -107,43 +107,74 @@ namespace SMDWin.Views
         private Brush Res(string key, Color fallback)
             => TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
 
+        /// <summary>The legend squares next to the title (OK, slow, unreadable, not scanned); painted with the map's colours.</summary>
+        public System.Windows.Shapes.Rectangle[]? Legend { get; set; }
+
+        private bool IsDarkTheme()
+        {
+            var fg = (TryFindResource("TextPrimaryBrush") as SolidColorBrush)?.Color ?? Colors.Black;
+            return fg.R + fg.G + fg.B > 3 * 128;
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             // Transparent background, but hit-testable (for the tooltip over the whole surface)
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
+
+            // Three clearly different states: OK = a very pale green (it is most of the map and must not shout), slow = a full
+            // yellow, unreadable = a strong red with a dark outline and a cross (readable without colour too).
+            bool dark = IsDarkTheme();
+            var ok    = new SolidColorBrush(dark ? Color.FromRgb(0x2E, 0x4A, 0x38) : Color.FromRgb(0xD3, 0xEC, 0xDC));
+            var slow  = new SolidColorBrush(dark ? Color.FromRgb(0xF2, 0xC9, 0x4C) : Color.FromRgb(0xEB, 0xB3, 0x05));
+            var bad   = new SolidColorBrush(dark ? Color.FromRgb(0xE5, 0x48, 0x4D) : Color.FromRgb(0xC6, 0x28, 0x28));
+            var badLine = new SolidColorBrush(dark ? Color.FromRgb(0xFF, 0xD6, 0xD6) : Color.FromRgb(0x5E, 0x0F, 0x0F));
+            var untouchedLine = Res("BorderBrush2", Color.FromRgb(225, 228, 233));
+            var accent = Res("AccentBrush", Color.FromRgb(59, 130, 246));
+            foreach (var br in new[] { ok, slow, bad, badLine }) br.Freeze();
+            if (Legend is { Length: 4 } lg)
+            {
+                lg[0].Fill = ok; lg[1].Fill = slow; lg[2].Fill = bad; lg[2].Stroke = badLine; lg[2].StrokeThickness = 1;
+                lg[3].Fill = Brushes.Transparent; lg[3].Stroke = untouchedLine; lg[3].StrokeThickness = 1;
+            }
             if (_severity.Length == 0) return;
 
-            Layout(out int cols, out _, out double cell, out double ox, out double oy);
-            double gap = cell >= 10 ? 2 : 1;
+            Layout(out int cols, out _, out double cw, out double ch);
+            double cell = Math.Min(cw, ch);
+            double gap = cell >= 10 ? 3 : 1;
             double radius = cell >= 10 ? 2.5 : 1;
-            double size = cell - gap;
-
-            var untouched = Res("BorderBrush2", Color.FromRgb(225, 228, 233));
-            var ok        = Res("StatusOkBrush", Color.FromRgb(34, 197, 94));
-            var slow      = Res("YellowBrush",   Color.FromRgb(217, 119, 6));
-            var bad       = Res("RedBrush",      Color.FromRgb(239, 68, 68));
-            var accent    = Res("AccentBrush",   Color.FromRgb(59, 130, 246));
+            var nonePen = new Pen(untouchedLine, 1); nonePen.Freeze();
+            var badPen = new Pen(badLine, 1.2); badPen.Freeze();
+            var crossPen = new Pen(Brushes.White, Math.Max(1, cell / 9)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; crossPen.Freeze();
 
             for (int i = 0; i < _severity.Length; i++)
             {
                 byte s = _severity[i];
-                Brush b = s switch
+                double x = (i % cols) * cw, y = (i / cols) * ch;
+                var r = new Rect(x + gap / 2, y + gap / 2, Math.Max(1, cw - gap), Math.Max(1, ch - gap));
+                if (s == 0)
                 {
-                    0 => untouched,
-                    1 => ok,
-                    5 => bad,
-                    _ => slow,
-                };
-                if (i == CurrentCell && s == 0) b = accent;
-                double x = ox + (i % cols) * cell, y = oy + (i / cols) * cell;
-                dc.DrawRoundedRectangle(b, null, new Rect(x, y, size, size), radius, radius);
+                    if (i == CurrentCell) dc.DrawRoundedRectangle(accent, null, r, radius, radius);
+                    else dc.DrawRoundedRectangle(null, nonePen, new Rect(r.X + 0.5, r.Y + 0.5, Math.Max(0, r.Width - 1), Math.Max(0, r.Height - 1)), radius, radius);
+                }
+                else if (s == 1) dc.DrawRoundedRectangle(ok, null, r, radius, radius);
+                else if (s == 5)
+                {
+                    dc.DrawRoundedRectangle(bad, badPen, r, radius, radius);
+                    if (cell >= 9)
+                    {
+                        double m = Math.Min(r.Width, r.Height) * 0.28, cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+                        dc.DrawLine(crossPen, new Point(cx - m, cy - m), new Point(cx + m, cy + m));
+                        dc.DrawLine(crossPen, new Point(cx - m, cy + m), new Point(cx + m, cy - m));
+                    }
+                }
+                else dc.DrawRoundedRectangle(slow, null, r, radius, radius);
             }
 
             if (HighlightCell >= 0 && HighlightCell < _severity.Length)
             {
-                double x = ox + (HighlightCell % cols) * cell, y = oy + (HighlightCell / cols) * cell;
+                double x = (HighlightCell % cols) * cw, y = (HighlightCell / cols) * ch;
                 var pen = new Pen(TryFindResource("TextPrimaryBrush") as Brush ?? Brushes.Black, 2);
-                dc.DrawRoundedRectangle(null, pen, new Rect(x - 2, y - 2, size + 4, size + 4), radius + 1, radius + 1);
+                dc.DrawRoundedRectangle(null, pen, new Rect(x - 1, y - 1, cw + 2, ch + 2), radius + 1, radius + 1);
             }
         }
     }

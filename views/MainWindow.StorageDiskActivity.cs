@@ -325,7 +325,10 @@ namespace SMDWin.Views
                 {
                     tightMode = true;
                     baseH = Base(true);
-                    chartH = Math.Clamp(target - baseH, 48, 96);
+                    // the chart keeps a useful height (about 90 px with two disks, 52 px with more); when even that does not fit,
+                    // the page scrolls instead of squeezing the chart to a thin line
+                    double minChart = shown.Count >= 3 ? 52 : 90;
+                    chartH = Math.Clamp(target - baseH, minChart, 110);
                 }
                 foreach (var f in _driveFits)
                 {

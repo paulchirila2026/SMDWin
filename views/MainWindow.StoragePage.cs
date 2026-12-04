@@ -188,7 +188,7 @@ namespace SMDWin.Views
                 FillBlocks(bar, partsGB > 0 ? (partsGB - freeGB) / partsGB * 100 : 0, 32, null);
             if (FindName("TxtStFreeHint") is TextBlock hint)
             {
-                var full = disks.SelectMany(d => d.Partitions).Where(p => p.TotalGB > 1 && p.UsedPct >= 85)
+                var full = disks.SelectMany(d => d.Partitions).Where(p => p.CountsForSpace && p.UsedPct >= 85)
                                 .OrderByDescending(p => p.UsedPct).ToList();
                 string G1(double gb) => gb >= 1000 ? $"{gb / 1000:F1} TB" : $"{gb:F0} GB";
                 string sysLetter = (System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\").TrimEnd('\\');
@@ -367,6 +367,7 @@ namespace SMDWin.Views
 
             // tight layout, when two disks have to fit the visible height (FitDriveCards): a smaller picture and name, less spacing
             bool tightOn = false;
+            FrameworkElement? bandRef = null;
             _driveFits.Add(new DriveCardFit
             {
                 Card = card, Chart = actUi.Chart,
@@ -384,6 +385,13 @@ namespace SMDWin.Views
                     head.Padding = new Thickness(18, tight ? 6 : 9, 18, tight ? 6 : 9);
                     body.Margin = new Thickness(0, 0, 0, tight ? 6 : 14);
                     actUi.SetTight(tight);
+                    // compact health strip: a smaller dial and less space under it, so the chart keeps its height
+                    if (bandRef != null)
+                    {
+                        if (bandRef.Margin.Bottom > 0) bandRef.Margin = new Thickness(0, 0, 0, tight ? 6 : 16);
+                        foreach (var vb in FindVisualChildren<Viewbox>(bandRef).Where(x => x.Width is 98 or 66))
+                        { vb.Width = tight ? 66 : 98; vb.Height = tight ? 60 : 88; }
+                    }
                 },
             });
 
@@ -402,6 +410,7 @@ namespace SMDWin.Views
 
             // the strip with always-available information — health, temperature, SMART in short, usage (MainWindow.StorageHealth.cs)
             var band = MakeDriveHealthBand(d);
+            bandRef = band;
             Grid.SetRow(band, 2); root.Children.Add(band);
 
             // interface · serial · capacity, top right of the card (the cards are one under the other, full width;
@@ -523,7 +532,7 @@ namespace SMDWin.Views
             var sp = new StackPanel { Margin = new Thickness(0, 6, 0, 10) };
             var line = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
             static string G(double gb) => DisplayFormat.SizeGb(gb);
-            string key = p.UsedPct >= 95 ? "StatusCritBrush" : p.UsedPct >= 90 ? "StatusWarnBrush" : "";
+            string key = p.AlertUsedPct >= 95 ? "StatusCritBrush" : p.AlertUsedPct >= 90 ? "StatusWarnBrush" : "";   // small and system partitions: never red
             var free = new TextBlock { Text = PT("{0} free", G(p.FreeGB)), FontSize = Ui.FontL, FontWeight = FontWeights.SemiBold, VerticalAlignment = VAlign.Bottom };
             free.SetResourceReference(TextBlock.ForegroundProperty, key == "" ? "TextPrimaryBrush" : key);
             DockPanel.SetDock(free, Dock.Right);

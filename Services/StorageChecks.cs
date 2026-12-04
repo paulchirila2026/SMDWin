@@ -248,6 +248,21 @@ namespace SMDWin.Services
         }
 
         /// <summary>For the self-test / report: forget the cached results.</summary>
+        /// <summary>Errors Windows logged for this drive in the last 30 days, from the log already read by the Storage page
+        /// (nothing is read here): failed / retried reads and writes, and file system damage on its partitions.</summary>
+        internal static (int ReadWrite, int FileSystem) KnownErrors(DiskHealthEntry d)
+        {
+            try
+            {
+                int rw = 0, fs = 0;
+                var ev = _events; var ntfs = _ntfsByVolume;
+                if (ev != null && ev.TryGetValue(d.DiskIndex, out var e)) rw = e.BadBlock + e.HardFail + e.Controller;
+                if (ntfs != null) fs = d.Partitions.Sum(p => ntfs.TryGetValue((p.Letter ?? "").TrimEnd('\\', ':'), out int c) ? c : 0);
+                return (rw, fs);
+            }
+            catch (Exception ex) { AppLogger.Debug($"StorageChecks.KnownErrors: {ex.Message}"); return (0, 0); }
+        }
+
         public static void Forget() { lock (_evLock) { _events = null; } _trimOff = null; }
     }
 }

@@ -136,10 +136,11 @@ namespace SMDWin.Views
                 if (FindName("TxtRamLiveStatus") is TextBlock st)
                 {
                     // the same words as on the Dashboard
-                    st.Text = pct >= 90 ? LanguageService.S("Dashboard", "StateCritical", "Critical")
-                            : pct >= 75 ? LanguageService.S("Dashboard", "StateHigh", "High")
+                    int lvl = RamStateLevel(pct, avail * 1024);
+                    st.Text = lvl == 2 ? LanguageService.S("Dashboard", "StateCritical", "Critical")
+                            : lvl == 1 ? LanguageService.S("Dashboard", "StateHigh", "High")
                             : LanguageService.S("Dashboard", "StateOk", "OK");
-                    st.SetResourceReference(TextBlock.ForegroundProperty, pct >= 90 ? "StatusCritBrush" : pct >= 75 ? "StatusWarnBrush" : "StatusOkBrush");
+                    st.SetResourceReference(TextBlock.ForegroundProperty, lvl == 2 ? "StatusCritBrush" : lvl == 1 ? "StatusWarnBrush" : "StatusOkBrush");
                 }
                 if (FindName("TxtRamLiveName") is TextBlock nm)
                     nm.Text = _ramInstalledGB > 0 ? PT("{0} GB installed · {1} GB usable", _ramInstalledGB.ToString("0.#"), total.ToString("F2"))
