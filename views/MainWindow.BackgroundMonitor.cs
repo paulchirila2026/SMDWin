@@ -47,6 +47,7 @@ namespace SMDWin.Views
         {
             try { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(BgMonitorLogPath)!); } catch (Exception logEx) { AppLogger.Warning(logEx, "Unhandled exception"); }
             // Write CSV header if new file
+            _ = Task.Run(TrimMonitorLog);   // off the UI thread; the first line is appended 30 s later
             if (!System.IO.File.Exists(BgMonitorLogPath))
             {
                 try { System.IO.File.WriteAllText(BgMonitorLogPath, "Timestamp,CpuTemp,GpuTemp,CpuPct,RamMB\n"); } catch (Exception logEx) { AppLogger.Warning(logEx, "Unhandled exception"); }
@@ -230,6 +231,29 @@ namespace SMDWin.Views
                 }
             }
             catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.unknown"); }
+        }
+
+        /// <summary>Keeps only the last 30 days of monitor_log.csv (it kept growing since September).</summary>
+        private static void TrimMonitorLog()
+        {
+            try
+            {
+                var fi = new System.IO.FileInfo(BgMonitorLogPath);
+                if (!fi.Exists || fi.Length < 512 * 1024) return;
+                var cutoff = DateTime.Now.AddDays(-30);
+                var lines = System.IO.File.ReadAllLines(BgMonitorLogPath);
+                var keep = new List<string>(lines.Length);
+                foreach (var l in lines)
+                {
+                    if (keep.Count == 0) { keep.Add(l); continue; }   // the header
+                    int comma = l.IndexOf(',');
+                    if (comma > 0 && DateTime.TryParse(l.Substring(0, comma), System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.None, out var t) && t < cutoff) continue;
+                    keep.Add(l);
+                }
+                if (keep.Count < lines.Length) System.IO.File.WriteAllLines(BgMonitorLogPath, keep);
+            }
+            catch (Exception ex) { AppLogger.Debug($"TrimMonitorLog: {ex.Message}"); }
         }
 
         private void StartPerfCounterThread()

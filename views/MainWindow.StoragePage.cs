@@ -723,7 +723,7 @@ namespace SMDWin.Views
                 // S131: the life left at today's writing rate, from the saved SMART readings (only when there is enough history)
                 try
                 {
-                    var hist = SmartHistoryService.LoadHistory(disk.SerialNumber ?? "");
+                    var hist = SmartHistoryService.LoadHistory(SmartHistoryService.HistoryKey(disk));
                     if (hist != null && SmartHistoryService.TryEnduranceForecast(hist.Snapshots, out double perDay, out double years))
                         tiles.Add(("Life left (estimate)", years >= 20 ? PT("20+ years") : years < 1 ? PT("under a year") : PT("~{0} years", years.ToString("0")),
                                    PT("at {0} GB written per day", perDay.ToString(perDay < 10 ? "0.0" : "0"))));

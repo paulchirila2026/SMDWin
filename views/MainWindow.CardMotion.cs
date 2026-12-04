@@ -29,46 +29,31 @@ namespace SMDWin.Views
         /// filling itself and looked jerky on slower PCs. During the motion the page is drawn as one cached picture
         /// (BitmapCache), so the graphics card only moves a bitmap; the cache is removed at the end so the text stays sharp.
         /// </summary>
+        private readonly HashSet<FrameworkElement> _pagesShownOnce = new();
+
+        /// <summary>
+        /// Page entrance: a short fade of the opacity only (110 ms; 70 ms when the page was already shown), no movement and no
+        /// bitmap cache — the motion and the cache cost a frame or two on big pages and the entrance felt jerky; with
+        /// animations off it felt faster. The page is shown at once with what it has; data that arrives later just appears.
+        /// </summary>
         private void AnimateCardsIn(FrameworkElement page)
         {
             if (!Fx.Motion) return;
+            bool again = !_pagesShownOnce.Add(page);
             page.BeginAnimation(UIElement.OpacityProperty, null);
-            page.Opacity = 0;
-            // after layout, so the first frame of the motion is the finished page
+            page.Opacity = 0.01;
+            if (page.RenderTransform is TranslateTransform) page.RenderTransform = Transform.Identity;
+            // after the first frame of the page is drawn, not after its data
             _ = Dispatcher.InvokeAsync(() =>
             {
-                try { RunPageIn(page); }
+                try
+                {
+                    var fade = new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(again ? 70 : 110));
+                    fade.Completed += (_, _) => { page.BeginAnimation(UIElement.OpacityProperty, null); page.Opacity = 1; };
+                    page.BeginAnimation(UIElement.OpacityProperty, fade);
+                }
                 catch (Exception ex) { AppLogger.Debug($"AnimateCardsIn: {ex.Message}"); page.BeginAnimation(UIElement.OpacityProperty, null); page.Opacity = 1; }
-            }, DispatcherPriority.Loaded);
-        }
-
-        private static void RunPageIn(FrameworkElement page)
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            ease.Freeze();
-            var oldCache = page.CacheMode;
-            double scale = 1.0;
-            try { scale = VisualTreeHelper.GetDpi(page).DpiScaleX; } catch (Exception ex) { AppLogger.Debug($"RunPageIn dpi: {ex.Message}"); }
-            page.CacheMode = new BitmapCache(scale) { SnapsToDevicePixels = true };
-
-            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease };
-            fade.Completed += (_, _) =>
-            {
-                page.BeginAnimation(UIElement.OpacityProperty, null);
-                page.Opacity = 1;
-                page.CacheMode = oldCache;
-            };
-
-            // the rise only when the page has no transform of its own
-            if (page.RenderTransform == null || page.RenderTransform == Transform.Identity)
-            {
-                var tt = new TranslateTransform(0, 12);
-                page.RenderTransform = tt;
-                var rise = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(230)) { EasingFunction = ease };
-                rise.Completed += (_, _) => page.RenderTransform = Transform.Identity;
-                tt.BeginAnimation(TranslateTransform.YProperty, rise);
-            }
-            page.BeginAnimation(UIElement.OpacityProperty, fade);
+            }, DispatcherPriority.Render);
         }
 
         /// <summary>The previous entrance (cards one after another) — kept for the developer window, not used when a page opens.</summary>

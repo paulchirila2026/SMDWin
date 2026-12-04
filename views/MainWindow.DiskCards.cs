@@ -224,7 +224,7 @@ namespace SMDWin.Views
             sp.Children.Add(header);
 
             // ── SMART DEGRADATION ALERT (if any) ─────────────────────────
-            var history = SmartHistoryService.LoadHistory(disk.SerialNumber ?? "");
+            var history = SmartHistoryService.LoadHistory(SmartHistoryService.HistoryKey(disk));
             if (history?.Snapshots.Count >= 2)
             {
                 var alert = SmartHistoryService.CheckDegradation(history);

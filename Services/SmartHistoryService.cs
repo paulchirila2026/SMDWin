@@ -63,7 +63,7 @@ namespace SMDWin.Services
         public static void SaveSnapshot(DiskHealthEntry disk)
         {
             if (string.IsNullOrWhiteSpace(disk.SerialNumber) || disk.SerialNumber == "—") return;
-            string serial = disk.SerialNumber;
+            string serial = HistoryKey(disk);
 
             if (_lastSaveUtc.TryGetValue(serial, out var lastSave) &&
                 (DateTime.UtcNow - lastSave).TotalMinutes < MinSnapshotIntervalMinutes)
@@ -355,6 +355,17 @@ namespace SMDWin.Services
             if (gbPerDay <= 0 || double.IsNaN(gbPerPercent)) return false;
             yearsLeft = Math.Clamp(gbPerPercent * left / gbPerDay / 365.25, 0, 99);
             return true;
+        }
+
+        /// <summary>
+        /// The name the history of a drive is kept under: its serial number, plus the model for USB drives — many USB adapters
+        /// report their own serial, so two different disks in the same adapter would otherwise share one history.
+        /// </summary>
+        public static string HistoryKey(DiskHealthEntry d)
+        {
+            string serial = (d.SerialNumber ?? "").Trim();
+            bool usb = string.Equals(d.Bus, "USB", StringComparison.OrdinalIgnoreCase) || (d.Kind ?? "").StartsWith("External", StringComparison.OrdinalIgnoreCase);
+            return usb && !string.IsNullOrWhiteSpace(d.Model) ? serial + "-" + d.Model.Trim() : serial;
         }
 
         private static string HistoryPath(string serial) =>

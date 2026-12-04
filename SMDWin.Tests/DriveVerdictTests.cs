@@ -36,14 +36,24 @@ namespace SMDWin.Tests
         }
 
         [Fact]
-        public void PendingSectors_AreFailing_EvenWithAHighScore()
+        public void PendingSectors_AreAWarning_AndTheFigureFollowsTheWord()
         {
             var d = new DiskHealthEntry { Kind = "HDD", RotationRpm = 7200, HealthPercent = 96 };
             d.SmartAttributes.Add(new SmartAttributeEntry { Id = 0xC5, Name = "Current Pending Sector Count", CurrentValue = 100, RawValue = 8 });
             var v = DriveVerdict.Of(d);
-            Assert.Equal(DriveVerdict.State.Failing, v.Level);
+            Assert.Equal(DriveVerdict.State.Watch, v.Level);
             Assert.False(v.IsLifeLeft);
-            Assert.Equal(96, v.Percent);
+            Assert.Equal(80, v.Percent);   // "Warning" never shows more than 80 %
+        }
+
+        [Fact]
+        public void UnreadableSectors_AreCritical_AndAtMost40Percent()
+        {
+            var d = new DiskHealthEntry { Kind = "HDD", RotationRpm = 7200, HealthPercent = 96 };
+            d.SmartAttributes.Add(new SmartAttributeEntry { Id = 0xC6, Name = "Offline Uncorrectable", CurrentValue = 100, RawValue = 3 });
+            var v = DriveVerdict.Of(d);
+            Assert.Equal(DriveVerdict.State.Failing, v.Level);
+            Assert.Equal(40, v.Percent);
         }
 
         [Fact]

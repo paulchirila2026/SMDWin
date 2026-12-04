@@ -249,7 +249,7 @@ namespace SMDWin.Views
                 sp.Children.Add(BandRow(DS("SpareLeft", "Spare left"), f.SpareLeft!, "TextPrimaryBrush",
                     DS("SpareLeftTip", "Reserve blocks still available to replace worn ones.")));
             if (f.Pending is long pe && pe > 0)
-                sp.Children.Add(BandRow(DS("PendingSectors", "Sectors waiting"), Num(pe), "StatusCheckBrush",
+                sp.Children.Add(BandRow(DS("PendingSectors", "Unstable sectors"), Num(pe), "StatusCheckBrush",
                     DS("PendingSectorsTip", "Areas the drive could not read and will check again.")));
             if (f.UnsafeShutdowns is long us)
                 sp.Children.Add(BandRow(DS("UnsafeShutdowns", "Unsafe shutdowns"), Num(us), "TextPrimaryBrush",

@@ -892,7 +892,8 @@
     <Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="4"/>
-    <Setter Property="Padding" Value="18,14,18,0"/>
+    <!-- a slightly lower header and footer leave more height to the charts (small screens) -->
+    <Setter Property="Padding" Value="18,11,18,0"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
     <!-- the card can be opened: a faint highlight under the mouse (the Windows way), instead of arrows everywhere -->
@@ -901,7 +902,7 @@
   <!-- footer band: stuck to the card edges (cancels the side / bottom padding) -->
   <Style x:Key="CompFootBand" TargetType="Border">
     <Setter Property="Margin" Value="-18,0,-18,0"/>
-    <Setter Property="Padding" Value="4,9,4,10"/>
+    <Setter Property="Padding" Value="4,6,4,7"/>
     <Setter Property="Background" Value="{DynamicResource CardFootBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource CardFootLineBrush}"/>
     <Setter Property="BorderThickness" Value="0,1,0,0"/>

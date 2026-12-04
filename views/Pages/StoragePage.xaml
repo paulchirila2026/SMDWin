@@ -694,7 +694,7 @@
                     </StackPanel>
                   </DockPanel>
                   <ContentControl Grid.Row="1" Focusable="False">
-                  <DataGrid Style="{StaticResource VanillaDataGridStyle}" x:Name="SmartGrid" local:CardClipBehavior.Radius="{DynamicResource RadiusCardD}" CanUserResizeColumns="True" AutoGenerateColumns="False" IsReadOnly="True">
+                  <DataGrid Style="{StaticResource VanillaDataGridStyle}" x:Name="SmartGrid" local:CardClipBehavior.Radius="{DynamicResource RadiusCardD}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" CanUserResizeColumns="True" AutoGenerateColumns="False" IsReadOnly="True">
                 <DataGrid.RowStyle>
                   <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Setter Property="ToolTip" Value="{Binding AttributeTooltip}"/>
@@ -704,23 +704,23 @@
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="ID" Binding="{Binding IdHex}" Width="58" MinWidth="58"/>
-                  <DataGridTemplateColumn Header="Attribute" Width="1.5*" MinWidth="190">
+                  <DataGridTemplateColumn Header="Attribute" Width="1.6*" MinWidth="200">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,2">
                           <local:StatusMark Width="13" Height="13" Fill="{Binding TrafficLightColor, Converter={StaticResource ThemeStatusBrush}}"
                                    VerticalAlignment="Center" Margin="0,0,6,0"/>
-                          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"
+                          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="260" ToolTip="{Binding Name}"
                                      FontWeight="SemiBold"/>
                         </StackPanel>
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Value"     Binding="{Binding CurrentValue}" Width="68"  MinWidth="62"/>
-                  <DataGridTextColumn Header="Worst"     Binding="{Binding WorstValue}"   Width="68"  MinWidth="62"/>
-                  <DataGridTextColumn Header="Limit" Binding="{Binding ThresholdValue}" Width="68" MinWidth="62"/>
-                  <DataGridTextColumn Header="Raw"       Binding="{Binding RawDisplay}" Width="150" MinWidth="110"/>
-                  <DataGridTemplateColumn Header="Status" Width="120" MinWidth="105">
+                  <DataGridTextColumn Header="Value"     Binding="{Binding CurrentValue}" Width="58"  MinWidth="52"/>
+                  <DataGridTextColumn Header="Worst"     Binding="{Binding WorstValue}"   Width="58"  MinWidth="52"/>
+                  <DataGridTextColumn Header="Limit" Binding="{Binding ThresholdValue}" Width="58" MinWidth="52"/>
+                  <DataGridTextColumn Header="Raw"       Binding="{Binding RawDisplay}" Width="110" MinWidth="80"/>
+                  <DataGridTemplateColumn Header="Status" Width="90" MinWidth="70">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor, Converter={StaticResource ThemeStatusBrush}}"
@@ -729,7 +729,7 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="What it means" Binding="{Binding FriendlyDescription}" Width="2*" MinWidth="180">
+                  <DataGridTextColumn Header="What it means" Binding="{Binding FriendlyDescription}" Width="2.4*" MinWidth="160">
                     <DataGridTextColumn.ElementStyle>
                       <Style TargetType="TextBlock">
                         <Setter Property="TextWrapping" Value="Wrap"/>
@@ -936,7 +936,7 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}"/>
                           </Border>
                           <TextBlock Grid.Column="2" x:Name="TxtSurfaceScanned" Text="— GB / — GB" FontSize="{StaticResource FontSizeM}"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                     Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Bottom"/>
                         </Grid>
                       </StackPanel>
                       <!-- The current speed — large, next to the remaining time: it is the figure that says the most about the disk state during
@@ -984,8 +984,8 @@
                         <!-- the scan speed: now · average · min · max (the shared "Disk activity" card above is no longer shown) -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                           <TextBlock Text="Now " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                          <TextBlock Text="{Binding Text, ElementName=TxtStActScanNow}" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" FontFamily="{DynamicResource MonoFont}"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding Text, ElementName=TxtStActScanNow}" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold" FontFamily="{DynamicResource MonoFont}"
+                                     Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
                           <TextBlock Text="   Average " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                           <TextBlock x:Name="TxtSurfaceSpeedAvg" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" FontFamily="{DynamicResource MonoFont}"
                                      Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
@@ -1046,7 +1046,7 @@
                         <TextBlock Grid.Row="1" Text="Slow blocks" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TxtSurfaceSlow" Text="0" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" FontFamily="{DynamicResource MonoFont}"
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
-                        <TextBlock Grid.Row="2" Text="SMART health" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                        <TextBlock Grid.Row="2" x:Name="TxtSurfaceHealthLabel" Text="Health" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
                         <TextBlock Grid.Row="2" Grid.Column="1" x:Name="TxtSurfaceHealth" Text="—" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource StatusSuccessBrush}"/>
                         <TextBlock Grid.Row="3" Text="Temperature" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextSecondaryBrush}"/>

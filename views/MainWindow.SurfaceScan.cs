@@ -110,6 +110,17 @@ namespace SMDWin.Views
             UpdateSurfaceEmptyState();
         }
 
+        /// <summary>"40 GB of 447 GB": the scanned part large and bold, the total small.</summary>
+        private void SetSurfaceScanned(double scannedGB, double totalGB)
+        {
+            if (TxtSurfaceScanned == null) return;
+            TxtSurfaceScanned.Inlines.Clear();
+            var big = new System.Windows.Documents.Run($"{scannedGB:F1} GB") { FontSize = Ui.FontTitle, FontWeight = FontWeights.Bold };
+            big.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextPrimaryBrush");
+            TxtSurfaceScanned.Inlines.Add(big);
+            TxtSurfaceScanned.Inlines.Add(new System.Windows.Documents.Run("  " + PT("of {0} GB", totalGB.ToString("F0"))));
+        }
+
         /// <summary>The legend next to the map title takes the map's own colours.</summary>
         private void EnsureMapLegend()
         {
@@ -516,7 +527,10 @@ namespace SMDWin.Views
                 if (idx < 0 || idx >= _allDisks.Count) { ShowSurfaceTemp(-1); TxtSurfaceHealth.Text = "—"; return; }
                 var d = _allDisks[idx];
                 ShowSurfaceTemp(DiskTempC(d));
-                TxtSurfaceHealth.Text = DriveVerdict.Of(d).PercentText;
+                var dvs = DriveVerdict.Of(d);
+                TxtSurfaceHealth.Text = dvs.PercentText;
+                // an SSD reports how much of its life is left — not the same as "health" (the Overview dial says the same)
+                if (FindName("TxtSurfaceHealthLabel") is TextBlock hl) hl.Text = dvs.IsLifeLeft ? PT("Life left") : PT("Health");
             }
             catch (Exception ex) { AppLogger.Debug($"UpdateSurfaceDriveFacts: {ex.Message}"); }
         }
@@ -1009,6 +1023,22 @@ namespace SMDWin.Views
                             }
                             else
                                 NativeMethods.SetFilePointerEx(handle, (blockStart + toRead) * bytesPerSector, out _, 0);
+                            // the very first blocks: a drive (or USB adapter) that is just waking up answers slowly two or three
+                            // times — read them again after a short pause before calling them slow
+                            for (int warm = 0; warm < 2 && msPerMB > 120 && blockStart < 3L * toRead; warm++)
+                            {
+                                System.Threading.Thread.Sleep(300);
+                                NativeMethods.SetFilePointerEx(handle, blockStart * bytesPerSector, out _, 0);
+                                sw.Restart();
+                                bool w2 = TryRead(buffer, (uint)toReadBytes, out uint w2Read, out bool w2NonMedia);
+                                sw.Stop();
+                                if (w2 && w2Read > 0 && !w2NonMedia && sw.Elapsed.TotalMilliseconds < ms)
+                                {
+                                    ms = sw.Elapsed.TotalMilliseconds;
+                                    blockMsPerMB = ms / Math.Max(toReadBytes / 1048576.0, 0.001); msPerMB = blockMsPerMB;
+                                }
+                                NativeMethods.SetFilePointerEx(handle, (blockStart + toRead) * bytesPerSector, out _, 0);
+                            }
                         }
                         if      (msPerMB > 500) { blockSeverity = 4; Interlocked.Increment(ref slow); Interlocked.Increment(ref _surfaceSlowOrange); }
                         else if (msPerMB > 150) { blockSeverity = 3; Interlocked.Increment(ref slow); Interlocked.Increment(ref _surfaceSlowOrange); }
@@ -1129,7 +1159,7 @@ namespace SMDWin.Views
                             {
                                 double scannedGB = processed * bytesPerSector / 1_073_741_824.0;
                                 double totalGB   = totalSectors * bytesPerSector / 1_073_741_824.0;
-                                TxtSurfaceScanned.Text = $"{scannedGB:F1} GB of {totalGB:F0} GB scanned";
+                                SetSurfaceScanned(scannedGB, totalGB);
                             }
 
                             // ── Transfer rate chart (sparkline on a Canvas) ─────────────────
@@ -1189,7 +1219,7 @@ namespace SMDWin.Views
                 {
                     double scannedGB = processed * (double)bytesPerSector / 1_073_741_824.0;
                     double totalGB   = totalSectors * (double)bytesPerSector / 1_073_741_824.0;
-                    TxtSurfaceScanned.Text = $"{scannedGB:F1} GB of {totalGB:F0} GB scanned";
+                    SetSurfaceScanned(scannedGB, totalGB);
                 }
                 string nonMediaNote = finalNonMediaErrors > 0
                     ? $" ({finalNonMediaErrors} non-media I/O anomal{(finalNonMediaErrors == 1 ? "y" : "ies")} skipped, not counted as bad)"
@@ -1233,8 +1263,8 @@ namespace SMDWin.Views
 
                     // 3) History — save the result of this scan, then check whether the number of bad sectors GROWS compared with the
                     // previous scan (a much more reliable signal than a single isolated scan).
-                    SmartHistoryService.SaveSurfaceScanResult(disk.SerialNumber, disk.Model, disk.HealthPercent, finalBad);
-                    var updatedHistory = SmartHistoryService.LoadHistory(disk.SerialNumber);
+                    SmartHistoryService.SaveSurfaceScanResult(SmartHistoryService.HistoryKey(disk), disk.Model, disk.HealthPercent, finalBad);
+                    var updatedHistory = SmartHistoryService.LoadHistory(SmartHistoryService.HistoryKey(disk));
                     if (updatedHistory != null)
                     {
                         var alert = SmartHistoryService.CheckDegradation(updatedHistory);
