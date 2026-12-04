@@ -3174,6 +3174,8 @@
     "the_storage_test_could_not_run": "Der Speichertest konnte nicht laufen.",
     "storage_test_skipped": "Speichertest übersprungen",
     "welcome_to_smd_win": "Willkommen bei SMD Win",
+    "windows_sends_no_network_events_here_traffic_per_program_com": "Windows sendet hier keine Netzwerkereignisse — der Datenverkehr pro Programm kommt nur aus den TCP-Zählern",
+    "serial_may_be_the_usb_adapter_s": "Seriennummer (evtl. die des USB-Adapters)",
     "life_left": "Verbleibende Lebensdauer",
     "of_0_gb": "von {0} GB",
     "sector_map_each_square_0_gb": "Sektorkarte · jedes Quadrat ≈ {0} GB",

@@ -191,13 +191,13 @@ namespace SMDWin.Views.Net
                 return c;
             }
             _grid.Columns.Add(TextCol("Now ↓ ↑", "NowDisplay", new DataGridLength(134)));   // "↓184 KB/s ↑0.0 KB/s" was cut
-            _grid.Columns.Add(TextCol("Total", "TotalDisplay", new DataGridLength(124)));
-            _grid.Columns.Add(TextCol("Proto", "Protocol", new DataGridLength(64)));
+            _grid.Columns.Add(TextCol("Total", "TotalDisplay", new DataGridLength(104)));
+            _grid.Columns.Add(TextCol("Proto", "Protocol", new DataGridLength(56)));
             _grid.Columns.Add(TextCol("Conns", "ConnectionCount", new DataGridLength(52)));
-            _grid.Columns.Add(TextCol("Remote", "RemoteEndpoint", new DataGridLength(150), tipPath: "EndpointsTip"));
+            _grid.Columns.Add(TextCol("Remote", "RemoteEndpoint", new DataGridLength(130), tipPath: "EndpointsTip"));
             _grid.Columns.Add(TextCol("Site / service", "SiteDisplay", new DataGridLength(1, DataGridLengthUnitType.Star), 170));
             _grid.Columns.Add(TextCol("State", "StateDisplay", new DataGridLength(86), tipPath: "State"));
-            _grid.Columns.Add(TextCol("Location", "GeoShort", new DataGridLength(130), tipPath: "GeoDisplay"));
+            _grid.Columns.Add(TextCol("Location", "GeoShort", new DataGridLength(0.6, DataGridLengthUnitType.Star), 90, tipPath: "GeoDisplay"));
 
             var actionCol = new DataGridTemplateColumn { Header = "Firewall", Width = new DataGridLength(90) };
             var actionTpl = new DataTemplate();
@@ -283,6 +283,9 @@ namespace SMDWin.Views.Net
             if (selPid != null) _grid.SelectedItem = list.FirstOrDefault(x => x.Pid == selPid);
             var mon = EtwNetMonitor.Instance;
             _txtStatus.Text = $"{list.Count} / {_allEntries.Count} programs";
+            // the event session runs but Windows sends nothing (seen on some PCs): say so, the numbers come from the TCP counters
+            if (mon.Running && mon.RawEvents == 0 && DateTime.UtcNow - mon.StartedUtc > TimeSpan.FromSeconds(30))
+                _txtStatus.Text += " · " + MainWindow.PT("Windows sends no network events here — traffic per program comes from the TCP counters only");
             _txtStatus.ToolTip = mon.Running
                 ? $"Traffic counted from Windows' network events (TCP + UDP, IPv4 + IPv6) since {mon.StartedUtc.ToLocalTime():HH:mm:ss}"
                 : "Traffic from the TCP connection counters only (UDP and IPv6 not counted)" +

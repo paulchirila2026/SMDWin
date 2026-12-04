@@ -3174,6 +3174,8 @@
     "the_storage_test_could_not_run": "Le test de stockage n'a pas pu s'exécuter.",
     "storage_test_skipped": "Test de stockage ignoré",
     "welcome_to_smd_win": "Bienvenue dans SMD Win",
+    "windows_sends_no_network_events_here_traffic_per_program_com": "Windows n'envoie pas d'événements réseau ici — le trafic par programme vient seulement des compteurs TCP",
+    "serial_may_be_the_usb_adapter_s": "N° de série (peut-être celui de l'adaptateur USB)",
     "life_left": "Durée de vie restante",
     "of_0_gb": "sur {0} Go",
     "sector_map_each_square_0_gb": "Carte des secteurs · chaque carré ≈ {0} Go",

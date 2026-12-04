@@ -416,10 +416,12 @@ namespace SMDWin.Views
             // interface · serial · capacity, top right of the card (the cards are one under the other, full width;
             // the separate footer took ~45 px per disk)
             string iface = (string.IsNullOrEmpty(d.Bus) ? d.MediaType : d.Bus) + (d.RotationRpm > 0 ? $" · {d.RotationRpm} RPM" : "");
+            bool usbSerial = string.Equals(d.Bus, "USB", StringComparison.OrdinalIgnoreCase) || (d.Kind ?? "").StartsWith("External", StringComparison.OrdinalIgnoreCase);
             var cells = new List<(string, string)>
             {
                 (DS("Interface", "Interface"), iface),
-                (DS("Serial", "Serial"), (d.SerialNumber ?? "").Trim().TrimEnd('.')),
+                // many USB adapters report their own serial (two disks in the same adapter showed the same one)
+                (usbSerial ? PT("Serial (may be the USB adapter's)") : DS("Serial", "Serial"), (d.SerialNumber ?? "").Trim().TrimEnd('.')),
                 (DS("Capacity", "Capacity"), d.Size ?? ""),
             };
             // a USB drive: how it is connected (speed, transfer mode, adapter chip) — a slow link shows in amber

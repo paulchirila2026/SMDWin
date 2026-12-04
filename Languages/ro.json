@@ -2982,6 +2982,8 @@
     "the_storage_test_could_not_run": "Testul de stocare nu a putut rula.",
     "storage_test_skipped": "Test de stocare sărit",
     "welcome_to_smd_win": "Bun venit în SMD Win",
+    "windows_sends_no_network_events_here_traffic_per_program_com": "Windows nu trimite evenimente de rețea aici — traficul pe program vine doar din contoarele TCP",
+    "serial_may_be_the_usb_adapter_s": "Serie (poate fi a adaptorului USB)",
     "life_left": "Viață rămasă",
     "of_0_gb": "din {0} GB",
     "sector_map_each_square_0_gb": "Harta sectoarelor · fiecare pătrat ≈ {0} GB",

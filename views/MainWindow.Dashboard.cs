@@ -709,7 +709,7 @@ namespace SMDWin.Views
                         "PEFirmwareType", null);
                     if (fwType is int fw)
                         { boot.Text = fw == 2 ? "UEFI" : "BIOS / MBR"; boot.Foreground = fw == 2 ? _brValue : _brOrange; }
-                    else { boot.Text = LanguageService.S("WindowsInfo", "BootModeUefi"); boot.Foreground = _brValue; } // default on Win11
+                    else { boot.Text = LanguageService.S("WindowsInfo", "BootModeUefi"); boot.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush"); } // default on Win11
                 }
                 catch { boot.Text = "—"; }
             }
@@ -756,7 +756,7 @@ namespace SMDWin.Views
                                       : !string.IsNullOrEmpty(family) ? family : "Digital";
                         string statusStr = status == 1 ? T4("Licensed", "Licențiat", "Lizenziert", "Sous licence") : status == 5 ? T4("Notification", "Notificare", "Benachrichtigung", "Notification") : T4("Not activated", "Neactivat", "Nicht aktiviert", "Non activé");
                         lic.Text = $"{statusStr} · {type}";
-                        lic.Foreground = status == 1 ? _brValue : _brOrange;
+                        SetCachedValueFg(lic, status == 1 ? _brValue : _brOrange);   // follows a later theme change
                     }
                     else { lic.Text = "—"; }
                     _cachedLicenseText = lic.Text; _cachedLicenseBrush = lic.Foreground as SolidColorBrush;
@@ -827,7 +827,7 @@ namespace SMDWin.Views
                 if (s.CrashCount > 0)
                 { wc.Text = $"{s.CrashCount} crash{(s.CrashCount > 1 ? "es" : "")} {_LS("Crash", "DetectedSuffix")}"; wc.Foreground = _brOrange; }
                 else
-                { wc.Text = _LS("Crash", "NoRecentCrashes"); wc.Foreground = _brValue; }   // colour only when something is wrong
+                { wc.Text = _LS("Crash", "NoRecentCrashes"); wc.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush"); }   // colour only when something is wrong
             }
 
             // Hardware strip row
