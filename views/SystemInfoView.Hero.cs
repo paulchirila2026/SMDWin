@@ -412,7 +412,7 @@ namespace SMDWin.Views
             string title = inside.Count > 1
                 ? $"{totalText} · {inside.Count} " + L("drives", "discuri", "Laufwerke", "disques")
                 : $"{totalText} {ShortKind(inside[0])}".Trim();
-            if (outside > 0) title += " · " + (outside == 1 ? L("+ 1 USB", "+ 1 USB", "+ 1 USB", "+ 1 USB") : $"+ {outside} USB");
+            if (outside > 0) title += " " + (outside == 1 ? L("+ 1 USB", "+ 1 USB", "+ 1 USB", "+ 1 USB") : $"+ {outside} USB");
             return HeroCard("Disk", L("Storage", "Stocare", "Speicher", "Stockage"), title, null, body);
         }
 

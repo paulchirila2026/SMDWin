@@ -142,7 +142,7 @@ namespace SMDWin.Views
         private readonly (TextBlock state, ColumnDefinition on, ColumnDefinition off, Border card, Border fill)[] _benchStepUi = new (TextBlock, ColumnDefinition, ColumnDefinition, Border, Border)[4];
 
         // expected seconds per component (the progress bar and the time left); the disk depends on the drive
-        private static readonly double[] BenchExpected = { 30, 16, 35, 42 };
+        private static readonly double[] BenchExpected = { 30, 16, 35, 52 };
         private const double GpuSecondsPerTest = 13;
         // the processor value: geometric mean of Mandelbrot work and FFT, each divided by what one core of an i5-4570 does
         // (estimated from its first runs: 277 old pts on one core); one i5-4570 core ≈ 1.0
@@ -258,7 +258,7 @@ namespace SMDWin.Views
             host.SizeChanged += (_, e) => { if (_benchCards != null) _benchCards.Columns = e.NewSize.Width < 980 ? 2 : 4; };
 
             var s = _summary;
-            _benchDrive = SystemDriveLetter();
+            _benchDrive = BenchPickDrive(SystemDriveLetter());
             InitBenchComp(0, PT("Processor"), BenchCpuDevice(),
                           new[] { PT("One core"), PT("All cores"), PT("Compression") },
                           new[] { PT("Calculations on a single thread (floating point and integers)"), PT("The same calculations on all threads at once"),
@@ -679,13 +679,43 @@ namespace SMDWin.Views
                 long reserve = Math.Max(1L << 30, di.TotalSize / 50);
                 long required = (128L + 64) * 1024 * 1024 + reserve;
                 if (di.AvailableFreeSpace >= required) return null;
-                return PT("Not enough free space on {0} for the storage test: {1} free, {2} needed — the storage test will be skipped.",
+                return PT("Not enough free space on {0} for the storage test: {1} free, {2} needed (the 256 MB test file plus a safety reserve) — the storage test will be skipped.",
                           d.TrimEnd('\\'), DisplayFormat.SizeGb(di.AvailableFreeSpace / 1073741824.0), DisplayFormat.SizeGb(required / 1073741824.0));
             }
             catch { return null; }
         }
 
-        /// <summary>The average processor load over the last 5 seconds (the Dashboard history), not one instant reading.</summary>
+        /// <summary>
+        /// The drive for the storage test: the system partition, or — when it has too little free space — another partition of
+        /// the SAME disk that has room (the test is about the disk, so it never moves to another disk).
+        /// </summary>
+        private string BenchPickDrive(string preferred)
+        {
+            try
+            {
+                if (BenchDiskSpaceShort(preferred) == null) return preferred;
+                string want = preferred.TrimEnd('\', ':').ToUpperInvariant();
+                var disk = _allDisks?.FirstOrDefault(d => d.Partitions.Any(p => (p.Letter ?? "").TrimEnd('\', ':').ToUpperInvariant() == want));
+                if (disk == null) return preferred;
+                foreach (var p in disk.Partitions.Where(p => !string.IsNullOrWhiteSpace(p.Letter) && p.CountsForSpace).OrderByDescending(p => p.FreeGB))
+                {
+                    string l = p.Letter!.TrimEnd('\');
+                    if (!l.EndsWith(":")) l += ":";
+                    if (BenchDiskSpaceShort(l) == null) { AppLogger.Info($"Benchmark: {preferred} is short on space, the storage test uses {l} (same disk)"); return l; }
+                }
+            }
+            catch (Exception ex) { AppLogger.Debug($"BenchPickDrive: {ex.Message}"); }
+            return preferred;
+        }
+
+        private TimeSpan _benchOwnCpuPrev;
+        private DateTime _benchOwnCpuAt = DateTime.MinValue;
+        private float _benchOwnCpuPct;
+
+        /// <summary>
+        /// The average processor load over the last 5 seconds (the Dashboard history), not one instant reading — minus what
+        /// SMD Win itself uses, so the check does not warn about its own work.
+        /// </summary>
         private float? BenchRecentCpuLoad()
         {
             int n = 0; float sum = 0;
@@ -694,7 +724,20 @@ namespace SMDWin.Views
                 float v = _dbCpu[((_dbHead - k) % DashBufSize + DashBufSize) % DashBufSize];
                 if (float.IsFinite(v)) { sum += v; n++; }
             }
-            return n > 0 ? sum / n : _lastTempSnap?.CpuLoadPct;
+            float? total = n > 0 ? sum / n : _lastTempSnap?.CpuLoadPct;
+            try
+            {
+                using var me = System.Diagnostics.Process.GetCurrentProcess();
+                var now = DateTime.UtcNow; var cpu = me.TotalProcessorTime;
+                if (_benchOwnCpuAt != DateTime.MinValue)
+                {
+                    double secs = (now - _benchOwnCpuAt).TotalSeconds;
+                    if (secs > 0.5) _benchOwnCpuPct = (float)((cpu - _benchOwnCpuPrev).TotalSeconds / (secs * Environment.ProcessorCount) * 100);
+                }
+                _benchOwnCpuPrev = cpu; _benchOwnCpuAt = now;
+            }
+            catch (Exception ex) { AppLogger.Debug($"BenchRecentCpuLoad own: {ex.Message}"); }
+            return total is float t ? Math.Max(0, t - _benchOwnCpuPct) : null;
         }
 
         /// <summary>"Turn on Turbo for the test" (checked by default when Turbo is off); the setting is put back at the end.</summary>
@@ -1622,6 +1665,17 @@ namespace SMDWin.Views
                 rec.Add("Memory", "Latency", lat, "ns", ram.Marks[1], BenchmarkScore.RamLatency, "random pointer chase, 64 MB");
                 rec.ComponentMarks["Memory"] = ram.Mark;
                 ct.ThrowIfCancellationRequested();
+
+                // ── a 10 s pause: the processor test heats the CPU, and an integrated graphics chip shares its cooler and its
+                // power limit — without the pause its mark would come out lower than it is
+                BenchSetStep(3, PT("Cooling down"));
+                for (int cd = 10; cd > 0; cd--)
+                {
+                    _benchSub = PT("Cooling down · {0} s", cd);
+                    _benchHudLeft = "";
+                    await Task.Delay(1000, ct);
+                }
+                rec.Details.Add("Cooling pause before the graphics test: 10 s");
 
                 // ── graphics: 3 tests × 13 s ──────────────────────────────────────────────────────────────────────
                 var gpu = _benchComps[3];

@@ -687,6 +687,9 @@ namespace SMDWin.Views
                         if (r != null) { raw = r.RawDisplay; color = r.TrafficLightColor; name = nvName; }
                     }
                     if (raw.Length == 0) continue;
+                    // "Wear": the share of the rated life used, from the same figure as the dial (97 % left → 3 %), not the raw
+                    // counter of one attribute (Wear Leveling Count raw 0 next to "97 % life left" looked contradictory)
+                    if (ataName == "Wear" && dv.IsLifeLeft && dv.LifeLeft is int lifeLeft) raw = $"{100 - lifeLeft} %";
                     string tileKey = color == "#22C55E" ? "" : color == "#EF4444" ? "StatusCritBrush" : "StatusWarnBrush";
                     _smartKeyTiles.Add(SmartTile(PT(name), raw, "", PT(note), tileKey));
                     shown++;

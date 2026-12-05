@@ -6,6 +6,13 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Dashboard charts: one reading behind, the line runs in a straight segment from the previous value to the new one over the whole interval (smooth at 3 s readings).
+- Space usage: the partition buttons and Scan sit in the totals card (one row less).
+- Benchmark: a 10 s cooling pause before the graphics test; the rows in the drawing follow the test order; the storage test moves to another partition of the same disk when C: is short of space; the processor check no longer counts SMD Win's own load; the drawings no longer have heat pipes over the processor or the arm through the foot.
+- Notifications: the panel keeps Mica (it no longer takes the focus); the same warning at most once an hour, with a "Hide repeated notifications" setting.
+- Temp & Stress: "SMDWin (stress test)" in Top processes while a test runs; the graphics load in the normal colour.
+- System Info: clean processor name, "Life left" for SSDs, "almost full" everywhere, "Driver from 2019" instead of "Old driver", TPM and Secure Boot not counted as missing on Intel Macs. SMART: "Wear" follows the life left.
+- Drivers: translucent cards like the other pages.
 - Tables take the colour of their card (no more grey/brown block on Mica).
 - Dashboard charts glide smoothly again at slow readings (also behind other windows, at a lower frame rate); with animations off they move once per reading.
 - Drive and partition pickers are real buttons with a soft edge, a light shadow and an accent glow on hover; Space usage picks the partition with buttons and "Scan" is the main button until the first scan.

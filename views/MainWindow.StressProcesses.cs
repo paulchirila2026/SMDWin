@@ -87,6 +87,8 @@ namespace SMDWin.Views
                     var first = instances.First();
                     string display = !string.IsNullOrWhiteSpace(first.Description)
                         ? first.Description : first.Name;
+                    // the stress test runs inside SMD Win: say so, a 77 % "SMDWin" alone looks like a problem
+                    if (first.Pid == Environment.ProcessId && (_cpuStress.Running || _gpuStress.IsRunning)) display = PT("SMDWin (stress test)");
                     float totalCpu = instances.Sum(p => p.CpuPct);
                     float totalRam = instances.Sum(p => p.RamMB);
                     return new SMDWin.Models.GroupedProcessEntry

@@ -89,13 +89,20 @@ namespace SMDWin.Services
         // identical rows in 2 minutes.
         private static readonly TimeSpan DedupWindow = TimeSpan.FromMinutes(2);
 
+        /// <summary>One hour with "Hide repeated notifications" (the default), otherwise the 2-minute anti-spam window.</summary>
+        public static TimeSpan RepeatWindow => SettingsService.Current.MuteRepeatedNotifications ? TimeSpan.FromHours(1) : DedupWindow;
+
+        private static string RepeatKey(string message) => System.Text.RegularExpressions.Regex.Replace(message ?? "", @"[\d.,]+", "#");
+
         public static void Add(NotifCategory category, NotifSeverity severity, string message)
         {
             void Do()
             {
-                var last = Entries.FirstOrDefault(e => e.Category == category && e.Message == message);
-                if (last != null && (DateTime.UtcNow - last.TimeUtc) < DedupWindow)
-                    return; // duplicat recent, ignoram
+                // the same warning with other numbers ("2.0 GB free" / "1.9 GB free") is the same warning
+                string key = RepeatKey(message);
+                var last = Entries.FirstOrDefault(e => e.Category == category && RepeatKey(e.Message) == key);
+                if (last != null && (DateTime.UtcNow - last.TimeUtc) < RepeatWindow)
+                    return;
 
                 Entries.Insert(0, new NotificationEntry
                 {

@@ -146,7 +146,7 @@ namespace SMDWin.Views
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
             // ── the bar: the disk, Scan, the state ──
-            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12), LastChildFill = true };
+            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 4), LastChildFill = true };
             var right = new StackPanel { Orientation = Orientation.Horizontal };
             DockPanel.SetDock(right, Dock.Right);
             var lbl = Txt(S("Drive", "Drive"), Ui.FontS, "TextSecondaryBrush");
@@ -201,7 +201,19 @@ namespace SMDWin.Views
             kpi.Children.Add(Kpi(2, S("KpiReview", "Check first"), "StatusCheckBrush", out _kReview, out _kReviewN, out _));
             kpi.Children.Add(Kpi(3, S("KpiScanned", "Scanned"), null, out _k4, out _k4Sub, out _k4Label));
             _kFreeAdd.SetResourceReference(TextBlock.ForegroundProperty, "StatusGoodBrush");
-            var kpiCard = Card(kpi, new Thickness(18, 12, 18, 14));
+            // the partitions and Scan sit in the same card as the totals (one row less on the page)
+            right.Children.Remove(_driveBar); right.Children.Remove(_btnScan); right.Children.Remove(lbl);
+            var pick = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) };
+            pick.Children.Add(_driveBar);
+            _btnScan.Margin = new Thickness(0);
+            _btnScan.VerticalAlignment = VerticalAlignment.Center;
+            pick.Children.Add(_btnScan);
+            var sep = new Border { Width = 1, Margin = new Thickness(0, 2, 18, 2) };
+            sep.SetResourceReference(Border.BackgroundProperty, "CardBorderBrush");
+            var kpiRow = new DockPanel();
+            DockPanel.SetDock(pick, Dock.Left); DockPanel.SetDock(sep, Dock.Left);
+            kpiRow.Children.Add(pick); kpiRow.Children.Add(sep); kpiRow.Children.Add(kpi);
+            var kpiCard = Card(kpiRow, new Thickness(18, 12, 18, 14));
             kpiCard.Margin = new Thickness(0, 0, 0, 12);
             Grid.SetRow(kpiCard, 1); root.Children.Add(kpiCard);
 

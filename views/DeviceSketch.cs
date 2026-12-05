@@ -508,7 +508,7 @@ namespace SMDWin.Views
             b.Heat(346, 108, 3);
             b.DGpu = false;
             // the heat pipes go round the housing and run along the fin stack (the fan blows through the fins, not onto the pipes)
-            b.Pipe("M240 128 C222 124 210 77 190 77 H122", 0); b.Pipe("M240 142 C216 138 204 81 190 81 H122", 0);
+            b.Pipe("M238 128 C222 124 210 77 190 77 H122", 0); b.Pipe("M238 142 C216 138 204 81 190 81 H122", 0);
             b.DGpu = true;
             b.Pipe("M364 128 C382 124 394 77 410 77 H478", 3); b.Pipe("M364 142 C388 138 400 81 410 81 H478", 3);
             b.DGpu = false;
@@ -562,7 +562,7 @@ namespace SMDWin.Views
             var b = new Builder();
             var m = b.M; m.S = 0.82; m.Dx = -26; m.Dy = 41;
             b.Shadow(300, 414, 140, 8);
-            b.Path("M282 300 L268 400 H332 L318 300 Z", Sty.Ln); b.Rect(216, 398, 168, 10, 5);
+            b.Path("M282 324 L269 398 H331 L318 324 Z", Sty.Ln); b.Rect(216, 398, 168, 10, 5);   // the arm ends on the top of the foot, not through it
             b.Rect(80, 24, 440, 300, 12, Sty.Case, -1, 2.2);
             b.Rect(90, 34, 420, 246, 3, Sty.Ln2);
             b.Sheen("M160 34 H262 L176 280 H90 V196 Z");
@@ -574,7 +574,7 @@ namespace SMDWin.Views
             b.Blower(348, 86, 33, 312, 384, 51); b.Fan(348, 86, 30, FanCpu);
             b.Path("M190 140 H420 V272 H190 Z");
             // the heat pipes go up past the left of the housing and run along the fin stack
-            b.Pipe("M268 182 C264 112 282 42 308 42 H380", 0); b.Pipe("M282 182 C280 120 294 46 308 46 H380", 0);
+            b.Pipe("M268 180 C264 112 282 42 308 42 H380", 0); b.Pipe("M282 180 C280 120 294 46 308 46 H380", 0);   // they stop at the edge of the processor
             b.Glow(276, 196, 62, 0);
             b.Rect(260, 180, 32, 32, 2, Sty.Ln, 0); b.Rect(268, 188, 16, 16, 1, Sty.Ln2);
             b.Heat(276, 170, 0); b.Trace("M292 196 L314 196");
@@ -818,6 +818,14 @@ namespace SMDWin.Views
             int AnchorOf(int part) => part == 3 && !gpuShown ? 0 : part;
             double LaneY(int part)
             {
+                // a graphics chip drawn as part of the processor (integrated / not drawn): its line leaves the processor downwards,
+                // between the memory and the storage lines, so the rows follow the test order (processor, memory, graphics,
+                // storage) and still never cross
+                if (part == 3 && AnchorOf(3) == 0)
+                {
+                    double c = LaneY(0), r = LaneY(1), st = LaneY(2);
+                    if (r > c + 4 && st > r + 8) return (r + st) / 2;
+                }
                 int ap = AnchorOf(part);
                 double ly = double.IsNaN(model.Lane[ap]) ? model.Anchor[ap].Y : model.Lane[ap];
                 return ly * model.S + model.Dy;

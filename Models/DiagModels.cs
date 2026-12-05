@@ -1433,6 +1433,8 @@ namespace SMDWin.Models
         public string NetworkReportPath    { get; set; } = "";
         public string ReportTemplate { get; set; } = "Standard";
         public bool ShowTempNotif { get; set; } = true;
+        /// <summary>The same notification at most once an hour (off: the old 2-minute anti-spam window).</summary>
+        public bool MuteRepeatedNotifications { get; set; } = true;
         public float TempWarnCpu { get; set; } = 90f;
         public float TempWarnGpu { get; set; } = 90f;
         public string CrystalDiskInfoPath { get; set; } = @"C:\Program Files\CrystalDiskInfo\DiskInfo64.exe";

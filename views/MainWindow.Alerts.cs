@@ -166,7 +166,9 @@ namespace SMDWin.Views
         {
             if (_notifyIcon == null) return;
             if (!SettingsService.Current.EnableNotifications) return;
-            if ((DateTime.Now - lastSent).TotalSeconds < cooldownSec) return;
+            // "Hide repeated notifications": the same kind of Windows notification at most once an hour
+            int wait = SettingsService.Current.MuteRepeatedNotifications ? Math.Max(cooldownSec, 3600) : cooldownSec;
+            if ((DateTime.Now - lastSent).TotalSeconds < wait) return;
             try
             {
                 _notifyIcon.ShowBalloonTip(6000, title, msg, icon);

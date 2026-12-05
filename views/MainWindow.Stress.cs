@@ -390,15 +390,13 @@ namespace SMDWin.Views
             {
                 TxtKpiGpuLoad.Text = load.HasValue ? $"{load.Value:F0}%" : "—";
                 TxtKpiGpuLoad.ToolTip = load.HasValue ? null : "Sensor unavailable right now";
-                if (load.HasValue)
-                    TxtKpiGpuLoad.Foreground = load.Value > 80 ? _brRed : load.Value > 50 ? _brOrange : _brGreen;
                 // GPU temp inline in the card header — with the unit, like the other place that writes it (UpdateStressTempLabel).
                 if (TxtStressGpuTemp != null)
                     TxtStressGpuTemp.Text = snap?.GpuTemp.HasValue == true
                         ? $"{TempUnit.Fmt(snap.GpuTemp!.Value)}"
                         : "";
-                TxtKpiGpuLoad.Foreground = load.HasValue && load.Value > 85 ? _brRed
-                    : load.HasValue && load.Value > 50 ? _brOrange : _brGreen;
+                // a load is not a problem: the normal text colour, like the processor load next to it
+                TxtKpiGpuLoad.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             }
             if (GpuLoadBar != null && load.HasValue)
             {

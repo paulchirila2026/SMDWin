@@ -125,7 +125,8 @@ namespace SMDWin.Services
             w.Workgroup = ReadWorkgroup();
             w.BootMode = ReadBootMode();
 
-            w.SecureBoot = ReadSecureBoot();
+            // null = this PC cannot have it (Intel Mac, old BIOS mode): not counted as a missing protection
+            w.SecureBoot = ReadSecureBootState();
 
             try
             {
@@ -136,6 +137,10 @@ namespace SMDWin.Services
                 w.TpmVersion = obj?["SpecVersion"] is string spec ? spec.Split(',')[0].Trim() : "";
             }
             catch (Exception ex) { AppLogger.Debug($"WindowsInfoReader tpm: {ex.Message}"); }
+            // an Intel Mac has no TPM chip at all: "not supported", not a protection that is switched off
+            if (w.TpmRead && string.IsNullOrEmpty(w.TpmVersion)
+                && (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "SystemManufacturer", "") as string ?? "").StartsWith("Apple", StringComparison.OrdinalIgnoreCase))
+                w.TpmRead = false;
 
             (w.AntivirusRead, w.Antivirus, _) = SystemProbes.ReadAntivirus();
             w.DiskEncrypted = SystemProbes.ReadSystemDriveEncryption();

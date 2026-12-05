@@ -23,7 +23,28 @@ namespace SMDWin.Views
             PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Close(); };
             // Closes on a click outside it (like any notification panel), not only with Esc / ✕
             Closing += (_, _) => _closing = true;
-            Deactivated += (_, _) => CloseBecauseOfClickOutside();
+            // The panel never takes the focus (WS_EX_NOACTIVATE): the main window stays active, so its Mica stays — Windows
+            // paints an inactive window with a flat colour. A click in the main window, another app or Esc closes it.
+            ShowActivated = false;
+            SourceInitialized += (_, _) =>
+            {
+                try
+                {
+                    var h = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                    const int GWL_EXSTYLE = -20, WS_EX_NOACTIVATE = 0x08000000;
+                    SetWindowLong(h, GWL_EXSTYLE, GetWindowLong(h, GWL_EXSTYLE) | WS_EX_NOACTIVATE);
+                }
+                catch (Exception ex) { SMDWin.Services.AppLogger.Debug($"NotificationCenterWindow noactivate: {ex.Message}"); }
+            };
+            Loaded += (_, _) =>
+            {
+                if (Owner == null) return;
+                System.Windows.Input.MouseButtonEventHandler down = (_, _) => CloseBecauseOfClickOutside();
+                EventHandler deact = (_, _) => CloseBecauseOfClickOutside();
+                System.Windows.Input.KeyEventHandler esc = (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) CloseBecauseOfClickOutside(); };
+                Owner.PreviewMouseDown += down; Owner.Deactivated += deact; Owner.PreviewKeyDown += esc;
+                Closed += (_, _) => { if (Owner != null) { Owner.PreviewMouseDown -= down; Owner.Deactivated -= deact; Owner.PreviewKeyDown -= esc; } };
+            };
 
             Title = TxtNotifTitle.Text = SMDWin.Services.LanguageService.S("NotificationCenter", "Title");
             BtnClearAll.Content = SMDWin.Services.LanguageService.S("NotificationCenter", "ClearAll");
@@ -56,6 +77,9 @@ namespace SMDWin.Views
 
             Closed += (_, _) => { if (_openInstance == this) _openInstance = null; };
         }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
         private void CloseBecauseOfClickOutside()
         {

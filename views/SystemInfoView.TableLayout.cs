@@ -58,6 +58,7 @@ namespace SMDWin.Views
             public FrameworkElement? Wide;           // content across the width of the three cells (Storage: the partition map)
             public string? Status;
             public string StatusBrush = "StatusGoodBrush";
+            public string? StatusTip;   // tooltip of the status word (why)
             public bool IsGroupHeader;
             public object? Tip;
         }
@@ -204,6 +205,7 @@ namespace SMDWin.Views
                 if (!TableGroups && r.Status != null)
                 {
                     var pill = StatusPill(r.Status, r.StatusBrush);
+                    if (r.StatusTip != null) pill.ToolTip = r.StatusTip;
                     Grid.SetColumn(pill, 5);
                     row.Children.Add(pill);
                 }
@@ -483,6 +485,13 @@ namespace SMDWin.Views
         {
             if (!parts.TryGetValue("Cpu", out var p)) return null;
             var r = NewRow("Cpu", p, "Cpu");
+            // "Intel(R) Core(TM) i5-4570 CPU @ 3.20GHz" → "Intel Core i5-4570", as on the Dashboard (the full name is in the tooltip)
+            var cpuTb = r.Title as System.Windows.Controls.TextBlock ?? (r.Title as System.Windows.Controls.Panel)?.Children.OfType<System.Windows.Controls.TextBlock>().FirstOrDefault();
+            string rawCpu = cpuTb?.Text ?? "";
+            string cleanCpu = System.Text.RegularExpressions.Regex.Replace(rawCpu, @"\((R|TM|tm|r|C)\)|®|™", "");
+            cleanCpu = System.Text.RegularExpressions.Regex.Replace(cleanCpu, @"\s*@.*$|\s+CPU\b|\s+\d+-Core Processor|\s+Processor\b", "");
+            cleanCpu = System.Text.RegularExpressions.Regex.Replace(cleanCpu, @"\s{2,}", " ").Trim();
+            if (cpuTb != null && cleanCpu.Length > 0 && cleanCpu != rawCpu) { cpuTb.Text = cleanCpu; cpuTb.ToolTip = rawCpu; }
             var s = _tileSummary;
             int cores = 0, threads = s?.CpuThreads ?? 0;
             var nums = System.Text.RegularExpressions.Regex.Matches(s?.CpuCores ?? "", @"\d+");
@@ -617,7 +626,8 @@ namespace SMDWin.Views
                     int hp = dv.Percent;
                     minHealth = Math.Min(minHealth, hp);
                     string hb = dv.Level switch { DriveVerdict.State.Good => "StatusGoodBrush", DriveVerdict.State.Watch => "StatusCheckBrush", _ => "StatusProblemBrush" };
-                    pills.Children.Add(SmallPill(string.Format(SI("CellHealth", "Health {0}%"), hp), hb, "Shield"));
+                    // an SSD reports its life left — the same word as SMART and the Overview
+                    pills.Children.Add(SmallPill(dv.IsLifeLeft ? MainWindow.PT("Life left {0}%", hp) : string.Format(SI("CellHealth", "Health {0}%"), hp), hb, "Shield"));
                 }
                 var tAttr = d.SmartAttributes.FirstOrDefault(a => a.Id == 0xC2 || a.Id == 0xBE);
                 long tC = tAttr != null ? tAttr.RawValue & 0xFF : 0;
@@ -683,7 +693,7 @@ namespace SMDWin.Views
             r.Wide = list;
 
             if (minHealth < 60) { r.Status = string.Format(SI("StatusHealth", "Health {0}%"), minHealth); r.StatusBrush = "StatusProblemBrush"; }
-            else if (worst >= StatusRules.DiskCritPct) { r.Status = string.Format(SI("StatusFull", "{0} full"), worstLetter); r.StatusBrush = "StatusProblemBrush"; }
+            else if (worst >= StatusRules.DiskCritPct) { r.Status = MainWindow.PT("{0} almost full", worstLetter); r.StatusBrush = "StatusProblemBrush"; }
             else if (worst >= StatusRules.DiskWarnPct || minHealth < 90) { r.Status = SI("StatusWatch", "Needs attention"); r.StatusBrush = "StatusCheckBrush"; }
             else r.Status = SI("StatusOk", "OK");
             return r;
@@ -742,7 +752,13 @@ namespace SMDWin.Views
                 if (GpuPackage.IsBasicDriver(main.Name)) { r.Status = SI("StatusNoDriver", "No driver"); r.StatusBrush = "StatusProblemBrush"; }
                 else if (System.Text.RegularExpressions.Regex.Match(main.DriverDate ?? "", @"\b(19|20)\d\d\b") is { Success: true } m
                          && int.TryParse(m.Value, out int year) && year <= DateTime.Now.Year - 4)
-                { oldDriver = true; r.Status = SI("StatusOldDriver", "Old driver"); r.StatusBrush = "StatusCheckBrush"; }
+                {
+                    // an old driver is often the last one the maker released for an old graphics card: say how old it is, without
+                    // a warning colour; the tooltip explains
+                    r.Status = MainWindow.PT("Driver from {0}", year);
+                    r.StatusBrush = "TextSecondaryBrush";
+                    r.StatusTip = MainWindow.PT("This driver is from {0}. For older graphics cards it is often the last one the maker released — the maker's site says if there is a newer one.", year);
+                }
 
                 var gbMatch = System.Text.RegularExpressions.Regex.Match(main.Vram ?? "", @"(\d+(?:[.,]\d+)?)\s*GB", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 if (!main.Integrated && gbMatch.Success && double.TryParse(gbMatch.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double gb) && gb >= 0.5)

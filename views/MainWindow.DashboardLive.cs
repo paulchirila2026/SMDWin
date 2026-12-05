@@ -823,12 +823,10 @@ namespace SMDWin.Views
             if (!_renderDirty && !gliding) return;
             _renderDirty = false;
             _dashGlidePhase = phase;
-            // the head of the line moves smoothly to the new value in the first part of the interval (slightly eased at the end)
+            // one reading behind: the head of the line travels from the previous value to the new one in a straight line over
+            // the whole interval, at the same pace as the chart slides — a 3 s reading becomes a smooth 3 s segment, no jump
             if (phase > 0)
-            {
-                double t = Math.Min(1, (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / Math.Clamp(_dashGlideMs * 0.45, 100, 600));
-                _dashHeadT = 1 - (1 - t) * (1 - t);
-            }
+                _dashHeadT = Math.Min(1, (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / _dashGlideMs);
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try { DrawDashCharts(); }
             finally

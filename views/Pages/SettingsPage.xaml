@@ -259,6 +259,15 @@
                   </Border>
                   <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
                     <DockPanel>
+                      <Border Style="{StaticResource SetRowControl}"><CheckBox x:Name="ChkMuteRepeatNotif" Style="{StaticResource ToggleSwitchStyle}" IsChecked="True" ToolTip="The same warning (for example the same drive almost full, or the internet dropping again) is shown at most once an hour. Off: it can come back after 2 minutes." Checked="Settings_Changed" Unchecked="Settings_Changed"/></Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SetRowTitle}" Text="Hide repeated notifications"/>
+                        <TextBlock Style="{StaticResource SetRowDesc}" Text="The same warning at most once an hour"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
+                    <DockPanel>
                       <Border Style="{StaticResource SetRowControl}"><Border Style="{StaticResource SegmentTrackStyle}"><StackPanel Orientation="Horizontal">
                           <RadioButton x:Name="RbCpuLimAuto" Content="Auto" Tag="0" GroupName="CpuLimitGroup" Style="{StaticResource SegmentChipStyle}" Checked="CpuTempLimit_Checked"/>
                           <RadioButton x:Name="RbCpuLim85" Content="85°" Tag="85" GroupName="CpuLimitGroup" Style="{StaticResource SegmentChipStyle}" Checked="CpuTempLimit_Checked"/>

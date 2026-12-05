@@ -663,12 +663,13 @@ namespace SMDWin.Views
                 inner.Children.Add(devPanel);
                 var container = new Border
                 {
-                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
+                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
                     Margin = new Thickness(0, 0, 0, 8), Child = inner,
                 };
-                container.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
-                container.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-                CardClipBehavior.SetRadii(inner, new CornerRadius(4));
+                // the translucent card surface like the other pages (an opaque BgCard looked brown on a tinted Mica)
+                container.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+                container.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
+                CardClipBehavior.SetRadii(inner, new CornerRadius(10));
                 DriversBasicList.Children.Add(container);
             }
         }
