@@ -100,7 +100,7 @@ namespace SMDWin.Views
                                 SMDWin.Services.DualChannelStatus.DualChannel => "Dual Channel",
                                 SMDWin.Services.DualChannelStatus.FlexMode    => "Flex Mode",
                                 SMDWin.Services.DualChannelStatus.SingleChannel => "Single Channel",
-                                _                                             => "Not reported",
+                                _                                             => LikelyDualChannel(modules) ? PT("Dual Channel (likely)") : "Not reported",
                             };
                             TxtRamChannel.ToolTip = PT(channelInfo.Description);
                             TxtRamChannel.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
@@ -714,6 +714,17 @@ namespace SMDWin.Views
 
             // Channel mode — shown in the dedicated card above, not here too
             TxtRamSlotInfo.Text = LanguageService.S("Ram", "SlotHoverHint");
+        }
+        /// <summary>
+        /// S141: Windows does not say the channel mode on some machines (e.g. an iMac under Boot Camp). Two or four modules of
+        /// the same size in different banks are almost always in dual channel — shown as "likely".
+        /// </summary>
+        private static bool LikelyDualChannel(System.Collections.Generic.IEnumerable<RamEntry> modules)
+        {
+            var used = modules.Where(m => !m.IsEmpty && m.CapacityBytes > 0).ToList();
+            if (used.Count < 2 || used.Count % 2 != 0) return false;
+            if (used.Select(m => m.CapacityBytes).Distinct().Count() != 1) return false;
+            return used.Select(m => (m.BankLabel ?? "").Trim().ToUpperInvariant()).Distinct().Count() >= 2;
         }
     }
 }

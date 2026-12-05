@@ -86,7 +86,7 @@ namespace SMDWin.Services
             bool laptop = (m.FormFactor ?? "").Contains("SODIMM", StringComparison.OrdinalIgnoreCase) || (m.FormFactor ?? "").Contains("SO-DIMM", StringComparison.OrdinalIgnoreCase);
             if (part is int p && p > running * 1.03)
                 return laptop
-                    ? (PT("Below its speed ({0} of {1})", running, p), PT("The module is made for {0} MT/s but runs at {1}. Laptops usually limit the memory speed to what the processor supports — normal, nothing to change.", p, running), "TextSecondaryBrush")
+                    ? (PT("{0} MT/s — the laptop's limit", running), PT("The module is made for {0} MT/s but runs at {1}. Laptops usually limit the memory speed to what the processor supports — normal, nothing to change.", p, running), "TextSecondaryBrush")
                     : (PT("Off — runs at {0} of {1}", running, p), PT("The modules are made for {0} MT/s (XMP / EXPO profile) but run at {1}. Turning on XMP / EXPO in the BIOS gives the full speed, if the processor and the board support it.", p, running), "StatusWarnBrush");
             if (part is int p2 && jedec > 0 && p2 > jedec * 1.03 && running >= p2 * 0.97)
                 return (PT("On ({0} MT/s)", running), PT("The modules run at their XMP / EXPO speed, {0} MT/s.", running), "AccentBrush");
@@ -202,7 +202,7 @@ namespace SMDWin.Services
                     return new(DiskFinding.Level.Warn, PT("Almost out of memory"),
                         PT("{0}% of the memory Windows can hand out (RAM + page file) is in use. Programs may close or refuse to open. Close some, or add RAM.", commitPct.ToString("F0")));
                 if (faults >= 400 && availPct < 15)
-                    return new(DiskFinding.Level.Warn, PT("Too little RAM for this load"),
+                    return new(DiskFinding.Level.Warn, PT("Programs need more RAM than this PC has"),
                         PT("Windows keeps reading memory back from the disk ({0} pages a second) and only {1}% of the RAM is free — the PC slows down. More RAM (now {2} GB) would help, or fewer programs at once.",
                            faults.ToString("F0"), availPct.ToString("F0"), totalGb.ToString("F0")));
                 return null;

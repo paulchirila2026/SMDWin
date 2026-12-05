@@ -56,7 +56,7 @@ namespace SMDWin.Views
                     // the "hard faults" counter is slow to create (1-2 s) → in the background
                     _ = System.Threading.Tasks.Task.Run(() =>
                     {
-                        try { _ramHardFaults = new System.Diagnostics.PerformanceCounter("Memory", "Pages Input/sec", true); _ramHardFaults.NextValue(); }
+                        try { _ramHardFaults = new System.Diagnostics.PerformanceCounter("Memory", "Page Reads/sec", true)   // S141: read operations, not pages (one read brings many pages; "16070/s" scared people); _ramHardFaults.NextValue(); }
                         catch (Exception ex) { AppLogger.Debug($"RAM hard faults counter: {ex.Message}"); }
                     });
                 }

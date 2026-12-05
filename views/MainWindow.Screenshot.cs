@@ -45,8 +45,13 @@ namespace SMDWin.Views
             try
             {
                 if (Content is not FrameworkElement root || root.ActualWidth < 10 || root.ActualHeight < 10) return;
+                Fx.HideThumbnail(this);
+                root.UpdateLayout();
                 var dpi = VisualTreeHelper.GetDpi(this);
-                double w = root.ActualWidth, h = root.ActualHeight;
+                // S141: the size as drawn — the density setting puts a scale on the root, and ActualWidth/Height are the sizes
+                // before it, so at 125-150 % the picture had an empty band on the right and at the bottom.
+                var drawn = root.LayoutTransform.TransformBounds(new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+                double w = drawn.Width, h = drawn.Height;
                 int pw = (int)Math.Ceiling(w * dpi.DpiScaleX), ph = (int)Math.Ceiling(h * dpi.DpiScaleY);
 
                 // Always a solid theme colour under the picture: with Mica the window background is transparent,

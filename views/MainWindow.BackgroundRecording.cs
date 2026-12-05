@@ -51,7 +51,19 @@ namespace SMDWin.Views
 
         /// <summary>The rate chosen in Settings → Refresh every → Sensors. Charts have one point per second, so it never goes
         /// below 1 s.</summary>
-        private static double UserSensorIntervalMs() => Math.Max(1000.0, SettingsService.Current.RefreshInterval * 1000.0);
+        // S141: on battery the sensors are read at most every 2 s (half the cost), unless a test is running.
+        private static double UserSensorIntervalMs()
+        {
+            double ms = Math.Max(1000.0, SettingsService.Current.RefreshInterval * 1000.0);
+            try
+            {
+                if (System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline
+                    && !SMDWin.Views.MainWindow.AnyTestRunning)
+                    ms = Math.Max(ms, 2000.0);
+            }
+            catch (Exception ex) { AppLogger.Swallowed(ex); }
+            return ms;
+        }
 
         /// <summary>How often the sensors are read while the window is hidden.</summary>
         private double HiddenSensorIntervalMs()

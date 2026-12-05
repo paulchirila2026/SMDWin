@@ -120,7 +120,11 @@ namespace SMDWin.Views
             }
         }
         private CancellationTokenSource? _benchCts;
-        private bool _benchRunning;
+        private bool _benchRunning { get => _benchRunningField; set { _benchRunningField = value; BenchRunningStatic = value; } }
+        private bool _benchRunningField;
+        private static bool BenchRunningStatic;
+        /// <summary>A benchmark or a stress test is running (static, for the sensor interval).</summary>
+        internal static bool AnyTestRunning => BenchRunningStatic || StressRunningForList;
         private string _benchDoneText = "";
         private readonly List<(string text, string? brush)> _benchDoneChips = new();
         private int _benchStep = -1;
@@ -128,7 +132,7 @@ namespace SMDWin.Views
         private DispatcherTimer? _benchTicker;
         private Stopwatch? _benchClock;
         private double _benchStepStart;
-        private float _benchMaxCpuTemp, _benchMaxGpuTemp, _benchCpuMhzMax, _benchCpuMhzMinLate;
+        private float _benchMaxCpuTemp, _benchMaxGpuTemp, _benchCpuMhzMax, _benchCpuMhzMinLate, _benchCpuMhzSeen;
         private string _benchDrive = "";
         private bool _benchThemeHooked;
         // everything measured, for the log and the self-test (Services/BenchmarkRecord.cs)
@@ -1477,6 +1481,7 @@ namespace SMDWin.Views
                     BenchmarkRecord.Num(snap?.CpuTemp), BenchmarkRecord.Num(snap?.CpuFreqMHz), BenchmarkRecord.Num(snap?.CpuLoadPct), BenchmarkRecord.Num(snap?.CpuPowerW, "0.0"),
                     BenchmarkRecord.Num(snap?.GpuTemp), BenchmarkRecord.Num(snap?.GpuFreqMHz), BenchmarkRecord.Num(snap?.GpuLoadPct), BenchmarkRecord.Num(snap?.GpuPowerW, "0.0")));
             if (snap?.CpuTemp is float ct && ct > _benchMaxCpuTemp) _benchMaxCpuTemp = ct;
+            if (snap?.CpuFreqMHz is float anyMhz && anyMhz > _benchCpuMhzSeen) _benchCpuMhzSeen = anyMhz;
             if (snap?.GpuTemp is float gt && gt > _benchMaxGpuTemp) _benchMaxGpuTemp = gt;
             // the processor clock during the processor step (after 3 s): a big drop under load = slowed down from heat / power
             if (_benchStep == 0 && _benchClock != null && _benchClock.Elapsed.TotalSeconds - _benchStepStart > 3 && snap?.CpuFreqMHz is float mhz && mhz > 100)
@@ -1559,7 +1564,7 @@ namespace SMDWin.Views
             SetNavTaskBadge("TaskBadgeBench", true);   // the sidebar button shows the running-test animation, like Storage / RAM
             _benchDoneText = "";
             _benchDoneChips.Clear();
-            _benchMaxCpuTemp = _benchMaxGpuTemp = _benchCpuMhzMax = _benchCpuMhzMinLate = 0;
+            _benchMaxCpuTemp = _benchMaxGpuTemp = _benchCpuMhzMax = _benchCpuMhzMinLate = _benchCpuMhzSeen = 0;
             _benchClock = Stopwatch.StartNew();
             _benchStep = -1;
             _benchTickCount = 0;
@@ -1788,6 +1793,11 @@ namespace SMDWin.Views
                               || (_benchSustained is double kept && kept < 0.85 && _benchMaxCpuTemp >= 80);
                 if (!cancelled && (_benchCpuMhzMax > 0 || _benchSustained != null))
                     _benchDoneChips.Add(slowed ? (PT("The processor slowed down from heat"), "StatusCheckBrush") : (PT("No thermal slowdown"), "StatusGoodBrush"));
+                // S141: the processor stayed well under the clock it reached elsewhere in the run (power limit, battery, power plan)
+                // — not heat. Said plainly, since it explains a low processor mark.
+                if (!cancelled && !slowed && _benchCpuMhzMax > 0 && _benchCpuMhzSeen > 0 && _benchCpuMhzMax < _benchCpuMhzSeen * 0.8)
+                    _benchDoneChips.Add((PT("The processor stayed at {0} GHz of {1} GHz — the processor mark is lower than it can be",
+                        (_benchCpuMhzMax / 1000).ToString("0.0"), (_benchCpuMhzSeen / 1000).ToString("0.0")), "StatusCheckBrush"));
                 if (pre.Count > 0) _benchDoneChips.Add(("⚠ " + PT("Tested in conditions that lower the marks"), "StatusCheckBrush"));
                 if (errors > 0) _benchDoneChips.Add(("⚠ " + PT("{0} calculation errors — possible hardware instability", errors), "StatusProblemBrush"));
                 if (_benchDiskSkipReason != null && !cancelled) _benchDoneChips.Add(("⚠ " + PT("Storage test skipped"), "StatusCheckBrush"));

@@ -129,7 +129,7 @@
                     <Border Style="{StaticResource CompFootCellFirst}"><StackPanel><TextBlock Text="Available" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtRamLiveAvail" Text="" Style="{StaticResource CompFootVal}"/></StackPanel></Border>
                     <Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="Cached" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtRamLiveCached" Text="" Style="{StaticResource CompFootVal}"/></StackPanel></Border>
                     <Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="Page file" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtRamLivePageFile" Text="" Style="{StaticResource CompFootVal}"/></StackPanel></Border>
-                    <Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="Hard faults" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtRamLiveFaults" Text="" Style="{StaticResource CompFootVal}" ToolTip="Pages read from disk per second — high values mean RAM is too small for the current load"/></StackPanel></Border>
+                    <Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="Hard faults" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtRamLiveFaults" Text="" Style="{StaticResource CompFootVal}" ToolTip="Times per second Windows had to read memory back from the disk. A few are normal; hundreds for a long time mean the RAM is too small for the current load."/></StackPanel></Border>
                   </UniformGrid>
                 </Border>
               </Grid>

@@ -147,6 +147,12 @@ namespace SMDWin.Views
         private static Border? _thumb;
 
         /// <summary>The screenshot as a small picture sliding into the bottom-right corner, with "Saved · Open folder".</summary>
+        /// <summary>Takes the previous screenshot's thumbnail off the window (so it does not end up in the next picture).</summary>
+        public static void HideThumbnail(Window w)
+        {
+            if (_thumb != null && Host(w) is Grid host) { host.Children.Remove(_thumb); _thumb = null; }
+        }
+
         public static void Thumbnail(Window w, BitmapSource bmp, string savedText, string openText, Action openFolder)
         {
             if (Host(w) is not Grid host) return;

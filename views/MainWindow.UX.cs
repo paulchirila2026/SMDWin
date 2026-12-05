@@ -39,6 +39,30 @@ namespace SMDWin.Views
                 System.Windows.Input.Keyboard.ClearFocus();
         }
 
+        /// <summary>
+        /// S141: with the sidebar collapsed the "test running" badge sat on top of the page icon. There it moves to the top-right
+        /// corner of the icon, smaller; expanded it goes back to the right edge of the row.
+        /// </summary>
+        private void PlaceTaskBadges(bool collapse)
+        {
+            foreach (var n in new[] { "TaskBadgeStress", "TaskBadgeDisk", "TaskBadgeBench", "TaskBadgeRam" })
+            {
+                if (FindName(n) is not FrameworkElement b) continue;
+                if (collapse)
+                {
+                    b.HorizontalAlignment = System.Windows.HorizontalAlignment.Left; b.VerticalAlignment = System.Windows.VerticalAlignment.Top;
+                    b.Width = b.Height = 9;
+                    b.Margin = new Thickness(SidebarIconCenter - 4, 3, 0, 0);
+                }
+                else
+                {
+                    b.HorizontalAlignment = System.Windows.HorizontalAlignment.Right; b.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+                    b.Width = b.Height = 12;
+                    b.Margin = new Thickness(0, 0, 11, 0);
+                }
+            }
+        }
+
         private void AnimateSidebar(bool collapse)
         {
             double targetW = collapse ? SidebarCollapsedWidth : SidebarExpandedWidth;
@@ -56,6 +80,7 @@ namespace SMDWin.Views
             }
 
             SetNavTextVisibility(!collapse);
+            PlaceTaskBadges(collapse);
 
             // Hide logo title text when collapsed; icon stays visible
             if (BtnAbout != null)

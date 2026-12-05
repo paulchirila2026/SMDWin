@@ -6,6 +6,15 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Storage: the drive/partition picker is the same bar on SMART, Surface Scan, Benchmark and Space usage (choice on the left, action on the right).
+- Sidebar: the open page shows the filled Fluent icon (as in Windows 11 Settings); the "test running" badge no longer covers the icon when the sidebar is collapsed.
+- Benchmark: idle device drawing no longer redraws 60 times a second (SMD Win was the top battery user on that page); note when the processor stayed well under its clock; integrated-graphics callout no longer crosses the memory.
+- No more multi-second freeze after the benchmark / memory test (background garbage collection instead of a blocking one).
+- Sensors are read at most every 2 s on battery (unless a test runs).
+- Screenshots: no empty band at 125–150 % scaling, previous thumbnail not captured.
+- RAM: clearer "needs more RAM" wording, "Hard faults" counts read operations, laptop memory speed limit worded as normal, "Dual Channel (likely)" when Windows does not report it.
+- Power: action buttons switch to icons when names do not fit, cost line wraps, ignored sleep blockers no longer listed twice, fading chart fills, "Measuring…" in the apps list.
+- Diagnostics log: modal dialogs are no longer reported as UI stalls.
 - Storage: drive picker buttons are now one line (36 px); Space usage partitions are compact pills the same height as Scan.
 - Storage benchmark: larger speed dials, smaller live chart.
 - Dashboard charts glide only at ~1 s sensor reads; at 2–3 s they step once per reading.

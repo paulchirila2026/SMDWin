@@ -625,7 +625,9 @@ namespace SMDWin.Views
 
         private void FillBlockers(StackPanel list)
         {
-            var items = (_pdBlockers ?? new()).OrderByDescending(IsBadBlocker).ToList();
+            // S141: a request already ignored (listed below with Undo) is not shown a second time as a blocker
+            var ignoredNames = new HashSet<string>((_pdOverrides ?? new()).Select(o => CleanDeviceName(o.Name)), StringComparer.OrdinalIgnoreCase);
+            var items = (_pdBlockers ?? new()).Where(b => !ignoredNames.Contains(CleanDeviceName(b.Name))).OrderByDescending(IsBadBlocker).ToList();
             if (items.Count == 0) SleepRow(list, "StatusOkBrush", PS("Nothing", "Nothing"), PS("NothingDetail", "The PC can sleep and turn off the screen normally"));
             foreach (var b in items.Take(12))
             {

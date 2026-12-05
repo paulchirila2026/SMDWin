@@ -218,8 +218,11 @@ namespace SMDWin.Views
             return Color.FromRgb((byte)(a.R + (b.R - a.R) * f), (byte)(a.G + (b.G - a.G) * f), (byte)(a.B + (b.B - a.B) * f));
         }
 
+        private double _busyUntil = double.MaxValue;   // the first seconds after loading may animate (the intro)
+
         private void OnFrame(object? sender, EventArgs e)
         {
+            if (_clock.Elapsed.TotalSeconds > _busyUntil && _busyUntil != double.MaxValue) { Unhook(); InvalidateVisual(); return; }
             if (Parts[3].State == PartState.Active && (++_frame % 3) != 0) return;
             InvalidateVisual();
         }
@@ -705,6 +708,14 @@ namespace SMDWin.Views
             }
             if (justFinished && _prevInit && Array.TrueForAll(Parts, x => x.State == PartState.Done)) _finaleAt = now + 0.5;
             _prevInit = true;
+            // S141: frames only while something moves — a test running, or the few seconds of a part's / the finale's
+            // transition. Idle, the picture stays still and the per-frame hook is removed (it kept WPF drawing 60 times a
+            // second and made SMD Win the top battery user on the Benchmark page).
+            if (_busyUntil == double.MaxValue) _busyUntil = now + 3;
+            if (hot.Any(h => h) || justFinished) _busyUntil = now + 4;
+            if (_finaleAt > 0) _busyUntil = Math.Max(_busyUntil, _finaleAt + 4);
+            if (now < _busyUntil && !_hooked && Animate && IsVisible && IsLoaded && Animations)
+            { _last = now; CompositionTarget.Rendering += OnFrame; _hooked = true; }
             double Blend(int i) => anim ? Math.Clamp((now - _doneAt[i]) / 0.6, 0, 1) : 1;
             double RingFill(int i) => anim ? Ease((now - _doneAt[i] - 0.3) / 0.8) : 1;
             double Finale(int i)
@@ -821,11 +832,10 @@ namespace SMDWin.Views
                 // a graphics chip drawn as part of the processor (integrated / not drawn): its line leaves the processor downwards,
                 // between the memory and the storage lines, so the rows follow the test order (processor, memory, graphics,
                 // storage) and still never cross
+                // S141: it runs just under the processor's own line (the graphics are part of the processor), so its row comes
+                // right after the processor's; going down between memory and storage made it cross the memory modules.
                 if (part == 3 && AnchorOf(3) == 0)
-                {
-                    double c = LaneY(0), r = LaneY(1), st = LaneY(2);
-                    if (r > c + 4 && st > r + 8) return (r + st) / 2;
-                }
+                    return LaneY(0) + 9;
                 int ap = AnchorOf(part);
                 double ly = double.IsNaN(model.Lane[ap]) ? model.Anchor[ap].Y : model.Lane[ap];
                 return ly * model.S + model.Dy;

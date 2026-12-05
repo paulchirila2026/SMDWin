@@ -18,7 +18,8 @@ namespace SMDWin.Services
     internal static class UiStallLogger
     {
         private const int ThresholdMs = 500;
-        private static readonly Stack<(Stopwatch Sw, TimeSpan Gc, int G0, int G1, int G2)> _stack = new();
+        private static readonly Stack<(Stopwatch Sw, long Nested, TimeSpan Gc, int G0, int G1, int G2)> _stack = new();
+        private static long _nestedStarts;
         private static readonly List<(string Label, long Ms)> _marks = new();
         private static FieldInfo? _methodField, _argsField, _tickField;
         private static bool _installed;
@@ -39,7 +40,8 @@ namespace SMDWin.Services
                 dispatcher.Hooks.OperationStarted += (_, e) =>
                 {
                     if (_stack.Count == 0) _marks.Clear();
-                    _stack.Push((Stopwatch.StartNew(), GC.GetTotalPauseDuration(), GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)));
+                    else _nestedStarts++;   // an operation inside another one: a modal dialog / nested message loop
+                    _stack.Push((Stopwatch.StartNew(), _nestedStarts, GC.GetTotalPauseDuration(), GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)));
                 };
                 dispatcher.Hooks.OperationCompleted += (_, e) =>
                 {
@@ -47,6 +49,9 @@ namespace SMDWin.Services
                     var s = _stack.Pop();
                     long ms = s.Sw.ElapsedMilliseconds;
                     if (ms < ThresholdMs) return;
+                    // S141: other operations ran inside this one (a modal dialog waiting for the user, e.g. the beta notice):
+                    // the window was not frozen, only waiting — not a stall.
+                    if (_nestedStarts != s.Nested) return;
                     // over 2 minutes: the computer was in sleep / hibernation with the operation running, not a window freeze
                     if (ms > 120_000) return;
                     StallCount++;

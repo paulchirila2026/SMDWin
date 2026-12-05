@@ -22,13 +22,11 @@ namespace SMDWin.Services
                 {
                     await Task.Delay(1500);   // let the test's last references go first
                     long before = Environment.WorkingSet;
-                    GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-                    GC.WaitForPendingFinalizers();
-                    // "Aggressive" also gives the freed space back to Windows: after a forced collection alone .NET keeps the
-                    // emptied memory reserved for later — the laptop report showed only 111 MB of live objects but 2.8 GB still
-                    // held by the app after the memory test and the benchmark.
-                    GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                    // S141: a background (concurrent) collection instead of a blocking compacting + "Aggressive" one. The blocking
+                    // pair stopped every thread, the window included, for up to 9 s on an 8 GB laptop after the benchmark, and the
+                    // memory it gave back to Windows had to be paged in again right after (thousands of hard faults a second).
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: false, compacting: false);
+                    await Task.Delay(2000);
                     long after = Environment.WorkingSet;
                     long privateMb;
                     using (var p = System.Diagnostics.Process.GetCurrentProcess()) { p.Refresh(); privateMb = p.PrivateMemorySize64 >> 20; }

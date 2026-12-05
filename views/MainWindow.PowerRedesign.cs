@@ -985,6 +985,32 @@ namespace SMDWin.Views
                 Grid.SetColumn(b, row.ColumnDefinitions.Count - 1);
                 row.Children.Add(b);
             }
+            // S141: when the labels do not fit ("Shut do…"), every choice shows only its icon; the name stays in the tooltip
+            if (!_prLaidOutHuge)
+            {
+                var labels = opts.Select(o => ActionShort(o.Value)).ToList();
+                bool iconsOnly = false;
+                row.SizeChanged += (_, e) =>
+                {
+                    double need = 0;
+                    foreach (var t in labels)
+                    {
+                        var ft = new FormattedText(t, System.Globalization.CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
+                            new Typeface("Segoe UI"), Ui.FontS, System.Windows.Media.Brushes.Black, 1.0);
+                        need += ft.Width + 14;
+                    }
+                    bool want = e.NewSize.Width > 0 && e.NewSize.Width < need;
+                    if (want == iconsOnly) return;
+                    iconsOnly = want;
+                    int k = 0;
+                    foreach (var child in row.Children.OfType<System.Windows.Controls.ContentControl>())
+                    {
+                        if (k >= opts.Count) break;
+                        child.Content = want ? PrIconText(opts[k].Icon, null, 14) : new TextBlock { Text = labels[k], TextTrimming = TextTrimming.CharacterEllipsis };
+                        k++;
+                    }
+                };
+            }
             var track = PrTrack(row);
             track.Margin = new Thickness(12, 3, 0, 3);
             track.HorizontalAlignment = HAlign.Stretch;
@@ -1021,7 +1047,8 @@ namespace SMDWin.Views
             try
             {
                 _prAwakeBody.Children.Clear();
-                int bad = _pdBlockers?.Count(IsBadBlocker) ?? 0;
+                var ignoredNames = new HashSet<string>((_pdOverrides ?? new()).Select(o => CleanDeviceName(o.Name)), StringComparer.OrdinalIgnoreCase);
+                int bad = _pdBlockers?.Count(b => IsBadBlocker(b) && !ignoredNames.Contains(CleanDeviceName(b.Name))) ?? 0;
                 bool timersOn = _pdWakeTimers is null or not 0;
                 int timers = timersOn ? _pdTimers?.Count ?? 0 : 0;
                 int armed = _pdArmed?.Count ?? 0;
@@ -1322,7 +1349,7 @@ namespace SMDWin.Views
                     right.ToolTip = string.Format(PSim("CostTip", "{0:F0} W on average × {1:F1} h a day × 30 days, at {2:F2} {3}/kWh"), avg.Value, hpd, price, cur);
                     DockPanel.SetDock(right, Dock.Right);
                     foot.Children.Add(right);
-                    var left = new TextBlock { FontSize = Ui.FontXS, VerticalAlignment = VAlign.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                    var left = new TextBlock { FontSize = Ui.FontXS, VerticalAlignment = VAlign.Center, TextWrapping = TextWrapping.Wrap };   // S141: wraps instead of "23.1 h/…"
                     left.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                     left.Inlines.Add(new Run(PSim("AvgWhileOn", "Average while on: ")));
                     left.Inlines.Add(new Run($"{avg.Value:F0} W · {hpd:0.#} h") { FontWeight = FontWeights.SemiBold });
@@ -1359,8 +1386,15 @@ namespace SMDWin.Views
                 var line = new Polyline { Points = pts, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round };
                 line.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brushKey);
                 var fillPts = new PointCollection(pts) { new WpfPoint(w, height), new WpfPoint(0, height) };
-                var fill = new Polygon { Points = fillPts, Opacity = 0.18 };
-                fill.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey);
+                // S141: a fill that fades downwards, like the RAM and Dashboard charts (a flat 18 % block looked heavy in Light)
+                var fill = new Polygon { Points = fillPts };
+                if (TryFindResource(brushKey) is SolidColorBrush fb)
+                {
+                    var c0 = fb.Color;
+                    fill.Fill = new LinearGradientBrush(System.Windows.Media.Color.FromArgb(70, c0.R, c0.G, c0.B),
+                                                        System.Windows.Media.Color.FromArgb(0, c0.R, c0.G, c0.B), 90);
+                }
+                else { fill.Opacity = 0.18; fill.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey); }
                 canvas.Children.Add(fill);
                 canvas.Children.Add(line);
             }

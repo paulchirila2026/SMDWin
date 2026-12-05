@@ -125,6 +125,7 @@ namespace SMDWin.Views
                 el.ClearValue(System.Windows.Documents.TextElement.ForegroundProperty);
             }
 
+            NavIcons.Apply(allIcons, activeIconMap.TryGetValue(panel, out var an) ? an : null);
             if (!activeIconMap.TryGetValue(panel, out var activeName)) return;
             foreach (var el in allIcons.Where(i => i.Name == activeName))
                 el.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "SbItemActiveIconBrush");

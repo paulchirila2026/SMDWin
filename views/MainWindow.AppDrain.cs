@@ -344,7 +344,14 @@ namespace SMDWin.Views
                 if (host.Parent is System.Windows.Controls.Grid pg && pg.RowDefinitions.Count > 1 && pg.RowDefinitions[1].ActualHeight > 0)
                     rows = Math.Clamp((int)((pg.RowDefinitions[1].ActualHeight - 6) / 31), 4, 12);
                 var top = apps.OrderByDescending(a => a.CpuPct).Take(rows).ToList();
-                if (top.Count == 0) return;
+                if (top.Count == 0)
+                {
+                    // S141: the first reading needs two samples — say so instead of an empty card
+                    var wait = new System.Windows.Controls.TextBlock { Text = PT("Measuring… the first values appear in a few seconds."), FontSize = Ui.FontS, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
+                    wait.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    host.Children.Add(wait);
+                    return;
+                }
                 double max = Math.Max(0.1, top[0].CpuPct);
                 foreach (var (name, proc, cpu) in top)
                 {

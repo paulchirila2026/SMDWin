@@ -201,21 +201,29 @@ namespace SMDWin.Views
             kpi.Children.Add(Kpi(2, S("KpiReview", "Check first"), "StatusCheckBrush", out _kReview, out _kReviewN, out _));
             kpi.Children.Add(Kpi(3, S("KpiScanned", "Scanned"), null, out _k4, out _k4Sub, out _k4Label));
             _kFreeAdd.SetResourceReference(TextBlock.ForegroundProperty, "StatusGoodBrush");
-            // the partitions and Scan sit in the same card as the totals (one row less on the page)
+            // S141: the same bar as SMART / Surface Scan / Benchmark — the choice on the left, the action on the right edge,
+            // in its own card on top; the totals go on the row below.
             right.Children.Remove(_driveBar); right.Children.Remove(_btnScan); right.Children.Remove(lbl);
-            var pick = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) };
+            root.Children.Remove(bar); bar.Children.Remove(_status);
+            var pickBar = new Grid();
+            pickBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            pickBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            pickBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var pick = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var plbl = Txt(MainWindow.PT("Partition:"), Ui.FontM, "TextSecondaryBrush");
+            plbl.VerticalAlignment = VerticalAlignment.Center; plbl.Margin = new Thickness(0, 0, 10, 0);
+            pick.Children.Add(plbl);
             pick.Children.Add(_driveBar);
-            _btnScan.Margin = new Thickness(2, 0, 0, 0);
+            pickBar.Children.Add(pick);
+            _status.VerticalAlignment = VerticalAlignment.Center; _status.Margin = new Thickness(10, 0, 10, 0);
+            Grid.SetColumn(_status, 1); pickBar.Children.Add(_status);
+            _btnScan.Margin = new Thickness(0);
             _btnScan.VerticalAlignment = VerticalAlignment.Center;
-            _btnScan.Height = 30; // same height as the partition pills
-            _btnScan.Padding = new Thickness(16, 0, 16, 0);
-            pick.Children.Add(_btnScan);
-            var sep = new Border { Width = 1, Margin = new Thickness(0, 2, 18, 2) };
-            sep.SetResourceReference(Border.BackgroundProperty, "CardBorderBrush");
-            var kpiRow = new DockPanel();
-            DockPanel.SetDock(pick, Dock.Left); DockPanel.SetDock(sep, Dock.Left);
-            kpiRow.Children.Add(pick); kpiRow.Children.Add(sep); kpiRow.Children.Add(kpi);
-            var kpiCard = Card(kpiRow, new Thickness(18, 12, 18, 14));
+            Grid.SetColumn(_btnScan, 2); pickBar.Children.Add(_btnScan);
+            var barCard = Card(pickBar, new Thickness(14, 10, 14, 10));
+            barCard.Margin = new Thickness(0, 0, 0, 12);
+            Grid.SetRow(barCard, 0); root.Children.Add(barCard);
+            var kpiCard = Card(kpi, new Thickness(18, 12, 18, 14));
             kpiCard.Margin = new Thickness(0, 0, 0, 12);
             Grid.SetRow(kpiCard, 1); root.Children.Add(kpiCard);
 
@@ -542,7 +550,7 @@ namespace SMDWin.Views
                 var free = Txt(MainWindow.PT("{0} free", DiskSize(d.FreeBytes)), Ui.FontS, "TextSecondaryBrush");
                 free.VerticalAlignment = VerticalAlignment.Center;
                 sp.Children.Add(free);
-                var b = new System.Windows.Controls.Primitives.ToggleButton { Content = sp, Tag = item, Height = 30, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 6, 0) };
+                var b = new System.Windows.Controls.Primitives.ToggleButton { Content = sp, Tag = item, Height = 36, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 3, 8, 3) };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "DiskPickButtonStyle");
                 b.Click += (_, _) => { if (_cts == null) _drive.SelectedItem = item; PaintDriveButtons(); };
                 _driveBar.Children.Add(b);
