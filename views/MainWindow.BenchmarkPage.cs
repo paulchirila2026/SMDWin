@@ -694,12 +694,12 @@ namespace SMDWin.Views
             try
             {
                 if (BenchDiskSpaceShort(preferred) == null) return preferred;
-                string want = preferred.TrimEnd('\', ':').ToUpperInvariant();
-                var disk = _allDisks?.FirstOrDefault(d => d.Partitions.Any(p => (p.Letter ?? "").TrimEnd('\', ':').ToUpperInvariant() == want));
+                string want = preferred.TrimEnd('\\', ':').ToUpperInvariant();
+                var disk = _allDisks?.FirstOrDefault(d => d.Partitions.Any(p => (p.Letter ?? "").TrimEnd('\\', ':').ToUpperInvariant() == want));
                 if (disk == null) return preferred;
                 foreach (var p in disk.Partitions.Where(p => !string.IsNullOrWhiteSpace(p.Letter) && p.CountsForSpace).OrderByDescending(p => p.FreeGB))
                 {
-                    string l = p.Letter!.TrimEnd('\');
+                    string l = p.Letter!.TrimEnd('\\');
                     if (!l.EndsWith(":")) l += ":";
                     if (BenchDiskSpaceShort(l) == null) { AppLogger.Info($"Benchmark: {preferred} is short on space, the storage test uses {l} (same disk)"); return l; }
                 }
