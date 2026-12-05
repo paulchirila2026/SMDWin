@@ -5,6 +5,8 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+## [0.4.5 Beta] — December 2026
+
 ### Changed
 - Start-up: the window no longer waits more than 3.5 s for the sensor driver and the Dashboard data; the process list preload starts 8 s later.
 - Storage: the drive/partition picker is the same bar on SMART, Surface Scan, Benchmark and Space usage (choice on the left, action on the right).

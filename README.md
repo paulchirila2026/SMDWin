@@ -8,15 +8,23 @@ SMD Win is made for the moment someone asks "is this computer OK?". It is starte
 
 ![Dashboard](docs/screenshots/dashboard-dark.png)
 
-| Benchmark | Temp & Stress |
+| System Information | Benchmark |
 |---|---|
-| ![Benchmark — a drawing of the PC follows the test](docs/screenshots/benchmark-dark.png) | ![Temp & Stress](docs/screenshots/temp-stress-light.png) |
-| **Storage — SMART** | **Storage — surface scan** |
-| ![Storage — SMART, every value explained](docs/screenshots/storage-smart-dark.png) | ![Surface scan](docs/screenshots/surface-scan-dark.png) |
+| ![System Information — the whole PC on one screen](docs/screenshots/system-info-dark.png) | ![Benchmark — a drawing of the PC follows the test](docs/screenshots/benchmark-dark.png) |
+| **Storage — overview** | **Storage — SMART** |
+| ![Storage — health, activity, usage](docs/screenshots/storage-overview-dark.png) | ![Storage — SMART, every value explained](docs/screenshots/storage-smart-dark.png) |
+| **Storage — surface scan** | **Storage — space usage** |
+| ![Surface scan](docs/screenshots/surface-scan-dark.png) | ![Space usage — what fills the drive, safe clean-up](docs/screenshots/space-usage-light.png) |
+| **RAM Memory** | **Power** |
+| ![RAM — modules, slots, live use](docs/screenshots/ram-dark.png) | ![Power — plan, sleep, what keeps the PC awake](docs/screenshots/power-dark.png) |
+| **Network** | **Drivers** |
+| ![Network — connection path, traffic, apps](docs/screenshots/network-dark.png) | ![Drivers — problems first](docs/screenshots/drivers-dark.png) |
+| **Temp & Stress** | **Dashboard — light theme** |
+| ![Temp & Stress](docs/screenshots/temp-stress-light.png) | ![Dashboard in the light theme](docs/screenshots/dashboard-light.png) |
 | **Applications** | **Windows Services** |
 | ![Applications — size, age, updates](docs/screenshots/apps-dark.png) | ![Windows Services — safe changes, recent problems](docs/screenshots/services-dark.png) |
-| **Tools** | |
-| ![Tools — repair, clean up, before a reinstall](docs/screenshots/tools-light.png) | |
+| **Tools** | **Settings** |
+| ![Tools — repair, clean up, before a reinstall](docs/screenshots/tools-light.png) | ![Settings](docs/screenshots/settings-light.png) |
 
 ## What it does
 
