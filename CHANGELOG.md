@@ -6,6 +6,7 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Start-up: the window no longer waits more than 3.5 s for the sensor driver and the Dashboard data; the process list preload starts 8 s later.
 - Storage: the drive/partition picker is the same bar on SMART, Surface Scan, Benchmark and Space usage (choice on the left, action on the right).
 - Sidebar: the open page shows the filled Fluent icon (as in Windows 11 Settings); the "test running" badge no longer covers the icon when the sidebar is collapsed.
 - Benchmark: idle device drawing no longer redraws 60 times a second (SMD Win was the top battery user on that page); note when the processor stayed well under its clock; integrated-graphics callout no longer crosses the memory.

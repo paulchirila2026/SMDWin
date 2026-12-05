@@ -1154,11 +1154,27 @@ namespace SMDWin.Views
 
                 // Wait for LHM/sensors first (they report PawnIO->Lhm->Sensors in order), then mark "Interface" — this way the splash
                 // steps never jump ahead.
-                await tempReaderTask;
-                LogBoot("Sensors ready");
+                // S141: the window does not wait more than 3.5 s for the sensors and the Dashboard data (on slow PCs the sensor
+                // driver took 5-6 s and the window appeared after 12-13 s). What is not ready yet fills in by itself: the
+                // gauges show their values at the first sensor reading, the Dashboard rows as the data arrives.
+                var bootAll = Task.WhenAll(tempReaderTask, dashboardTask);
+                var bootFirst = await Task.WhenAny(bootAll, Task.Delay(3500));
+                if (bootFirst == bootAll)
+                {
+                    await bootAll;
+                    LogBoot("Sensors ready");
+                    LogBoot("Dashboard loaded");
+                }
+                else
+                {
+                    LogBoot($"Not everything ready after 3.5 s (sensors {(tempReaderTask.IsCompleted ? "ready" : "still opening")}, dashboard {(dashboardTask.IsCompleted ? "ready" : "still loading")}) — window shown, the rest fills in");
+                    _ = bootAll.ContinueWith(t =>
+                    {
+                        if (t.Exception != null) AppLogger.Warning(t.Exception.GetBaseException(), "Start-up (finished after the window was shown)");
+                        else SMDWin.Services.BootTiming.Mark("Sensors and Dashboard ready (after the window)");
+                    }, TaskScheduler.Default);
+                }
                 SMDWin.Services.StartupProgress.Report(SMDWin.Services.StartupStep.Interfata, LanguageService.S("Splash", "MsgInterface"));
-                await dashboardTask;
-                LogBoot("Dashboard loaded");
                 RefreshServiceToggleLabels();
 
                 // the window appears immediately: charts without data show "Collecting data…" for a few seconds
@@ -1181,6 +1197,8 @@ namespace SMDWin.Views
                 // (PerformanceCounters need a first "prime" call before they return real values)
                 _ = Task.Run(async () =>
                 {
+                    // S141: after start-up has calmed down (it competed with the sensor driver for 5 s on the iMac)
+                    await Task.Delay(8000);
                     try { await _procMonitor.GetSnapshotAsync(5); } catch (Exception logEx) { AppLogger.Warning(logEx, "await _procMonitor.GetSnapshotAsync(5);"); }
                 });
 
