@@ -6,6 +6,10 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Tables take the colour of their card (no more grey/brown block on Mica).
+- Dashboard charts glide smoothly again at slow readings (also behind other windows, at a lower frame rate); with animations off they move once per reading.
+- Drive and partition pickers are real buttons with a soft edge, a light shadow and an accent glow on hover; Space usage picks the partition with buttons and "Scan" is the main button until the first scan.
+- Dashboard: GPU "Idle" only under 10 %; the RAM figure turns orange only from 90 %; the temperature colour follows the card limit; Secure Boot shows "Not supported" (grey) on PCs that cannot have it, such as Intel Macs.
 - PC optimisation (audit): Undo no longer deletes text values (MinAnimate) and writes them back as text; a service turned back on also starts again right away; "News and interests" also works on Windows 11 (Widgets); refused commands are logged as failed; clearer descriptions of what each change costs; a hint about a restore point before applying.
 - SMART: an SSD shows how much it writes per day and about how many years of life are left at that pace (from the history kept on this PC).
 - Network › Apps: the columns fit a narrower window; a note when Windows sends no network events.

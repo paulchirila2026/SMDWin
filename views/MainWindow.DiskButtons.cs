@@ -83,7 +83,7 @@ namespace SMDWin.Views
         private bool DiskPickerBusy(ComboBox combo)
             => (ReferenceEquals(combo, CbSurfaceDisk) && _surfaceScanCts != null) || !combo.IsEnabled;
 
-        private Button MakeDiskButton(ComboBox combo, int index, string name, DiskHealthEntry? d, bool small)
+        private System.Windows.Controls.Primitives.ToggleButton MakeDiskButton(ComboBox combo, int index, string name, DiskHealthEntry? d, bool small)
         {
             string letter = d?.Partitions.Select(p => (p.Letter ?? "").TrimEnd('\\')).FirstOrDefault(l => l.Length > 0) ?? "";
             if (letter.Length == 0 && name.Length >= 2 && name[1] == ':') letter = name.Substring(0, 2);
@@ -136,16 +136,15 @@ namespace SMDWin.Views
                 content = row;
             }
 
-            var b = new Button
+            var b = new System.Windows.Controls.Primitives.ToggleButton
             {
-                Content = content, Margin = new Thickness(0, 2, 6, 2), Cursor = System.Windows.Input.Cursors.Hand,
-                Padding = small ? new Thickness(2) : new Thickness(10, 5, 14, 5), MinHeight = small ? 46 : 46,
-                HorizontalContentAlignment = HorizontalAlignment.Left, Tag = index,
+                Content = content, MinHeight = 46, Tag = index,
+                Padding = small ? new Thickness(2) : new Thickness(10, 5, 14, 5),
                 ToolTip = model + (d != null ? $"\n{KindLabel(d)} · {d.Size}" : "") + (dv != null && dv.HasData ? $"\n{PT(dv.Word)} · {dv.PercentText}" : ""),
             };
-            b.SetResourceReference(Button.StyleProperty, "SecondaryButtonStyle");
+            b.SetResourceReference(FrameworkElement.StyleProperty, "DiskPickButtonStyle");
             System.Windows.Automation.AutomationProperties.SetName(b, model);
-            b.Click += (_, _) => ChooseDiskEverywhere(combo, index);
+            b.Click += (_, _) => { ChooseDiskEverywhere(combo, index); if (_diskBars.TryGetValue(combo, out var wb)) PaintDiskBar(combo, wb); };
             return b;
         }
 
@@ -165,12 +164,10 @@ namespace SMDWin.Views
 
         private void PaintDiskBar(ComboBox combo, WrapPanel bar)
         {
-            foreach (var b in bar.Children.OfType<Button>())
+            foreach (var b in bar.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>())
             {
                 bool on = b.Tag is int i && i == combo.SelectedIndex;
-                b.BorderThickness = new Thickness(on ? 2 : 1);
-                if (on) { b.SetResourceReference(Button.BorderBrushProperty, "AccentBrush"); b.SetResourceReference(Button.BackgroundProperty, "BgHoverBrush"); }
-                else { b.ClearValue(Button.BorderBrushProperty); b.ClearValue(Button.BackgroundProperty); }
+                b.IsChecked = on;
                 b.IsEnabled = on || !DiskPickerBusy(combo);
             }
         }

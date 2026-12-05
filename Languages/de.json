@@ -3174,6 +3174,7 @@
     "the_storage_test_could_not_run": "Der Speichertest konnte nicht laufen.",
     "storage_test_skipped": "Speichertest übersprungen",
     "welcome_to_smd_win": "Willkommen bei SMD Win",
+    "not_supported": "Nicht unterstützt",
     "for_extra_safety_tools_restore_point_saves_the_whole_windows": "Für zusätzliche Sicherheit sichert Tools › Wiederherstellungspunkt vorher den gesamten Windows-Zustand.",
     "about_0_gb_written_per_day_at_this_pace_about_1_years_of_lif": "Etwa {0} GB pro Tag geschrieben — bei diesem Tempo etwa {1} Jahre Lebensdauer übrig.",
     "windows_sends_no_network_events_here_traffic_per_program_com": "Windows sendet hier keine Netzwerkereignisse — der Datenverkehr pro Programm kommt nur aus den TCP-Zählern",

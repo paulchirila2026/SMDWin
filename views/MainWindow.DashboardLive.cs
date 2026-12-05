@@ -474,7 +474,7 @@ namespace SMDWin.Views
             // ── Hero verdict bar + status pills ──────────────────────────────────
             UpdateHeroBar(cpuPct, ramPct, cpuTemp, gpuTemp);
             UpdateComputeStatus(CpuStatusPill, CpuStatusText, cpuPct, cpuTemp, SettingsService.Current.TempWarnCpu, busyAt: 70, idleBelow: 0);
-            UpdateComputeStatus(GpuStatusPill, GpuStatusText, gpuPct, gpuTemp, SettingsService.Current.TempWarnGpu, busyAt: 50, idleBelow: 50);
+            UpdateComputeStatus(GpuStatusPill, GpuStatusText, gpuPct, gpuTemp, SettingsService.Current.TempWarnGpu, busyAt: 50, idleBelow: 10);
             // A laptop graphics chip that Windows switched off keeps reporting its last temperature (68 °C for minutes on a GTX 960M
             // while the processor ran at 90 °C). No load and a temperature that has not moved by a tenth of a degree for a minute:
             // the card is asleep and the figure is its last reading.
@@ -806,12 +806,18 @@ namespace SMDWin.Views
 
             // Animations: while the glide lasts, redraw every frame; afterwards only on new data
             double phase = 0;
-            // The glide redraws every chart ~30 times a second. Only while the window is in front: behind another window or
-            // on "Saver" the charts move once per reading, which costs almost nothing.
-            bool glideAllowed = SettingsService.Current.EnableAnimations && IsActive
-                && !string.Equals(SettingsService.Current.UpdateSpeed, "Saver", StringComparison.OrdinalIgnoreCase);
+            // The glide (with Animations on): the charts slide continuously between readings, one reading behind. In front ~30
+            // frames a second; behind another window ~15 (still smooth, half the cost). Animations off: the charts move once per
+            // reading, with no in-between frames.
+            bool glideAllowed = SettingsService.Current.EnableAnimations;
             if (glideAllowed && _dashGlideStartUtc != DateTime.MinValue)
                 phase = Math.Max(0, 1 - (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / _dashGlideMs);
+            if (phase > 0 && !IsActive)
+            {
+                var nowUtc = DateTime.UtcNow;
+                if ((nowUtc - _dashLastGlideFrameUtc).TotalMilliseconds < 62 && !_renderDirty) return;
+                _dashLastGlideFrameUtc = nowUtc;
+            }
             bool gliding = phase > 0 || _dashGlideActive;
             _dashGlideActive = phase > 0;
             if (!_renderDirty && !gliding) return;
@@ -833,6 +839,7 @@ namespace SMDWin.Views
         }
 
         private volatile int _dashPingFailStreak;
+        private DateTime _dashLastGlideFrameUtc = DateTime.MinValue;
         private DateTime _dashGlideStartUtc = DateTime.MinValue, _dashLastDataUtc = DateTime.MinValue;
         private double _dashGlideMs = 1000, _dashGlidePhase, _dashHeadT = 1;
         private bool _dashGlideActive;

@@ -148,6 +148,23 @@ namespace SMDWin.Services
 
         /// <summary>The computer's domain or workgroup (empty if it cannot be read).</summary>
         /// <summary>Secure Boot: the same source for the Dashboard, System Info and Health. A missing value (old BIOS / Legacy mode) = off.</summary>
+        /// <summary>
+        /// Secure Boot: true on, false off, null when this PC cannot have it — no Secure Boot entry at all (old BIOS mode) or an
+        /// Intel Mac in Boot Camp (Apple firmware does not offer Windows Secure Boot). "Not supported" is not a warning.
+        /// </summary>
+        public static bool? ReadSecureBootState()
+        {
+            try
+            {
+                var v = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", null);
+                if (v is int i && i == 1) return true;
+                string maker = Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\BIOS", "SystemManufacturer", "") as string ?? "";
+                if (maker.StartsWith("Apple", StringComparison.OrdinalIgnoreCase)) return null;
+                return v is int ? false : null;
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "WindowsInfoReader: secure boot state"); return false; }
+        }
+
         public static bool ReadSecureBoot()
         {
             try

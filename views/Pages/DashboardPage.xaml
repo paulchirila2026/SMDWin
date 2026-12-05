@@ -1591,7 +1591,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
-                      <local:PercentGauge x:Name="DashGaugeRam" ShowValue="False" Segments="20"/>
+                      <local:PercentGauge x:Name="DashGaugeRam" ShowValue="False" Segments="20" WarnAt="90" CritAt="101"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtDialRam" Text="{Binding Text, ElementName=TxtDashRamPct, Mode=OneTime}"/>

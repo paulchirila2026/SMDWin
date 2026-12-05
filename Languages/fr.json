@@ -3174,6 +3174,7 @@
     "the_storage_test_could_not_run": "Le test de stockage n'a pas pu s'exécuter.",
     "storage_test_skipped": "Test de stockage ignoré",
     "welcome_to_smd_win": "Bienvenue dans SMD Win",
+    "not_supported": "Non pris en charge",
     "for_extra_safety_tools_restore_point_saves_the_whole_windows": "Pour plus de sécurité, Outils › Point de restauration enregistre d'abord tout l'état de Windows.",
     "about_0_gb_written_per_day_at_this_pace_about_1_years_of_lif": "Environ {0} Go écrits par jour — à ce rythme, environ {1} ans de vie restants.",
     "windows_sends_no_network_events_here_traffic_per_program_com": "Windows n'envoie pas d'événements réseau ici — le trafic par programme vient seulement des compteurs TCP",

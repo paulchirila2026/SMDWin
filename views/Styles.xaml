@@ -1644,6 +1644,67 @@
 
   <!-- Rows are virtualized (only the visible ones exist) while scrolling stays smooth (ScrollUnit=Pixel). Without it every row
        was built: the firewall list (500+ rules) blocked the window for ~8 s each time it was shown or re-themed. -->
+
+  <!-- Drive / partition picker (SMART, Surface scan, Benchmark, Space usage): a real button, not a flat label — a soft filled
+       surface, a fine edge and a light shadow; hover lifts it 1 px and lights the edge in the accent colour; the chosen one
+       (IsChecked) has an accent edge and a light accent tint. -->
+  <Style x:Key="DiskPickButtonStyle" TargetType="ToggleButton">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Padding" Value="10,5,14,5"/>
+    <Setter Property="Margin" Value="0,3,8,3"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform><TranslateTransform x:Name="Lift" Y="0"/></Grid.RenderTransform>
+            <Border x:Name="Shadow" CornerRadius="10" Background="{TemplateBinding Background}">
+              <Border.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="1.5" Direction="270" Opacity="0.14" Color="Black"/></Border.Effect>
+            </Border>
+            <Border x:Name="Face" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
+            <Border x:Name="Tint" CornerRadius="10" Background="{DynamicResource AccentLightBrush}" Opacity="0"/>
+            <Border x:Name="Glow" CornerRadius="10" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" Opacity="0"/>
+            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Trigger.EnterActions>
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="-1" Duration="0:0:0.12"/>
+                    <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.12"/>
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.EnterActions>
+              <Trigger.ExitActions>
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.15"/>
+                    <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" Duration="0:0:0.15"/>
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Tint" Property="Opacity" Value="1"/>
+              <Setter TargetName="Glow" Property="Opacity" Value="1"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Lift" Property="Y" Value="0"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.45"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="VanillaDataGridStyle" TargetType="DataGrid">
     <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
     <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
@@ -1651,12 +1712,14 @@
     <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
     <Setter Property="EnableRowVirtualization" Value="True"/>
     <Setter Property="Padding"                 Value="0,0,0,8"/>
-    <Setter Property="Background"              Value="{DynamicResource BgCardBrush}"/>
+    <!-- transparent: the table takes the colour of its (translucent) card — an opaque grey looked brown next to a tinted Mica.
+         Rows are told apart by the lines; hover and selection keep their highlight (RowStyle). -->
+    <Setter Property="Background"              Value="Transparent"/>
     <Setter Property="Foreground"              Value="{DynamicResource TextPrimaryBrush}"/>
     <Setter Property="BorderBrush"             Value="{DynamicResource CardBorderBrush}"/>
     <Setter Property="BorderThickness"         Value="0"/>
-    <Setter Property="RowBackground"           Value="{DynamicResource BgCardBrush}"/>
-    <Setter Property="AlternatingRowBackground" Value="{DynamicResource BgHoverBrush}"/>
+    <Setter Property="RowBackground"           Value="Transparent"/>
+    <Setter Property="AlternatingRowBackground" Value="Transparent"/>
     <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource CardBorderBrush}"/>
     <Setter Property="VerticalGridLinesBrush"  Value="Transparent"/>
     <Setter Property="GridLinesVisibility"     Value="None"/>

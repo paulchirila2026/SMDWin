@@ -37,6 +37,7 @@ namespace SMDWin.Views
 
         private ComboBox _drive = null!;
         private Button _btnScan = null!;
+        private WrapPanel _driveBar = null!;
         private TextBlock _status = null!;
         private TextBlock _kFree = null!, _kFreeAdd = null!, _kSafe = null!, _kSafeN = null!, _kReview = null!, _kReviewN = null!, _k4Label = null!, _k4 = null!, _k4Sub = null!;
         private TextBlock _mapTitle = null!, _mapSub = null!;
@@ -153,9 +154,13 @@ namespace SMDWin.Views
             right.Children.Add(lbl);
             _drive = new ComboBox { MinWidth = 210, VerticalAlignment = VerticalAlignment.Center };
             if (Application.Current.TryFindResource("VanillaComboBoxStyle") is Style cs) _drive.Style = cs;
-            _drive.SelectionChanged += (_, _) => OnDriveChanged();
+            _drive.SelectionChanged += (_, _) => { OnDriveChanged(); PaintDriveButtons(); };
+            // the partitions as buttons (like the drive picker on SMART); the list stays hidden as the data behind them
+            _drive.Visibility = Visibility.Collapsed;
             right.Children.Add(_drive);
-            _btnScan = Net.NetWindowHelper.SecondaryButton(S("Scan", "Scan"));
+            _driveBar = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            right.Children.Add(_driveBar);
+            _btnScan = Net.NetWindowHelper.PrimaryButton(S("Scan", "Scan"));
             _btnScan.Margin = new Thickness(8, 0, 0, 0);
             _btnScan.Click += async (_, _) => await ScanOrStopAsync();
             right.Children.Add(_btnScan);
@@ -399,6 +404,7 @@ namespace SMDWin.Views
             _btnClean = Net.NetWindowHelper.PrimaryButton(S("CleanUp", "Clean up"));
             _btnClean.Click += async (_, _) => await CleanSelectedAsync();
             fb.Children.Add(selSafe); fb.Children.Add(_btnClean);
+            UpdateMainButton();
             foot.Children.Add(fb);
             _recSum = Txt("", Ui.FontS);
             foot.Children.Add(_recSum);
@@ -494,8 +500,61 @@ namespace SMDWin.Views
                 var pick = _drive.Items.OfType<ComboBoxItem>().FirstOrDefault(i => ((DriveSnapshot)i.Tag).Root.Equals(sys, StringComparison.OrdinalIgnoreCase))
                            ?? _drive.Items.OfType<ComboBoxItem>().FirstOrDefault();
                 if (pick != null) _drive.SelectedItem = pick;
+                BuildDriveButtons();
             }
             catch (Exception ex) { AppLogger.Warning(ex, "SpaceView.FillDrives"); }
+        }
+
+        /// <summary>One button per partition: letter, name, size and a thin bar of the space used.</summary>
+        private void BuildDriveButtons()
+        {
+            _driveBar.Children.Clear();
+            foreach (var item in _drive.Items.OfType<ComboBoxItem>())
+            {
+                if (item.Tag is not DriveSnapshot d) continue;
+                var sp = new StackPanel { MinWidth = 120 };
+                var name = Txt(item.Content as string ?? d.Letter, Ui.FontM, "TextPrimaryBrush");
+                name.FontWeight = FontWeights.SemiBold;
+                sp.Children.Add(name);
+                double used = d.TotalBytes > 0 ? 1 - d.FreeBytes / (double)d.TotalBytes : 0;
+                var track = new Border { Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 5, 0, 0) };
+                track.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush");
+                var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left };
+                fill.SetResourceReference(Border.BackgroundProperty, used >= 0.95 && d.TotalBytes >= 4L << 30 ? "StatusCritBrush" : "DataBrush");
+                track.Child = fill;
+                track.SizeChanged += (_, e) => fill.Width = Math.Max(2, e.NewSize.Width * used);
+                sp.Children.Add(track);
+                var free = Txt(MainWindow.PT("{0} free", DiskSize(d.FreeBytes)), Ui.FontS, "TextSecondaryBrush");
+                free.Margin = new Thickness(0, 3, 0, 0);
+                sp.Children.Add(free);
+                var b = new System.Windows.Controls.Primitives.ToggleButton { Content = sp, Tag = item, Margin = new Thickness(0, 0, 8, 0) };
+                b.SetResourceReference(FrameworkElement.StyleProperty, "DiskPickButtonStyle");
+                b.Click += (_, _) => { if (_cts == null) _drive.SelectedItem = item; PaintDriveButtons(); };
+                _driveBar.Children.Add(b);
+            }
+            PaintDriveButtons();
+        }
+
+        private void PaintDriveButtons()
+        {
+            if (_driveBar == null) return;
+            foreach (var b in _driveBar.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>())
+            {
+                b.IsChecked = ReferenceEquals(b.Tag, _drive.SelectedItem);
+                b.IsEnabled = _cts == null || b.IsChecked == true;
+            }
+        }
+
+        /// <summary>Before the first scan "Scan" is the main (blue) button; after it "Clean up" is.</summary>
+        private void UpdateMainButton()
+        {
+            try
+            {
+                bool scanned = _scan != null;
+                if (_btnScan is Wpf.Ui.Controls.Button bs) bs.Appearance = scanned ? Wpf.Ui.Controls.ControlAppearance.Secondary : Wpf.Ui.Controls.ControlAppearance.Primary;
+                if (_btnClean is Wpf.Ui.Controls.Button bc) bc.Appearance = scanned ? Wpf.Ui.Controls.ControlAppearance.Primary : Wpf.Ui.Controls.ControlAppearance.Secondary;
+            }
+            catch (Exception ex) { AppLogger.Debug($"SpaceView.UpdateMainButton: {ex.Message}"); }
         }
 
         private DriveSnapshot? SelectedDrive => (_drive.SelectedItem as ComboBoxItem)?.Tag as DriveSnapshot;
@@ -587,6 +646,7 @@ namespace SMDWin.Views
                              : failed  ? S("ScanError", "The scan stopped because of an error. Details are in the log.")
                              : S("ScanStopped", "Scan stopped.");
             _btnScan.Content = _scan != null ? S("ScanAgain", "Scan again") : S("Scan", "Scan");
+            UpdateMainButton(); PaintDriveButtons();
             if (_recs.Count == 0) await LoadRecsAsync();
             UpdateTotals();
             DrawMap();
@@ -605,6 +665,7 @@ namespace SMDWin.Views
             if (_scan == null) _empty.Visibility = Visibility.Visible;
             _status.Text = S("ScanStopped", "Scan stopped.");
             _btnScan.Content = _scan != null ? S("ScanAgain", "Scan again") : S("Scan", "Scan");
+            UpdateMainButton(); PaintDriveButtons();
             UpdateTotals();
             DrawMap();
         }

@@ -445,8 +445,12 @@ namespace SMDWin.Views
                     if (ramTotalMB > 0 && FindName("TxtDialRamUsed") is TextBlock tu)
                         tu.Text = $"{ramUsedMB / 1024.0:F1} / {Math.Round(ramTotalMB / 1024.0):F0} GB";
                 }
-                if (float.IsFinite(cpuTemp) && cpuTemp > 0 && FindName("TxtDialCpuTemp") is TextBlock ct) ct.Text = $"{TempUnit.Fmt(cpuTemp, 0, true)}";
-                if (float.IsFinite(gpuTemp) && gpuTemp > 0 && FindName("TxtDialGpuTemp") is TextBlock gt) gt.Text = $"{TempUnit.Fmt(gpuTemp, 0, true)}";
+                // the colour follows the same limit as the card state (Settings): normal text below limit − 10 (Warm), orange from
+                // there, red from the limit — 55–60 °C on a desktop CPU is normal and must not look like a warning
+                if (float.IsFinite(cpuTemp) && cpuTemp > 0 && FindName("TxtDialCpuTemp") is TextBlock ct)
+                { ct.Text = $"{TempUnit.Fmt(cpuTemp, 0, true)}"; TempFigureColor(ct, cpuTemp, SettingsService.Current.TempWarnCpu); }
+                if (float.IsFinite(gpuTemp) && gpuTemp > 0 && FindName("TxtDialGpuTemp") is TextBlock gt)
+                { gt.Text = $"{TempUnit.Fmt(gpuTemp, 0, true)}"; TempFigureColor(gt, gpuTemp, SettingsService.Current.TempWarnGpu); }
                 if (float.IsFinite(pingMs) && pingMs > 0 && FindName("TxtDialPing") is TextBlock pt) pt.Text = $"{pingMs:F0} ms";
                 // the Network dial: only the big number, the unit and the direction below (upload is in the chart header)
                 string rate = FormatKBps(Math.Max(0, netDownKBps));
@@ -462,6 +466,12 @@ namespace SMDWin.Views
         }
 
         /// <summary>The figure in a dial takes the colour of the dial's zone (normal / attention / critical), blending smoothly.</summary>
+        private static void TempFigureColor(TextBlock tb, float tempC, float limit)
+        {
+            if (limit <= 0) limit = 90;
+            ColorFx.Foreground(tb, tempC >= limit ? "StatusCritBrush" : tempC >= limit - 10 ? "StatusWarnBrush" : "TextPrimaryBrush");
+        }
+
         private static void DialFigureColor(TextBlock tb, PercentGauge? g, float value)
         {
             double warn = g?.WarnAt ?? 75, crit = g?.CritAt ?? 90;

@@ -719,11 +719,12 @@ namespace SMDWin.Views
             {
                 try
                 {
-                    bool enabled = SMDWin.Services.WindowsInfoReader.ReadSecureBoot();
-                    sb.Text = enabled ? T4("Enabled ✓", "Activat ✓", "Aktiviert ✓", "Activé ✓") : T4("Disabled", "Dezactivat", "Deaktiviert", "Désactivé");
-                    // Secure Boot off: a warning (orange), not an error; on: the normal text colour. A resource reference, so it follows
-                    // the theme (the XAML default used to be the green "success" colour, which showed through as a green "Disabled")
-                    sb.SetResourceReference(TextBlock.ForegroundProperty, enabled ? "TextPrimaryBrush" : "StatusWarnBrush");
+                    bool? state = SMDWin.Services.WindowsInfoReader.ReadSecureBootState();
+                    sb.Text = state == true ? T4("Enabled ✓", "Activat ✓", "Aktiviert ✓", "Activé ✓")
+                            : state == false ? T4("Disabled", "Dezactivat", "Deaktiviert", "Désactivé")
+                            : PT("Not supported");
+                    // off: a warning (orange); not supported by this PC (Mac, old BIOS): grey, not a warning; on: normal text
+                    sb.SetResourceReference(TextBlock.ForegroundProperty, state == true ? "TextPrimaryBrush" : state == false ? "StatusWarnBrush" : "TextSecondaryBrush");
                 }
                 catch { sb.Text = "—"; }
             }
