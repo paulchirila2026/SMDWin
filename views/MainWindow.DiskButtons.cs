@@ -21,8 +21,8 @@ namespace SMDWin.Views
     /// <summary>
     /// The drive picker of SMART, Surface Scan and Benchmark as a row of buttons (one per drive, with a picture of its kind and
     /// the state dot) instead of a drop-down list. The list stays (hidden) as the data behind the buttons; choosing a drive on
-    /// one page chooses it on the others too. Up to 4 drives: large buttons (picture, letter, model, size); 5 or more: small
-    /// buttons (picture, letter, dot), the rest in the tooltip.
+    /// one page chooses it on the others too. Up to 4 drives: one-line buttons (picture, letter, model · size, dot); 5 or more: picture,
+    /// letter and dot only, the rest in the tooltip.
     /// </summary>
     public partial class MainWindow
     {
@@ -101,45 +101,28 @@ namespace SMDWin.Views
             var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center };
             dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dv?.BrushKey ?? "TextSecondaryBrush");
 
-            FrameworkElement content;
-            if (small)
+            // One line in both sizes (S141): picture, letter, [model · size], state dot.
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            icon.Width = icon.Height = 18;
+            icon.Margin = new Thickness(0, 0, 8, 0);
+            row.Children.Add(icon);
+            var lt = new TextBlock { Text = letter.Length > 0 ? letter : "—", FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            lt.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            row.Children.Add(lt);
+            if (!small)
             {
-                var g = new Grid { Width = 48, Height = 42 };
-                var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                icon.HorizontalAlignment = HorizontalAlignment.Center;
-                sp.Children.Add(icon);
-                var lt = new TextBlock { Text = letter.Length > 0 ? letter : "—", FontSize = Ui.FontS, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-                lt.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-                sp.Children.Add(lt);
-                g.Children.Add(sp);
-                dot.HorizontalAlignment = HorizontalAlignment.Right; dot.VerticalAlignment = VerticalAlignment.Top; dot.Margin = new Thickness(0, 2, 2, 0);
-                g.Children.Add(dot);
-                content = g;
+                var info = new TextBlock { Text = shortModel + (string.IsNullOrEmpty(d?.Size) ? "" : " · " + d!.Size), FontSize = Ui.FontS, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                info.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                row.Children.Add(info);
             }
-            else
-            {
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                icon.Margin = new Thickness(0, 0, 10, 0);
-                row.Children.Add(icon);
-                var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                var t1 = new TextBlock { Text = (letter.Length > 0 ? letter + "  " : "") + shortModel, FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold };
-                t1.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-                lines.Children.Add(t1);
-                var l2 = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };
-                dot.Margin = new Thickness(0, 0, 6, 0);
-                l2.Children.Add(dot);
-                var t2 = new TextBlock { Text = (d?.Size ?? "") + (dv != null && dv.HasData ? " · " + PT(dv.Word) : ""), FontSize = Ui.FontS };
-                t2.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                l2.Children.Add(t2);
-                lines.Children.Add(l2);
-                row.Children.Add(lines);
-                content = row;
-            }
+            dot.Margin = new Thickness(8, 0, 0, 0);
+            row.Children.Add(dot);
+            FrameworkElement content = row;
 
             var b = new System.Windows.Controls.Primitives.ToggleButton
             {
-                Content = content, MinHeight = 46, Tag = index,
-                Padding = small ? new Thickness(2) : new Thickness(10, 5, 14, 5),
+                Content = content, Height = 36, Tag = index,
+                Padding = small ? new Thickness(10, 0, 10, 0) : new Thickness(12, 0, 12, 0),
                 ToolTip = model + (d != null ? $"\n{KindLabel(d)} · {d.Size}" : "") + (dv != null && dv.HasData ? $"\n{PT(dv.Word)} · {dv.PercentText}" : ""),
             };
             b.SetResourceReference(FrameworkElement.StyleProperty, "DiskPickButtonStyle");

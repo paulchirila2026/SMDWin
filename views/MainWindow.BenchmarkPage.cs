@@ -718,13 +718,15 @@ namespace SMDWin.Views
         /// </summary>
         private float? BenchRecentCpuLoad()
         {
-            int n = 0; float sum = 0;
+            // S141: the lowest of the last 5 readings, not the average — a short spike (opening a page, a Windows task) is
+            // not "busy"; only a load that stays up the whole time counts.
+            int n = 0; float low = float.MaxValue;
             for (int k = 1; k <= 5 && k <= _dbHead; k++)
             {
                 float v = _dbCpu[((_dbHead - k) % DashBufSize + DashBufSize) % DashBufSize];
-                if (float.IsFinite(v)) { sum += v; n++; }
+                if (float.IsFinite(v)) { low = Math.Min(low, v); n++; }
             }
-            float? total = n > 0 ? sum / n : _lastTempSnap?.CpuLoadPct;
+            float? total = n > 0 ? low : _lastTempSnap?.CpuLoadPct;
             try
             {
                 using var me = System.Diagnostics.Process.GetCurrentProcess();

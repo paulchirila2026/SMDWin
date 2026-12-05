@@ -2982,6 +2982,7 @@
     "the_storage_test_could_not_run": "Testul de stocare nu a putut rula.",
     "storage_test_skipped": "Test de stocare sărit",
     "welcome_to_smd_win": "Bun venit în SMD Win",
+    "slow_reads_for_an_ssd_0_mb_s_on_average_common_on_low_cost_s": "(Citire lentă pentru un SSD ({0} MB/s în medie). Se întâmplă des la SSD-urile ieftine, la datele scrise demult — nu e un defect în sine.)",
     "life_left_0": "Viață rămasă {0}%",
     "0_almost_full": "{0} aproape plin",
     "driver_from_0": "Driver din {0}",

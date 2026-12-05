@@ -6,6 +6,13 @@ Dates are in day.month.year format.
 ## [Unreleased]
 
 ### Changed
+- Storage: drive picker buttons are now one line (36 px); Space usage partitions are compact pills the same height as Scan.
+- Storage benchmark: larger speed dials, smaller live chart.
+- Dashboard charts glide only at ~1 s sensor reads; at 2–3 s they step once per reading.
+- RAM usage is read with a direct kernel call (no performance counter on the UI thread) — fixes multi-second UI stalls during disk scans/benchmarks.
+- Benchmark "processor busy" check uses the lowest of the last 5 readings (short spikes no longer count).
+- Surface scan: note for slow SSD reads (old data on low-cost SSDs).
+- Diagnostics log: CPU-WATCH per-thread breakdown no longer shows 0 %.
 - Dashboard charts: one reading behind, the line runs in a straight segment from the previous value to the new one over the whole interval (smooth at 3 s readings).
 - Space usage: the partition buttons and Scan sit in the totals card (one row less).
 - Benchmark: a 10 s cooling pause before the graphics test; the rows in the drawing follow the test order; the storage test moves to another partition of the same disk when C: is short of space; the processor check no longer counts SMD Win's own load; the drawings no longer have heat pipes over the processor or the arm through the foot.

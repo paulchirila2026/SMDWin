@@ -182,7 +182,8 @@ namespace SMDWin.Views
                     var threads = nowTimes
                         .Select(kv => (kv.Key, d: kv.Value - (_cpuWatchThreads.TryGetValue(kv.Key, out var pv) ? pv : 0)))
                         .OrderByDescending(x => x.d).Take(6)
-                        .Select(x => { string tag = ThreadTags.Of(x.Key); return $"#{x.Key} {(tag.Length > 0 ? tag : "untagged (WPF drawing / .NET)")} {x.d / secs * 100:F0}%"; });
+                        .Select(x => { string tag = ThreadTags.Of(x.Key); return $"#{x.Key} {(tag.Length > 0 ? tag : "untagged (WPF drawing / .NET)")} {x.d / secs * 100:F0}%"; })
+                        .ToList();   // evaluate now: the previous times are replaced just below
                     _cpuWatchThreads.Clear();
                     foreach (var kv in nowTimes) _cpuWatchThreads[kv.Key] = kv.Value;
                     bool high = pct >= 15 && !ThreadTags.SelfTestRunning;

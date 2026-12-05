@@ -205,8 +205,10 @@ namespace SMDWin.Views
             right.Children.Remove(_driveBar); right.Children.Remove(_btnScan); right.Children.Remove(lbl);
             var pick = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) };
             pick.Children.Add(_driveBar);
-            _btnScan.Margin = new Thickness(0);
+            _btnScan.Margin = new Thickness(2, 0, 0, 0);
             _btnScan.VerticalAlignment = VerticalAlignment.Center;
+            _btnScan.Height = 30; // same height as the partition pills
+            _btnScan.Padding = new Thickness(16, 0, 16, 0);
             pick.Children.Add(_btnScan);
             var sep = new Border { Width = 1, Margin = new Thickness(0, 2, 18, 2) };
             sep.SetResourceReference(Border.BackgroundProperty, "CardBorderBrush");
@@ -524,22 +526,23 @@ namespace SMDWin.Views
             foreach (var item in _drive.Items.OfType<ComboBoxItem>())
             {
                 if (item.Tag is not DriveSnapshot d) continue;
-                var sp = new StackPanel { MinWidth = 120 };
-                var name = Txt(item.Content as string ?? d.Letter, Ui.FontM, "TextPrimaryBrush");
+                // compact pill on one line (S141): name, a short bar of the space used, free space
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                var name = Txt(item.Content as string ?? d.Letter, Ui.FontS, "TextPrimaryBrush");
                 name.FontWeight = FontWeights.SemiBold;
+                name.VerticalAlignment = VerticalAlignment.Center;
                 sp.Children.Add(name);
                 double used = d.TotalBytes > 0 ? 1 - d.FreeBytes / (double)d.TotalBytes : 0;
-                var track = new Border { Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 5, 0, 0) };
+                var track = new Border { Width = 46, Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
                 track.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush");
-                var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left };
+                var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(2, 46 * used) };
                 fill.SetResourceReference(Border.BackgroundProperty, used >= 0.95 && d.TotalBytes >= 4L << 30 ? "StatusCritBrush" : "DataBrush");
                 track.Child = fill;
-                track.SizeChanged += (_, e) => fill.Width = Math.Max(2, e.NewSize.Width * used);
                 sp.Children.Add(track);
                 var free = Txt(MainWindow.PT("{0} free", DiskSize(d.FreeBytes)), Ui.FontS, "TextSecondaryBrush");
-                free.Margin = new Thickness(0, 3, 0, 0);
+                free.VerticalAlignment = VerticalAlignment.Center;
                 sp.Children.Add(free);
-                var b = new System.Windows.Controls.Primitives.ToggleButton { Content = sp, Tag = item, Margin = new Thickness(0, 0, 8, 0) };
+                var b = new System.Windows.Controls.Primitives.ToggleButton { Content = sp, Tag = item, Height = 30, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 6, 0) };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "DiskPickButtonStyle");
                 b.Click += (_, _) => { if (_cts == null) _drive.SelectedItem = item; PaintDriveButtons(); };
                 _driveBar.Children.Add(b);

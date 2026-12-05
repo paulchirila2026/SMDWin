@@ -63,16 +63,34 @@ namespace SMDWin.Services
         /// <summary>Returns (usedMB, totalMB) instantly from PerformanceCounter cache.</summary>
         public (long usedMB, long totalMB) GetRamUsage()
         {
+            // S141: a direct kernel call instead of the "Available MBytes" performance counter. The counter is read on the UI
+            // thread every tick and could wait seconds behind other counter reads when the disk is busy (surface scan, benchmark).
             try
             {
+                var ms = new MemStatus { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MemStatus>() };
+                if (GlobalMemoryStatusEx(ref ms) && ms.ullTotalPhys > 0)
+                {
+                    long total = (long)(ms.ullTotalPhys / 1048576UL);
+                    long avail = (long)(ms.ullAvailPhys / 1048576UL);
+                    if (_totalRamMB == 0) _totalRamMB = total;
+                    return (Math.Max(0, total - avail), total);
+                }
                 if (_ramAvailMB == null || _totalRamMB == 0)
                     return (0, 0);
                 long freeMB = (long)_ramAvailMB.NextValue();
-                long used   = Math.Max(0, _totalRamMB - freeMB);
-                return (used, _totalRamMB);
+                return (Math.Max(0, _totalRamMB - freeMB), _totalRamMB);
             }
             catch { return (0, 0); }
         }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct MemStatus
+        {
+            public uint dwLength, dwMemoryLoad;
+            public ulong ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual;
+        }
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GlobalMemoryStatusEx(ref MemStatus m);
 
         public async Task RefreshAsync()
         {

@@ -1262,6 +1262,12 @@ namespace SMDWin.Views
                         TxtSurfaceStatus.Text += "  " + PT("(External drive — a bad cable or adapter can also cause read errors; try another cable or port and scan again before assuming the drive is failing.)");
                     }
 
+                    // 2b) S141: a slow SSD read is usually old data on a cheap SSD (no DRAM cache), not a defect: the drive has to
+                    // correct and re-read data written long ago. HD Tune shows the same dips.
+                    double avgMBps = processed * (double)bytesPerSector / 1048576.0 / Math.Max(1, (DateTime.Now - startTime).TotalSeconds);
+                    if (isSolidState && finalBad == 0 && avgMBps > 0 && avgMBps < 100 && (DateTime.Now - startTime).TotalSeconds > 60)
+                        TxtSurfaceStatus.Text += "  " + PT("(Slow reads for an SSD ({0} MB/s on average). Common on low-cost SSDs with data written long ago — not a defect by itself.)", avgMBps.ToString("F0"));
+
                     // 3) History — save the result of this scan, then check whether the number of bad sectors GROWS compared with the
                     // previous scan (a much more reliable signal than a single isolated scan).
                     SmartHistoryService.SaveSurfaceScanResult(SmartHistoryService.HistoryKey(disk), disk.Model, disk.HealthPercent, finalBad);

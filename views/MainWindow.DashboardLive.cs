@@ -809,7 +809,9 @@ namespace SMDWin.Views
             // The glide (with Animations on): the charts slide continuously between readings, one reading behind. In front ~30
             // frames a second; behind another window ~15 (still smooth, half the cost). Animations off: the charts move once per
             // reading, with no in-between frames.
-            bool glideAllowed = SettingsService.Current.EnableAnimations;
+            // S141: the glide only at fast reads (about 1 s); at 2-3 s the charts simply step once per reading (less CPU, and
+            // a slow glide one reading behind did not look better than plain steps).
+            bool glideAllowed = SettingsService.Current.EnableAnimations && _dashGlideMs <= 1600;
             if (glideAllowed && _dashGlideStartUtc != DateTime.MinValue)
                 phase = Math.Max(0, 1 - (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / _dashGlideMs);
             if (phase > 0 && !IsActive)

@@ -559,7 +559,7 @@ namespace SMDWin.Views
             _liveChartCanvas.SizeChanged += (_, _) => { if (_liveChartCanvas != null) DrawSeqChart(_liveChartCanvas); };
             var chartHost = new Border
             {
-                Margin = new Thickness(0, 8, 0, 0), Height = 170, MaxWidth = 1500, CornerRadius = new CornerRadius(6),
+                Margin = new Thickness(0, 8, 0, 0), Height = 160, MaxWidth = 1500, CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(8, 6, 8, 4), Child = _liveChartCanvas, HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             };
             // no box behind the chart: like every other chart, only the grid
@@ -612,13 +612,13 @@ namespace SMDWin.Views
             FillBenchViewport(liveBorder);
             liveBorder.SizeChanged += (_, e) =>
             {
-                // the chart gets most of the height (it shows the whole run); the dials take what is left. The sum stays under
-                // the card height, so the card (MinHeight = the visible area) does not grow from its own resize.
+                // the dials are the main element (S141): they get about half the height, the chart what is left (kept modest).
+                // The sum stays under the card height, so the card (MinHeight = the visible area) does not grow from its own resize.
                 double H = e.NewSize.Height;
-                double h = Math.Clamp((H - 420) * 0.45, 120, 200);
+                double h = Math.Clamp((H - 300) * 0.55, 180, 300);
                 foreach (var g in new[] { _liveWriteGauge, _liveReadGauge })
                     if (g != null) { g.Height = h; g.Width = h * 1.16; }
-                chartHost.Height = Math.Clamp(H - h - 230, 200, 460);
+                chartHost.Height = Math.Clamp(H - h - 230, 140, 260);
             };
         }
 

@@ -3174,6 +3174,7 @@
     "the_storage_test_could_not_run": "Der Speichertest konnte nicht laufen.",
     "storage_test_skipped": "Speichertest übersprungen",
     "welcome_to_smd_win": "Willkommen bei SMD Win",
+    "slow_reads_for_an_ssd_0_mb_s_on_average_common_on_low_cost_s": "(Langsames Lesen für eine SSD ({0} MB/s im Schnitt). Häufig bei günstigen SSDs mit lange zuvor geschriebenen Daten — für sich allein kein Defekt.)",
     "life_left_0": "Lebensdauer {0} %",
     "0_almost_full": "{0} fast voll",
     "driver_from_0": "Treiber von {0}",
