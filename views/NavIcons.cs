@@ -82,7 +82,7 @@ namespace SMDWin.Views
             if (o is Path p) return p;
             int n = VisualTreeHelper.GetChildrenCount(o);
             for (int i = 0; i < n; i++) if (FindPath(VisualTreeHelper.GetChild(o, i)) is Path f) return f;
-            if (o is Viewbox vb && vb.Child != null) return FindPath(vb.Child);
+            if (o is System.Windows.Controls.Viewbox vb && vb.Child != null) return FindPath(vb.Child);
             if (o is System.Windows.Controls.Canvas c) foreach (var ch in c.Children) if (ch is Path cp) return cp;
             return null;
         }
