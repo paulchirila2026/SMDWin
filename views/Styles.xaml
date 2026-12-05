@@ -1693,9 +1693,6 @@
               <Setter TargetName="Tint" Property="Opacity" Value="1"/>
               <Setter TargetName="Glow" Property="Opacity" Value="1"/>
             </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="Lift" Property="Y" Value="0"/>
-            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Root" Property="Opacity" Value="0.45"/>
             </Trigger>
