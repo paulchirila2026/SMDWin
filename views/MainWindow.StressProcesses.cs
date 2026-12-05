@@ -67,6 +67,7 @@ namespace SMDWin.Views
                 var snap = await _procMonitor.GetSnapshotAsync(15, light: true);
                 await Dispatcher.InvokeAsync(() =>
                 {
+                    StressRunningForList = _cpuStress.Running || _gpuStress.IsRunning;
                     UpdateStressTopList(BuildGroupedByCpu(snap.TopByCpu, snap.TotalCpuPct)); // the Top processes card
                 });
             }
@@ -75,6 +76,9 @@ namespace SMDWin.Views
 
 
         // Group by exe for CPU — fraction = TotalCpuPct / system TotalCpuPct
+        /// <summary>A stress test runs inside SMD Win (set before the list is built).</summary>
+        private static volatile bool StressRunningForList;
+
         private static List<SMDWin.Models.GroupedProcessEntry> BuildGroupedByCpu(
             List<ProcessEntry> source, float totalCpuPct)
         {
@@ -88,7 +92,7 @@ namespace SMDWin.Views
                     string display = !string.IsNullOrWhiteSpace(first.Description)
                         ? first.Description : first.Name;
                     // the stress test runs inside SMD Win: say so, a 77 % "SMDWin" alone looks like a problem
-                    if (first.Pid == Environment.ProcessId && (_cpuStress.Running || _gpuStress.IsRunning)) display = PT("SMDWin (stress test)");
+                    if (first.Pid == Environment.ProcessId && StressRunningForList) display = PT("SMDWin (stress test)");
                     float totalCpu = instances.Sum(p => p.CpuPct);
                     float totalRam = instances.Sum(p => p.RamMB);
                     return new SMDWin.Models.GroupedProcessEntry

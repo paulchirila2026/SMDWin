@@ -117,7 +117,7 @@ namespace SMDWin.Views
             ChkMinimize.IsChecked  = s.CloseToTray;
             if (ChkStartWithWindows != null) ChkStartWithWindows.IsChecked = s.StartWithWindows;
             if (ChkEnableNotifications != null) ChkEnableNotifications.IsChecked = s.EnableNotifications;
-            if (FindName("ChkMuteRepeatNotif") is CheckBox muteRep) { muteRep.Checked -= Settings_Changed; muteRep.Unchecked -= Settings_Changed; muteRep.IsChecked = s.MuteRepeatedNotifications; muteRep.Checked += Settings_Changed; muteRep.Unchecked += Settings_Changed; }
+            if (FindName("ChkMuteRepeatNotif") is System.Windows.Controls.CheckBox muteRep) { muteRep.Checked -= Settings_Changed; muteRep.Unchecked -= Settings_Changed; muteRep.IsChecked = s.MuteRepeatedNotifications; muteRep.Checked += Settings_Changed; muteRep.Unchecked += Settings_Changed; }
             if (ChkAutoSnapshotStress != null) ChkAutoSnapshotStress.IsChecked = s.AutoSnapshotOnStress;
             if (ChkExportSensorsReg != null) ChkExportSensorsReg.IsChecked = s.ExportSensorsToRegistry;
             if (ChkAnimations != null) ChkAnimations.IsChecked = s.EnableAnimations;
@@ -470,7 +470,7 @@ namespace SMDWin.Views
             if (ChkMinimize != null) SettingsService.Current.CloseToTray = ChkMinimize.IsChecked == true;
 
             SettingsService.Current.EnableNotifications = ChkEnableNotifications?.IsChecked != false;
-            if (FindName("ChkMuteRepeatNotif") is CheckBox muteRep2) SettingsService.Current.MuteRepeatedNotifications = muteRep2.IsChecked != false;
+            if (FindName("ChkMuteRepeatNotif") is System.Windows.Controls.CheckBox muteRep2) SettingsService.Current.MuteRepeatedNotifications = muteRep2.IsChecked != false;
             SettingsService.Current.AutoSnapshotOnStress = ChkAutoSnapshotStress?.IsChecked != false;
             if (ChkExportSensorsReg != null) SettingsService.Current.ExportSensorsToRegistry = ChkExportSensorsReg.IsChecked == true;
             if (ChkAnimations != null) SettingsService.Current.EnableAnimations = ChkAnimations.IsChecked == true;
