@@ -12,6 +12,13 @@ namespace SMDWin.Services
 {
     public static class SelfTestService
     {
+        /// <summary>The disk's one verdict as the app shows it ("Healthy 93%", "No health data"), not the raw SMART score.</summary>
+        private static string SmdHealth(DiskHealthEntry d)
+        {
+            var v = DriveVerdict.Of(d);
+            return v.HasData ? $"{v.Word} {v.PercentText}" + (v.Problems.Count > 0 ? " (" + string.Join(", ", v.Problems) + ")" : "") : v.Word;
+        }
+
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern int GetGuiResources(IntPtr hProcess, int uiFlags);
         private const int GDI_OBJECTS  = 0;
@@ -360,7 +367,7 @@ namespace SMDWin.Services
                     Fail("GetDisksAsync", "0 disks returned — the Storage page would appear empty");
                 foreach (var d in disks)
                 {
-                    Ok($"Disk {d.DiskIndex}", $"{d.Model}  ·  {d.MediaType}  ·  {d.Size}  ·  Health {d.HealthPercent}%  ·  Serial {d.SerialNumber}");
+                    Ok($"Disk {d.DiskIndex}", $"{d.Model}  ·  {d.MediaType}  ·  {d.Size}  ·  Health {SmdHealth(d)}  ·  Serial {d.SerialNumber}");
 
                     // Cross-check #1: an INTERNAL disk (no Removable/Network partition) labelled "USB"/"external" is almost certainly a
                     // BusType misdetection (e.g. RAID(8) mistaken for USB on laptops with Intel RST) — reported explicitly.

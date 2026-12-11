@@ -20,7 +20,25 @@ namespace SMDWin.Services
         /// <summary>Bytes represented by the raw value. ≤ 0 = unknown.</summary>
         /// <param name="smartctlName">The name smartctl gives the attribute (may contain the unit, e.g. "Host_Writes_32MiB").</param>
         /// <param name="nvmeDataUnits">true = an NVMe disk whose values come in NVMe data units.</param>
-        public static double Bytes(long raw, string? smartctlName, int sectorBytes, bool nvmeDataUnits)
+        public static double Bytes(long raw, string? smartctlName, int sectorBytes, bool nvmeDataUnits, ulong capacityBytes = 0)
+        {
+            double b = RawBytes(raw, smartctlName, sectorBytes, nvmeDataUnits);
+            if (b <= 0) return b;
+            // No disk is written more than ~20,000 times its own size (SSDs are rated for a few hundred to a few thousand):
+            // past that the unit is wrong. The drive-database name can be wrong too (SK hynix SC311 calls 241 "Total_Writes_GB"
+            // but counts 512-byte sectors), so the plain sector count is tried before giving up.
+            double max = capacityBytes > 0 ? capacityBytes * MaxDriveWrites : AbsoluteMaxBytes;
+            if (b <= max) return b;
+            double asSectors = (double)raw * (sectorBytes > 0 ? sectorBytes : 512);
+            return asSectors <= max ? asSectors : -1;
+        }
+
+        /// <summary>Above this many full-disk writes the value cannot be real.</summary>
+        public const double MaxDriveWrites = 20_000;
+        /// <summary>Upper bound when the capacity is not known (20 PB).</summary>
+        private const double AbsoluteMaxBytes = 2e16;
+
+        private static double RawBytes(long raw, string? smartctlName, int sectorBytes, bool nvmeDataUnits)
         {
             if (raw <= 0) return -1;
             double r = raw;
@@ -38,9 +56,12 @@ namespace SMDWin.Services
                 if (n.Contains("_mb"))   return r * 1e6;
             }
             if (nvmeDataUnits) return r * NvmeDataUnitBytes;
-            if (named && (n.Contains("lba") || n.Contains("sector"))) return r * sector;
-
             double bytes = r * sector;
+            // a sector count this small would mean under ~100 MB in a whole life: such drives count GiB, whatever the name
+            // (Kingmax / Phison "Total_LBAs_Written" = 74,651 → 80 TB, not 38 MB)
+            if (named && (n.Contains("lba") || n.Contains("sector")))
+                return bytes < 1e8 && raw < MaxRawThatCanBeGiB ? r * 1_073_741_824.0 : bytes;
+
             return bytes < 1e9 && raw < MaxRawThatCanBeGiB ? r * 1_073_741_824.0 : bytes;
         }
 

@@ -10,14 +10,15 @@ namespace SMDWin.Services
     /// The one health verdict of a disk, used by every screen and report (Storage, SMART, Dashboard, System Info, Surface Scan,
     /// Health check, notifications, exports), so the same disk never shows 93 % in one place and 100 % in another.
     ///
-    /// The figure: the lower of the SMART score (HardwareService.ComputeSmartHealthScores) and the life left that an SSD reports
-    /// (wear attribute, or 100 − NVMe "Percentage Used"). It is labelled "life left" when the wear decides it, "health" otherwise.
+    /// The figure: the lower of the SMART score (HardwareService.ComputeSmartHealthScores) and the life left that an SSD reports.
+    /// It is labelled "life left" when the wear decides it, "health" otherwise.
     ///
-    /// The state: Failing = a critical counter (bad / pending / unreadable sectors, data the drive could not recover, an NVMe
-    /// critical warning, spare blocks at the drive's own limit), a score under 60 % or 10 % life or less left. Needs attention =
-    /// a score under 90 %, 30 % life or less, or another value out of range. Wear alone (an SSD at 75 %) is not a problem.
-    /// The temperature right now and the time the drive once spent hot are not part of it (they have their own place and
-    /// were the reason a healthy NVMe showed "100 % — Needs attention").
+    /// The state follows the rules of smartctl and CrystalDiskInfo, so a good disk is never called failing:
+    /// • Failing: the drive itself predicts a failure, a pre-failure attribute is at the drive's own threshold, an NVMe critical
+    ///   warning other than temperature, NVMe spare blocks at the drive's limit, or many bad / unreadable sectors.
+    /// • Needs attention: a few bad, pending, unreadable or uncorrectable sectors, an old-age attribute at its threshold,
+    ///   10 % life or less left, or what Windows logged for the drive.
+    /// • The SMART score alone, wear alone (an SSD at 75 %), the temperature and the time once spent hot do not set the state.
     /// </summary>
     public sealed class DriveVerdict
     {
@@ -59,7 +60,8 @@ namespace SMDWin.Services
         // NVMe rows that describe the heat (now or in the past), not the health of the flash
         private static readonly string[] HeatRows = { "Composite Temperature", "Warning Composite Temperature Time", "Critical Composite Temperature Time", "Thermal Throttling" };
         // NVMe rows whose red means the drive itself is failing
-        private static readonly string[] CriticalNvmeRows = { "Critical Warning", "Available Spare", "Media and Data Integrity Errors" };
+        // (media errors are a warning: smartctl and CrystalDiskInfo do not fail a drive for them)
+        private static readonly string[] CriticalNvmeRows = { "Critical Warning", "Available Spare" };
 
         public static DriveVerdict Of(DiskHealthEntry? d)
         {
@@ -72,12 +74,19 @@ namespace SMDWin.Services
             var notes = new List<string>();
             foreach (var a in d.SmartAttributes)
             {
-                string c = a.TrafficLightColor;
-                if (c == Green) continue;
-                if (a.Id is 0xC2 or 0xBE) { notes.Add(a.Name); continue; }   // the temperature now
-                // Critical: sectors the drive cannot read (C6, BB, runtime bad blocks) or a value at the drive's own failure limit.
-                // Unstable (C5) and replaced (05) sectors are a warning: they are often fixed by the drive itself on the next write.
-                (c == Red && (a.Id is 0xC6 or 0xBB || a.IsRuntimeBadBlock || (a.ThresholdValue > 0 && a.CurrentValue <= a.ThresholdValue)) ? red : amber).Add(a.Name);
+                if (a.Id is 0xC2 or 0xBE) { if (a.TrafficLightColor != Green) notes.Add(a.Name); continue; }   // the temperature now
+                if (a.Id is 0xC7) { if (a.RawValue > 0) notes.Add(a.Name); continue; }   // cable / port errors, not the drive
+                bool atThreshold = a.ThresholdValue > 0 && a.CurrentValue <= a.ThresholdValue;
+                if (atThreshold && a.Prefail != false) { red.Add(a.Name); continue; }
+                if (atThreshold) { amber.Add(a.Name); continue; }
+                if (a.Id is 0x05 or 0xC5 or 0xC6 or 0xBB || a.IsRuntimeBadBlock)
+                {
+                    if (a.RawValue >= SmartAttributeEntry.ManyBadThreshold(a.Id)) red.Add(a.Name);
+                    else if (a.RawValue > 0) amber.Add(a.Name);
+                    continue;
+                }
+                if (a.Id is 0xA9 or 0xE7 or 0xE9 or 0xD1 or 0xAA or 0xAD or 0xB1 or 0xCA) continue;   // wear: judged from the life left
+                if (a.TrafficLightColor != Green) amber.Add(a.Name);
             }
             foreach (var r in d.NvmeHealthRows)
             {
@@ -86,6 +95,7 @@ namespace SMDWin.Services
                 string name = r.Name ?? "";
                 if (HeatRows.Any(h => name.Equals(h, StringComparison.OrdinalIgnoreCase))) { notes.Add(name); continue; }
                 if (name.Equals("Percentage Used", StringComparison.OrdinalIgnoreCase)) continue;   // wear: judged from the life left below
+                if (name.Equals("Critical Warning", StringComparison.OrdinalIgnoreCase) && OnlyTemperatureBit(r.RawDisplay)) { notes.Add(name); continue; }
                 (c == Red && CriticalNvmeRows.Any(h => name.Equals(h, StringComparison.OrdinalIgnoreCase)) ? red : amber).Add(name);
             }
 
@@ -103,11 +113,9 @@ namespace SMDWin.Services
             int? life = LifeLeftOf(d);
             int percent = life.HasValue ? Math.Min(score, life.Value) : score;
             bool isLife = life.HasValue && life.Value <= score;
+            if (life is <= 10) amber.Add("Little life left");
 
-            State level;
-            if (red.Count > 0 || score < 60 || life is <= 10) level = State.Failing;
-            else if (amber.Count > 0 || score < 90 || life is <= 30) level = State.Watch;
-            else level = State.Good;
+            State level = red.Count > 0 ? State.Failing : amber.Count > 0 ? State.Watch : State.Good;
 
             // the figure never says more than the word: at most 80 % with a warning, 40 % when critical
             if (level == State.Watch) percent = Math.Min(percent, 80);
@@ -120,18 +128,46 @@ namespace SMDWin.Services
             };
         }
 
-        /// <summary>The life left an SSD reports: the normalized wear attribute (100 → 0), or 100 − NVMe "Percentage Used". HDD: none.</summary>
+        /// <summary>
+        /// The life left an SSD reports, from the most reliable source the disk has (HDD: none):
+        /// 1. NVMe: 100 − "Percentage Used" (over 100 = 0: rated endurance used up, not a failure);
+        /// 2. smartctl's own estimate for an ATA SSD (its drive database knows which attribute means wear on this model);
+        /// 3. an attribute that smartctl names "life left / remaining" on this model, its normalized value;
+        /// 4. a few attributes whose meaning is fixed per maker: 0xE7 (Phison / SandForce / Kingston / SK hynix, normalized),
+        ///    0xB1 on Samsung, 0xE9 on Intel, 0xE9 raw on SK hynix SC311 / SC401 (normalized 3 there means nothing).
+        /// Anything else is unknown: 0xE9 is "data written" on Phison drives and 0xAD an erase count on most.
+        /// </summary>
         public static int? LifeLeftOf(DiskHealthEntry d)
         {
             bool hdd = d.RotationRpm > 0 || (d.Kind ?? "").Contains("HDD", StringComparison.OrdinalIgnoreCase);
             if (hdd) return null;
-            var wear = d.SmartAttributes.FirstOrDefault(x => x.Id == 0xE7) ?? d.SmartAttributes.FirstOrDefault(x => x.Id == 0xE9)
-                    ?? d.SmartAttributes.FirstOrDefault(x => x.Id == 0xB1) ?? d.SmartAttributes.FirstOrDefault(x => x.Id == 0xAD);
-            // 0xE9 / 0xA9 mean "life" only for some makers: the attribute name must say so (as in the SMART table)
-            if (wear != null && wear.CurrentValue is > 0 and <= 100 && (wear.Id is 0xB1 or 0xAD || wear.NameSaysLife)) return wear.CurrentValue;
+
             var used = d.NvmeHealthRows.FirstOrDefault(r => string.Equals(r.Name, "Percentage Used", StringComparison.OrdinalIgnoreCase));
-            if (used != null && FirstInt(used.RawDisplay) is int u && u is >= 0 and <= 100) return 100 - u;
+            if (used != null && FirstInt(used.RawDisplay) is int u && u >= 0) return Math.Max(0, 100 - u);
+
+            if (d.SmartctlEnduranceUsed is int eu && eu >= 0) return Math.Max(0, 100 - eu);
+
+            var named = d.SmartAttributes.FirstOrDefault(x => x.NameSaysLife && (x.SmartctlName ?? "").Length > 0 && x.CurrentValue is > 0 and <= 100);
+            if (named != null) return named.CurrentValue;
+
+            string model = d.Model ?? "";
+            SmartAttributeEntry? A(byte id) => d.SmartAttributes.FirstOrDefault(x => x.Id == id);
+            bool skHynix = model.Contains("hynix", StringComparison.OrdinalIgnoreCase) || model.StartsWith("HFS", StringComparison.OrdinalIgnoreCase);
+            if (skHynix && A(0xE9) is { } h && (h.RawValue & 0xFF) is > 0 and <= 100) return (int)(h.RawValue & 0xFF);
+            if (A(0xE7) is { } e7 && e7.CurrentValue is > 0 and <= 100) return e7.CurrentValue;
+            if (model.Contains("Samsung", StringComparison.OrdinalIgnoreCase) && A(0xB1) is { } b1 && b1.CurrentValue is > 0 and <= 100) return b1.CurrentValue;
+            if ((model.Contains("INTEL", StringComparison.OrdinalIgnoreCase) || model.Contains("Solidigm", StringComparison.OrdinalIgnoreCase))
+                && A(0xE9) is { } e9 && e9.CurrentValue is > 0 and <= 100) return e9.CurrentValue;
             return null;
+        }
+
+        /// <summary>The NVMe critical warning is only the temperature bit (0x02): heat, not a failing drive.</summary>
+        private static bool OnlyTemperatureBit(string? raw)
+        {
+            string t = (raw ?? "").Trim();
+            if (t.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(t.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int v)) return v == 0x02;
+            return false;
         }
 
         private static int? FirstInt(string? s)

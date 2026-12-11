@@ -451,6 +451,8 @@ namespace SMDWin.Services
                  me.ErrorCode == ManagementStatus.InvalidNamespace || me.ErrorCode == ManagementStatus.NotFound))
             {
                 bool alreadySkipping = WmiSmartSkipped;
+                // the thresholds class is optional (missing on many PCs): it must not stop the status and attribute reads
+                if (where == "ATAPISmartThresholds") return true;
                 System.Threading.Interlocked.Exchange(ref _wmiSmartSkipUntilTicks, DateTime.UtcNow.AddSeconds(60).Ticks);
                 if (!alreadySkipping)
                     AppLogger.Debug("WMI SMART ({Where}) not available on this system ({Code}) — normal on NVMe / some drivers; skipped for 60 s", where, me.ErrorCode);
@@ -459,10 +461,11 @@ namespace SMDWin.Services
             return false;
         }
 
+        // Counters whose raw value means damage on every drive. 0xC8 (a rate on HDDs), 0xAA (factory bad blocks on Phison) and
+        // the SSD program / erase counters (0xAB, 0xAC, 0xB5, 0xB6) are judged by their normalized value against the threshold.
         private static bool IsCriticalSmartAttr(byte attrId) =>
-            attrId == 0x05 || attrId == 0xAA || attrId == 0xAB || attrId == 0xAC ||
-            attrId == 0xB5 || attrId == 0xB6 || attrId == 0xBB || attrId == 0xBC ||
-            attrId == 0xC4 || attrId == 0xC5 || attrId == 0xC6 || attrId == 0xC8;
+            attrId == 0x05 || attrId == 0xBB || attrId == 0xBC ||
+            attrId == 0xC4 || attrId == 0xC5 || attrId == 0xC6;
 
         private static byte ToByte(int v) => (byte)Math.Clamp(v, 0, 255);
 
@@ -475,7 +478,7 @@ namespace SMDWin.Services
         internal static long UnpackRaw(byte attrId, long raw) => attrId switch
         {
             0xBC when raw > 0xFFFF     => raw & 0xFFFF,
-            0x09 when raw > 0xFFFFFFFF => raw & 0xFFFFFFFF,
+            0x09 when raw > 0xFFFFFF   => raw & 0xFFFFFF,   // smartctl's default format for 9 is raw24(raw8)
             _ => raw,
         };
 
@@ -550,7 +553,26 @@ namespace SMDWin.Services
 
             for (int i = 0; i < targets.Count; i++)
             {
-                if (!reads[i].IsCompletedSuccessfully) continue;
+                if (!reads[i].IsCompletedSuccessfully)
+                {
+                    // a slow disk answers later: its smartctl data still replaces the Windows data (which has no thresholds)
+                    var late = targets[i];
+                    _ = reads[i].ContinueWith(t =>
+                    {
+                        try
+                        {
+                            if (!t.IsCompletedSuccessfully || !t.Result.Success) return;
+                            if (ApplySmartctlAttributes(late, t.Result))
+                            {
+                                if (!t.Result.OverallHealthPassed) { late.Status = "\u26a0 SMART Warning"; late.HealthPercent = Math.Min(late.HealthPercent, 30); }
+                                ComputeSmartHealthScores(new List<DiskHealthEntry> { late });
+                                AppLogger.Info($"HardwareService: late smartctl data applied for disk {late.DiskIndex} ({late.Model})");
+                            }
+                        }
+                        catch (Exception ex) { AppLogger.Warning(ex, "HardwareService late smartctl"); }
+                    }, TaskScheduler.Default);
+                    continue;
+                }
                 var report = reads[i].Result;
                 if (!report.Success) continue;
 
@@ -577,6 +599,7 @@ namespace SMDWin.Services
         {
             if (report == null || !report.Success) return false;
             if (!string.IsNullOrWhiteSpace(report.FirmwareVersion)) disk.Firmware = report.FirmwareVersion.Trim();
+            if (report.EnduranceUsedPercent >= 0) disk.SmartctlEnduranceUsed = report.EnduranceUsedPercent;
             if (report.SataLinkMaxTenths > 0)
             {
                 disk.SataLinkMax = report.SataLinkMax; disk.SataLinkCurrent = report.SataLinkCurrent;
@@ -609,11 +632,13 @@ namespace SMDWin.Services
                     Name           = name,
                     CurrentValue   = ToByte(a.Value),
                     WorstValue     = ToByte(a.Worst),
-                    RawValue       = a.RawValue,
+                    RawValue       = UnpackRaw(id, a.RawValue),
                     ThresholdValue = ToByte(a.Threshold),
                     IsCritical     = IsCriticalSmartAttr(id),
-                    Description    = GetSmartAttrDesc(id, a.RawValue),
+                    Description    = GetSmartAttrDesc(id, UnpackRaw(id, a.RawValue)),
                     SmartctlName   = a.Name ?? "",
+                    Prefail        = a.Prefail,
+                    DiskCapacityBytes = disk.SizeBytes,
                     SectorBytes    = report.LogicalBlockSize > 0 ? report.LogicalBlockSize : 512
                 };
 
@@ -721,7 +746,9 @@ namespace SMDWin.Services
                             WorstValue   = worst,
                             RawValue     = rawVal,
                             IsCritical   = critical,
-                            Description  = GetSmartAttrDesc(attrId, rawVal)
+                            Description  = GetSmartAttrDesc(attrId, rawVal),
+                            Prefail      = (rawData[offset + 1] & 0x01) != 0,   // status flags, bit 0 = pre-failure
+                            DiskCapacityBytes = target.SizeBytes,
                         });
                     }
                 }
@@ -779,26 +806,16 @@ namespace SMDWin.Services
             {
                 if (target.SmartAttributes.Count == 0) continue;
 
-                var wearAttr = target.SmartAttributes.FirstOrDefault(a =>
-                    (a.Id == 0xE9 || a.Id == 0xE7 || a.Id == 0xE8)
-                    && a.CurrentValue is > 0 and <= 100
-                    && a.ThresholdValue > 0);
-
+                // Wear is not part of the score: it is judged once, from the life left (DriveVerdict.LifeLeftOf).
                 int score;
                 string scoreSource;
-                if (wearAttr != null)
-                {
-                    score = wearAttr.CurrentValue;
-                    scoreSource = $"wear-attr 0x{wearAttr.Id:X2} ({wearAttr.Name})={wearAttr.CurrentValue}% (threshold real={wearAttr.ThresholdValue})";
-                }
-                else
                 {
                     // Pasul 2 — Current vs Threshold real, ca in specificatia ATA SMART.
                     score = 100;
                     var penalized = new List<string>();
                     foreach (var attr in target.SmartAttributes)
                     {
-                        if (!attr.IsCritical) continue;
+                        if (!attr.IsCritical && attr.Prefail != true) continue;
                         if (attr.ThresholdValue == 0) continue;
                         // Safety margin: penalize progressively as CurrentValue approaches Threshold, not only when it reaches it.
                         int margin = attr.CurrentValue - attr.ThresholdValue;
@@ -846,10 +863,6 @@ namespace SMDWin.Services
                         score -= penalty;
                         penalized.Add($"0x{attr.Id:X2} ({attr.Name}) {basis} — an attribute with proven predictive value (Backblaze), no vendor threshold but not ignored");
                     }
-                    var untrustedWear = target.SmartAttributes.FirstOrDefault(a =>
-                        (a.Id == 0xE9 || a.Id == 0xE7 || a.Id == 0xE8) && a.CurrentValue is > 0 and <= 100 && a.ThresholdValue == 0);
-                    if (untrustedWear != null)
-                        penalized.Add($"(informative, not scored) 0x{untrustedWear.Id:X2}={untrustedWear.CurrentValue}%, threshold=0 — no real commitment from the maker");
                     scoreSource = penalized.Count > 0 ? string.Join("; ", penalized) : "all critical attributes OK or without a real threshold";
                 }
                 // Bad blocks and lost data count even when the maker's normalized value is still far from its threshold: a Samsung
@@ -862,7 +875,7 @@ namespace SMDWin.Services
                     {
                         bool badBlockKind = attr.Id is 0x05 or 0xC5 or 0xC6 or 0xBB || attr.IsRuntimeBadBlock;
                         if (!badBlockKind || attr.RawValue <= 0) continue;
-                        bool alreadyScored = wearAttr == null && attr.ThresholdValue == 0 && attr.Id is 0x05 or 0xBB or 0xC5 or 0xC6;
+                        bool alreadyScored = attr.ThresholdValue == 0 && attr.Id is 0x05 or 0xBB or 0xC5 or 0xC6;
                         if (alreadyScored) continue;
                         if (attr.IsRuntimeBadBlock && target.SmartAttributes.Any(a => a.Id == 0x05 && a.RawValue == attr.RawValue))
                             continue;   // the same blocks as the reallocation counter (Samsung reports both) — counted once
@@ -1699,7 +1712,8 @@ namespace SMDWin.Services
         }
 
         private static string GetHealthText(string code) => code switch { "0" => "Healthy", "1" => "Warning", "2" => "Unhealthy", _ => "Unknown" };
-        private static int    ParseHealth(string code)   => code switch { "0" => 100, "1" => 60, "2" => 20, _ => 75 };
+        // an "Unknown" health from Windows says nothing about the disk: no penalty
+        private static int    ParseHealth(string code)   => code switch { "0" => 100, "1" => 60, "2" => 20, _ => 100 };
 
         internal static string HealthTextFromPercent(int healthPercent, string currentStatus)
         {

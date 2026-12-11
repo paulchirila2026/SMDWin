@@ -22,6 +22,8 @@ namespace SMDWin.Services
         public long RawValue { get; set; }
         public string RawString { get; set; } = "";
         public bool WhenFailed { get; set; } // true if the attribute fell below its threshold
+        /// <summary>smartctl's "prefailure" flag: only these attributes predict a failure when they reach their threshold.</summary>
+        public bool? Prefail { get; set; }
     }
 
     public sealed class SmartctlSelfTestEntry
@@ -56,6 +58,8 @@ namespace SMDWin.Services
         public int LogicalBlockSize { get; set; }
 
         public long PowerOnHours { get; set; } = -1;
+        /// <summary>smartctl's own wear estimate for ATA SSDs (endurance_used.current_percent, from its drive database); -1 = none.</summary>
+        public int EnduranceUsedPercent { get; set; } = -1;
         /// <summary>From "rotation_rate": 0 = solid state, > 0 = a spinning disk's rpm, -1 = not reported.</summary>
         public int RotationRate { get; set; } = -1;
         /// <summary>The physical form the disk reports about itself (ATA IDENTIFY word 168, "form_factor"): "M.2", "2.5\"",
@@ -870,6 +874,10 @@ namespace SMDWin.Services
                 && (passed.ValueKind == JsonValueKind.True || passed.ValueKind == JsonValueKind.False))
                 report.OverallHealthPassed = passed.GetBoolean();
 
+            if (TryProp(root, "endurance_used", out var eu) && TryProp(eu, "current_percent", out var eup)
+                && AsInt(eup) is int euv && euv >= 0)
+                report.EnduranceUsedPercent = euv;
+
             if (TryProp(root, "power_on_time", out var pot) && TryProp(pot, "hours", out var hrs)
                 && AsLong(hrs) is long hours)
                 report.PowerOnHours = hours;
@@ -939,6 +947,9 @@ namespace SMDWin.Services
                 if (TryProp(attr, "value", out var val)) a.Value = AsInt(val) ?? 0;
                 if (TryProp(attr, "worst", out var worst)) a.Worst = AsInt(worst) ?? 0;
                 if (TryProp(attr, "thresh", out var thresh)) a.Threshold = AsInt(thresh) ?? 0;
+                if (TryProp(attr, "flags", out var flags) && TryProp(flags, "prefailure", out var pf)
+                    && (pf.ValueKind == JsonValueKind.True || pf.ValueKind == JsonValueKind.False))
+                    a.Prefail = pf.GetBoolean();
                 if (TryProp(attr, "raw", out var raw))
                 {
                     if (TryProp(raw, "value", out var rv)) a.RawValue = AsLong(rv) ?? 0;

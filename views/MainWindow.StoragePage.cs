@@ -234,12 +234,17 @@ namespace SMDWin.Views
             {
                 if (dv.LifeLeft is not int life || life <= 0 || life >= 100) return "";
                 var h = SmartHistoryService.LoadHistory(SmartHistoryService.HistoryKey(disk));
-                var snaps = h?.Snapshots.Where(x => x.TbwGB > 0).OrderBy(x => x.Timestamp).ToList();
+                // readings saved by older builds may hold a wrong unit: only values the disk could really have written count
+                double capGb = disk.SizeBytes > 0 ? disk.SizeBytes / 1e9 : 0;
+                double maxGb = capGb > 0 ? capGb * LifetimeData.MaxDriveWrites : double.MaxValue;
+                var snaps = h?.Snapshots.Where(x => x.TbwGB > 0 && x.TbwGB <= maxGb).OrderBy(x => x.Timestamp).ToList();
                 if (snaps == null || snaps.Count < 2) return "";
                 var first = snaps[0]; var last = snaps[^1];
                 double days = (last.Timestamp - first.Timestamp).TotalDays;
-                if (days < 1 || last.TbwGB <= first.TbwGB) return "";
+                // a pace needs at least a week of readings; a few hours of a busy day give absurd years
+                if (days < 7 || last.TbwGB <= first.TbwGB) return "";
                 double perDay = (last.TbwGB - first.TbwGB) / days;
+                if (capGb > 0 && perDay > capGb * 3) return "";   // more than 3 full disks a day: the readings do not match
                 double used = 100 - life;
                 double totalGb = last.TbwGB / (used / 100.0);            // what the drive can take, at the wear seen so far
                 double years = (totalGb - last.TbwGB) / perDay / 365.0;
@@ -670,7 +675,7 @@ namespace SMDWin.Views
                     (new byte[] { 0x05 }, "Available Spare", "Reallocated sectors", "Spare left", "Damaged areas replaced by spare ones (NVMe: spare blocks still available)"),
                     (new byte[] { 0xC5 }, "Critical Warning", "Pending sectors", "Critical warning", "Areas waiting to be checked (NVMe: warning flags set by the drive, 0x00 = none)"),
                     (new byte[] { 0xAD, 0xB1, 0xE7, 0xE9, 0xCA }, "Percentage Used", "Wear", "Wear", "How much of the drive's rated life is used"),
-                    (new byte[] { 0xC7, 0xA8 }, "Error Information", "Link errors", "Error log entries", "Cable or port problems"),
+                    (new byte[] { 0xC7 }, "Error Information", "Link errors", "Error log entries", "Cable or port problems"),
                     (new byte[] { 0xC0, 0xAE }, "Unsafe Shutdown", "Unsafe shutdowns", "Unsafe shutdowns", "Power lost while the drive was running"),
                 };
                 int shown = 0;
@@ -689,7 +694,13 @@ namespace SMDWin.Views
                     if (raw.Length == 0) continue;
                     // "Wear": the share of the rated life used, from the same figure as the dial (97 % left → 3 %), not the raw
                     // counter of one attribute (Wear Leveling Count raw 0 next to "97 % life left" looked contradictory)
-                    if (ataName == "Wear" && dv.IsLifeLeft && dv.LifeLeft is int lifeLeft) raw = $"{100 - lifeLeft} %";
+                    // (an attribute whose meaning on this model is not known is not shown as wear)
+                    if (ataName == "Wear" && a != null)
+                    {
+                        if (dv.LifeLeft is not int lifeLeft) continue;
+                        raw = $"{100 - lifeLeft} %"; color = lifeLeft <= 10 ? "#F59E0B" : "#22C55E";
+                    }
+                    else if (ataName == "Wear" && dv.IsLifeLeft && dv.LifeLeft is int lifeLeftN) raw = $"{100 - lifeLeftN} %";
                     string tileKey = color == "#22C55E" ? "" : color == "#EF4444" ? "StatusCritBrush" : "StatusWarnBrush";
                     _smartKeyTiles.Add(SmartTile(PT(name), raw, "", PT(note), tileKey));
                     shown++;

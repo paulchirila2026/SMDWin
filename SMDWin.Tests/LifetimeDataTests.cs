@@ -26,7 +26,27 @@ namespace SMDWin.Tests
         {
             // 100 billion 512-byte sectors = 51.2 TB
             Assert.Equal("51.2 TB", LifetimeData.Format(LifetimeData.Bytes(100_000_000_000, "Total_LBAs_Written", 512, false), Inv));
-            Assert.Equal(4096.0 * 1000, LifetimeData.Bytes(1000, "Total_LBAs_Written", 4096, false));
+            Assert.Equal(4096.0 * 1_000_000, LifetimeData.Bytes(1_000_000, "Total_LBAs_Written", 4096, false));
+        }
+
+        [Fact]
+        public void TinySectorCount_IsGiB_EvenWhenNamedLbas()
+        {
+            // Kingmax / Phison SSD, 24,451 h: 74,651 "LBAs" would be 38 MB in a whole life — the drive counts GiB
+            Assert.Equal(74_651.0 * 1073741824, LifetimeData.Bytes(74_651, "Total_LBAs_Written", 512, false));
+        }
+
+        [Fact]
+        public void ImpossibleValue_FallsBackToSectors_ThenUnknown()
+        {
+            ulong cap256 = 256_000_000_000;
+            // SK hynix SC311 (256 GB): smartctl names 241 "Total_Writes_GB", raw 28,828,799,983 — as GB that is 28.8 million TB;
+            // as 512-byte sectors it is 14.8 TB, the real value
+            Assert.Equal("14.8 TB", LifetimeData.Format(LifetimeData.Bytes(28_828_799_983, "Total_Writes_GB", 512, false, cap256), Inv));
+            // nothing plausible at all: unknown, not a made-up figure
+            Assert.True(LifetimeData.Bytes(long.MaxValue / 2, "Total_Writes_GB", 512, false, cap256) <= 0);
+            // without a capacity the old behaviour stays (plausible values are untouched)
+            Assert.Equal(750e9, LifetimeData.Bytes(750, "Total_Writes_GB", 512, false));
         }
 
         [Theory]

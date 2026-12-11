@@ -12,7 +12,7 @@ namespace SMDWin.Tests
         [InlineData(0xBC, 0x000200020003L, 3L)]
         [InlineData(0xBC, 0x000100010001L, 1L)]
         [InlineData(0xBC, 3L, 3L)]                   // a plain count stays as it is
-        [InlineData(0x09, 0x00E9AC00FC12L, 0xAC00FC12L & 0xFFFFFFFFL)]   // hours in the low 4 bytes
+        [InlineData(0x09, 0x00E9AC00FC12L, 64530L)]   // Seagate "64530 (233 172 0)": hours in the low 3 bytes (raw24(raw8))
         [InlineData(0x09, 12345L, 12345L)]
         [InlineData(0x05, 0x400040004L, 0x400040004L)]   // other attributes are not touched
         public void UnpacksOnlyThePackedAttributes(byte id, long raw, long expected)

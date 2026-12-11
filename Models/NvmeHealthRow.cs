@@ -52,7 +52,7 @@ namespace SMDWin.Models
                 if ((cw & 0x20) != 0) bits.Add("persistent memory region unreliable");
                 Add(0x01, "Critical Warning", $"0x{cw:X2}",
                     cw == 0 ? "No critical warning — OK" : "⚠ The drive reports: " + (bits.Count > 0 ? string.Join("; ", bits) : $"flags 0x{cw:X2}"),
-                    cw == 0 ? Green : Red);
+                    cw == 0 ? Green : cw == 0x02 ? Amber : Red);   // the temperature bit alone is heat, not a failing drive
             }
 
             // 02 — Composite Temperature

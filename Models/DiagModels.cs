@@ -90,6 +90,8 @@ namespace SMDWin.Models
         public string MediaType { get; set; } = "";
         public string Status { get; set; } = "";
         public int HealthPercent { get; set; }
+        /// <summary>smartctl's wear estimate for an ATA SSD (percent of rated endurance used, from its drive database); null = none.</summary>
+        public int? SmartctlEnduranceUsed { get; set; }
         /// <summary>The colour of the disk's one verdict (SMDWin.Services.DriveVerdict): green / amber / red, grey without data.</summary>
         public string HealthColor => SMDWin.Services.DriveVerdict.Of(this).Level switch
         {
@@ -178,6 +180,10 @@ namespace SMDWin.Models
         public byte   ThresholdValue { get; set; }
         public string SmartctlName { get; set; } = "";
         public int    SectorBytes  { get; set; } = 512;
+        /// <summary>smartctl's "prefailure" flag; null when the data comes from Windows (unknown).</summary>
+        public bool?  Prefail      { get; set; }
+        /// <summary>Capacity of the disk the attribute belongs to (bytes): bounds what "data written" can plausibly be.</summary>
+        public ulong  DiskCapacityBytes { get; set; }
         /// <summary>true for an NVMe SSD whose written / read data (0xF1 / 0xF2) come in NVMe data units (512,000 bytes), not
         /// sectors — e.g. NVMe seen through a RAID controller.</summary>
         public bool   NvmeDataUnits { get; set; }
@@ -200,11 +206,12 @@ namespace SMDWin.Models
             {
                 // If Current ≤ Threshold (and the threshold is a valid > 0) = pre-fail
                 if (ThresholdValue > 0 && CurrentValue <= ThresholdValue)
-                    return "#EF4444"; // red
+                    return Prefail == false ? "#F59E0B" : "#EF4444"; // an old-age attribute at its limit is wear, not a failure
 
-                // Critical attributes — any raw value > 0 is red
+                // Replaced / unstable / unreadable sectors and errors the drive could not correct: a few are a warning
+                // (CrystalDiskInfo: "Caution"; Backblaze: a single one "means little"), many are a failing drive
                 if (Id is 0x05 or 0xC5 or 0xC6 or 0xBB)
-                    return RawValue > 0 ? "#EF4444" : "#22C55E";
+                    return RawValue <= 0 ? "#22C55E" : RawValue >= ManyBadThreshold(Id) ? "#EF4444" : "#F59E0B";
 
                 // Command timeouts: a few over the years are normal (a loose cable, a sudden power cut); yellow only above 5, or
                 // when the drive itself lowers the value (CrystalDiskInfo shows these as fine too)
@@ -220,8 +227,8 @@ namespace SMDWin.Models
 
                 if (Id is 0xA9 or 0xE7 or 0xE9 or 0xD1 or 0xAA)
                 {
-                    if (ThresholdValue == 0) return "#22C55E"; // no real threshold — no alarm
-                    return CurrentValue <= 10 ? "#EF4444" : CurrentValue <= 40 ? "#F59E0B" : "#22C55E";
+                    // wear is judged once, from the life left (DriveVerdict); here only the drive's own limit counts
+                    return ThresholdValue > 0 && CurrentValue <= ThresholdValue ? "#F59E0B" : "#22C55E";
                 }
 
                 // Reallocation Events — non-zero = yellow/red
@@ -236,6 +243,10 @@ namespace SMDWin.Models
                 return IsCritical && RawValue > 0 ? "#EF4444" : "#22C55E";
             }
         }
+
+        /// <summary>From this many replaced (0x05) / pending, unreadable or uncorrectable (0xC5, 0xC6, 0xBB) sectors on, the
+        /// drive counts as failing; below it the count is a warning.</summary>
+        public static long ManyBadThreshold(byte id) => id == 0x05 ? 200 : 100;
 
         /// <summary>Friendly explanation for an ordinary user, shown in the "What it means" column.</summary>
         public string FriendlyDescription => Id switch
@@ -293,10 +304,21 @@ namespace SMDWin.Models
         public bool IsRuntimeBadBlock => Id == 0xB7 && (Name ?? "").IndexOf("bad block", StringComparison.OrdinalIgnoreCase) >= 0;
 
         /// <summary>The attribute name (from the database / smartctl) says life left or wear.</summary>
-        public bool NameSaysLife => (Name ?? "").IndexOf("life", StringComparison.OrdinalIgnoreCase) >= 0
-            || (Name ?? "").IndexOf("wearout", StringComparison.OrdinalIgnoreCase) >= 0
-            || (Name ?? "").IndexOf("remaining", StringComparison.OrdinalIgnoreCase) >= 0
-            || (Name ?? "").IndexOf("percent", StringComparison.OrdinalIgnoreCase) >= 0;
+        public bool NameSaysLife
+        {
+            get
+            {
+                // SMDWin itself names 0xE7 "SSD Life Left" and 0xE9 "Media Wearout Indicator" by ID, so only the name from
+                // smartctl's drive database tells what the attribute is on this model
+                string n = (SmartctlName ?? "").Length > 0 && !(SmartctlName ?? "").StartsWith("Unknown", StringComparison.OrdinalIgnoreCase)
+                    ? SmartctlName : (Id == 0xE7 ? "SSD_Life_Left" : "");
+                return n.IndexOf("life_left", StringComparison.OrdinalIgnoreCase) >= 0
+                    || n.IndexOf("remaining_life", StringComparison.OrdinalIgnoreCase) >= 0
+                    || n.IndexOf("lifetime_remain", StringComparison.OrdinalIgnoreCase) >= 0
+                    || n.IndexOf("life_remain", StringComparison.OrdinalIgnoreCase) >= 0
+                    || n.IndexOf("Remaining_Lifetime", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+        }
 
         /// <summary>An attribute with no standard meaning (only the manufacturer's number) whose value is 0 and within limits:
         /// it tells the user nothing, so the SMART table hides it until "Show all".</summary>

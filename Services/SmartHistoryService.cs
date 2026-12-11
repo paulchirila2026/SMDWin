@@ -384,7 +384,7 @@ namespace SMDWin.Services
         }
 
         public static double AttributeToBytes(SmartAttributeEntry e)
-            => LifetimeData.Bytes(e.RawValue, e.SmartctlName, e.SectorBytes, e.NvmeDataUnits);
+            => LifetimeData.Bytes(e.RawValue, e.SmartctlName, e.SectorBytes, e.NvmeDataUnits, e.DiskCapacityBytes);
 
         public static double LbasToGB(long rawLbas)
         {
