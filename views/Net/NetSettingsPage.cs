@@ -569,7 +569,7 @@ namespace SMDWin.Views.Net
                 if (_revertBanner.Visibility != Visibility.Visible) return;
                 string Mark(bool? ok) => ok == null ? "–" : ok.Value ? "✓" : "✗";
                 _revertChecks.Text = $"{Mark(r.Router)} {PT("the router answers")}   {Mark(r.Names)} {PT("site names are found")}   {Mark(r.Internet)} {PT("the internet answers")}";
-                _revertChecks.SetResourceReference(TextBlock.ForegroundProperty, r.Internet && r.Names ? "StatusOkBrush" : "StatusWarnBrush");
+                _revertChecks.SetResourceReference(TextBlock.ForegroundProperty, r.Internet == true && r.Names == true ? "StatusOkBrush" : "StatusWarnBrush");
             }
             catch (Exception ex) { AppLogger.Swallowed(ex); }
         }
