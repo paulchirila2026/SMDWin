@@ -110,7 +110,28 @@ namespace SMDWin.Views.Net
             rowStyle.Triggers.Add(routerTrigger);
             _grid.RowStyle = rowStyle;
             _grid.Columns.Add(new DataGridTextColumn { Header = "IP",        Binding = new System.Windows.Data.Binding("IpAddress"),  Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 130 });
-            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Type"), Binding = new System.Windows.Data.Binding("TypeDisplay"), Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 120 });
+            // the type, and a separate "NEW" label (accent, small, bold) for a device seen for the first time — as in Process Monitor
+            var typeCell = new FrameworkElementFactory(typeof(StackPanel));
+            typeCell.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            typeCell.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            var typeText = new FrameworkElementFactory(typeof(TextBlock));
+            typeText.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("DeviceType"));
+            typeCell.AppendChild(typeText);
+            var newText = new FrameworkElementFactory(typeof(TextBlock));
+            newText.SetValue(TextBlock.TextProperty, MainWindow.PT("NEW"));
+            newText.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+            newText.SetValue(TextBlock.FontSizeProperty, Ui.FontXS);
+            newText.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
+            newText.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            newText.SetValue(FrameworkElement.ToolTipProperty, MainWindow.PT("First time seen on this network"));
+            newText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            newText.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("IsNew") { Converter = new BooleanToVisibilityConverter() });
+            typeCell.AppendChild(newText);
+            _grid.Columns.Add(new DataGridTemplateColumn
+            {
+                Header = MainWindow.PT("Type"), SortMemberPath = "DeviceType", CellTemplate = new DataTemplate { VisualTree = typeCell },
+                Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 140,
+            });
             _grid.Columns.Add(new DataGridTextColumn { Header = "Hostname",  Binding = new System.Windows.Data.Binding("Hostname"),   Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
             _grid.Columns.Add(new DataGridTextColumn { Header = "MAC",       Binding = new System.Windows.Data.Binding("MacAddress"), Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 160 });
             var vendorCol = new DataGridTextColumn { Header = "Vendor", Binding = new System.Windows.Data.Binding("Vendor"),
@@ -311,7 +332,7 @@ namespace SMDWin.Views.Net
                     if (k is { } kind)
                     {
                         d.DeviceType = KindText(kind);
-                        d.TypeDisplay = d.IsNew ? d.DeviceType + " · " + MainWindow.PT("new") : d.DeviceType;
+                        d.TypeDisplay = d.DeviceType;
                         changed = true;
                     }
                 if (changed) _grid.Items.Refresh();
@@ -359,7 +380,7 @@ namespace SMDWin.Views.Net
             var kind = LanDeviceInfo.Guess(d.Vendor, d.Hostname, d.IsRouter, thisPc.Contains(d.IpAddress));
             d.DeviceType = KindText(kind);
             d.IsNew = previous != null && !previous.Contains(LanKnownDevices.KeyOf(d.IpAddress, d.MacAddress));
-            d.TypeDisplay = d.IsNew ? d.DeviceType + " · " + MainWindow.PT("new") : d.DeviceType;
+            d.TypeDisplay = d.DeviceType;
         }
 
         /// <summary>"7 devices · Computer 2 · Phone 3 · Router 1 · 1 new since the last scan".</summary>

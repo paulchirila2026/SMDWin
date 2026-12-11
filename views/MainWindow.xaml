@@ -3194,7 +3194,18 @@
                     <MenuItem Header="Suspend process" Click="SuspendProcess_Click"/>
                     <MenuItem Header="Resume process"  Click="ResumeProcess_Click"/>
                     <Separator/>
+                    <MenuItem Header="Priority">
+                      <MenuItem Header="High" Tag="High" Click="ProcPriority_Click"/>
+                      <MenuItem Header="Above normal" Tag="AboveNormal" Click="ProcPriority_Click"/>
+                      <MenuItem Header="Normal" Tag="Normal" Click="ProcPriority_Click"/>
+                      <MenuItem Header="Below normal" Tag="BelowNormal" Click="ProcPriority_Click"/>
+                      <MenuItem Header="Low" Tag="Idle" Click="ProcPriority_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="Efficiency mode" Click="ProcEfficiency_Click"/>
+                    <MenuItem Header="Low disk priority" Click="ProcLowIo_Click"/>
+                    <Separator/>
                     <MenuItem Header="Kill process" Click="KillProcess_Click"/>
+                    <MenuItem Header="End process tree" Click="KillProcessTree_Click"/>
                   </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
@@ -3207,6 +3218,9 @@
                             <TextBlock Text="NEW" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource AccentBrush}" ToolTip="First time seen on this computer"
                                        Visibility="{Binding IsNew, Converter={StaticResource BoolToVisConv}}"/>
+                            <TextBlock Text="{Binding LeakTag}" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource StatusCheckBrush}" ToolTip="{Binding LeakTip}"
+                                       Visibility="{Binding HasLeak, Converter={StaticResource BoolToVisConv}}"/>
                           </StackPanel>
                           <TextBlock Text="{Binding SubLine}" FontSize="{StaticResource FontSizeXS}" Foreground="{Binding SignColor, Converter={StaticResource ThemeStatusBrush}}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>

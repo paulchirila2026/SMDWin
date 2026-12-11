@@ -75,6 +75,8 @@ namespace SMDWin.Views
 
             // Store full snapshot for tab switching / search
             _lastProcSnap = snap;
+            try { MarkLeaks(snap.AllProcesses); } catch (Exception ex) { AppLogger.Debug($"MarkLeaks: {ex.Message}"); }
+            if (!_procMenuHooked) { _procMenuHooked = true; HookProcGridMenu(); }
 
             // Store history for mini-charts
             _procCpuHistory[_procChartIdx % ProcChartPoints] = snap.TotalCpuPct;
@@ -359,6 +361,7 @@ namespace SMDWin.Views
                 _         => source.OrderByDescending(p => p.CpuPct).ToList()
             };
 
+            source = KeepProcOrder(source);
             int selectedPid = (ProcessesGrid.SelectedItem as ProcessEntry)?.Pid ?? -1;
 
             if (_currentProcTab == "all" && string.IsNullOrEmpty(search))

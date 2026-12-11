@@ -801,6 +801,10 @@ namespace SMDWin.Models
             _           => SMDWin.Services.LiteralTexts.Translate("The signature has not been checked yet.")
         };
         public bool   IsNew        { get; set; }
+        /// <summary>A short label when the process looks like it leaks ("Handle leak"), "" otherwise; the evidence is in LeakTip.</summary>
+        public string LeakTag      { get; set; } = "";
+        public string LeakTip      { get; set; } = "";
+        public bool   HasLeak      => LeakTag.Length > 0;
 
         public int    ParentPid    { get; set; }
         public string ParentName   { get; set; } = "";
