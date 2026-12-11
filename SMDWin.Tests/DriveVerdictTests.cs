@@ -134,5 +134,19 @@ namespace SMDWin.Tests
             Assert.Equal(0, v.LifeLeft);
             Assert.Equal(DriveVerdict.State.Watch, v.Level);
         }
+
+        [Fact]
+        public void FailedSelfTest_AndSurfaceScanErrors_AreWarnings_SmartctlFailingBitIsCritical()
+        {
+            var d = new DiskHealthEntry { Kind = "HDD", RotationRpm = 7200, HealthPercent = 100 };
+            d.SmartAttributes.Add(new SmartAttributeEntry { Id = 0x09, Name = "Power-On Hours", CurrentValue = 99, RawValue = 1200 });
+            Assert.Equal(DriveVerdict.State.Good, DriveVerdict.Of(d).Level);
+            d.SelfTestFailed = true;
+            Assert.Equal(DriveVerdict.State.Watch, DriveVerdict.Of(d).Level);
+            d.SelfTestFailed = false; d.LastSurfaceBadAreas = 3;
+            Assert.Equal(DriveVerdict.State.Watch, DriveVerdict.Of(d).Level);
+            d.LastSurfaceBadAreas = 0; d.SmartctlExitStatus = 8;
+            Assert.Equal(DriveVerdict.State.Failing, DriveVerdict.Of(d).Level);
+        }
     }
 }

@@ -655,7 +655,7 @@ namespace SMDWin.Views
                 else
                 {
                     status = dv.Word; key = dv.BrushKey;
-                    text = warnNames.Count > 0 ? PT("Values that need attention: {0}. Back up important data.", string.Join(", ", warnNames.Take(3)) + (warnNames.Count > 3 ? "…" : ""))
+                    text = warnNames.Count > 0 ? PT("Values that need attention: {0}. Back up important data.", string.Join(", ", warnNames.Take(3).Select(w => PT(w))) + (warnNames.Count > 3 ? "…" : ""))
                                                : PT("The drive reports reduced health. Back up important data.");
                 }
                 if (FindName("TxtSmartVerdictStatus") is TextBlock st) { st.Text = PT(status); st.SetResourceReference(TextBlock.ForegroundProperty, key); }

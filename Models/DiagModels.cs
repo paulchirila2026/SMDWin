@@ -92,6 +92,12 @@ namespace SMDWin.Models
         public int HealthPercent { get; set; }
         /// <summary>smartctl's wear estimate for an ATA SSD (percent of rated endurance used, from its drive database); null = none.</summary>
         public int? SmartctlEnduranceUsed { get; set; }
+        /// <summary>smartctl's exit status bits (-1 = not read): 8 = the disk says it is failing, 128 = its self-test log has errors.</summary>
+        public int SmartctlExitStatus { get; set; } = -1;
+        /// <summary>The last self-test the drive ran failed (smartctl ata_smart_data.self_test.status.passed = false).</summary>
+        public bool SelfTestFailed { get; set; }
+        /// <summary>Unreadable areas found by the last surface scan of this disk in the past 30 days (-1 = none run).</summary>
+        public long LastSurfaceBadAreas { get; set; } = -1;
         /// <summary>The colour of the disk's one verdict (SMDWin.Services.DriveVerdict): green / amber / red, grey without data.</summary>
         public string HealthColor => SMDWin.Services.DriveVerdict.Of(this).Level switch
         {

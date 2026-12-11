@@ -100,8 +100,12 @@ namespace SMDWin.Services
                 (c == Red && CriticalNvmeRows.Any(h => name.Equals(h, StringComparison.OrdinalIgnoreCase)) ? red : amber).Add(name);
             }
 
-            // the drive itself predicts a failure (SMART "predict failure" flag read by HardwareService)
-            if ((d.Status ?? "").StartsWith("\u26a0", StringComparison.Ordinal)) red.Insert(0, "SMART failure prediction");
+            // the drive itself predicts a failure (SMART "predict failure" flag read by HardwareService, or smartctl exit bit 3)
+            if ((d.Status ?? "").StartsWith("\u26a0", StringComparison.Ordinal) || (d.SmartctlExitStatus > 0 && (d.SmartctlExitStatus & 8) != 0))
+                red.Insert(0, "SMART failure prediction");
+            // the drive's own test found a fault, or the surface scan found areas it could not read
+            if (d.SelfTestFailed) amber.Add("Self-test failed");
+            if (d.LastSurfaceBadAreas > 0) amber.Add("Unreadable areas (surface scan)");
 
             // what Windows logged for this drive (read / write failures, file system damage): a warning, since on external drives
             // it is often the cable, adapter or port and not the drive

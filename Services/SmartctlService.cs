@@ -60,6 +60,8 @@ namespace SMDWin.Services
         public long PowerOnHours { get; set; } = -1;
         /// <summary>smartctl's own wear estimate for ATA SSDs (endurance_used.current_percent, from its drive database); -1 = none.</summary>
         public int EnduranceUsedPercent { get; set; } = -1;
+        /// <summary>The result of the last self-test the drive ran (null = none or not reported).</summary>
+        public bool? LastSelfTestPassed { get; set; }
         /// <summary>From "rotation_rate": 0 = solid state, > 0 = a spinning disk's rpm, -1 = not reported.</summary>
         public int RotationRate { get; set; } = -1;
         /// <summary>The physical form the disk reports about itself (ATA IDENTIFY word 168, "form_factor"): "M.2", "2.5\"",
@@ -902,6 +904,10 @@ namespace SMDWin.Services
             if (TryProp(root, "smart_status", out var ss) && TryProp(ss, "passed", out var passed)
                 && (passed.ValueKind == JsonValueKind.True || passed.ValueKind == JsonValueKind.False))
                 report.OverallHealthPassed = passed.GetBoolean();
+
+            if (TryProp(root, "ata_smart_data", out var asd) && TryProp(asd, "self_test", out var stt) && TryProp(stt, "status", out var sts)
+                && TryProp(sts, "passed", out var stp) && (stp.ValueKind == JsonValueKind.True || stp.ValueKind == JsonValueKind.False))
+                report.LastSelfTestPassed = stp.GetBoolean();
 
             if (TryProp(root, "endurance_used", out var eu) && TryProp(eu, "current_percent", out var eup)
                 && AsInt(eup) is int euv && euv >= 0)

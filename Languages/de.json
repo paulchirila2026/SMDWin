@@ -1777,6 +1777,10 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "little_life_left": "Wenig Restlebensdauer",
+    "self_test_failed": "Selbsttest fehlgeschlagen",
+    "unreadable_areas_surface_scan": "Unlesbare Bereiche (Oberflächenscan)",
+    "smart_failure_prediction": "SMART sagt einen Ausfall voraus",
     "0_unreadable_areas_found_chkdsk_r_tries_to_replace_them_so_w": "{0} unlesbare Bereiche gefunden. chkdsk /r versucht sie zu ersetzen, damit Windows dort keine Daten mehr schreibt. Dafür ist ein Neustart nötig, Dauer 30–90 Min.",
     "0_unreadable_areas_so_far": "{0} unlesbare Bereiche bisher",
     "0_unreadable_areas_found": "{0} unlesbare Bereiche gefunden",

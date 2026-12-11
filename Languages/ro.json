@@ -1585,6 +1585,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "little_life_left": "Viață rămasă puțină",
+    "self_test_failed": "Autotestul discului a eșuat",
+    "unreadable_areas_surface_scan": "Zone necitibile (scanare de suprafață)",
+    "smart_failure_prediction": "Discul anunță o defectare (SMART)",
     "0_unreadable_areas_found_chkdsk_r_tries_to_replace_them_so_w": "{0} zone necitibile găsite. chkdsk /r încearcă să le înlocuiască, ca Windows să nu mai scrie date acolo. Are nevoie de repornire și durează 30–90 min.",
     "0_unreadable_areas_so_far": "{0} zone necitibile până acum",
     "0_unreadable_areas_found": "{0} zone necitibile găsite",

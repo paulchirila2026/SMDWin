@@ -1777,6 +1777,10 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "little_life_left": "Peu de durée de vie restante",
+    "self_test_failed": "Autotest échoué",
+    "unreadable_areas_surface_scan": "Zones illisibles (analyse de surface)",
+    "smart_failure_prediction": "Le disque prévoit une panne (SMART)",
     "0_unreadable_areas_found_chkdsk_r_tries_to_replace_them_so_w": "{0} zones illisibles trouvées. chkdsk /r essaie de les remplacer pour que Windows n'y écrive plus. Un redémarrage est nécessaire, durée 30 à 90 min.",
     "0_unreadable_areas_so_far": "{0} zones illisibles jusqu’ici",
     "0_unreadable_areas_found": "{0} zones illisibles trouvées",

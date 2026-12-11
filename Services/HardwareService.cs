@@ -488,6 +488,18 @@ namespace SMDWin.Services
             try { OverlaySmartctlData(disks); }
             catch (Exception ex) { AppLogger.Warning(ex, "HardwareService.OverlaySmartctlData"); }
             ComputeSmartHealthScores(disks);
+            // the last surface scan of each disk (kept in its SMART history) counts in the verdict for 30 days
+            foreach (var d in disks)
+            {
+                try
+                {
+                    var h = SmartHistoryService.LoadHistory(SmartHistoryService.HistoryKey(d));
+                    var scan = h?.Snapshots.Where(s => s.SurfaceScanBadSectors >= 0 && DateTime.Now - s.Timestamp < TimeSpan.FromDays(30))
+                                           .OrderBy(s => s.Timestamp).LastOrDefault();
+                    d.LastSurfaceBadAreas = scan?.SurfaceScanBadSectors ?? -1;
+                }
+                catch (Exception ex) { AppLogger.Debug($"Surface scan in verdict ({d.Model}): {ex.Message}"); }
+            }
         }
 
         /// <summary>
@@ -600,6 +612,8 @@ namespace SMDWin.Services
             if (report == null || !report.Success) return false;
             if (!string.IsNullOrWhiteSpace(report.FirmwareVersion)) disk.Firmware = report.FirmwareVersion.Trim();
             if (report.EnduranceUsedPercent >= 0) disk.SmartctlEnduranceUsed = report.EnduranceUsedPercent;
+            disk.SmartctlExitStatus = report.ExitStatus;
+            disk.SelfTestFailed = report.LastSelfTestPassed == false;
             if (report.SataLinkMaxTenths > 0)
             {
                 disk.SataLinkMax = report.SataLinkMax; disk.SataLinkCurrent = report.SataLinkCurrent;
