@@ -722,7 +722,7 @@
     "BehaviorTempAlerts": "Alerte de temperatură",
     "BehaviorSysNotif": "Notificări",
     "BgRecTitle": "Monitorizare în fundal",
-    "BgRecDesc": "Colectarea datelor continuă cât fereastra e minimizată",
+    "BgRecDesc": "Colectarea datelor continuă cât fereastra e minimizată sau în spatele altor ferestre",
     "BgRecFull": "Completă",
     "BgRecReduced": "Redusă",
     "BgRecOff": "Oprită",
@@ -1585,6 +1585,9 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "a_windows_restore_point_is_made_first_so_everything_can_also": "Mai întâi se creează un punct de restaurare Windows, ca totul să poată fi anulat și din Windows.",
+    "apply_the_settings_without_a_restore_point": "Se aplică setările fără punct de restaurare?",
+    "continue_without_a_restore_point": "Se continuă fără punct de restaurare?",
     "running_as_a_standard_user_some_sensors_and_disk_details_req": "Rulează ca utilizator standard. Unii senzori și unele detalii despre discuri necesită drepturi de administrator.",
     "administrator_privileges": "Drepturi de administrator",
     "export_import_or_restore_default_settings": "Export, import sau revenire la setările implicite",

@@ -134,6 +134,10 @@ namespace SMDWin.Views
                     "• " + PT("A restore script is saved in {0} — it works even if SMD Win is no longer on this PC.", SMDWin.Services.WindowsUpdateBlocker.MachineFolder),
                     "Windows Update");
                 if (!go) { RefreshServiceToggleLabels(); return; }
+                if (!await SMDWin.Services.RestorePointGuard.EnsureAsync("Windows Update off")
+                    && !AppDialog.Confirm(PT("The restore point could not be created. System Protection is probably off for drive C: — it can be turned on in System Properties → System Protection.")
+                        + "\n\n" + PT("Continue without a restore point?"), PT("Restore point")))
+                { RefreshServiceToggleLabels(); return; }
             }
 
             var steps = await Task.Run(() => blocked

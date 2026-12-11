@@ -1,8 +1,10 @@
 using System;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using SMDWin.Models;
 using SMDWin.Services;
 
 namespace SMDWin.Views
@@ -93,7 +95,13 @@ namespace SMDWin.Views
                 catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test screenshots"); }
 
                 Report(0.98, QT("SelfTestStepZip", "Saving the file"));
-                string zip = await Task.Run(() => BuildQuickSelfTestZip(run.SavedPath, shotsDir, shots));
+                // the raw data of every disk (what smartctl says next to what SMDWin decided) and the personal data hidden
+                var disks = (_allDisks ?? new System.Collections.Generic.List<DiskHealthEntry>()).ToList();
+                var extras = new System.Collections.Generic.List<(string Entry, string Text)>();
+                try { extras = await SelfTestArchive.StorageAsync(disks).WaitAsync(TimeSpan.FromSeconds(90)); }
+                catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test storage data"); }
+                var redactor = new SelfTestArchive.Redactor(disks.Select(d => d.SerialNumber));
+                string zip = await Task.Run(() => BuildQuickSelfTestZip(run.SavedPath, shotsDir, shots, extras, redactor));
                 try { if (Directory.Exists(shotsDir) && zip.Length > 0) Directory.Delete(shotsDir, true); }
                 catch (Exception ex) { AppLogger.Debug($"Quick self-test: screenshot folder cleanup: {ex.Message}"); }
                 if (zip.Length > 0)
@@ -136,7 +144,8 @@ namespace SMDWin.Views
         }
 
         /// <summary>Zip next to the exe (or in Data › SelfTest-Results if the exe folder is not writable). "" on failure.</summary>
-        private static string BuildQuickSelfTestZip(string reportPath, string shotsDir = "", System.Collections.Generic.IReadOnlyList<string>? shots = null)
+        private static string BuildQuickSelfTestZip(string reportPath, string shotsDir = "", System.Collections.Generic.IReadOnlyList<string>? shots = null,
+            System.Collections.Generic.IReadOnlyList<(string Entry, string Text)>? extras = null, SelfTestArchive.Redactor? redactor = null)
         {
             string name = $"SMDWin_SelfTest_{SafeFileName(Environment.MachineName)}_b{AppVersionInfo.Build}_{DateTime.Now:yyyy-MM-dd_HHmm}.zip";   // b57 = the build
             foreach (string dir in new[] { AppPaths.ExeDirectory, AppPaths.Data("SelfTest-Results") })
@@ -147,10 +156,14 @@ namespace SMDWin.Views
                     Directory.CreateDirectory(dir);
                     if (File.Exists(path)) File.Delete(path);
                     using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
-                    AddShared(zip, reportPath, Path.GetFileName(reportPath));
-                    AddShared(zip, Path.Combine(AppLogger.LogDirectory, $"smdwin-{DateTime.Now:yyyyMMdd}.log"), "smdwin-log.txt");
+                    string R(string t) => redactor?.Apply(t) ?? t;
+                    AddText(zip, Path.GetFileName(reportPath), R(ReadSharedText(reportPath)));
+                    // only this session: the daily log on a USB stick also holds the other PCs it ran on
+                    AddText(zip, "smdwin-log.txt", R(SelfTestArchive.SessionLog(Path.Combine(AppLogger.LogDirectory, $"smdwin-{DateTime.Now:yyyyMMdd}.log"))));
                     AddShared(zip, SettingsService.SettingsFilePath, "settings.json");
-                    AddShared(zip, AppPaths.Data("lhm-report.txt"), "lhm-report.txt");   // fan / Super I/O diagnosis
+                    AddText(zip, "lhm-report.txt", R(ReadSharedText(AppPaths.Data("lhm-report.txt"))));   // fan / Super I/O diagnosis
+                    if (extras != null)
+                        foreach (var (entry, text) in extras) AddText(zip, entry, R(text));
                     // the Benchmark runs (last 10): raw values, scales, GPU batch statistics, sensor timeline — to tune the marks
                     try
                     {
@@ -168,6 +181,7 @@ namespace SMDWin.Views
                             // the report opens from the zip root; its picture links start with screenshots/
                             string entry = rel == "report.html" ? "report.html" : "screenshots/" + rel;
                             var level = rel.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? CompressionLevel.NoCompression : CompressionLevel.Optimal;
+                            if (!rel.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) { AddText(zip, entry, R(ReadSharedText(shot))); continue; }
                             try { zip.CreateEntryFromFile(shot, entry, level); }
                             catch (Exception ex) { AppLogger.Warning(ex, $"Quick self-test zip: {rel}"); }
                         }
@@ -181,6 +195,29 @@ namespace SMDWin.Views
                 }
             }
             return "";
+        }
+
+        private static string ReadSharedText(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return "";
+            try
+            {
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var r = new StreamReader(fs, System.Text.Encoding.UTF8);
+                return r.ReadToEnd();
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, $"Quick self-test zip: read {Path.GetFileName(path)}"); return ""; }
+        }
+
+        private static void AddText(ZipArchive zip, string entryName, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            try
+            {
+                using var w = new StreamWriter(zip.CreateEntry(entryName, CompressionLevel.Optimal).Open(), new System.Text.UTF8Encoding(false));
+                w.Write(text);
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, $"Quick self-test zip: {entryName}"); }
         }
 
         /// <summary>Copies a file into the archive even if another process has it open (the log Serilog is still writing).</summary>

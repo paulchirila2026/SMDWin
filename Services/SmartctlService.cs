@@ -473,6 +473,35 @@ namespace SMDWin.Services
         /// waking it (InStandby=true, no value) — unlike "-a", which would keep mechanical disks always spinning when called
         /// periodically. If there is a full read younger than 10 s, it is reused.
         /// </summary>
+        /// <summary>
+        /// The full smartctl output for one disk (<paramref name="args"/>: "-x -j" or "-x"), for the self-test archive: the whole
+        /// truth about the disk next to what SMDWin made of it. Read only; "" when smartctl is missing or the disk does not answer.
+        /// </summary>
+        public static async Task<string> DumpAsync(string devicePath, string args, int timeoutMs = 15_000)
+        {
+            string? exe = FindExecutable();
+            if (exe == null || string.IsNullOrWhiteSpace(devicePath)) return "";
+            var gate = GateFor(devicePath);
+            if (!await gate.Lock.WaitAsync(timeoutMs).ConfigureAwait(false)) return "";
+            try
+            {
+                if (!await EnsureTargetAsync(exe, devicePath, gate).ConfigureAwait(false)) return "";
+                var (stdout, stderr, exit) = await RunProcessAsync(exe, $"{args} {TargetArgs(gate)}", timeoutMs).ConfigureAwait(false);
+                return stdout + (string.IsNullOrWhiteSpace(stderr) ? "" : "\n--- stderr ---\n" + stderr) + $"\n--- exit status {exit} ---\n";
+            }
+            catch (Exception ex) { AppLogger.Debug($"smartctl dump {devicePath} ({args}): {ex.Message}"); return $"smartctl failed: {ex.Message}\n"; }
+            finally { gate.Lock.Release(); }
+        }
+
+        /// <summary>The devices smartctl sees and how it opens them (SATA / NVMe / USB bridge / RST), for the self-test archive.</summary>
+        public static async Task<string> ScanOpenAsync()
+        {
+            string? exe = FindExecutable();
+            if (exe == null) return "smartctl.exe not found\n";
+            try { var (o, e, x) = await RunProcessAsync(exe, "--scan-open", 15_000).ConfigureAwait(false); return o + e + $"\n--- exit status {x} ---\n"; }
+            catch (Exception ex) { return $"smartctl --scan-open failed: {ex.Message}\n"; }
+        }
+
         public static async Task<SmartctlTempReading> ReadTemperatureAsync(string devicePath, bool wakeIfStandby = false)
         {
             var result = new SmartctlTempReading();

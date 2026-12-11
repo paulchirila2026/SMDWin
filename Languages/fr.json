@@ -722,7 +722,7 @@
     "BehaviorTempAlerts": "Alertes de température",
     "BehaviorSysNotif": "Notifications",
     "BgRecTitle": "Surveillance en arrière-plan",
-    "BgRecDesc": "La collecte des données continue lorsque la fenêtre est réduite",
+    "BgRecDesc": "La collecte des données continue lorsque la fenêtre est réduite ou derrière d’autres fenêtres",
     "BgRecFull": "Complète",
     "BgRecReduced": "Réduite",
     "BgRecOff": "Désactivée",
@@ -1777,6 +1777,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "a_windows_restore_point_is_made_first_so_everything_can_also": "Un point de restauration Windows est créé d’abord, pour pouvoir tout annuler aussi depuis Windows.",
+    "apply_the_settings_without_a_restore_point": "Appliquer les réglages sans point de restauration ?",
+    "continue_without_a_restore_point": "Continuer sans point de restauration ?",
     "running_as_a_standard_user_some_sensors_and_disk_details_req": "Exécution en tant qu'utilisateur standard. Certains capteurs et détails des disques nécessitent des droits d'administrateur.",
     "administrator_privileges": "Droits d'administrateur",
     "export_import_or_restore_default_settings": "Exporter, importer ou rétablir les paramètres par défaut",

@@ -228,11 +228,18 @@ namespace SMDWin.Views
             string ask = revert
                 ? MainWindow.PT("Restore the original value for these settings?") + "\n\n" + list + "\n\n" + MainWindow.PT("The values saved before the first change are put back.")
                 : MainWindow.PT("Change these Windows settings?") + "\n\n" + list + "\n\n" + MainWindow.PT("The current values are saved first, so Revert can restore them. Every change is written to the Activity log.")
-                  + "\n\n" + MainWindow.PT("For extra safety, Tools › Restore point saves the whole Windows state before.");
+                  + "\n\n" + MainWindow.PT("A Windows restore point is made first, so everything can also be undone from Windows.");
             if (!AppDialog.Confirm(ask, MainWindow.PT(revert ? "Revert settings" : "Apply settings"), this)) return;
             int ok = 0, failed = 0, noEffect = 0;
             var prevCursor = System.Windows.Input.Mouse.OverrideCursor;
             System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+            if (!revert && !System.Threading.Tasks.Task.Run(() => SMDWin.Services.RestorePointGuard.EnsureAsync("Optimize")).GetAwaiter().GetResult())
+            {
+                System.Windows.Input.Mouse.OverrideCursor = prevCursor;
+                if (!AppDialog.Confirm(MainWindow.PT("The restore point could not be created. System Protection is probably off for drive C: — it can be turned on in System Properties → System Protection.")
+                        + "\n\n" + MainWindow.PT("Apply the settings without a restore point?"), MainWindow.PT("Restore point"), this)) return;
+                System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+            }
             try
             {
                 foreach (int i in sel)

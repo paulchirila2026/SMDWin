@@ -722,7 +722,7 @@
     "BehaviorTempAlerts": "Temperaturwarnungen",
     "BehaviorSysNotif": "Benachrichtigungen",
     "BgRecTitle": "Überwachung im Hintergrund",
-    "BgRecDesc": "Die Datenerfassung läuft weiter, während das Fenster minimiert ist",
+    "BgRecDesc": "Die Datenerfassung läuft weiter, während das Fenster minimiert oder im Hintergrund ist",
     "BgRecFull": "Vollständig",
     "BgRecReduced": "Reduziert",
     "BgRecOff": "Aus",
@@ -1777,6 +1777,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "a_windows_restore_point_is_made_first_so_everything_can_also": "Zuerst wird ein Windows-Wiederherstellungspunkt erstellt, damit sich alles auch über Windows rückgängig machen lässt.",
+    "apply_the_settings_without_a_restore_point": "Einstellungen ohne Wiederherstellungspunkt anwenden?",
+    "continue_without_a_restore_point": "Ohne Wiederherstellungspunkt fortfahren?",
     "running_as_a_standard_user_some_sensors_and_disk_details_req": "Läuft als Standardbenutzer. Einige Sensoren und Datenträgerdetails erfordern Administratorrechte.",
     "administrator_privileges": "Administratorrechte",
     "export_import_or_restore_default_settings": "Exportieren, importieren oder Standardeinstellungen wiederherstellen",

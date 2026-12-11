@@ -725,7 +725,10 @@ namespace SMDWin.Views
             SizeChanged += RamStickDiagram_SizeChanged;
             StateChanged     += (_, _) => _uiVisibleCached = WindowState != System.Windows.WindowState.Minimized && IsVisible;
             IsVisibleChanged += (_, _) => _uiVisibleCached = WindowState != System.Windows.WindowState.Minimized && IsVisible;
-            IsVisibleChanged += (_, _) => ApplySensorCadence();   // ascunsa in tray / readusa din tray
+            IsVisibleChanged += (_, _) => ApplySensorCadence();
+            // a window behind others is still on screen but nobody watches it closely: fewer reads (see UnfocusedSensorIntervalMs)
+            Activated += (_, _) => ApplySensorCadence();
+            Deactivated += (_, _) => ApplySensorCadence();   // ascunsa in tray / readusa din tray
 
             void ApplyMaximizeBorderCompensation()
             {

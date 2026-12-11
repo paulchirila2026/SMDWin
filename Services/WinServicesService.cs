@@ -185,6 +185,8 @@ namespace SMDWin.Services
             // Never allow disabling or setting to Manual a critical security service
             if (IsCritical(serviceName) && startType is "Disabled" or "Manual")
                 return false;
+            // a restore point before turning a service off (once an hour; the change goes ahead even if Windows refuses one)
+            if (startType == "Disabled") await RestorePointGuard.EnsureAsync("disabling services").ConfigureAwait(false);
 
             return await Task.Run(() =>
             {

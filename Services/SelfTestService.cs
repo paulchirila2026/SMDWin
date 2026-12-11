@@ -183,6 +183,13 @@ namespace SMDWin.Services
             try
             {
                 var idleTemps = await hw.GetTemperaturesAsync().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                // the sensors may be restarting (a frozen reading makes LibreHardwareMonitor reinitialize): try again a few times
+                for (int retry = 0; retry < 3 && (idleTemps.Count == 0 || (idleTemps.Count == 1 && idleTemps[0].Temperature < 0)); retry++)
+                {
+                    Log($"      (no temperature yet, retry {retry + 1}/3 in 4 s)");
+                    await Task.Delay(4000, ct);
+                    idleTemps = await hw.GetTemperaturesAsync().WaitAsync(TimeSpan.FromSeconds(15), ct);
+                }
                 if (idleTemps.Count == 0) Fail("GetTemperaturesAsync", "0 sensors returned — no temperature sensor detected");
                 else if (idleTemps.Count == 1 && idleTemps[0].Temperature < 0)
                     Warn($"No temperature read: {idleTemps[0].Name.Replace("Temperatures unavailable — ", "")}");   // the real reason, from GetTemperaturesAsync

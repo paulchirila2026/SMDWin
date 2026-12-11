@@ -84,6 +84,17 @@ namespace SMDWin.Views
             }
         }
 
+        /// <summary>
+        /// The window is on screen but another program has the focus: one read every 3 s (the charts join the points), unless a
+        /// test is running or "Full" background monitoring is chosen. The normal rate comes back the moment the window is clicked.
+        /// </summary>
+        private double UnfocusedSensorIntervalMs()
+        {
+            double ms = UserSensorIntervalMs();
+            if (BgRec == BgRecMode.Full || SMDWin.Views.MainWindow.AnyTestRunning) return ms;
+            return Math.Max(ms, 3000);
+        }
+
         /// <summary>On pages without sensors: how long after the last full read another one is made.</summary>
         private double OffPageFullReadGapMs(bool liveConsumers) => BgRec switch
         {
@@ -107,7 +118,7 @@ namespace SMDWin.Views
                     else OnUiShownAgain();
                 }
                 if (_tempTimer == null) return;
-                double ms = hidden ? HiddenSensorIntervalMs() : UserSensorIntervalMs();
+                double ms = hidden ? HiddenSensorIntervalMs() : !IsActive ? UnfocusedSensorIntervalMs() : UserSensorIntervalMs();
                 if (Math.Abs(_tempTimer.Interval.TotalMilliseconds - ms) > 1)
                     _tempTimer.Interval = TimeSpan.FromMilliseconds(ms);
             }
@@ -254,7 +265,7 @@ namespace SMDWin.Views
                 }
                 if (FindName("TxtBgRecDesc") is System.Windows.Controls.TextBlock desc)
                 {
-                    string text = L("BgRecDesc", "Continue collecting data while the window is minimized");
+                    string text = L("BgRecDesc", "Continue collecting data while the window is minimized or behind other windows");
                     if (!double.IsNaN(_bgLastCostPct))
                         text += " · " + string.Format(L("BgRecCost", "last time in background: {0}% processor"),
                                                       _bgLastCostPct.ToString(_bgLastCostPct < 1 ? "F1" : "F0"));
