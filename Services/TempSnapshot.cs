@@ -40,6 +40,8 @@ namespace SMDWin.Services
 
         // Fan speeds (RPM)
         public List<(string Name, float Rpm)> FanSpeeds { get; set; } = new();
+        /// <summary>How hard each fan is driven (%), by the same name as in FanSpeeds; only fans whose chip reports it.</summary>
+        public Dictionary<string, float> FanDuty { get; set; } = new();
 
         // CPU frequencies & power
         public float? CpuFreqMHz   { get; set; }   // effective/max core clock

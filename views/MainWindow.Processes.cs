@@ -363,6 +363,7 @@ namespace SMDWin.Views
 
             source = KeepProcOrder(source);
             int selectedPid = (ProcessesGrid.SelectedItem as ProcessEntry)?.Pid ?? -1;
+            var selectedPids = ProcessesGrid.SelectedItems.OfType<ProcessEntry>().Select(x => x.Pid).ToHashSet();
 
             if (_currentProcTab == "all" && string.IsNullOrEmpty(search))
             {
@@ -385,7 +386,12 @@ namespace SMDWin.Views
                     : PT("processes");
             }
 
-            if (selectedPid >= 0)
+            if (selectedPids.Count > 1)
+            {
+                // several selected (Ctrl / Shift): keep all of them across the refresh
+                foreach (var again in source.Where(p => selectedPids.Contains(p.Pid))) ProcessesGrid.SelectedItems.Add(again);
+            }
+            else if (selectedPid >= 0)
             {
                 var again = source.FirstOrDefault(p => p.Pid == selectedPid);
                 if (again != null) ProcessesGrid.SelectedItem = again;
@@ -429,6 +435,16 @@ namespace SMDWin.Views
 
         private void KillProcess_Click(object s, RoutedEventArgs e)
         {
+            var many = ProcessesGrid.SelectedItems.OfType<ProcessEntry>().ToList();
+            if (many.Count > 1)
+            {
+                if (!AppDialog.Confirm(PT("End these {0} processes?", many.Count) + "\n\n" + string.Join("\n", many.Take(12).Select(x => $"• {x.Name} ({x.Pid})")) + (many.Count > 12 ? "\n…" : ""),
+                    _LS("Common", "Confirm"))) return;
+                var errs = many.Select(x => (x, err: _procMonitor.KillProcess(x.Pid))).Where(r => r.err.Length > 0).Select(r => $"{r.x.Name}: {r.err}").ToList();
+                if (errs.Count > 0) AppDialog.Show(string.Format(_LS("Common", "ErrorFmt"), string.Join("\n", errs)), "SMD Win");
+                _ = RefreshProcessesAsync();
+                return;
+            }
             if (ProcessesGrid.SelectedItem is not ProcessEntry p) { AppDialog.Show(_LS("Processes", "SelectProcess")); return; }
             if (!AppDialog.Confirm(string.Format(_LS("Processes", "ConfirmKillFmt"), p.Name, p.Pid),
                 _LS("Common", "Confirm"))) return;

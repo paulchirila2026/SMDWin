@@ -26,18 +26,35 @@ namespace SMDWin.Views
             return null;
         }
 
+        /// <summary>Every selected process (Ctrl / Shift + click selects several); empty = asks the user to select one.</summary>
+        private List<ProcessEntry> SelectedProcs()
+        {
+            var list = ProcessesGrid.SelectedItems.OfType<ProcessEntry>().ToList();
+            if (list.Count == 0) AppDialog.Show(_LS("Processes", "SelectProcess"));
+            return list;
+        }
+
+        private static string ProcNames(List<ProcessEntry> list)
+            => list.Count == 1 ? list[0].Name : $"{list.Count} " + PT("processes");
+
         private void ProcPriority_Click(object s, RoutedEventArgs e)
         {
-            if (SelectedProcOrAsk() is not ProcessEntry p || s is not MenuItem mi) return;
-            try
+            var list = SelectedProcs();
+            if (list.Count == 0 || s is not MenuItem mi) return;
+            var cls = Enum.Parse<ProcessPriorityClass>(mi.Tag?.ToString() ?? "Normal");
+            var errors = new List<string>();
+            foreach (var p in list)
             {
-                var cls = Enum.Parse<ProcessPriorityClass>(mi.Tag?.ToString() ?? "Normal");
-                using var proc = Process.GetProcessById(p.Pid);
-                proc.PriorityClass = cls;
-                ToolActivityLog.Add("Processes", $"Priority {cls}: {p.Name} ({p.Pid})", "info");
-                ShowToastSuccess(PT("{0}: priority set to {1}", p.Name, mi.Header?.ToString() ?? cls.ToString()));
+                try
+                {
+                    using var proc = Process.GetProcessById(p.Pid);
+                    proc.PriorityClass = cls;
+                    ToolActivityLog.Add("Processes", $"Priority {cls}: {p.Name} ({p.Pid})", "info");
+                }
+                catch (Exception ex) { errors.Add($"{p.Name}: {ex.Message}"); }
             }
-            catch (Exception ex) { AppDialog.Show(PT("The priority could not be changed: {0}", ex.Message)); }
+            if (errors.Count > 0) AppDialog.Show(PT("The priority could not be changed: {0}", string.Join("\n", errors)));
+            else ShowToastSuccess(PT("{0}: priority set to {1}", ProcNames(list), mi.Header?.ToString() ?? cls.ToString()));
         }
 
         // ── Efficiency mode (EcoQoS + low priority, as in Task Manager) ─────────────────────────────────────────
@@ -50,7 +67,11 @@ namespace SMDWin.Views
 
         private void ProcEfficiency_Click(object s, RoutedEventArgs e)
         {
-            if (SelectedProcOrAsk() is not ProcessEntry p) return;
+            foreach (var p in SelectedProcs()) EfficiencyOne(p);
+        }
+
+        private void EfficiencyOne(ProcessEntry p)
+        {
             try
             {
                 using var proc = Process.GetProcessById(p.Pid);
@@ -71,7 +92,11 @@ namespace SMDWin.Views
 
         private void ProcLowIo_Click(object s, RoutedEventArgs e)
         {
-            if (SelectedProcOrAsk() is not ProcessEntry p) return;
+            foreach (var p in SelectedProcs()) LowIoOne(p);
+        }
+
+        private void LowIoOne(ProcessEntry p)
+        {
             try
             {
                 using var proc = Process.GetProcessById(p.Pid);
@@ -86,16 +111,65 @@ namespace SMDWin.Views
 
         private void KillProcessTree_Click(object s, RoutedEventArgs e)
         {
-            if (SelectedProcOrAsk() is not ProcessEntry p) return;
-            if (!AppDialog.Confirm(PT("End {0} ({1}) and every program it started?", p.Name, p.Pid), _LS("Common", "Confirm"))) return;
+            var list = SelectedProcs();
+            if (list.Count == 0) return;
+            string who = list.Count == 1 ? $"{list[0].Name} ({list[0].Pid})" : string.Join(", ", list.Take(8).Select(p => p.Name)) + (list.Count > 8 ? " …" : "");
+            if (!AppDialog.Confirm(PT("End {0} and every program it started?", who), _LS("Common", "Confirm"))) return;
+            var errors = new List<string>();
+            foreach (var p in list)
+            {
+                try
+                {
+                    using var proc = Process.GetProcessById(p.Pid);
+                    proc.Kill(entireProcessTree: true);
+                    ToolActivityLog.Add("Processes", $"End process tree: {p.Name} ({p.Pid})", "info");
+                }
+                catch (Exception ex) { errors.Add($"{p.Name}: {ex.Message}"); }
+            }
+            if (errors.Count > 0) AppDialog.Show(string.Format(_LS("Common", "ErrorFmt"), string.Join("\n", errors)), "SMD Win");
+            _ = RefreshProcessesAsync();
+        }
+
+        // ── Find the process of a window: press the button, drag onto any window, release ─────────────────────
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT p);
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        private const uint GA_ROOT = 2;
+
+        private void FindWindowProc_Down(object s, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (s is not UIElement b) return;
+            b.CaptureMouse();
+            System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Cross;
+            e.Handled = true;
+        }
+
+        private void FindWindowProc_Up(object s, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (s is not UIElement b || !b.IsMouseCaptured) return;
+            b.ReleaseMouseCapture();
+            System.Windows.Input.Mouse.OverrideCursor = null;
+            e.Handled = true;
             try
             {
-                using var proc = Process.GetProcessById(p.Pid);
-                proc.Kill(entireProcessTree: true);
-                ToolActivityLog.Add("Processes", $"End process tree: {p.Name} ({p.Pid})", "info");
-                _ = RefreshProcessesAsync();
+                if (!GetCursorPos(out var pt)) return;
+                IntPtr hwnd = GetAncestor(WindowFromPoint(pt), GA_ROOT);
+                if (hwnd == IntPtr.Zero) return;
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid == 0 || pid == (uint)Environment.ProcessId) { ShowToastWarning(PT("Release the button over another program's window")); return; }
+                // the process may be outside the current tab or search: show all, then select it
+                if (TxtProcSearch != null) TxtProcSearch.Text = "";
+                TabAll_Click(this, new RoutedEventArgs());
+                var row = ProcessesGrid.Items.OfType<ProcessEntry>().FirstOrDefault(p => p.Pid == pid);
+                if (row == null) { ShowToastWarning(PT("Process {0} is not in the list yet — try again in a second", pid)); return; }
+                ProcessesGrid.SelectedItem = row;
+                ProcessesGrid.ScrollIntoView(row);
+                ProcessesGrid.Focus();
+                ShowToastSuccess(PT("Found: {0} (PID {1})", row.Name, pid));
             }
-            catch (Exception ex) { AppDialog.Show(string.Format(_LS("Common", "ErrorFmt"), ex.Message), "SMD Win"); }
+            catch (Exception ex) { AppLogger.Warning(ex, "FindWindowProc"); }
         }
 
         // ── A list that stays still under the mouse ──────────────────────────────────────────────────────────

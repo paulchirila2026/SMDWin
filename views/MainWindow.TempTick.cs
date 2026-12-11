@@ -946,6 +946,11 @@ namespace SMDWin.Views
                                 Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
                                 VerticalAlignment = VerticalAlignment.Center
                             });
+                            // what the fan does: "45 %" (how hard it is driven), "Stopped", "Not spinning"
+                            var noteTb = new System.Windows.Controls.TextBlock { FontSize = Ui.FontXS, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                            noteTb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                            lblPanel.Children.Add(noteTb);
+                            _fanNoteRefs[tag] = noteTb;
                             System.Windows.Controls.Grid.SetColumn(lblPanel, 1); rowGrid.Children.Add(lblPanel);
 
                             // Now / Min / Max / Avg — the same style as the rest of the sensors
@@ -996,6 +1001,15 @@ namespace SMDWin.Views
 
                         refs.val.Text = $"{rpm:F0} RPM";
                         refs.val.Foreground = rpm > 0 ? _brGreen : _brGray;
+                        if (_fanNoteRefs.TryGetValue(tag, out var note))
+                        {
+                            string fname = snap.FanSpeeds[fi].Name;
+                            float? duty = snap.FanDuty != null && snap.FanDuty.TryGetValue(fname, out float dv) ? dv : null;
+                            var (noteText, noteTip, noteKey) = FanState(fname, rpm, duty, snap.GpuTemp);
+                            note.Text = noteText; note.ToolTip = noteTip.Length > 0 ? noteTip : null;
+                            note.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, noteKey);
+                            if (noteKey == "StatusProblemBrush") refs.val.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "StatusProblemBrush");
+                        }
 
                         {
                             var mm = _fanMinMax.TryGetValue(tag, out var existing)

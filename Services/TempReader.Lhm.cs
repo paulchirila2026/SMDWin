@@ -178,9 +178,10 @@ namespace SMDWin.Services
                                 snap.FanSpeeds.Add(($"{hw.Name} — {s.Name}", v));
                                 continue;
                             }
-                            if ((isCtrl || isMb) && s.SensorType == SensorType.Control && v >= 0)
+                            if (s.SensorType == SensorType.Control && v >= 0 && v <= 100 && (isCtrl || isMb || n.Contains("fan")))
                             {
-                                // Not added to FanSpeeds (no RPM), but don't skip — let temp scanning continue
+                                // the duty a fan is driven at: same chip and name as its RPM sensor ("Fan #2", "GPU Fan")
+                                snap.FanDuty[$"{hw.Name} — {s.Name}"] = v;
                             }
 
                             // ── CPU Clock (MHz) ──────────────────────────────
