@@ -176,6 +176,7 @@ namespace SMDWin.Views.Net
             _orig = a; _want = a?.Clone();
             _customDns = _want != null && !_want.DnsAuto && !NetConfigService.Presets.Any(p => _want.Dns.Count > 0 && p.Primary == _want.Dns[0]);
             RenderAdapters(); RenderIp(); RenderDns(); UpdateApplyBar();
+            _ = SafeAdvancedAsync();
         }
 
         private void RenderAdapters()
@@ -685,6 +686,12 @@ namespace SMDWin.Views.Net
         // ── advanced (the rest comes in the next batch) ─────────────────────────────────────────────────────────────
 
         partial void BuildAdvancedMore();
+
+        private async Task SafeAdvancedAsync()
+        {
+            try { await RenderAdvancedAsync(); }
+            catch (Exception ex) { AppLogger.Swallowed(ex); }
+        }
 
         private void BuildAdvanced()
         {
