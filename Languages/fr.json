@@ -4356,6 +4356,7 @@
     "SumDevMany": "{0} appareils peuvent le réveiller"
   },
   "SysInfo": {
+    "AttentionWmiMissing": "Windows ne peut pas décrire le matériel (WMI / .NET Framework 4.8 absent) — activez .NET Framework 4.8 dans les fonctionnalités Windows, ou lancez DISM /RestoreHealth et sfc /scannow",
     "AttentionTitle": "À vérifier",
     "AttentionNone": "Rien à vérifier",
     "AttentionDiskLow": "{0} presque plein · {1} libres",

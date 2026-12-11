@@ -4171,6 +4171,7 @@
     "SumDevMany": "{0} dispozitive îl pot trezi"
   },
   "SysInfo": {
+    "AttentionWmiMissing": "Windows nu poate raporta hardware-ul (lipsește WMI / .NET Framework 4.8) — activați .NET Framework 4.8 din Caracteristici Windows sau rulați DISM /RestoreHealth și sfc /scannow",
     "AttentionTitle": "De verificat",
     "AttentionNone": "Nimic de verificat",
     "AttentionDiskLow": "{0} aproape plin · {1} liberi",

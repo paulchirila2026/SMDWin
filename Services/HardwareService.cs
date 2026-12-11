@@ -1445,6 +1445,8 @@ namespace SMDWin.Services
                     __Lap("Uptime+RamType+BIOS (paralel, WMI)");
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "HardwareService"); }
+                // what WMI could not read (broken or missing on some PCs) comes from the registry, Windows and DirectX
+                try { NoWmiFallback.Fill(s); } catch (Exception ex) { AppLogger.Warning(ex, "HardwareService NoWmiFallback"); }
                 return s;
             }, cts.Token);
         }

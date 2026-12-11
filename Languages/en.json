@@ -4171,6 +4171,7 @@
     "SumDevMany": "{0} devices can wake it"
   },
   "SysInfo": {
+    "AttentionWmiMissing": "Windows cannot report the hardware (WMI / .NET Framework 4.8 missing) — turn on .NET Framework 4.8 in Windows features, or run DISM /RestoreHealth and sfc /scannow",
     "AttentionTitle": "To check",
     "AttentionNone": "Nothing needs attention",
     "AttentionDiskLow": "{0} almost full · {1} free",

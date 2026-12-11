@@ -377,7 +377,8 @@ namespace SMDWin.Views
             {
                 string os = string.Join(" · ", new[] { w.ProductName, w.DisplayVersion, w.Architecture }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 Line("Windows", os);
-                Line(Ws("SecLicense"), w.Licensed ? Ws("Licensed") : Ws("Unlicensed"), w.Licensed ? "StatusGoodBrush" : "StatusProblemBrush");
+                Line(Ws("SecLicense"), !w.LicenseRead ? "—" : w.Licensed ? Ws("Licensed") : Ws("Unlicensed"),
+                     !w.LicenseRead ? "TextSecondaryBrush" : w.Licensed ? "StatusGoodBrush" : "StatusProblemBrush");
             }
             Line(SI("HdrPower", "Power"), PowerTitle(parts));
             Line(SI("HdrUptime", "Running for"), UptimeText());
@@ -1040,7 +1041,7 @@ namespace SMDWin.Views
             if (!parts.TryGetValue("Windows", out var p) || _winInfo is not { } w) return null;
             var r = NewRow("Windows", p, "Windows");
             if (TableGroups)
-                r.Caption = $"{p.Caption} · " + (w.Licensed ? Ws("Licensed") : Ws("Unlicensed"));
+                r.Caption = $"{p.Caption}" + (!w.LicenseRead ? "" : " · " + (w.Licensed ? Ws("Licensed") : Ws("Unlicensed")));
             r.Status = SI("StatusOk", "OK");
             int days = w.LastUpdateOn is DateTime lu ? Math.Max(0, (int)(DateTime.Now - lu).TotalDays) : -1;
             bool stale = days > UpdateStaleDays;

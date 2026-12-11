@@ -4356,6 +4356,7 @@
     "SumDevMany": "{0} Geräte können ihn wecken"
   },
   "SysInfo": {
+    "AttentionWmiMissing": "Windows kann die Hardware nicht melden (WMI / .NET Framework 4.8 fehlt) — .NET Framework 4.8 in den Windows-Features aktivieren oder DISM /RestoreHealth und sfc /scannow ausführen",
     "AttentionTitle": "Zu prüfen",
     "AttentionNone": "Nichts zu prüfen",
     "AttentionDiskLow": "{0} fast voll · {1} frei",

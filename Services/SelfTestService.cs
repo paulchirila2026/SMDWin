@@ -92,6 +92,7 @@ namespace SMDWin.Services
                 Ok("OS", $"{sum.OsName} {sum.OsBuild} ({sum.OsBuildNumber}) · " +
                    (sum.OsArch.Length > 0 ? sum.OsArch : OsRegistryInfo.Current.Architecture));   // OsArch was never filled in
                 Ok("Model", $"{sum.Manufacturer} {sum.Model}");
+                if (NoWmiFallback.WmiLibraryMissing) Fail("WMI cannot work on this PC", "wminet_utils.dll (.NET Framework 4) is missing — hardware data comes from the registry / DirectX fallbacks only");
                 if (string.IsNullOrWhiteSpace(sum.Cpu)) Warn("CPU empty in SystemSummary — possibly slow/stuck WMI");
                 if (string.IsNullOrWhiteSpace(sum.GpuName)) Warn("GPU empty in SystemSummary");
             }

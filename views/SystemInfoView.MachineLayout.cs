@@ -300,6 +300,10 @@ namespace SMDWin.Views
         {
             var items = new List<(string Text, string BrushKey)>();
 
+            if (NoWmiFallback.WmiLibraryMissing)
+                items.Add((SI("AttentionWmiMissing", "Windows cannot report the hardware (WMI / .NET Framework 4.8 missing) — turn on .NET Framework 4.8 in Windows features, or run DISM /RestoreHealth and sfc /scannow"),
+                           "StatusProblemBrush"));
+
             foreach (var d in _tileDisks.Where(d => d.SizeBytes > 0))
                 foreach (var p in d.Partitions.Where(p => p.CountsForSpace && !string.IsNullOrWhiteSpace(p.Letter)))
                 {
