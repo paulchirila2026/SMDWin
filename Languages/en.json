@@ -1585,6 +1585,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "hardware_id": "Hardware ID",
+    "cannot_wake_the_pc": "Cannot wake the PC",
     "little_life_left": "Little life left",
     "self_test_failed": "Self-test failed",
     "unreadable_areas_surface_scan": "Unreadable areas (surface scan)",

@@ -1585,6 +1585,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "hardware_id": "ID hardware",
+    "cannot_wake_the_pc": "Nu poate trezi PC-ul",
     "little_life_left": "Viață rămasă puțină",
     "self_test_failed": "Autotestul discului a eșuat",
     "unreadable_areas_surface_scan": "Zone necitibile (scanare de suprafață)",

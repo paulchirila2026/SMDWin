@@ -176,7 +176,7 @@ namespace SMDWin.Views
 
         /// <summary>One device on one line: icon, name and category (or the problem in words), driver version, date and age,
         /// wake, state. Click: the details; right click or ⋯: every action.</summary>
-        private Border DeviceRow(DeviceManagerEntry d, bool problem)
+        private FrameworkElement DeviceRow(DeviceManagerEntry d, bool problem)
         {
             var g = new Grid { MinHeight = 30 };
             foreach (var w in new[] { 26.0, -1, 170, 150, 120, 36 })
@@ -249,10 +249,67 @@ namespace SMDWin.Views
             row.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             row.MouseEnter += (_, _) => row.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
             row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
-            row.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is DependencyObject o && IsInside(o, more)) return; ShowDriverDetailCard(d); };
-            row.ContextMenu = DriverContextMenu(d, problem);
+            // the details open right under the row (no panel on the side that stays on screen)
+            var details = new Border { Visibility = Visibility.Collapsed, Padding = new Thickness(54, 8, 14, 10), BorderThickness = new Thickness(0, 1, 0, 0) };
+            details.SetResourceReference(Border.BackgroundProperty, "CardFootBrush");
+            details.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            void Toggle()
+            {
+                if (details.Child == null) details.Child = DriverDetails(d, problem);
+                details.Visibility = details.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            }
+            row.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is DependencyObject o && IsInside(o, more)) return; Toggle(); };
+            row.ContextMenu = DriverContextMenu(d, problem, Toggle);
             more.Click += (_, _) => { row.ContextMenu.PlacementTarget = more; row.ContextMenu.IsOpen = true; };
-            return row;
+            var wrap = new StackPanel();
+            wrap.Children.Add(row); wrap.Children.Add(details);
+            return wrap;
+        }
+
+        /// <summary>The facts of one driver (only the ones Windows knows — no "n/a") and the main actions.</summary>
+        private FrameworkElement DriverDetails(DeviceManagerEntry d, bool problem)
+        {
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var facts = new Grid();
+            facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            int r = 0;
+            void Fact(string label, string? value, bool mono = false)
+            {
+                if (string.IsNullOrWhiteSpace(value) || value == "n/a") return;
+                facts.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var l = new TextBlock { Text = label, FontSize = Ui.FontXS, Margin = new Thickness(0, 2, 8, 2) };
+                l.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                var v = new TextBlock { Text = value, FontSize = Ui.FontXS, Margin = new Thickness(0, 2, 0, 2), TextWrapping = TextWrapping.Wrap };
+                v.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+                if (mono) v.SetResourceReference(TextBlock.FontFamilyProperty, "MonoFont");
+                Grid.SetRow(l, r); Grid.SetRow(v, r); Grid.SetColumn(v, 1);
+                facts.Children.Add(l); facts.Children.Add(v); r++;
+            }
+            if (problem) Fact(PT("Problem"), DriverProblemText(d));
+            Fact(PT("Driver version"), d.Version, mono: true);
+            Fact(PT("Provider"), d.Manufacturer);
+            Fact(PT("Driver date"), d.Date);
+            Fact(PT("Signed"), problem ? null : d.IsSigned ? PT("Yes") : PT("No"));
+            Fact(PT("Hardware ID"), string.IsNullOrWhiteSpace(d.HardwareId) ? d.DeviceId : d.HardwareId, mono: true);
+            if (DeviceWake.CanWake(d.Name)) Fact(PT("Power"), DeviceWake.WakeArmed(d.Name) ? PT("Can wake the PC from sleep") : PT("Cannot wake the PC"));
+            g.Children.Add(facts);
+            var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+            Button Act(string text, Action a)
+            {
+                var b = new Button { Content = text, Margin = new Thickness(0, 0, 0, 6), HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch };
+                b.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+                b.Click += (_, _) => { try { a(); } catch (Exception ex) { AppLogger.Warning(ex, $"Drivers details: {text}"); } };
+                actions.Children.Add(b);
+                return b;
+            }
+            Act(problem ? PT("Search the driver online") : PT("Search newer driver online"), () => SearchDriverOnline(d));
+            if (!problem) Act(PT("Back up this driver"), () => { _selectedDriverEntry = d; DetailBackup_Click(this, new RoutedEventArgs()); });
+            Act(PT("Open in Device Manager"), () => _driverService.OpenDeviceManager());
+            Grid.SetColumn(actions, 1); g.Children.Add(actions);
+            return g;
         }
 
         /// <summary>A category of "Other devices": a 28 px line that opens to its devices.</summary>
@@ -290,7 +347,7 @@ namespace SMDWin.Views
             return sp;
         }
 
-        private ContextMenu DriverContextMenu(DeviceManagerEntry d, bool problem)
+        private ContextMenu DriverContextMenu(DeviceManagerEntry d, bool problem, Action toggleDetails)
         {
             var m = new ContextMenu();
             MenuItem Item(string text, Action a)
@@ -301,12 +358,12 @@ namespace SMDWin.Views
                 return mi;
             }
             Item(problem ? PT("Search the driver online") : PT("Search newer driver online"), () => SearchDriverOnline(d));
-            Item(PT("Details"), () => ShowDriverDetailCard(d));
+            Item(PT("Details"), toggleDetails);
             m.Items.Add(new Separator());
             if (!problem)
             {
                 Item(PT("Back up this driver"), () => { _selectedDriverEntry = d; DetailBackup_Click(this, new RoutedEventArgs()); });
-                Item(PT("Block automatic updates"), () => { ShowDriverDetailCard(d); DetailBlockDriver_Click(this, new RoutedEventArgs()); });
+                Item(PT("Block automatic updates"), () => { ShowDriverDetailCard(d); HideDriverDetailCard(); DetailBlockDriver_Click(this, new RoutedEventArgs()); });
                 m.Items.Add(new Separator());
                 if (DeviceWake.CanWake(d.Name))
                 {

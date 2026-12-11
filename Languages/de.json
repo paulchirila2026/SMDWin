@@ -1777,6 +1777,8 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "hardware_id": "Hardware-ID",
+    "cannot_wake_the_pc": "Kann den PC nicht wecken",
     "little_life_left": "Wenig Restlebensdauer",
     "self_test_failed": "Selbsttest fehlgeschlagen",
     "unreadable_areas_surface_scan": "Unlesbare Bereiche (Oberflächenscan)",
