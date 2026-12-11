@@ -214,6 +214,10 @@ namespace SMDWin.Views
                 total += ic.Items.Count;
                 found = true;
             }
+            // the Storage and RAM pages are built from cards, not lists: an empty helper list there (a drop-down, a chip row)
+            // made the self-test report "ZERO data displayed" on every PC
+            if (panel == "Disk" && total == 0) return _allDisks?.Count ?? -1;
+            if (panel == "Ram" && total == 0) return -1;
             return found ? total : -1;
         }
 
