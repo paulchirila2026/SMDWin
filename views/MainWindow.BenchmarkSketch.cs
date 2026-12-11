@@ -40,8 +40,10 @@ namespace SMDWin.Views
             hw.SystemOnNvme = OnBoard(sys);
             hw.BayDrives = disks.Where(d => !OnBoard(d))
                                 .OrderBy(d => d == sys ? 0 : 1)
-                                .Select(d => d.Kind == "HDD" && d.FormFactor != "2.5\"")
+                                .Select(d => d.Kind == "HDD" ? (d.FormFactor == "2.5\"" ? DeviceSketch.Bay.Hdd25 : DeviceSketch.Bay.Hdd35) : DeviceSketch.Bay.Ssd25)
                                 .ToList();
+            var m2 = board.Contains(sys) ? sys : board.FirstOrDefault();
+            hw.M2Sata = m2 != null && m2.Bus != "NVMe" && m2.Kind != "NVMe SSD";
             return hw;
         }
 

@@ -83,16 +83,21 @@ namespace SMDWin.Views
         /// the board, the 2.5" / 3.5" drives in their bays and the optical drive. The drawing has room for: desktop — 2 or 4 slots,
         /// 1 M.2, 3 bays; laptop, all-in-one and mini PC — 2 slots, 1 M.2, 1 x 2.5" bay, the optical drive (not on mini PCs).
         /// </summary>
+        /// <summary>What sits in a drive bay.</summary>
+        public enum Bay { Ssd25, Hdd25, Hdd35 }
+
         public sealed class Hardware
         {
             public int RamModules = 2, RamSlots = 2;
             public bool Nvme = true;
-            /// <summary>The drives in bays, in order: true = 3.5" hard disk, false = 2.5" (SSD or laptop disk).</summary>
-            public List<bool> BayDrives = new();
+            /// <summary>The drive on the board is an M.2 SATA drive (two notches), not NVMe.</summary>
+            public bool M2Sata;
+            /// <summary>The drives in bays, in order (the system drive first).</summary>
+            public List<Bay> BayDrives = new();
             public bool Optical;
             /// <summary>Windows runs from the M.2 drive (otherwise from the first bay drive): the storage line points at it.</summary>
             public bool SystemOnNvme = true;
-            public string Key => $"{RamModules}/{RamSlots}/{Nvme}/{string.Join(",", BayDrives)}/{Optical}/{SystemOnNvme}";
+            public string Key => $"{RamModules}/{RamSlots}/{Nvme}/{M2Sata}/{string.Join(",", BayDrives)}/{Optical}/{SystemOnNvme}";
         }
 
         private Hardware _hw = new();
@@ -345,30 +350,167 @@ namespace SMDWin.Views
                     Circ(x + w / 2, cy, r, Sty.Faint); Circ(x + w / 2, cy, r * 0.32, Sty.Faint);
                 }
             }
-            /// <summary>A 3.5" hard disk seen from the side in its bay (platters hinted by a circle) or a 2.5" drive in a sled.</summary>
-            public void BayDrive(double x, double y, double w, double h, bool hdd, int part)
+            // ── drives drawn from their real size in millimetres (see the drive-drawing mockup) ──────────────────────
+            /// <summary>Maps millimetres of a part to drawing units: origin, scale and — for an M.2 standing up — a quarter turn.</summary>
+            private readonly struct Mm
             {
-                if (hdd)
-                {
-                    // a 3.5" disk: the platter with its hub and the read arm, and two plugs at the back (data + power)
-                    Rect(x, y, w, h, 2, Sty.Ln, part);
-                    double cx = x + w - h * 0.95, cy = y + h / 2, r = h * 0.4;
-                    Circ(cx, cy, r, Sty.Faint); Circ(cx, cy, r * 0.25, Sty.Faint);
-                    Line(cx - r * 0.2, cy + r * 0.2, cx - r * 1.6, cy + r * 0.75, Sty.Faint);
-                    Rect(x - 4, y + 2.5, 4, 5, 1, Sty.Ln2); Rect(x - 4, y + h - 9, 4, 6.5, 1, Sty.Ln2);
-                    return;
-                }
-                Rect(x, y, w, h, 2, Sty.Faint); Rect(x + 4, y + 3, w * 0.66, h - 6, 1.5, Sty.Ln, part); Rect(x + 9, y + h / 2 - 2, w * 0.3, 4, 1, Sty.Faint);
-                Rect(x - 4, y + h / 2 - 3, 4, 6, 1, Sty.Ln2);   // the SATA plug at the back
+                public readonly double X0, Y0, K; public readonly bool Turn;
+                public Mm(double x0, double y0, double k, bool turn = false) { X0 = x0; Y0 = y0; K = k; Turn = turn; }
+                public Point P(double u, double v) => Turn ? new Point(X0 + v * K, Y0 + u * K) : new Point(X0 + u * K, Y0 + v * K);
+                public double L(double v) => v * K;
             }
-            /// <summary>A 2.5" drive seen from above (laptop, all-in-one, mini PC): its label and the connector.</summary>
-            public void Drive25(double x, double y, double w, double h, int part)
+            private static Mm Fit(double x, double y, double w, double h, double W, double H, bool turn = false)
             {
-                Rect(x, y, w, h, 3, Sty.Ln, part);
-                bool tall = h > w;
-                if (tall) { Rect(x + 6, y + 8, w - 12, h * 0.4, 1.5, Sty.Faint); Rect(x + w * 0.22, y + h - 6, w * 0.56, 4, 1, Sty.Ln2); }
-                else { Rect(x + 8, y + 6, w * 0.4, h - 12, 1.5, Sty.Faint); Rect(x + w - 6, y + h * 0.22, 4, h * 0.56, 1, Sty.Ln2); }
-                Screw(x + 4, y + 4); Screw(x + w - 4, y + 4); Screw(x + 4, y + h - 4); Screw(x + w - 4, y + h - 4);
+                double ww = turn ? H : W, hh = turn ? W : H;
+                double k = Math.Min(w / ww, h / hh);
+                return new Mm(x + (w - ww * k) / 2, y + (h - hh * k) / 2, k, turn);
+            }
+            private static string Poly(Mm m, params double[] uv)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i + 1 < uv.Length; i += 2)
+                {
+                    var p = m.P(uv[i], uv[i + 1]);
+                    sb.Append(i == 0 ? 'M' : 'L').Append(p.X.ToString("0.##", CultureInfo.InvariantCulture)).Append(',').Append(p.Y.ToString("0.##", CultureInfo.InvariantCulture)).Append(' ');
+                }
+                return sb.ToString();
+            }
+            private void MRect(Mm m, double u, double v, double w, double h, double rx, Sty s, int part = -1)
+            {
+                var a = m.P(u, v); var c = m.P(u + w, v + h);
+                Rect(Math.Min(a.X, c.X), Math.Min(a.Y, c.Y), Math.Abs(c.X - a.X), Math.Abs(c.Y - a.Y), m.L(rx), s, part);
+            }
+            private void MCirc(Mm m, double u, double v, double r, Sty s) { var p = m.P(u, v); Circ(p.X, p.Y, m.L(r), s); }
+            private void MLine(Mm m, double u1, double v1, double u2, double v2, Sty s) { var a = m.P(u1, v1); var c = m.P(u2, v2); Line(a.X, a.Y, c.X, c.Y, s); }
+            private void MDot(Mm m, double u, double v, double r) { var p = m.P(u, v); Dot(p.X, p.Y, Math.Max(0.35, m.L(r))); }
+
+            /// <summary>
+            /// The SATA plugs seen from the back, as on a real drive: one plastic frame, the data slot (7 contacts) on the left and
+            /// the power slot (15 contacts) on the right, each with its L-shaped key at the outer end. Returns the frame's width.
+            /// </summary>
+            private double SataRear(Mm m, double u, double v, double sc)
+            {
+                double dw = 10.6 * sc, pw = 21.6 * sc, gap = 2.6 * sc, fr = 1.3 * sc, h = 4.4 * sc, h1 = 2.3 * sc, k = 1.5 * sc;
+                double W = fr + dw + gap + pw + fr;
+                MRect(m, u, v, W, h + fr * 1.4, 0.6 * sc, Sty.Ln2);
+                double sx = u + fr, sy = v + fr * 0.7, px = sx + dw + gap;
+                Path(Poly(m, sx, sy, sx + dw, sy, sx + dw, sy + h1, sx + k, sy + h1, sx + k, sy + h, sx, sy + h) + "Z", Sty.Ln2);
+                Path(Poly(m, px, sy, px + pw, sy, px + pw, sy + h, px + pw - k, sy + h, px + pw - k, sy + h1, px, sy + h1) + "Z", Sty.Ln2);
+                if (m.L(1) >= 0.8)   // the contacts only when they are big enough to see
+                {
+                    for (int i = 0; i < 7; i++) { double x = sx + k + 0.9 * sc + i * (dw - k - 1.8 * sc) / 6; MLine(m, x, sy + 0.5 * sc, x, sy + h1 - 0.5 * sc, Sty.Faint); }
+                    for (int i = 0; i < 15; i++) { double x = px + 0.9 * sc + i * (pw - k - 1.8 * sc) / 14; MLine(m, x, sy + 0.5 * sc, x, sy + h1 - 0.5 * sc, Sty.Faint); }
+                }
+                return W;
+            }
+
+            /// <summary>A 3.5" hard disk seen from the back (desktop bay), w wide. Returns where its activity light sits.</summary>
+            public Point Hdd35Rear(double x, double y, double w, int part)
+            {
+                var m = new Mm(x, y, w / 101.6);
+                MRect(m, 0, 0, 101.6, 26.1, 1.4, Sty.Ln, part);
+                MLine(m, 0, 4.2, 101.6, 4.2, Sty.Faint); MLine(m, 0, 19.6, 101.6, 19.6, Sty.Faint);   // the cover and the board
+                double cw = SataRear(m, 16, 12.2, 1.25);
+                MRect(m, 16 + cw + 4, 14.2, 9, 4.2, 0.4, Sty.Faint);                                   // the jumper pins
+                for (int i = 0; i < 4; i++) for (int j = 0; j < 2; j++) MDot(m, 16 + cw + 5.4 + i * 2.07, 15.3 + j * 1.9, 0.45);
+                return m.P(92, 12);
+            }
+            /// <summary>A 2.5" drive seen from the back: 9.5 mm thick for a disk, 7 mm for an SSD.</summary>
+            public void Drive25Rear(double x, double y, double w, bool hdd, int part)
+            {
+                double H = hdd ? 9.5 : 7;
+                var m = new Mm(x, y, w / 69.85);
+                MRect(m, 0, 0, 69.85, H, 1, Sty.Ln, part);
+                if (hdd) MLine(m, 0, H - 1.5, 69.85, H - 1.5, Sty.Faint);
+                double cw = SataRear(m, 10, (H - 6.2) / 2 - (hdd ? 0.5 : 0), 1.0);
+                if (hdd) for (int i = 0; i < 4; i++) MDot(m, 10 + cw + 3 + i * 1.9, H / 2 - 0.4, 0.42);
+                else MRect(m, 10 + cw + 6, H / 2 - 1.2, 69.85 - 10 - cw - 12, 2.4, 0.5, Sty.Faint);   // the label strip
+            }
+
+            /// <summary>A desktop bay: a 3.5" disk fills it; a 2.5" drive sits in a sled. Seen from the back. Returns the light.</summary>
+            public Point BayDrive(double x, double y, double w, double h, Bay kind, int part)
+            {
+                if (kind == Bay.Hdd35) return Hdd35Rear(x, y + (h - w * 26.1 / 101.6) / 2, w, part);
+                Rect(x, y, w, h, 2, Sty.Faint);                                                          // the sled
+                double dw = w * 0.72, dh = dw * (kind == Bay.Hdd25 ? 9.5 : 7) / 69.85;
+                Drive25Rear(x + 4, y + (h - dh) / 2, dw, kind == Bay.Hdd25, part);
+                return new Point(x + w - 7, y + h / 2);
+            }
+
+            /// <summary>
+            /// An M.2 2280 drive from above: the connector with its notches (two for SATA — keys B and M, one for NVMe — key M),
+            /// the controller, the memory chips and the half-moon screw notch. Standing up when the box is taller than wide.
+            /// Returns where its activity light sits.
+            /// </summary>
+            public Point M2(double x, double y, double w, double h, bool sata, int part)
+            {
+                bool turn = h > w;
+                var m = Fit(x, y, w, h, 80, 22, turn);
+                double yM = 16.9, yB = 4.9, nd = 3.2, nh = 0.6;
+                var pts = new List<double> { 0, 0, 80, 0, 80, 9.25 };
+                for (int i = 1; i < 8; i++) { double a = -Math.PI / 2 + Math.PI * i / 8; pts.Add(80 - 1.75 * Math.Cos(a)); pts.Add(11 + 1.75 * Math.Sin(a)); }
+                pts.AddRange(new[] { 80, 12.75, 80, 22, 0, 22, 0, yM + nh, nd, yM + nh, nd, yM - nh, 0, yM - nh });
+                if (sata) pts.AddRange(new[] { 0, yB + nh, nd, yB + nh, nd, yB - nh, 0, yB - nh });
+                Path(Poly(m, pts.ToArray()) + "Z", Sty.Ln, part);
+                if (m.L(1) >= 0.8)   // the gold contacts
+                    for (double v = 0.9; v < 21.2; v += 0.9)
+                        if (Math.Abs(v - yM) > 1.1 && !(sata && Math.Abs(v - yB) <= 1.1)) MLine(m, 0.5, v, 2.7, v, Sty.Faint);
+                if (sata) { MRect(m, 9, 6, 10, 10, 0.8, Sty.Ln2); MRect(m, 26, 4, 15, 14, 0.8, Sty.Faint); MRect(m, 46, 4, 15, 14, 0.8, Sty.Faint); }
+                else { MRect(m, 8, 4.5, 12, 12, 1, Sty.Ln2); MRect(m, 23, 6, 7, 10, 0.6, Sty.Faint); MRect(m, 34, 4, 15, 14, 0.8, Sty.Faint); MRect(m, 53, 4, 15, 14, 0.8, Sty.Faint); }
+                var s = m.P(80, 11); Screw(s.X, s.Y);
+                return m.P(73, 11);
+            }
+
+            /// <summary>The platter seen through the cover, its hub and the read arm: the head rests between the hub and the rim.</summary>
+            private void Platter(Mm m, double cx, double cy, double r, double hub, double pu, double pv, double tipR, double tipDeg)
+            {
+                MCirc(m, cx, cy, r, Sty.Ln2); MCirc(m, cx, cy, r - 2.2, Sty.Faint); MCirc(m, cx, cy, hub, Sty.Ln2);
+                double ta = tipDeg * Math.PI / 180, tu = cx + Math.Cos(ta) * tipR, tv = cy + Math.Sin(ta) * tipR;
+                double a = Math.Atan2(tv - pv, tu - pu), nu = -Math.Sin(a), nv = Math.Cos(a);
+                double len = Math.Sqrt((tu - pu) * (tu - pu) + (tv - pv) * (tv - pv)), w0 = r * 0.085, w1 = r * 0.03;
+                double eu = pu + Math.Cos(a) * (len - r * 0.05), ev = pv + Math.Sin(a) * (len - r * 0.05);
+                double bu = pu - Math.Cos(a) * r * 0.2, bv = pv - Math.Sin(a) * r * 0.2;
+                Path(Poly(m, pu + nu * w0 * 1.5, pv + nv * w0 * 1.5, bu + nu * w0 * 2.4, bv + nv * w0 * 2.4, bu - nu * w0 * 2.4, bv - nv * w0 * 2.4, pu - nu * w0 * 1.5, pv - nv * w0 * 1.5), Sty.Faint);  // the coil
+                Path(Poly(m, pu + nu * w0, pv + nv * w0, eu + nu * w1, ev + nv * w1, eu - nu * w1, ev - nv * w1, pu - nu * w0, pv - nv * w0) + "Z", Sty.Ln2);       // the arm
+                double hs = r * 0.045, cu = Math.Cos(a), cv = Math.Sin(a);
+                Path(Poly(m, tu - cu * hs - nu * hs * 0.7, tv - cv * hs - nv * hs * 0.7, tu + cu * hs - nu * hs * 0.7, tv + cv * hs - nv * hs * 0.7,
+                             tu + cu * hs + nu * hs * 0.7, tv + cv * hs + nv * hs * 0.7, tu - cu * hs + nu * hs * 0.7, tv - cv * hs + nv * hs * 0.7) + "Z", Sty.Ln2);   // the head
+                MCirc(m, pu, pv, r * 0.11, Sty.Ln2);
+            }
+            /// <summary>The SATA plugs at the back edge, seen from above: data and power, apart.</summary>
+            private void SataTop(Mm m, double u, double v) { MRect(m, u, v, 21, 3.2, 0.5, Sty.Ln2); MRect(m, u + 23.5, v, 10.5, 3.2, 0.5, Sty.Ln2); }
+
+            /// <summary>
+            /// A drive seen from above (laptop, all-in-one, mini PC), fitted into the box at its real proportions: a 2.5" disk shows
+            /// its platter and arm, a 2.5" SSD its label, a 3.5" disk its platter. Returns where its activity light sits.
+            /// </summary>
+            public Point DriveTop(double x, double y, double w, double h, Bay kind, int part)
+            {
+                if (kind == Bay.Hdd35)
+                {
+                    var m = Fit(x, y, w, h, 101.6, 147);
+                    Path(Poly(m, 4, 0, 97.6, 0, 101.6, 4, 101.6, 143, 97.6, 147, 4, 147, 0, 143, 0, 4) + "Z", Sty.Ln, part);
+                    MRect(m, 6, 8, 89.6, 131, 0, Sty.Faint);
+                    Platter(m, 50.8, 55, 44, 11, 82, 118, 25, 58);
+                    foreach (var (u, v) in new[] { (3.2, 3.2), (98.4, 3.2), (3.2, 143.8), (98.4, 143.8) }) { var p = m.P(u, v); Screw(p.X, p.Y); }
+                    SataTop(m, 22, 143.6);
+                    return m.P(92, 10);
+                }
+                var d = Fit(x, y, w, h, 69.85, 100);
+                if (kind == Bay.Hdd25)
+                {
+                    Path(Poly(d, 3, 0, 66.85, 0, 69.85, 3, 69.85, 97, 66.85, 100, 3, 100, 0, 97, 0, 3) + "Z", Sty.Ln, part);
+                    Platter(d, 34.9, 35, 31.5, 6.4, 57, 80, 16.5, 62);
+                }
+                else
+                {
+                    MRect(d, 0, 0, 69.85, 100, 2.4, Sty.Ln, part);
+                    MRect(d, 7, 12, 55.85, 55.85, 3, Sty.Faint);           // the label
+                    MLine(d, 13, 21, 36, 21, Sty.Faint); MLine(d, 13, 58, 56.85, 58, Sty.Faint);
+                }
+                foreach (var (u, v) in new[] { (4.5, 4.5), (65.35, 4.5), (4.5, 95.5), (65.35, 95.5) }) { var p = d.P(u, v); Screw(p.X, p.Y); }
+                SataTop(d, 12, 96.4);
+                return d.P(62, 8);
             }
             /// <summary>An optical drive seen from above: the disc and its hub, faint.</summary>
             public void Optical(double x, double y, double w, double h)
@@ -405,6 +547,9 @@ namespace SMDWin.Views
 
         /// <summary>A tower seen from the side with the glass panel off: rear exhaust, CPU cooler, 2 or 4 DIMM slots, the card,
         /// the M.2 drive, PSU and the drive cage at the bottom, the optical drive at the top front.</summary>
+        /// <summary>A laptop or mini PC has no room for a 3.5" disk: an unknown-size hard disk there is a 2.5" one.</summary>
+        private static Bay Small(Bay b) => b == Bay.Hdd35 ? Bay.Hdd25 : b;
+
         private static Model BuildDesktop(Hardware hw)
         {
             var b = new Builder();
@@ -452,9 +597,8 @@ namespace SMDWin.Views
             // an M.2 2280 drive: about 3.6 times as long as wide, two square memory chips and the controller
             if (hw.Nvme)
             {
-                b.Rect(180, 254, 68, 19, 2.5, Sty.Ln, sysNvme ? 2 : -1);
-                b.Rect(186, 258.5, 10, 10, 0.8, Sty.Faint); b.Rect(200, 258.5, 10, 10, 0.8, Sty.Faint); b.Rect(215, 259.5, 8, 8, 0.8, Sty.Faint);
-                b.Screw(244, 263.5); if (sysNvme) b.Led(236, 263.5);
+                var led = b.M2(180, 254, 68, 19, hw.M2Sata, sysNvme ? 2 : -1);
+                if (sysNvme) b.Led(led.X, led.Y);
             }
             else { b.Rect(180, 254, 68, 19, 2.5, Sty.Faint); b.Screw(244, 263.5); }
             b.Path("M132 304 H400"); b.Rect(136, 318, 128, 58, 4); b.Fins(150, 8, 13, 326, 368);
@@ -468,8 +612,9 @@ namespace SMDWin.Views
             {
                 double y = 314 + i * 23;
                 bool sys = !sysNvme && i == 0;
-                b.BayDrive(300, y, 90, 19, hw.BayDrives[i], sys ? 2 : -1);
-                if (sys) { b.Led(hw.BayDrives[i] ? 384 : 358, y + 9.5); bayAnchor = new Point(hw.BayDrives[i] ? 390 : 363.4, y + 9.5); }
+                bool big = hw.BayDrives[i] == Bay.Hdd35;
+                var led = b.BayDrive(big ? 305 : 300, y, big ? 80 : 90, 19, hw.BayDrives[i], sys ? 2 : -1);
+                if (sys) { b.Led(led.X, led.Y); bayAnchor = new Point(big ? 385 : 390, y + 9.5); }
             }
             // the optical drive at the top front (5.25" bay), drawn over the board's corner
             if (hw.Optical)
@@ -536,9 +681,8 @@ namespace SMDWin.Views
             bool sysNvme = hw.Nvme && (hw.SystemOnNvme || !bay);
             if (hw.Nvme)
             {
-                b.Rect(314, 196, 80, 24, 2.5, Sty.Ln, sysNvme ? 2 : -1);
-                b.Rect(321, 202, 12, 12, 0.8, Sty.Faint); b.Rect(337, 202, 12, 12, 0.8, Sty.Faint); b.Rect(354, 203, 10, 10, 0.8, Sty.Faint);
-                b.Screw(389, 208); if (sysNvme) b.Led(380, 208);
+                var led = b.M2(314, 196, 80, 24, hw.M2Sata, sysNvme ? 2 : -1);
+                if (sysNvme) b.Led(led.X, led.Y);
             }
             else { b.Rect(314, 196, 80, 24, 2.5, Sty.Faint); b.Screw(389, 208); }
             // the Wi-Fi card (M.2, replaceable) with its two antenna wires
@@ -549,8 +693,8 @@ namespace SMDWin.Views
             double left = 138, right = 462;
             if (bay)
             {
-                b.Drive25(108, 248, 80, 88, sysNvme ? -1 : 2);
-                if (!sysNvme) b.Led(180, 256);
+                var led = b.DriveTop(108, 248, 80, 88, Small(hw.BayDrives[0]), sysNvme ? -1 : 2);
+                if (!sysNvme) b.Led(led.X, led.Y);
                 left = 198;
             }
             else b.Speaker(104, 250, 26, 80);
@@ -598,9 +742,8 @@ namespace SMDWin.Views
             bool sysNvme = hw.Nvme && (hw.SystemOnNvme || !bay);
             if (hw.Nvme)
             {
-                b.Rect(212, 237, 80, 24, 2.5, Sty.Ln, sysNvme ? 2 : -1);
-                b.Rect(219, 243, 12, 12, 0.8, Sty.Faint); b.Rect(235, 243, 12, 12, 0.8, Sty.Faint); b.Rect(252, 244, 10, 10, 0.8, Sty.Faint);
-                b.Screw(287, 249); if (sysNvme) b.Led(278, 249);
+                var led = b.M2(212, 237, 80, 24, hw.M2Sata, sysNvme ? 2 : -1);
+                if (sysNvme) b.Led(led.X, led.Y);
             }
             else { b.Rect(212, 237, 80, 24, 2.5, Sty.Faint); b.Screw(287, 249); }
             b.Rect(318, 244, 26, 22, 2, Sty.Ln2);
@@ -613,7 +756,7 @@ namespace SMDWin.Views
             b.Screw(109, 145); b.Screw(171, 145); b.Screw(109, 263); b.Screw(171, 263);
             // right column behind the panel: slim optical drive at the top, 2.5" drive under it
             if (hw.Optical) b.Optical(432, 56, 66, 66);
-            if (bay) { b.Drive25(438, 150, 54, 78, sysNvme ? -1 : 2); if (!sysNvme) b.Led(465, 220); }
+            if (bay) { var led = b.DriveTop(438, 150, 54, 78, hw.BayDrives[0], sysNvme ? -1 : 2); if (!sysNvme) b.Led(led.X, led.Y); }
             b.Air("M226 336 C226 326 226 318 226 308", false); b.Air("M374 336 C374 326 374 318 374 308", false);
             m.Anchor[0] = new Point(289, 180); m.Lane[0] = 144;   // right of the heat pipes
             m.Anchor[1] = new Point(400, 178);
@@ -655,13 +798,11 @@ namespace SMDWin.Views
             double m2h = bay ? 76 : 150;
             if (hw.Nvme)
             {
-                b.Rect(352, 130, 34, m2h, 2.5, Sty.Ln, sysNvme ? 2 : -1);
-                b.Rect(363, 138, 12, 12, 0.8, Sty.Faint); b.Rect(363, 154, 12, 12, 0.8, Sty.Faint); b.Rect(364, 170, 10, 10, 0.8, Sty.Faint);
-                b.Screw(369, 130 + m2h - 4);
-                if (sysNvme) b.Led(369, 130 + m2h - 14);
+                var led = b.M2(352, 130, 34, m2h, hw.M2Sata, sysNvme ? 2 : -1);
+                if (sysNvme) b.Led(led.X, led.Y);
             }
             else b.Rect(352, 130, 34, m2h, 2, Sty.Faint);
-            if (bay) { b.Drive25(336, 214, 66, 68, sysNvme ? -1 : 2); if (!sysNvme) b.Led(394, 222); }
+            if (bay) { var led = b.DriveTop(336, 214, 66, 68, Small(hw.BayDrives[0]), sysNvme ? -1 : 2); if (!sysNvme) b.Led(led.X, led.Y); }
             m.Anchor[0] = new Point(320, 168); m.Lane[0] = 121;   // right of the heat pipes
             m.Anchor[1] = new Point(312, 263); m.Lane[1] = 287;
             m.Anchor[2] = sysNvme || !bay ? new Point(386, bay ? 180 : 210) : new Point(402, 248);
