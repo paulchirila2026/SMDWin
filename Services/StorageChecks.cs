@@ -34,6 +34,13 @@ namespace SMDWin.Services
         private static readonly object _evLock = new();
         private static readonly Regex RxHarddisk = new(@"Harddisk(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        /// <summary>Reads Windows' disk events now (off the UI thread), so every screen's verdict counts them — not only after
+        /// the Storage page was opened.</summary>
+        public static void Preload()
+        {
+            try { LoadEvents(); } catch (Exception ex) { AppLogger.Debug($"StorageChecks.Preload: {ex.Message}"); }
+        }
+
         private static void LoadEvents()
         {
             lock (_evLock)

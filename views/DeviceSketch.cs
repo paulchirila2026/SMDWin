@@ -348,8 +348,17 @@ namespace SMDWin.Views
             /// <summary>A 3.5" hard disk seen from the side in its bay (platters hinted by a circle) or a 2.5" drive in a sled.</summary>
             public void BayDrive(double x, double y, double w, double h, bool hdd, int part)
             {
-                if (hdd) { Rect(x, y, w, h, 2, Sty.Ln, part); Circ(x + w - h * 0.9, y + h / 2, h * 0.32, Sty.Faint); Rect(x + 6, y + h / 2 - 2, w * 0.35, 4, 1, Sty.Faint); }
-                else { Rect(x, y, w, h, 2, Sty.Faint); Rect(x + 4, y + 3, w * 0.66, h - 6, 1.5, Sty.Ln, part); Rect(x + 9, y + h / 2 - 2, w * 0.3, 4, 1, Sty.Faint); }
+                if (hdd)
+                {
+                    // a 3.5" disk: the platter with its hub and the read arm, and two plugs at the back (data + power)
+                    Rect(x, y, w, h, 2, Sty.Ln, part);
+                    double cx = x + w - h * 0.95, cy = y + h / 2, r = h * 0.4;
+                    Circ(cx, cy, r, Sty.Faint); Circ(cx, cy, r * 0.25, Sty.Faint);
+                    Line(cx - r * 0.2, cy + r * 0.2, cx - r * 1.6, cy + r * 0.75, Sty.Faint);
+                    Rect(x - 4, y + 2.5, 4, 5, 1, Sty.Ln2); Rect(x - 4, y + h - 9, 4, 6.5, 1, Sty.Ln2);
+                    return;
+                }
+                Rect(x, y, w, h, 2, Sty.Faint); Rect(x + 4, y + 3, w * 0.66, h - 6, 1.5, Sty.Ln, part); Rect(x + 9, y + h / 2 - 2, w * 0.3, 4, 1, Sty.Faint);
                 Rect(x - 4, y + h / 2 - 3, 4, 6, 1, Sty.Ln2);   // the SATA plug at the back
             }
             /// <summary>A 2.5" drive seen from above (laptop, all-in-one, mini PC): its label and the connector.</summary>

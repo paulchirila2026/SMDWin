@@ -488,6 +488,7 @@ namespace SMDWin.Services
             try { OverlaySmartctlData(disks); }
             catch (Exception ex) { AppLogger.Warning(ex, "HardwareService.OverlaySmartctlData"); }
             ComputeSmartHealthScores(disks);
+            StorageChecks.Preload();
             // the last surface scan of each disk (kept in its SMART history) counts in the verdict for 30 days
             foreach (var d in disks)
             {

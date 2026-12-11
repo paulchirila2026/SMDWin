@@ -88,8 +88,7 @@ namespace SMDWin.Views
             if (NvmeDiagPanel != null)
                 NvmeDiagPanel.Visibility = Visibility.Collapsed; // the NVMe readings go into the "All attributes" table
 
-            if (isNvme)
-                _ = LoadNvmeDiagnosticsAsync(disk); // fire-and-forget: async Task, exceptions are caught internally
+            // the old NVMe panel stays hidden: its extra smartctl / WMI reads are not made any more
         }
 
         private System.Windows.Threading.DispatcherTimer? _selfTestPollTimer;
