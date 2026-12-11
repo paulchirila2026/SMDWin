@@ -131,12 +131,12 @@ namespace SMDWin.Views
         }
 
         // ── Find the process of a window: press the button, drag onto any window, release ─────────────────────
-        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
-        [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT p);
-        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-        private const uint GA_ROOT = 2;
+        [StructLayout(LayoutKind.Sequential)] private struct FwPoint { public int X, Y; }
+        [DllImport("user32.dll", EntryPoint = "GetCursorPos")] private static extern bool FwGetCursorPos(out FwPoint p);
+        [DllImport("user32.dll", EntryPoint = "WindowFromPoint")] private static extern IntPtr FwWindowFromPoint(FwPoint p);
+        [DllImport("user32.dll", EntryPoint = "GetAncestor")] private static extern IntPtr FwGetAncestor(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")] private static extern uint FwGetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        private const uint FwGaRoot = 2;
 
         private void FindWindowProc_Down(object s, System.Windows.Input.MouseButtonEventArgs e)
         {
@@ -154,10 +154,10 @@ namespace SMDWin.Views
             e.Handled = true;
             try
             {
-                if (!GetCursorPos(out var pt)) return;
-                IntPtr hwnd = GetAncestor(WindowFromPoint(pt), GA_ROOT);
+                if (!FwGetCursorPos(out var pt)) return;
+                IntPtr hwnd = FwGetAncestor(FwWindowFromPoint(pt), FwGaRoot);
                 if (hwnd == IntPtr.Zero) return;
-                GetWindowThreadProcessId(hwnd, out uint pid);
+                FwGetWindowThreadProcessId(hwnd, out uint pid);
                 if (pid == 0 || pid == (uint)Environment.ProcessId) { ShowToastWarning(PT("Release the button over another program's window")); return; }
                 // the process may be outside the current tab or search: show all, then select it
                 if (TxtProcSearch != null) TxtProcSearch.Text = "";
