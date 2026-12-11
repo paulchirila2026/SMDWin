@@ -1777,6 +1777,15 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "windows_may_turn_it_off_to_save_power": "Windows darf es zum Energiesparen ausschalten",
+    "always_kept_on": "Immer eingeschaltet",
+    "handles": "Handles",
+    "started_by": "Gestartet von",
+    "columns": "Spalten",
+    "create_memory_dump_file": "Speicherabbild erstellen",
+    "writing_the_memory_of_0": "Speicher von {0} wird geschrieben…",
+    "the_memory_dump_could_not_be_written_0": "Das Speicherabbild konnte nicht geschrieben werden: {0}",
+    "memory_dump_saved_0": "Speicherabbild gespeichert: {0}",
     "tree": "Baum",
     "each_program_with_the_processes_it_started_under_it": "Jedes Programm mit den von ihm gestarteten Prozessen darunter",
     "hardware_id": "Hardware-ID",

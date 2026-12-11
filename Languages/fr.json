@@ -1777,6 +1777,15 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "windows_may_turn_it_off_to_save_power": "Windows peut l’éteindre pour économiser l’énergie",
+    "always_kept_on": "Toujours allumé",
+    "handles": "Handles",
+    "started_by": "Lancé par",
+    "columns": "Colonnes",
+    "create_memory_dump_file": "Créer un fichier d’image mémoire",
+    "writing_the_memory_of_0": "Écriture de la mémoire de {0}…",
+    "the_memory_dump_could_not_be_written_0": "L’image mémoire n’a pas pu être écrite : {0}",
+    "memory_dump_saved_0": "Image mémoire enregistrée : {0}",
     "tree": "Arborescence",
     "each_program_with_the_processes_it_started_under_it": "Chaque programme avec les processus qu’il a lancés en dessous",
     "hardware_id": "ID matériel",

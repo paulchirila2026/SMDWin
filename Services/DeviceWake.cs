@@ -43,6 +43,60 @@ namespace SMDWin.Services
             return exit == 0;
         }
 
+        // ── "Allow the computer to turn off this device to save power" (Power tab in Device Manager) ─────────────
+        private static Dictionary<string, bool>? _powerSave;
+
+        /// <summary>Reads, for every device that has the option, whether Windows may turn it off to save power (root\WMI).</summary>
+        public static Task RefreshPowerSaveAsync() => Task.Run(() =>
+        {
+            var map = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var s = WmiHelper.Searcher(@"root\WMI", "SELECT InstanceName, Enable FROM MSPower_DeviceEnable", TimeSpan.FromSeconds(5));
+                using var res = s.Get();
+                foreach (System.Management.ManagementObject o in res)
+                    using (o)
+                    {
+                        string inst = o["InstanceName"] as string ?? "";
+                        int cut = inst.LastIndexOf('_');
+                        if (cut > 0) inst = inst[..cut];   // "PCI\VEN_8086&...\3&11583659&0&E0_0" → device instance ID
+                        if (o["Enable"] is bool en) map[inst] = en;
+                    }
+            }
+            catch (Exception ex) { AppLogger.Debug($"DeviceWake power save: {ex.Message}"); }
+            _powerSave = map;
+        });
+
+        /// <summary>null = the device has no such option (or it could not be read).</summary>
+        public static bool? PowerSaveAllowed(string deviceId)
+            => _powerSave != null && !string.IsNullOrEmpty(deviceId) && _powerSave.TryGetValue(deviceId, out bool v) ? v : null;
+
+        public static async Task<bool> SetPowerSaveAsync(string deviceId, bool allow)
+        {
+            bool ok = await Task.Run(() =>
+            {
+                try
+                {
+                    using var s = WmiHelper.Searcher(@"root\WMI", "SELECT * FROM MSPower_DeviceEnable", TimeSpan.FromSeconds(5));
+                    using var res = s.Get();
+                    foreach (System.Management.ManagementObject o in res)
+                        using (o)
+                        {
+                            string inst = o["InstanceName"] as string ?? "";
+                            if (!inst.StartsWith(deviceId + "_", StringComparison.OrdinalIgnoreCase)) continue;
+                            o["Enable"] = allow;
+                            o.Put();
+                            return true;
+                        }
+                }
+                catch (Exception ex) { AppLogger.Warning(ex, "DeviceWake.SetPowerSave"); }
+                return false;
+            }).ConfigureAwait(false);
+            ToolActivityLog.Add("Drivers", $"{(allow ? "Windows may turn off" : "Windows may not turn off")}: {deviceId}", ok ? "ok" : "warn");
+            await RefreshPowerSaveAsync().ConfigureAwait(false);
+            return ok;
+        }
+
         private static async Task<HashSet<string>> QueryAsync(string what)
         {
             var (exit, output) = await RunAsync($"-devicequery {what}").ConfigureAwait(false);

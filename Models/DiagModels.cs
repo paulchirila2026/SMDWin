@@ -1442,6 +1442,8 @@ namespace SMDWin.Models
         public string Language  { get; set; } = "en";
         public bool   LanguageManuallySet { get; set; } = false;
         public double RefreshInterval { get; set; } = 1.0;
+        /// <summary>Process Monitor: the optional columns shown (CSV of Threads, Handles, Parent, Publisher).</summary>
+        public string ProcExtraColumns { get; set; } = "";
         public int    NetworkRefreshSec  { get; set; } = 2;   // Network tab
         public int    StorageRefreshSec  { get; set; } = 5;   // Storage tab
         public int    BatteryRefreshSec  { get; set; } = 10;  // Battery tab

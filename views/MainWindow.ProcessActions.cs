@@ -251,7 +251,9 @@ namespace SMDWin.Views
 
         /// <summary>The tree view: each process followed by the ones it started (in the current sort order), 16 px deeper per
         /// level. A process whose parent is gone or unknown is a root.</summary>
-        private static List<ProcessEntry> AsProcessTree(List<ProcessEntry> sorted)
+        private readonly HashSet<int> _procTreeCollapsed = new();
+
+        private List<ProcessEntry> AsProcessTree(List<ProcessEntry> sorted)
         {
             var byPid = new Dictionary<int, ProcessEntry>();
             foreach (var p in sorted) byPid[p.Pid] = p;
@@ -272,13 +274,95 @@ namespace SMDWin.Views
             {
                 if (!seen.Add(p.Pid)) return;   // a PID reused by Windows can make a loop
                 p.TreeIndentPx = Math.Min(depth, 8) * 16;
-                p.TreeGlyph = depth > 0 ? "└ " : "";
+                bool hasKids = children.TryGetValue(p.Pid, out var kids);
+                bool collapsed = hasKids && _procTreeCollapsed.Contains(p.Pid);
+                // a parent shows ▾ / ▸ (click: fold), a child without children └
+                p.TreeGlyph = hasKids ? (collapsed ? $"▸ ({kids!.Count}) " : "▾ ") : depth > 0 ? "└ " : "";
                 result.Add(p);
-                if (children.TryGetValue(p.Pid, out var kids)) foreach (var k in kids) Walk(k, depth + 1);
+                if (hasKids && !collapsed) foreach (var k in kids!) Walk(k, depth + 1);
+                else if (collapsed) foreach (var k in kids!) MarkSeen(k);
+            }
+            void MarkSeen(ProcessEntry p)
+            {
+                if (!seen.Add(p.Pid)) return;
+                if (children.TryGetValue(p.Pid, out var kids)) foreach (var k in kids) MarkSeen(k);
             }
             foreach (var r in roots) Walk(r, 0);
             foreach (var p in sorted) if (!seen.Contains(p.Pid)) Walk(p, 0);   // anything left in a loop
             return result;
+        }
+
+        private void ProcTreeGlyph_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (s is not FrameworkElement fe || fe.DataContext is not ProcessEntry p || !p.TreeGlyph.StartsWith("▸") && !p.TreeGlyph.StartsWith("▾")) return;
+            if (!_procTreeCollapsed.Remove(p.Pid)) _procTreeCollapsed.Add(p.Pid);
+            e.Handled = true;
+            _procOrderKey = "";   // folding is the user's own action: apply it now, even under the mouse
+            ApplyProcFilter();
+        }
+
+        // ── Optional columns ─────────────────────────────────────────────────────────────────────────────
+        private DataGridColumn? ProcColumn(string tag) => tag switch
+        {
+            "Threads" => ColProcThreads, "Handles" => ColProcHandles, "Parent" => ColProcParent, "Publisher" => ColProcPublisher, _ => null,
+        };
+
+        private void ApplyProcColumns()
+        {
+            var on = (SettingsService.Current.ProcExtraColumns ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+            foreach (var tag in new[] { "Threads", "Handles", "Parent", "Publisher" })
+                if (ProcColumn(tag) is DataGridColumn c) c.Visibility = on.Contains(tag) ? Visibility.Visible : Visibility.Collapsed;
+            if (MenuProcColumns != null)
+                foreach (var mi in MenuProcColumns.Items.OfType<MenuItem>()) mi.IsChecked = on.Contains(mi.Tag?.ToString() ?? "");
+        }
+
+        private void ProcColumn_Click(object s, RoutedEventArgs e)
+        {
+            if (s is not MenuItem mi) return;
+            var on = (SettingsService.Current.ProcExtraColumns ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+            string tag = mi.Tag?.ToString() ?? "";
+            if (mi.IsChecked) on.Add(tag); else on.Remove(tag);
+            SettingsService.Current.ProcExtraColumns = string.Join(",", on);
+            try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Debug($"ProcColumns save: {ex.Message}"); }
+            ApplyProcColumns();
+        }
+
+        // ── Memory dump (for a program that hangs, to send to its maker) ─────────────────────────────────
+        [DllImport("dbghelp.dll", SetLastError = true)]
+        private static extern bool MiniDumpWriteDump(IntPtr hProcess, uint processId, Microsoft.Win32.SafeHandles.SafeFileHandle hFile,
+                                                     uint dumpType, IntPtr exceptionParam, IntPtr userStreamParam, IntPtr callbackParam);
+        private const uint MiniDumpWithFullMemory = 0x2, MiniDumpWithHandleData = 0x4, MiniDumpWithThreadInfo = 0x1000;
+
+        private async void ProcDump_Click(object s, RoutedEventArgs e)
+        {
+            if (SelectedProcOrAsk() is not ProcessEntry p) return;
+            string folder = SettingsService.GetEffectiveReportFolder();
+            string path = System.IO.Path.Combine(folder, $"{p.Name}_{p.Pid}_{DateTime.Now:yyyyMMdd_HHmmss}.dmp");
+            ShowToast(PT("Writing the memory of {0}…", p.Name));
+            string err = await System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    System.IO.Directory.CreateDirectory(folder);
+                    using var proc = Process.GetProcessById(p.Pid);
+                    using var fs = new System.IO.FileStream(path, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None);
+                    if (!MiniDumpWriteDump(proc.Handle, (uint)p.Pid, fs.SafeFileHandle, MiniDumpWithFullMemory | MiniDumpWithHandleData | MiniDumpWithThreadInfo,
+                                           IntPtr.Zero, IntPtr.Zero, IntPtr.Zero))
+                        return new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message;
+                    return "";
+                }
+                catch (Exception ex) { return ex.Message; }
+            });
+            if (err.Length > 0)
+            {
+                try { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                AppDialog.Show(PT("The memory dump could not be written: {0}", err));
+                return;
+            }
+            ToolActivityLog.Add("Processes", $"Memory dump: {p.Name} ({p.Pid}) → {path}", "ok");
+            ShowToastSuccess(PT("Memory dump saved: {0}", System.IO.Path.GetFileName(path)));
+            try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); }
+            catch (Exception ex) { AppLogger.Debug(ex.Message); }
         }
     }
 }

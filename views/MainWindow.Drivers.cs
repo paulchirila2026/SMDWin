@@ -400,7 +400,7 @@ namespace SMDWin.Views
             try
             {
                 _allDevices = await _driverService.GetDeviceManagerDevicesAsync();
-                try { await DeviceWake.RefreshAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+                try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
                 PopulateDriversBasicList(filter);
                 int problemCount = _allDevices.Count(d => d.IsMissing);
                 UpdateSidebarBadge("Drivers", problemCount);

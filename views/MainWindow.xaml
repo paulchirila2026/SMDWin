@@ -3212,6 +3212,14 @@
                     <Separator/>
                     <MenuItem Header="Kill process" Click="KillProcess_Click"/>
                     <MenuItem Header="End process tree" Click="KillProcessTree_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Create memory dump file" Click="ProcDump_Click"/>
+                    <MenuItem x:Name="MenuProcColumns" Header="Columns">
+                      <MenuItem Header="Threads" Tag="Threads" IsCheckable="True" Click="ProcColumn_Click"/>
+                      <MenuItem Header="Handles" Tag="Handles" IsCheckable="True" Click="ProcColumn_Click"/>
+                      <MenuItem Header="Started by" Tag="Parent" IsCheckable="True" Click="ProcColumn_Click"/>
+                      <MenuItem Header="Publisher" Tag="Publisher" IsCheckable="True" Click="ProcColumn_Click"/>
+                    </MenuItem>
                   </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
@@ -3221,7 +3229,7 @@
                         <StackPanel Margin="6,3" VerticalAlignment="Center" ToolTip="{Binding SignTooltip}">
                           <StackPanel Orientation="Horizontal">
                             <Border Width="{Binding TreeIndentPx}"/>
-                            <TextBlock Text="{Binding TreeGlyph}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding TreeGlyph}" Foreground="{DynamicResource TextSecondaryBrush}" MouseLeftButtonUp="ProcTreeGlyph_Click" Cursor="Hand"/>
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="NEW" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource AccentBrush}" ToolTip="First time seen on this computer"
@@ -3251,6 +3259,10 @@
                   <DataGridTextColumn Header="Memory" Binding="{Binding RamDisplay}" Width="100" SortMemberPath="RamMB" ElementStyle="{StaticResource TableNumCell}"/>
                   <DataGridTextColumn Header="I/O" Binding="{Binding DiskTotalDisplay}" Width="100" SortMemberPath="DiskTotalKBs" ElementStyle="{StaticResource TableNumCell}"/>
                   <DataGridTextColumn Header="Network" Binding="{Binding NetTotalDisplay}" Width="100" SortMemberPath="NetTotalKBs" ElementStyle="{StaticResource TableNumCell}"/>
+                  <DataGridTextColumn x:Name="ColProcThreads" Header="Threads" Binding="{Binding Threads}" Width="80" SortMemberPath="Threads" ElementStyle="{StaticResource TableNumCell}" Visibility="Collapsed"/>
+                  <DataGridTextColumn x:Name="ColProcHandles" Header="Handles" Binding="{Binding Handles, StringFormat={}{0:N0}}" Width="90" SortMemberPath="Handles" ElementStyle="{StaticResource TableNumCell}" Visibility="Collapsed"/>
+                  <DataGridTextColumn x:Name="ColProcParent" Header="Started by" Binding="{Binding ParentDisplay}" Width="160" SortMemberPath="ParentName" Visibility="Collapsed"/>
+                  <DataGridTextColumn x:Name="ColProcPublisher" Header="Publisher" Binding="{Binding Publisher}" Width="160" SortMemberPath="Publisher" Visibility="Collapsed"/>
                   <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="84" SortMemberPath="Pid">
                     <DataGridTextColumn.ElementStyle>
                       <Style TargetType="TextBlock">

@@ -1585,6 +1585,15 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "windows_may_turn_it_off_to_save_power": "Windows may turn it off to save power",
+    "always_kept_on": "Always kept on",
+    "handles": "Handles",
+    "started_by": "Started by",
+    "columns": "Columns",
+    "create_memory_dump_file": "Create memory dump file",
+    "writing_the_memory_of_0": "Writing the memory of {0}…",
+    "the_memory_dump_could_not_be_written_0": "The memory dump could not be written: {0}",
+    "memory_dump_saved_0": "Memory dump saved: {0}",
     "tree": "Tree",
     "each_program_with_the_processes_it_started_under_it": "Each program with the processes it started under it",
     "hardware_id": "Hardware ID",

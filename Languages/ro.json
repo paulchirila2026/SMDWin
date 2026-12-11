@@ -1585,6 +1585,15 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "windows_may_turn_it_off_to_save_power": "Windows îl poate opri ca să economisească energie",
+    "always_kept_on": "Mereu pornit",
+    "handles": "Handle-uri",
+    "started_by": "Pornit de",
+    "columns": "Coloane",
+    "create_memory_dump_file": "Creează fișier cu memoria procesului (dump)",
+    "writing_the_memory_of_0": "Se scrie memoria lui {0}…",
+    "the_memory_dump_could_not_be_written_0": "Fișierul dump nu a putut fi scris: {0}",
+    "memory_dump_saved_0": "Dump salvat: {0}",
     "tree": "Arbore",
     "each_program_with_the_processes_it_started_under_it": "Fiecare program, cu procesele pornite de el dedesubt",
     "hardware_id": "ID hardware",

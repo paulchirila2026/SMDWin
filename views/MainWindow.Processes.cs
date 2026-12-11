@@ -76,7 +76,7 @@ namespace SMDWin.Views
             // Store full snapshot for tab switching / search
             _lastProcSnap = snap;
             try { MarkLeaks(snap.AllProcesses); } catch (Exception ex) { AppLogger.Debug($"MarkLeaks: {ex.Message}"); }
-            if (!_procMenuHooked) { _procMenuHooked = true; HookProcGridMenu(); }
+            if (!_procMenuHooked) { _procMenuHooked = true; HookProcGridMenu(); ApplyProcColumns(); }
 
             // Store history for mini-charts
             _procCpuHistory[_procChartIdx % ProcChartPoints] = snap.TotalCpuPct;
@@ -360,6 +360,8 @@ namespace SMDWin.Views
 "RamMB"=> asc ? source.OrderBy(p => p.RamMB).ToList()   : source.OrderByDescending(p => p.RamMB).ToList(),
 "Threads" => asc ? source.OrderBy(p => p.Threads).ToList() : source.OrderByDescending(p => p.Threads).ToList(),
 "Handles" => asc ? source.OrderBy(p => p.Handles).ToList() : source.OrderByDescending(p => p.Handles).ToList(),
+"ParentName" => asc ? source.OrderBy(p => p.ParentName).ToList() : source.OrderByDescending(p => p.ParentName).ToList(),
+"Publisher" => asc ? source.OrderBy(p => p.Publisher).ToList() : source.OrderByDescending(p => p.Publisher).ToList(),
 "Pid"=> asc ? source.OrderBy(p => p.Pid).ToList()     : source.OrderByDescending(p => p.Pid).ToList(),
 "DiskTotalKBs" => asc ? source.OrderBy(p => p.DiskTotalKBs).ToList() : source.OrderByDescending(p => p.DiskTotalKBs).ToList(),
 "NetTotalKBs"  => asc ? source.OrderBy(p => p.NetTotalKBs).ToList()  : source.OrderByDescending(p => p.NetTotalKBs).ToList(),

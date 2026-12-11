@@ -295,6 +295,8 @@ namespace SMDWin.Views
             Fact(PT("Signed"), problem ? null : d.IsSigned ? PT("Yes") : PT("No"));
             Fact(PT("Hardware ID"), string.IsNullOrWhiteSpace(d.HardwareId) ? d.DeviceId : d.HardwareId, mono: true);
             if (DeviceWake.CanWake(d.Name)) Fact(PT("Power"), DeviceWake.WakeArmed(d.Name) ? PT("Can wake the PC from sleep") : PT("Cannot wake the PC"));
+            if (DeviceWake.PowerSaveAllowed(d.DeviceId) is bool psv)
+                Fact(PT("Power saving"), psv ? PT("Windows may turn it off to save power") : PT("Always kept on"));
             g.Children.Add(facts);
             var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
             Button Act(string text, Action a)
@@ -375,6 +377,19 @@ namespace SMDWin.Views
                         bool ok = await DeviceWake.SetAsync(d.Name, wake.IsChecked);
                         if (ok) ShowToastSuccess(wake.IsChecked ? PT("{0} can wake the PC", d.Name) : PT("{0} can no longer wake the PC", d.Name));
                         else ShowToastWarning(PT("Windows did not allow the change (administrator rights are needed)."));
+                        PopulateDriversBasicList(_driverBasicFilter);
+                    };
+                    m.Items.Add(new Separator());
+                }
+                if (DeviceWake.PowerSaveAllowed(d.DeviceId) is bool allowed)
+                {
+                    var ps = Item(PT("Windows may turn it off to save power"), () => { });
+                    ps.IsCheckable = true;
+                    ps.IsChecked = allowed;
+                    ps.Click += async (_, _) =>
+                    {
+                        bool ok = await DeviceWake.SetPowerSaveAsync(d.DeviceId, ps.IsChecked);
+                        if (!ok) ShowToastWarning(PT("Windows did not allow the change (administrator rights are needed)."));
                         PopulateDriversBasicList(_driverBasicFilter);
                     };
                     m.Items.Add(new Separator());
