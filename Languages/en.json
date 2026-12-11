@@ -1585,6 +1585,7 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "0_unreadable_areas_found_chkdsk_r_tries_to_replace_them_so_w": "{0} unreadable areas found. chkdsk /r tries to replace them so Windows never writes data there again. It needs a restart and takes 30–90 min.",
     "0_unreadable_areas_so_far": "{0} unreadable areas so far",
     "0_unreadable_areas_found": "{0} unreadable areas found",
     "scan_complete_0_unreadable_areas_1_slow_blocks": "Scan complete — {0} unreadable areas, {1} slow blocks",

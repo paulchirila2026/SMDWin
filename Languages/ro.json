@@ -1585,6 +1585,7 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "0_unreadable_areas_found_chkdsk_r_tries_to_replace_them_so_w": "{0} zone necitibile găsite. chkdsk /r încearcă să le înlocuiască, ca Windows să nu mai scrie date acolo. Are nevoie de repornire și durează 30–90 min.",
     "0_unreadable_areas_so_far": "{0} zone necitibile până acum",
     "0_unreadable_areas_found": "{0} zone necitibile găsite",
     "scan_complete_0_unreadable_areas_1_slow_blocks": "Scanare terminată — {0} zone necitibile, {1} blocuri lente",

@@ -1777,6 +1777,7 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_unreadable_areas_found_chkdsk_r_tries_to_replace_them_so_w": "{0} zones illisibles trouvées. chkdsk /r essaie de les remplacer pour que Windows n'y écrive plus. Un redémarrage est nécessaire, durée 30 à 90 min.",
     "0_unreadable_areas_so_far": "{0} zones illisibles jusqu’ici",
     "0_unreadable_areas_found": "{0} zones illisibles trouvées",
     "scan_complete_0_unreadable_areas_1_slow_blocks": "Analyse terminée — {0} zones illisibles, {1} blocs lents",
