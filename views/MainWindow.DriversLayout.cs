@@ -8,6 +8,11 @@ using System.Windows.Media;
 using SMDWin.Models;
 using SMDWin.Services;
 using WpfColor = System.Windows.Media.Color;
+using Button   = System.Windows.Controls.Button;
+using CheckBox = System.Windows.Controls.CheckBox;
+using Control  = System.Windows.Controls.Control;
+using Brush    = System.Windows.Media.Brush;
+using Brushes  = System.Windows.Media.Brushes;
 
 namespace SMDWin.Views
 {
