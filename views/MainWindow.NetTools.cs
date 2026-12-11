@@ -24,7 +24,7 @@ namespace SMDWin.Views
         {
             ("Overview", "Overview"), ("SpeedTest", "Speed test"), ("Ping", "Ping"),
             ("Traceroute", "Traceroute"), ("Dns", "DNS"), ("Ports", "Ports"), ("Lan", "LAN"),
-            ("Wifi", "Wi-Fi"), ("Firewall", "Firewall"), ("Apps", "Apps"), ("Fixes", "Quick fixes"),
+            ("Wifi", "Wi-Fi"), ("Firewall", "Firewall"), ("Apps", "Apps"), ("Settings", "Settings"), ("Fixes", "Quick fixes"),
         };
 
         /// <summary>Adds the menu and the tool area to the Network page (rows 1 and 2; Overview moves to row 2).</summary>
@@ -111,6 +111,7 @@ namespace SMDWin.Views
             "Wifi"       => new NetWifiPage(),
             "Firewall"   => new NetFirewallPage(),
             "Apps"       => new NetAppsPage(this),
+            "Settings"   => new NetSettingsPage(),
             "Fixes"      => new NetQuickFixPage(
                                 TxtNetUtilStatus, TxtMtuResult,
                                 () => FlushDns_Click(this, new RoutedEventArgs()),
