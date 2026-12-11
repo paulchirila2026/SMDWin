@@ -1777,6 +1777,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_unreadable_areas_so_far": "{0} zones illisibles jusqu’ici",
+    "0_unreadable_areas_found": "{0} zones illisibles trouvées",
+    "scan_complete_0_unreadable_areas_1_slow_blocks": "Analyse terminée — {0} zones illisibles, {1} blocs lents",
     "end_0_and_every_program_it_started": "Terminer {0} et tous les programmes qu’il a lancés ?",
     "release_the_button_over_another_program_s_window": "Relâchez le bouton au-dessus de la fenêtre d’un autre programme",
     "process_0_is_not_in_the_list_yet_try_again_in_a_second": "Le processus {0} n’est pas encore dans la liste — réessayez dans une seconde",

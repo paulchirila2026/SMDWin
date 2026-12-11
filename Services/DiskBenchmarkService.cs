@@ -1178,7 +1178,8 @@ namespace SMDWin.Services
                     { yearsRemaining *= 0.75; basis += $" — {reallocated} reallocated sectors"; }
                 }
             }
-            return (Math.Max(0, Math.Round(yearsRemaining, 1)), basis);
+            // -1 = not worked out (no data): it must stay -1, not become 0 years (shown as worn out)
+            return (yearsRemaining < 0 ? -1 : Math.Round(yearsRemaining, 1), basis);
         }
         private static double ParseSizeToGB(string size)
         {

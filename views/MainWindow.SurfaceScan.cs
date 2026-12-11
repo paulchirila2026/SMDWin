@@ -761,8 +761,8 @@ namespace SMDWin.Views
             if (bad > 0)
             {
                 text = state == SurfaceScanState.Running
-                    ? PT("{0} unreadable sectors so far", bad.ToString("N0"))
-                    : PT("{0} unreadable sectors found", bad.ToString("N0"));
+                    ? PT("{0} unreadable areas so far", bad.ToString("N0"))
+                    : PT("{0} unreadable areas found", bad.ToString("N0"));
                 brushKey = "StatusErrorBrush";
             }
             else if (slow > 0)
@@ -869,7 +869,8 @@ namespace SMDWin.Views
             // Map colour batch — sent to the UI once per second, not per block
             var colorBatch = new System.Collections.Generic.List<(byte severity, long lba, double ms)>(128);
 
-            bool isRealMediaError(int e) => e == 23 || e == 27 || e == 30 || e == 31 || e == 1117;
+            // 483 = ERROR_DEVICE_HARDWARE_ERROR, 1393 = ERROR_DISK_CORRUPT: the drive itself reports the fault
+            bool isRealMediaError(int e) => e == 23 || e == 27 || e == 30 || e == 31 || e == 483 || e == 1117 || e == 1393;
             // the codes of "non-media" errors, for the log: on a failing disk they may still be real problems
             var nonMediaCodes = new System.Collections.Generic.Dictionary<int, long>();
             long processedReal = 0, processedRealAtLastUi = 0;   // only the blocks actually read (without the skipped ones) — for the speed
@@ -1233,7 +1234,7 @@ namespace SMDWin.Views
                     ? PT("Stopped at {0} GB. Unreadable sectors: {1}, slow blocks: {2}", (processed * (double)bytesPerSector / 1_073_741_824.0).ToString("F1"), finalBad, finalSlow) + nonMediaNote
                     : finalBad == 0
                         ? PT("Scan complete — no unreadable sectors ({0} slow blocks)", finalSlow) + nonMediaNote
-                        : PT("Scan complete — {0} unreadable sectors, {1} slow blocks", finalBad, finalSlow) + nonMediaNote;
+                        : PT("Scan complete — {0} unreadable areas, {1} slow blocks", finalBad, finalSlow) + nonMediaNote;
 
                 if (!stopped && disk != null)
                 {
@@ -1294,7 +1295,7 @@ namespace SMDWin.Views
                     if (finalBad > 0) SurfaceProblemsCard.Visibility = Visibility.Visible;
                     if (TxtSurfaceRepairInfo != null && finalBad > 0)
                         TxtSurfaceRepairInfo.Text =
-                            PT("{0} unreadable sectors found. chkdsk /r tries to replace them so Windows never writes data there again. It needs a restart and takes 30–90 min.", finalBad);
+                            PT("{0} unreadable areas found. chkdsk /r tries to replace them so Windows never writes data there again. It needs a restart and takes 30–90 min.", finalBad);
                 }
             });
         }
