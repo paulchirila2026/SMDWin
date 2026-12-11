@@ -129,7 +129,7 @@
                   BorderBrush="{DynamicResource CardEdgeBrush}" BorderThickness="1">
             <StackPanel>
               <Grid Height="40" Margin="16,0" Background="Transparent" MouseLeftButtonDown="TxtVersion_MouseLeftButtonDown">
-                <TextBlock x:Name="TxtLabelVersion" Text="Build" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtLabelVersion" Text="Version" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 <TextBlock x:Name="TxtVersion" Text="—" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
               </Grid>
               <Border Height="1" Background="{DynamicResource CardFootLineBrush}"/>

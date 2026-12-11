@@ -392,7 +392,7 @@
                 <Button x:Name="BtnBenchmark" Click="NavBtn_Click"
                         Style="{DynamicResource NavButtonStyle}" Tag="Benchmark" Margin="0,0"
                         HorizontalContentAlignment="Stretch"
-                        ToolTip="Marks from 0 to 10 for the processor, memory, storage and graphics card">
+                        ToolTip="Marks from 1 to 10 for the processor, memory, storage and graphics card">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto"/>

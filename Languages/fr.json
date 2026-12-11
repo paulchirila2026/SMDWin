@@ -3060,7 +3060,7 @@
     "general_mark": "Note générale",
     "graphics_card": "Carte graphique",
     "latency_2_of_2": "Latence (2 sur 2)",
-    "marks_from_0_to_10_for_the_processor_memory_storage_and_grap": "Notes de 0 à 10 pour le processeur, la mémoire, le stockage et la carte graphique · environ 2,5 minutes",
+    "marks_from_1_to_10_for_the_processor_memory_storage_and_grap": "Notes de 1 à 10 pour le processeur, la mémoire, le stockage et la carte graphique · environ 2,5 minutes",
     "now_0": "Maintenant : {0}",
     "one_core": "Un cœur",
     "one_core_1_of_2": "Un cœur (1 sur 2)",

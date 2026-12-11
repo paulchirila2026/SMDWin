@@ -198,7 +198,10 @@ namespace SMDWin.Services
                         ctx.ComputeShader.Set(null);
                     }
                     else AppLogger.Warning("GpuSuiteBenchmark: the read shader did not compile");
-                    result.Stats[2] = read != null && read.Median > copy.Median ? read : copy;
+                    // A shader read can beat the copy (which moves every byte twice) by up to ~2×, not more: a larger figure
+                    // comes from caches or a timer that did not see the work (Arc B580: 2,094 GB/s on a 456 GB/s card).
+                    bool readOk = read != null && read.Median > 0 && (copy.Median <= 0 || read.Median <= copy.Median * 2.2);
+                    result.Stats[2] = readOk && read!.Median > copy.Median ? read : copy;
                     result.MemoryGBs = result.Stats[2].Median;
                     result.MemoryNote = $"copy (driver, read + write) {copy.Median:0.0} GB/s · read (shader) {(read?.Median ?? 0):0.0} GB/s · used: {(ReferenceEquals(result.Stats[2], read) ? "read" : "copy")}";
                 }
@@ -259,18 +262,29 @@ namespace SMDWin.Services
 
         /// <summary>Runs the work for <paramref name="seconds"/> in batches of ~200 ms timed by the GPU; returns the median of
         /// (units per batch / batch time). <paramref name="unitsPerIssue"/> = how much one call does (1 frame, N GFLOP, N GB).</summary>
+        /// <summary>Below this GPU time for one call (ms) the timer did not see the work.</summary>
+        private const double MinIssueMs = 0.01;
+
         private static TestStat Measure(DeviceContext ctx, Query qDis, Query qBeg, Query qEnd, Action issue, double unitsPerIssue,
                                       double seconds, CancellationToken ct, Action<double, double> report)
         {
             Batch(ctx, qDis, qBeg, qEnd, issue, 2, ct, out _);                         // warm-up (driver compile, clocks)
             if (!Batch(ctx, qDis, qBeg, qEnd, issue, 1, ct, out double oneMs) || oneMs <= 0) oneMs = 20;
+            // Every test here keeps the GPU busy for far more than 10 µs per call. Less means the GPU timer did not see the work
+            // (old drivers, e.g. GeForce GT 630, return two consecutive ticks around a Dispatch): the result would be millions of
+            // TFLOPS, so the test is reported as not measured.
+            if (oneMs < MinIssueMs)
+            {
+                AppLogger.Warning($"GpuSuiteBenchmark: one call timed at {oneMs * 1000:0.###} µs by the GPU — timer not reliable, test not counted");
+                return new TestStat(0, 0, 0, 0, 0, 0, 1, oneMs);
+            }
             int perBatch = Math.Clamp((int)Math.Round(TargetBatchMs / oneMs), 1, 512);
             var samples = new List<double>(96);
             var sw = Stopwatch.StartNew();
             while (sw.Elapsed.TotalSeconds < seconds)
             {
                 ct.ThrowIfCancellationRequested();
-                if (Batch(ctx, qDis, qBeg, qEnd, issue, perBatch, ct, out double ms) && ms > 0)
+                if (Batch(ctx, qDis, qBeg, qEnd, issue, perBatch, ct, out double ms) && ms >= MinIssueMs * perBatch)
                 {
                     double v = unitsPerIssue * perBatch / (ms / 1000.0);
                     samples.Add(v);
@@ -280,6 +294,12 @@ namespace SMDWin.Services
             if (samples.Count == 0) return new TestStat(0, 0, 0, 0, 0, 0, perBatch, oneMs);
             double first = samples[0], last = samples[^1];
             samples.Sort();
+            // the same value every time = the timer gives one fixed tick, not a measurement
+            if (samples.Count >= 5 && samples[0] == samples[^1])
+            {
+                AppLogger.Warning("GpuSuiteBenchmark: every sample identical — GPU timer not reliable, test not counted");
+                return new TestStat(0, 0, 0, 0, 0, samples.Count, perBatch, oneMs);
+            }
             return new TestStat(samples[samples.Count / 2], samples[0], samples[^1], first, last, samples.Count, perBatch, oneMs);
         }
 

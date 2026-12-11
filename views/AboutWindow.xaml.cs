@@ -33,9 +33,10 @@ namespace SMDWin.Views
 
             try
             {
-                // "Build 57" + the build date; the version number (0.4) is no longer shown until the public release
+                // "0.4.5 · build 144" + the build date
                 var vi = SMDWin.Services.AppVersionInfo.Build;
-                TxtVersion.Text = vi > 0 ? $"{vi}{(SMDWin.Services.AppVersionInfo.DevBuild ? " dev" : "")}" : "dev";
+                string ver = SMDWin.Services.AutoUpdateService.GetCurrentVersion();
+                TxtVersion.Text = (vi > 0 ? $"{ver} · build {vi}" : $"{ver} · dev") + (SMDWin.Services.AppVersionInfo.DevBuild && vi > 0 ? " dev" : "");
                 TxtBuild.Text = BuildDateText() is { Length: > 0 } built ? built : "—";
                 RunPlatform.Text = Environment.OSVersion.Version.Major >= 10
                     ? "  ·  Windows 10 / 11 · 64-bit" : "  ·  Windows · 64-bit";
@@ -345,7 +346,7 @@ namespace SMDWin.Views
         {
             static string S(string key, string en) => SMDWin.Services.LanguageService.S("About", key, en);
             TxtWindowTitle.Text = MainWindow.PT("About SMD Win");
-            TxtLabelVersion.Text = S("Build", "Build");
+            TxtLabelVersion.Text = S("Version", "Version");
             TxtLabelBuild.Text = S("BuiltOn", "Built on");
             TxtLabelLicense.Text = S("License", "License");
             TxtLicenseValue.ToolTip = S("LicenseTip", "Free and open source");

@@ -81,7 +81,16 @@ namespace SMDWin.Services
 
                 // Skip pre-release builds (marked as prerelease=true in API)
                 bool isPrerelease = root.TryGetProperty("prerelease", out var pre) && pre.GetBoolean();
-                bool available = !isPrerelease && IsNewer(latestV, current);
+                // the same version can be published again with a newer build (the notes end with "· build 144 ·")
+                int latestBuild = 0;
+                var bm = System.Text.RegularExpressions.Regex.Match(body, @"\bbuild\s+(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (bm.Success) int.TryParse(bm.Groups[1].Value, out latestBuild);
+                int currentBuild = AppVersionInfo.Build;
+                bool newerBuild = latestBuild > 0 && currentBuild > 0 && latestBuild > currentBuild
+                                  && !IsNewer(current, latestV) && !IsNewer(latestV, current);
+                bool available = !isPrerelease && (IsNewer(latestV, current) || newerBuild);
+                if (latestBuild > 0) latestV += $" (build {latestBuild})";
+                if (currentBuild > 0) current += $" (build {currentBuild})";
 
                 // Find matching asset
                 string dlUrl     = htmlUrl;

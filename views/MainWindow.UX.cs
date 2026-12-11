@@ -423,7 +423,7 @@ namespace SMDWin.Views
             ["Dashboard"]  = ("Dashboard", "Overview of your system health"),
             ["SysInfo"]    = ("System Information", "Hardware and Windows details, component by component"),
             ["Stress"]     = ("Temp & Stress",  "CPU/GPU temperatures and stress testing"),
-            ["Benchmark"]  = ("Benchmark",      "Marks from 0 to 10 for the processor, memory, storage and graphics card"),
+            ["Benchmark"]  = ("Benchmark",      "Marks from 1 to 10 for the processor, memory, storage and graphics card"),
             ["Disk"]       = ("Storage",         "Disk health, SMART data and benchmarks"),
             ["Ram"]        = ("RAM Memory",      "Module info, slots and bandwidth"),
             ["Battery"]    = ("Battery",         "Charge level, health and power usage"),

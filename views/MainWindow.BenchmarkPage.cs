@@ -32,7 +32,7 @@ using Pen         = System.Windows.Media.Pen;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// The Benchmark page (under Temp &amp; Stress): marks from 0 to 10 for the processor, the memory, the storage and the
+    /// The Benchmark page (under Temp &amp; Stress): marks from 1 to 10 for the processor, the memory, the storage and the
     /// graphics, like the Windows 7 experience index; the general mark is their mean (BenchmarkScore). Made for a PC with
     /// problems, not for comparisons over time: the page keeps nothing between runs (the log and Data\Benchmark do).
     /// Layout (mockup "bench-pc") — the page fills the window height:
@@ -320,8 +320,9 @@ namespace SMDWin.Views
             var gpu = _benchComps[3];
             // memory is no longer compared with compute — a wrong compute value (7 455 GFLOPS on an Intel UHD) marked
             // a right memory value. Instead: compute far above what the 3D test allows (real cards: 40–70 GFLOPS per frame/s)
-            Flag(gpu, 2, mem > 0 && mem < 2);
-            Flag(gpu, 1, gf > 0 && fps > 0 && gf > fps * 400);
+            // the fastest cards today: ~1,800 GB/s of memory and ~100 TFLOPS; past that the timer did not see the work
+            Flag(gpu, 2, mem > 0 && (mem < 2 || mem > 2500));
+            Flag(gpu, 1, gf > 0 && (gf > 150_000 || (fps > 0 && gf > fps * 400)));
             Flag(gpu, 0, fps > 0 && fps < 1 && gf > 200);
         }
 
@@ -1281,7 +1282,7 @@ namespace SMDWin.Views
             else
             {
                 var sp = new StackPanel { VerticalAlignment = VAlign.Center };
-                var title = new TextBlock { Text = PT("Marks from 0 to 10 for the processor, memory, storage and graphics card · about 2.5 minutes"), FontSize = Ui.FontL, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+                var title = new TextBlock { Text = PT("Marks from 1 to 10 for the processor, memory, storage and graphics card · about 2.5 minutes"), FontSize = Ui.FontL, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
                 title.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                 sp.Children.Add(title);
                 var sub = new TextBlock { Text = PT("Close other programs during the test. The storage test writes a 256 MB temporary file and deletes it at the end."), FontSize = Ui.FontS, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) };

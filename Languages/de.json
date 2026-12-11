@@ -3060,7 +3060,7 @@
     "general_mark": "Gesamtnote",
     "graphics_card": "Grafikkarte",
     "latency_2_of_2": "Latenz (2 von 2)",
-    "marks_from_0_to_10_for_the_processor_memory_storage_and_grap": "Noten von 0 bis 10 für Prozessor, Arbeitsspeicher, Speicher und Grafikkarte · etwa 2,5 Minuten",
+    "marks_from_1_to_10_for_the_processor_memory_storage_and_grap": "Noten von 1 bis 10 für Prozessor, Arbeitsspeicher, Speicher und Grafikkarte · etwa 2,5 Minuten",
     "now_0": "Jetzt: {0}",
     "one_core": "Ein Kern",
     "one_core_1_of_2": "Ein Kern (1 von 2)",
