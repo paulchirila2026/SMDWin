@@ -1719,8 +1719,9 @@ namespace SMDWin.Services
         {
             if (!string.IsNullOrEmpty(currentStatus) && currentStatus.StartsWith("\u26a0"))
                 return currentStatus;
-            // the same limits as DriveVerdict (90 / 60), so the status text and the verdict shown everywhere agree
-            return healthPercent >= 90 ? "Healthy" : healthPercent >= 60 ? "Warning" : "Critical";
+            // the same limit as DriveVerdict (90), so the status text and the verdict shown everywhere agree; a low score alone
+            // is a warning — "critical" comes only from a reason DriveVerdict finds (or the drive's own failure prediction)
+            return healthPercent >= 90 ? "Healthy" : "Warning";
         }
 
         public static string GetDiskHealthReason(DiskHealthEntry disk)

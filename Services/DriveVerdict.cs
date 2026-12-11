@@ -18,7 +18,8 @@ namespace SMDWin.Services
     ///   warning other than temperature, NVMe spare blocks at the drive's limit, or many bad / unreadable sectors.
     /// • Needs attention: a few bad, pending, unreadable or uncorrectable sectors, an old-age attribute at its threshold,
     ///   10 % life or less left, or what Windows logged for the drive.
-    /// • The SMART score alone, wear alone (an SSD at 75 %), the temperature and the time once spent hot do not set the state.
+    /// • A SMART score under 90 % is a warning, never "critical" on its own. Wear alone (an SSD at 75 %), the temperature and
+    ///   the time once spent hot do not set the state.
     /// </summary>
     public sealed class DriveVerdict
     {
@@ -115,7 +116,8 @@ namespace SMDWin.Services
             bool isLife = life.HasValue && life.Value <= score;
             if (life is <= 10) amber.Add("Little life left");
 
-            State level = red.Count > 0 ? State.Failing : amber.Count > 0 ? State.Watch : State.Good;
+            // the score now holds only real findings (no wear), so a low score is a warning; "critical" needs a reason above
+            State level = red.Count > 0 ? State.Failing : amber.Count > 0 || score < 90 ? State.Watch : State.Good;
 
             // the figure never says more than the word: at most 80 % with a warning, 40 % when critical
             if (level == State.Watch) percent = Math.Min(percent, 80);

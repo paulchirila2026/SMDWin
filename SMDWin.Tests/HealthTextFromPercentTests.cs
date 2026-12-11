@@ -13,8 +13,8 @@ namespace SMDWin.Tests
         [InlineData(90, "Healthy")]   // the exact threshold — >= 90 is Healthy
         [InlineData(89, "Warning")]
         [InlineData(60, "Warning")]   // the exact threshold — >= 60 is Warning
-        [InlineData(59, "Critical")]
-        [InlineData(0, "Critical")]
+        [InlineData(59, "Warning")]
+        [InlineData(0, "Warning")]
         public void MapsPercentToExpectedText(int healthPercent, string expected)
         {
             string actual = HardwareService.HealthTextFromPercent(healthPercent, currentStatus: "");

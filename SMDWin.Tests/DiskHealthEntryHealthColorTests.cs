@@ -5,7 +5,7 @@ using Xunit;
 namespace SMDWin.Tests
 {
     // DiskHealthEntry.HealthColor follows the one verdict of the disk (DriveVerdict): green = healthy, amber = needs attention,
-    // red = failing, grey = no SMART data. For a disk judged by its SMART score alone the limits are 90 / 60, the same as
+    // red = failing, grey = no SMART data. For a disk judged by its SMART score alone the limit is 90 (a low score alone is a warning), the same as
     // HardwareService.HealthTextFromPercent — the text and the colour must always agree.
     public class DiskHealthEntryHealthColorTests
     {
@@ -21,8 +21,8 @@ namespace SMDWin.Tests
         [InlineData(90, "#22C55E")]  // exact threshold — green
         [InlineData(89, "#F59E0B")]
         [InlineData(60, "#F59E0B")]  // exact threshold — amber
-        [InlineData(59, "#EF4444")]
-        [InlineData(1, "#EF4444")]
+        [InlineData(59, "#F59E0B")]  // a low score alone is a warning, not "critical"
+        [InlineData(1, "#F59E0B")]
         public void HealthColor_MatchesExpectedHex(int healthPercent, string expectedHex)
         {
             Assert.Equal(expectedHex, Disk(healthPercent).HealthColor);
