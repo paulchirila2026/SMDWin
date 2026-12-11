@@ -809,6 +809,9 @@ namespace SMDWin.Models
         public bool   IsNew        { get; set; }
         /// <summary>A short label when the process looks like it leaks ("Handle leak"), "" otherwise; the evidence is in LeakTip.</summary>
         public string LeakTag      { get; set; } = "";
+        /// <summary>Tree view: the indent of the row (16 px per level) and the "└ " before a child process.</summary>
+        public double TreeIndentPx { get; set; }
+        public string TreeGlyph    { get; set; } = "";
         public string LeakTip      { get; set; } = "";
         public bool   HasLeak      => LeakTag.Length > 0;
 

@@ -1585,6 +1585,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "tree": "Arbore",
+    "each_program_with_the_processes_it_started_under_it": "Fiecare program, cu procesele pornite de el dedesubt",
     "hardware_id": "ID hardware",
     "cannot_wake_the_pc": "Nu poate trezi PC-ul",
     "little_life_left": "Viață rămasă puțină",

@@ -3116,6 +3116,9 @@
                 </ui:Button>
                 <ui:Button x:Name="BtnTabAll" Appearance="Secondary" Click="TabAll_Click" Margin="0,0,2,0" Padding="12,5">
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Viewbox Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Path Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" Data="F1 M3.25,17.5 A1.25,1.25 0 0 1 3.25,20 A1.25,1.25 0 0 1 3.25,17.5 M6.75,18 L21.25,18 A0.75,0.75 0 0 1 21.35,19.5 L6.75,19.5 A0.75,0.75 0 0 1 6.65,18 Z L21.25,18 Z M3.25,11 A1.25,1.25 0 0 1 3.25,13.5 A1.25,1.25 0 0 1 3.25,11 M6.75,11.5 L21.25,11.5 A0.75,0.75 0 0 1 21.35,13 L6.75,13 A0.75,0.75 0 0 1 6.65,11.5 Z L21.25,11.5 Z M3.25,4.5 A1.25,1.25 0 0 1 3.25,7 A1.25,1.25 0 0 1 3.25,4.5 M6.75,5 L21.25,5 A0.75,0.75 0 0 1 21.35,6.5 L6.75,6.5 A0.75,0.75 0 0 1 6.65,5 Z L21.25,5 Z"/></Canvas></Viewbox><TextBlock Text="All" VerticalAlignment="Center"/></StackPanel>
+                </ui:Button>
+                <ui:Button x:Name="BtnTabTree" Appearance="Secondary" Click="TabTree_Click" Margin="0,0,2,0" Padding="12,5" ToolTip="Each program with the processes it started under it">
+                  <TextBlock Text="Tree" VerticalAlignment="Center"/>
                 </ui:Button></StackPanel></Border>
               <TextBlock x:Name="TxtProcCount" Text="—" FontFamily="{StaticResource NumFont}" FontSize="17" FontWeight="SemiBold"
                          Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="10,0,5,0"/>
@@ -3217,6 +3220,8 @@
                       <DataTemplate>
                         <StackPanel Margin="6,3" VerticalAlignment="Center" ToolTip="{Binding SignTooltip}">
                           <StackPanel Orientation="Horizontal">
+                            <Border Width="{Binding TreeIndentPx}"/>
+                            <TextBlock Text="{Binding TreeGlyph}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="NEW" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource AccentBrush}" ToolTip="First time seen on this computer"

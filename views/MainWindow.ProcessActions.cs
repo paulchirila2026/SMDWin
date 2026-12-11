@@ -248,5 +248,37 @@ namespace SMDWin.Views
             }
             foreach (int pid in _handleTrack.Keys.Where(k => !alive.Contains(k)).ToList()) _handleTrack.Remove(pid);
         }
+
+        /// <summary>The tree view: each process followed by the ones it started (in the current sort order), 16 px deeper per
+        /// level. A process whose parent is gone or unknown is a root.</summary>
+        private static List<ProcessEntry> AsProcessTree(List<ProcessEntry> sorted)
+        {
+            var byPid = new Dictionary<int, ProcessEntry>();
+            foreach (var p in sorted) byPid[p.Pid] = p;
+            var children = new Dictionary<int, List<ProcessEntry>>();
+            var roots = new List<ProcessEntry>();
+            foreach (var p in sorted)
+            {
+                if (p.ParentPid > 0 && p.ParentPid != p.Pid && byPid.ContainsKey(p.ParentPid))
+                {
+                    if (!children.TryGetValue(p.ParentPid, out var l)) children[p.ParentPid] = l = new List<ProcessEntry>();
+                    l.Add(p);
+                }
+                else roots.Add(p);
+            }
+            var result = new List<ProcessEntry>(sorted.Count);
+            var seen = new HashSet<int>();
+            void Walk(ProcessEntry p, int depth)
+            {
+                if (!seen.Add(p.Pid)) return;   // a PID reused by Windows can make a loop
+                p.TreeIndentPx = Math.Min(depth, 8) * 16;
+                p.TreeGlyph = depth > 0 ? "└ " : "";
+                result.Add(p);
+                if (children.TryGetValue(p.Pid, out var kids)) foreach (var k in kids) Walk(k, depth + 1);
+            }
+            foreach (var r in roots) Walk(r, 0);
+            foreach (var p in sorted) if (!seen.Contains(p.Pid)) Walk(p, 0);   // anything left in a loop
+            return result;
+        }
     }
 }

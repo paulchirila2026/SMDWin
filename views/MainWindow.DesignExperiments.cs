@@ -193,9 +193,10 @@ namespace SMDWin.Views
         {
             switch (_currentProcTab)
             {
-                case "apps":       SetTabButtonStyles(BtnTabApps, BtnTabBackground, BtnTabAll); break;
-                case "background": SetTabButtonStyles(BtnTabBackground, BtnTabApps, BtnTabAll); break;
-                default:           SetTabButtonStyles(BtnTabAll, BtnTabApps, BtnTabBackground); break;
+                case "apps":       SetTabButtonStyles(BtnTabApps, BtnTabBackground, BtnTabAll, BtnTabTree); break;
+                case "background": SetTabButtonStyles(BtnTabBackground, BtnTabApps, BtnTabAll, BtnTabTree); break;
+                case "tree":       SetTabButtonStyles(BtnTabTree, BtnTabApps, BtnTabBackground, BtnTabAll); break;
+                default:           SetTabButtonStyles(BtnTabAll, BtnTabApps, BtnTabBackground, BtnTabTree); break;
             }
         }
 

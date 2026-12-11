@@ -40,7 +40,7 @@ namespace SMDWin.Views
             if (firstLoad)
             {
                 try { ShowLoading(_LS("Processes", "Loading")); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                try { SetTabButtonStyles(BtnTabApps, BtnTabBackground, BtnTabAll); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                try { SetTabButtonStyles(BtnTabApps, BtnTabBackground, BtnTabAll, BtnTabTree); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
             }
             try
             {
@@ -296,19 +296,25 @@ namespace SMDWin.Views
         private void TabApps_Click(object s, RoutedEventArgs e)
         {
             _currentProcTab = "apps";
-            SetTabButtonStyles(BtnTabApps, BtnTabBackground, BtnTabAll);
+            SetTabButtonStyles(BtnTabApps, BtnTabBackground, BtnTabAll, BtnTabTree);
             ApplyProcFilter();
         }
         private void TabBackground_Click(object s, RoutedEventArgs e)
         {
             _currentProcTab = "background";
-            SetTabButtonStyles(BtnTabBackground, BtnTabApps, BtnTabAll);
+            SetTabButtonStyles(BtnTabBackground, BtnTabApps, BtnTabAll, BtnTabTree);
+            ApplyProcFilter();
+        }
+        private void TabTree_Click(object s, RoutedEventArgs e)
+        {
+            _currentProcTab = "tree";
+            SetTabButtonStyles(BtnTabTree, BtnTabApps, BtnTabBackground, BtnTabAll);
             ApplyProcFilter();
         }
         private void TabAll_Click(object s, RoutedEventArgs e)
         {
             _currentProcTab = "all";
-            SetTabButtonStyles(BtnTabAll, BtnTabApps, BtnTabBackground);
+            SetTabButtonStyles(BtnTabAll, BtnTabApps, BtnTabBackground, BtnTabTree);
             ApplyProcFilter();
         }
         private void SetTabButtonStyles(Wpf.Ui.Controls.Button active, params Wpf.Ui.Controls.Button[] inactive)
@@ -361,6 +367,8 @@ namespace SMDWin.Views
                 _         => source.OrderByDescending(p => p.CpuPct).ToList()
             };
 
+            foreach (var p in source) { p.TreeIndentPx = 0; p.TreeGlyph = ""; }
+            if (_currentProcTab == "tree" && string.IsNullOrEmpty(search)) source = AsProcessTree(source);
             source = KeepProcOrder(source);
             int selectedPid = (ProcessesGrid.SelectedItem as ProcessEntry)?.Pid ?? -1;
             var selectedPids = ProcessesGrid.SelectedItems.OfType<ProcessEntry>().Select(x => x.Pid).ToHashSet();

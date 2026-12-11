@@ -1777,6 +1777,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "tree": "Arborescence",
+    "each_program_with_the_processes_it_started_under_it": "Chaque programme avec les processus qu’il a lancés en dessous",
     "hardware_id": "ID matériel",
     "cannot_wake_the_pc": "Ne peut pas sortir le PC de la veille",
     "little_life_left": "Peu de durée de vie restante",

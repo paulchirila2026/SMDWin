@@ -1777,6 +1777,8 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "tree": "Baum",
+    "each_program_with_the_processes_it_started_under_it": "Jedes Programm mit den von ihm gestarteten Prozessen darunter",
     "hardware_id": "Hardware-ID",
     "cannot_wake_the_pc": "Kann den PC nicht wecken",
     "little_life_left": "Wenig Restlebensdauer",
