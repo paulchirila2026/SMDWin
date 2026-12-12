@@ -38,7 +38,7 @@ namespace SMDWin.Views
 
             ButtonContrastGuard.Install();
 
-            try { ThemeManager.ThemeChanged += () => Dispatcher.BeginInvoke(new Action(RefreshThemedIcons), System.Windows.Threading.DispatcherPriority.Background); }
+            try { ThemeManager.ThemeChanged += () => { if (!ThemeManager.AccentOnlyChange) Dispatcher.BeginInvoke(new Action(RefreshThemedIcons), System.Windows.Threading.DispatcherPriority.Background); }; }
             catch (Exception ex) { AppLogger.Warning(ex, "DashRows_Loaded: theme icons"); }
 
             try { InitDashBatteryRow(); }

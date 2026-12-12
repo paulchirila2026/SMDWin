@@ -1258,6 +1258,9 @@ namespace SMDWin.Services
 
         private static string _sectionPage = "Dashboard";
 
+        /// <summary>True while ThemeChanged is raised for a page colour (Spectrum), not for a new theme.</summary>
+        public static bool AccentOnlyChange { get; private set; }
+
         /// <summary>Sections: one colour per page (Light, Dark). No green, amber or red — those are for states only.</summary>
         public static readonly Dictionary<string, (string Light, string Dark)> SectionColors = new()
         {
@@ -1408,7 +1411,12 @@ namespace SMDWin.Services
                 var tertiary = Color.FromRgb((byte)Math.Max(0, c.R - 28), (byte)Math.Max(0, c.G - 28), (byte)Math.Max(0, c.B - 28));
                 Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(c, c, c, tertiary);
                 _lastAppliedSignature = null;   // the next full Apply must repaint with the page colour
+                // only the accent changed: the listeners redraw their colours, but the heavy work of a real theme change
+                // (walking the whole window to re-tie status colours, the themed icons, the background) is skipped — it made
+                // every page change take ~0.5 s with Spectrum (log of 12.12)
+                AccentOnlyChange = true;
                 try { ThemeChanged?.Invoke(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                finally { AccentOnlyChange = false; }
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.ApplySectionAccent"); }
         }

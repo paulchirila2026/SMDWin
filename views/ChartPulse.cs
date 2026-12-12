@@ -10,9 +10,11 @@ using Point = System.Windows.Point;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// The soft pulse around the dot at the end of a chart line: a ring of the line colour that grows and fades, every 1.8 s.
-    /// It is part of the drawing (animated by WPF itself), so the chart is not redrawn for it. All charts share the same two
-    /// timers, so their pulses stay in step. Nothing is drawn with animations turned off in Settings.
+    /// The soft pulse around the dot at the end of a chart line: a ring of the line colour that fades in and out, every 1.8 s.
+    /// Only the brush is animated (one shared clock, applied once per colour). The ring used to grow too, with an animation
+    /// clock passed to DrawEllipse on every redraw — WPF then subscribes one listener per redraw to that clock and never lets
+    /// go, so after an hour on the Dashboard every frame cost ~70 ms and the GC ran a full collection several times a second
+    /// (log of 12.12, build 162). Nothing is drawn with animations turned off in Settings.
     /// </summary>
     internal static class ChartPulse
     {
@@ -65,7 +67,7 @@ namespace SMDWin.Views
             try
             {
                 EnsureClocks();
-                dc.DrawEllipse(Brush(color), null, center, null, 3.5, _radius, 3.5, _radius);
+                dc.DrawEllipse(Brush(color), null, center, 7.5, 7.5);   // a fixed radius: no clock in the drawing itself
             }
             catch (Exception ex) { AppLogger.Debug($"ChartPulse.Draw: {ex.Message}"); }
         }

@@ -140,6 +140,7 @@ namespace SMDWin.Views
                     // Update per-page accent color for the active nav button
                     SMDWin.Services.ThemeManager.SetNavPageAccent(panel, Application.Current.Resources);
                     HighlightActiveNavIcon(panel);
+                    if (SMDWin.Services.ThemeManager.StyleName == "Sections") { RefreshChartPens(SettingsService.Current.ThemeName); _renderDirty = true; }
                 }
                 _currentPanel = panel;
                 // Update breadcrumb

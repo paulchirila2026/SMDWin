@@ -615,7 +615,7 @@ namespace SMDWin.Views
             SMDWin.Services.BootTiming.Mark("MainWindow(): before InitializeComponent");
             InitializeComponent();
             // texts coloured with a fixed status brush keep the old theme's colour — tied to the theme after every change
-            SMDWin.Services.ThemeManager.ThemeChanged += () => Dispatcher.BeginInvoke(new Action(RemapStatusColorsAfterTheme), System.Windows.Threading.DispatcherPriority.Background);
+            SMDWin.Services.ThemeManager.ThemeChanged += () => { if (!SMDWin.Services.ThemeManager.AccentOnlyChange) Dispatcher.BeginInvoke(new Action(RemapStatusColorsAfterTheme), System.Windows.Threading.DispatcherPriority.Background); };
             // every modal window opened over the app (reports, driver search, PDF export…) dims the window behind it, like the dialogs
             ModalDim.Register();
             SetupResponsiveSoftwarePages();

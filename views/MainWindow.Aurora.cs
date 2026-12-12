@@ -43,7 +43,7 @@ namespace SMDWin.Views
             UpdateAuroraAlert();
             if (_auroraHooked) return;
             _auroraHooked = true;
-            ThemeManager.ThemeChanged += () => Dispatcher.InvokeAsync(RenderAurora, DispatcherPriority.Background);
+            ThemeManager.ThemeChanged += () => { if (!ThemeManager.AccentOnlyChange) Dispatcher.InvokeAsync(RenderAurora, DispatcherPriority.Background); };
             DpiChanged += (_, _) => ScheduleAurora();
             // the chart pulses stop while nothing is shown
             void SyncPulse() => ChartPulse.Pause(WindowState == WindowState.Minimized || !IsVisible);
