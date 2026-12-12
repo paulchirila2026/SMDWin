@@ -5,6 +5,28 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+## [0.4.6 Beta] — December 2026
+
+### Added
+- Network › Settings: address, mask, gateway and DNS per network card; 10 DNS presets timed from this PC; a free-address check and "Find a free one"; a backup before every change, named backups, export / import; an automatic undo after 30 s unless confirmed, with router / name / internet checks; adapter order, encrypted DNS (Windows 11), hosts file, proxy, MAC address; the quick repairs (flush DNS, renew IP, MTU, winsock) plus a full network reset, in a 2 × 2 card grid. The Quick fixes tab is part of it now.
+- Themes: Settings › Appearance › Style — Blue, Graphite, Duotone and Spectrum (per-page colours), each on Light and Dark. The chart colour comes from the theme (the right-click "Chart color" choice is gone); the accent colours moved to the Experiments window; Mica is an on / off switch.
+- Drivers: problems first, main components, a folded tree of the other devices (virtual ones hidden), details under the row, a context menu with wake-from-sleep and power-saving switches.
+- Process Monitor: tree tab with folding, multi-select, priority, efficiency mode, low disk priority, end process tree, memory dump, Find window, extra columns (threads, handles, parent, publisher), possible leaks marked, the program's full name, tooltips on every action.
+- Self-test: smartctl dumps of every drive, only the current session's log, private details (serials, MAC, public IP) hidden.
+- A restore point before Optimize, the Windows Update switch and disabling services (at most one an hour).
+
+### Changed
+- Disk verdict: wear and bad sectors only from the attributes that mean them (pre-fail vs old-age), life left only from model-reliable counters, a few bad sectors = Watch, many = Failing, a score under 90 = Watch only; data written and SSD life checked for sense; a failed self-test, smartctl's warning bit and recent unreadable areas count.
+- GPU benchmark: implausible timings rejected (very fast calls, identical samples, memory read far above copy); marks from 1 to 10.
+- Device drawings at real size: rear view in desktop bays (SATA plugs as on a real drive), top view elsewhere; M.2 SATA vs NVMe; the all-in-one power supply seen from above.
+- Sensors every 3 s while the window is in the background; Temp & Stress Top processes can fold; fan duty shown per fan.
+- About: version and build.
+
+### Fixed
+- Crash when opening Drivers on some PCs (an animation while the list was emptied).
+- PCs with a broken WMI: CPU, RAM and graphics read another way; the self-test reports it.
+- LAN scan: "NEW" is a label, not part of the name.
+
 ## [0.4.5 Beta] — December 2026
 
 ### Changed
