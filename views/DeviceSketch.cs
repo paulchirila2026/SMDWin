@@ -747,18 +747,13 @@ namespace SMDWin.Views
             }
             else { b.Rect(212, 237, 80, 24, 2.5, Sty.Faint); b.Screw(287, 249); }
             b.Rect(318, 244, 26, 22, 2, Sty.Ln2);
-            // the power supply, drawn as one: a closed box with its fan grille, the rating label (a lightning bolt), the mains
-            // socket and the switch — recognisable at a glance as "the PSU"
+            // the power supply seen from above, as it sits inside an all-in-one: a flat metal box with a row of vent slots
+            // and a lightning bolt on its lid — no fan or plugs (those belong to a desktop PC's supply, seen from the back)
             b.Rect(104, 140, 72, 128, 4);
-            b.Circ(140, 184, 28); b.Circ(140, 184, 22, Sty.Faint); b.Circ(140, 184, 15, Sty.Faint); b.Circ(140, 184, 8, Sty.Faint);
-            b.Line(140, 158, 140, 210, Sty.Faint); b.Line(114, 184, 166, 184, Sty.Faint);
-            b.Circ(140, 184, 3.5, Sty.Ln2);
-            b.Rect(114, 220, 52, 18, 2, Sty.Ln2);
-            b.Path("M141 223 L134 230 H139 L136 236 L145 228 H140 L143 223 Z", Sty.Ln2);
-            b.Line(149, 227, 161, 227, Sty.Faint); b.Line(149, 232, 158, 232, Sty.Faint);
-            b.Path("M120 246 H144 V254 L140 260 H124 L120 254 Z", Sty.Ln2);
-            b.Rect(125, 250, 2.5, 5, 0.6, Sty.Faint); b.Rect(130.75, 250, 2.5, 5, 0.6, Sty.Faint); b.Rect(136.5, 250, 2.5, 5, 0.6, Sty.Faint);
-            b.Rect(152, 246, 12, 14, 2, Sty.Ln2); b.Line(155, 253, 161, 253, Sty.Faint);
+            b.Rect(110, 146, 60, 116, 2.5, Sty.Faint);
+            for (int i = 0; i < 6; i++) b.Rect(116 + i * 8.4, 152, 4, 18, 2, Sty.Faint);
+            b.Path("M146 186 L126 214 H140 L132 240 L156 208 H142 L150 186 Z", Sty.Ln2);
+            b.Line(118, 252, 162, 252, Sty.Faint);
             b.Screw(109, 145); b.Screw(171, 145); b.Screw(109, 263); b.Screw(171, 263);
             // right column behind the panel: slim optical drive at the top, 2.5" drive under it
             if (hw.Optical) b.Optical(432, 56, 66, 66);

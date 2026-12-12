@@ -208,6 +208,23 @@ namespace SMDWin.Services
             catch (Exception ex) { return ex.Message; }
         });
 
+        // ── full reset ──────────────────────────────────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Winsock, the TCP/IP settings, the DNS cache and the system proxy back to the Windows defaults (the "Network reset"
+        /// of Windows, without removing the adapters). Needs a restart. Returns the error, or null.
+        /// </summary>
+        public static Task<string?> FullResetAsync() => Task.Run(() =>
+        {
+            var errors = new List<string>();
+            foreach (var (exe, args) in new[] { ("netsh", "winsock reset"), ("netsh", "int ip reset"), ("netsh", "int ipv6 reset"), ("netsh", "winhttp reset proxy"), ("ipconfig", "/flushdns") })
+            {
+                var (ok, o) = Run(exe, args, 60000);
+                if (!ok && o.Length > 0 && !o.Contains("restart", StringComparison.OrdinalIgnoreCase)) errors.Add(args + ": " + o);
+            }
+            return errors.Count == 0 ? (string?)null : string.Join("\n", errors);
+        });
+
         // ── encrypted DNS ───────────────────────────────────────────────────────────────────────────────────────────
 
         /// <summary>Encrypted DNS exists from Windows 11 (build 22000).</summary>

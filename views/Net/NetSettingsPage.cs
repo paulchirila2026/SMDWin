@@ -15,6 +15,7 @@ using Brushes             = System.Windows.Media.Brushes;
 using Button              = System.Windows.Controls.Button;
 using ComboBox            = System.Windows.Controls.ComboBox;
 using ContextMenu         = System.Windows.Controls.ContextMenu;
+using Control             = System.Windows.Controls.Control;
 using Cursors             = System.Windows.Input.Cursors;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 using MenuItem            = System.Windows.Controls.MenuItem;
@@ -57,8 +58,16 @@ namespace SMDWin.Views.Net
         private NetBackup? _undoBackup;
         private TextBlock? _revertCount, _revertChecks;
 
-        public NetSettingsPage()
+        private readonly Action? _flushDns, _renewIp, _winsock, _mtu;
+        private readonly TextBlock? _fixStatusSource, _mtuSource;
+
+        public NetSettingsPage() : this(null, null, null, null, null, null) { }
+
+        /// <summary>The repairs (flush DNS, renew, winsock, MTU) come from the Network page, which already does them.</summary>
+        public NetSettingsPage(TextBlock? statusSource, TextBlock? mtuSource, Action? flushDns, Action? renewIp, Action? winsock, Action? mtu)
         {
+            _fixStatusSource = statusSource; _mtuSource = mtuSource;
+            _flushDns = flushDns; _renewIp = renewIp; _winsock = winsock; _mtu = mtu;
             Title = PT("Network settings");
             var root = new StackPanel { Margin = new Thickness(0) };
             var header = NetWindowHelper.ToolHeader(PT("Network settings"),
@@ -69,28 +78,34 @@ namespace SMDWin.Views.Net
             root.Children.Add(header);
             root.Children.Add(_adapterRow);
 
-            var cols = new Grid();
-            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
-            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var ipCard = NetWindowHelper.CardWithHead("Address", PT("IP address"), _ipBody);
+            // four cards in a 2 × 2 grid, two equal columns; the cards of a row are as tall as each other, so the edges
+            // line up (the same look as Settings): 1 addresses · 2 DNS / 3 backup and advanced · 4 quick repairs
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            void Put(FrameworkElement card, int row, int col)
+            {
+                card.VerticalAlignment = VerticalAlignment.Stretch;
+                card.Margin = new Thickness(0);
+                Grid.SetRow(card, row); Grid.SetColumn(card, col);
+                grid.Children.Add(card);
+            }
+            Put(NetWindowHelper.CardWithHead("1", PT("Addresses"), _ipBody), 0, 0);
             var dnsLink = LinkText(PT("Full comparison in DNS →"), () => OpenTool("Dns"));
-            var dnsCard = NetWindowHelper.CardWithHead("DNS", PT("DNS servers"), _dnsBody, null, dnsLink);
-            ipCard.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(dnsCard, 2);
-            cols.Children.Add(ipCard); cols.Children.Add(dnsCard);
-            root.Children.Add(cols);
-
-            var cols2 = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-            cols2.ColumnDefinitions.Add(new ColumnDefinition());
-            cols2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-            cols2.ColumnDefinitions.Add(new ColumnDefinition());
-            var backupCard = NetWindowHelper.CardWithHead("Backup", PT("Backups of the network settings"), BuildBackupBody());
-            var advCard = NetWindowHelper.CardWithHead("Advanced", PT("Advanced"), _advBody);
-            backupCard.VerticalAlignment = VerticalAlignment.Top; advCard.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(advCard, 2);
-            cols2.Children.Add(backupCard); cols2.Children.Add(advCard);
-            root.Children.Add(cols2);
+            Put(NetWindowHelper.CardWithHead("2", PT("DNS servers"), _dnsBody, null, dnsLink), 0, 2);
+            var backupAndAdvanced = new StackPanel();
+            backupAndAdvanced.Children.Add(BuildBackupBody());
+            var sep = new Border { Height = 1, Margin = new Thickness(0, 12, 0, 10) };
+            sep.SetResourceReference(Border.BackgroundProperty, "RowSeparatorBrush");
+            backupAndAdvanced.Children.Add(sep);
+            backupAndAdvanced.Children.Add(_advBody);
+            Put(NetWindowHelper.CardWithHead("3", PT("Backup and advanced"), backupAndAdvanced), 2, 0);
+            Put(NetWindowHelper.CardWithHead("4", PT("Quick repairs"), BuildFixes()), 2, 2);
+            root.Children.Add(grid);
             BuildAdvanced();
 
             BuildApplyBar();
@@ -362,57 +377,71 @@ namespace SMDWin.Views.Net
             _dnsBody.Children.Clear();
             var w = _want;
             if (w == null) return;
-            _dnsBody.Children.Add(Txt(PT("The times are measured now, from this PC: lower is better."), "TextSecondaryBrush", Ui.FontS));
 
-            UniformGrid Grid3() => new() { Columns = 3, Margin = new Thickness(-4, 4, -4, 0) };
-            Border Tile(string name, string addr, string note, int ms, bool on, Action pick)
+            // a compact list: one 30 px line per server (a round mark, the name, the time measured from this PC); the
+            // addresses and what the server does are shown once, under the list, for the chosen one (and in the tooltip)
+            UniformGrid Two() => new() { Columns = 2, Margin = new Thickness(-4, 2, -4, 0) };
+            FrameworkElement Line(string name, string tip, int ms, bool on, Action pick)
             {
-                var sp = new StackPanel();
-                var top = new DockPanel();
+                var g = new Grid { Height = 30 };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
+                g.ColumnDefinitions.Add(new ColumnDefinition());
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var ring = new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1.5), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
+                ring.SetResourceReference(Border.BorderBrushProperty, on ? "AccentBrush" : "TextSecondaryBrush");
+                if (on)
+                {
+                    var dot = new Border { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                    dot.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+                    ring.Child = dot;
+                }
+                var n = Txt(name, bold: on); n.TextWrapping = TextWrapping.NoWrap; n.TextTrimming = TextTrimming.CharacterEllipsis; n.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(n, 1);
+                g.Children.Add(ring); g.Children.Add(n);
                 if (ms != -2)
                 {
-                    var t = Txt(ms < 0 ? (ms == -1 ? PT("no answer") : "…") : ms + " ms",
+                    var t = Txt(ms == -3 ? "…" : ms < 0 ? PT("no answer") : ms + " ms",
                                 ms < 0 ? "TextSecondaryBrush" : ms < 25 ? "StatusOkBrush" : ms < 60 ? "TextSecondaryBrush" : "StatusWarnBrush", Ui.FontXS, mono: true);
-                    t.VerticalAlignment = VerticalAlignment.Center;
-                    DockPanel.SetDock(t, Dock.Right); top.Children.Add(t);
+                    t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(8, 0, 0, 0);
+                    Grid.SetColumn(t, 2); g.Children.Add(t);
                 }
-                var n = Txt(name, bold: true); n.TextWrapping = TextWrapping.NoWrap; n.TextTrimming = TextTrimming.CharacterEllipsis;
-                top.Children.Add(n);
-                sp.Children.Add(top);
-                if (addr.Length > 0) sp.Children.Add(Txt(addr, "TextSecondaryBrush", Ui.FontXS, mono: true));
-                if (note.Length > 0) sp.Children.Add(Txt(note, "TextSecondaryBrush", Ui.FontXS));
-                var c = Card(sp, on);
-                c.Margin = new Thickness(4); c.MinHeight = 62;
+                var c = new Border { Child = g, Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(4, 1, 4, 1), CornerRadius = new CornerRadius(5), Cursor = Cursors.Hand, ToolTip = tip, Background = Brushes.Transparent };
+                if (on) c.SetResourceReference(Border.BackgroundProperty, "RowSelectBrush");
+                else
+                {
+                    c.MouseEnter += (_, _) => c.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
+                    c.MouseLeave += (_, _) => c.Background = Brushes.Transparent;
+                }
                 c.MouseLeftButtonUp += (_, _) => { pick(); RenderDns(); UpdateApplyBar(); };
                 return c;
             }
             bool IsPreset(DnsPreset p) => !w.DnsAuto && !_customDns && w.Dns.Count > 0 && w.Dns[0] == p.Primary;
             int Ms(string ip) => _dnsMs.TryGetValue(ip, out var v) ? v : -3;
+            string Tip(DnsPreset p) => p.Primary + " · " + p.Secondary + (p.Note.Length > 0 ? "\n" + PT(p.Note) : "");
 
-            _dnsBody.Children.Add(Label(PT("General use")));
-            var g1 = Grid3();
-            g1.Children.Add(Tile(PT("The router"), _orig?.DnsAuto == true && _orig.Dns.Count > 0 ? _orig.Dns[0] : PT("automatic"), PT("what the provider gives"),
-                                 _routerDnsMs == -2 ? -3 : _routerDnsMs, w.DnsAuto, () => { w.DnsAuto = true; _customDns = false; w.Dns = _orig?.DnsAuto == true ? new(_orig.Dns) : new(); }));
+            var lbl1 = Label(PT("General use")); lbl1.Margin = new Thickness(0, 0, 0, 2);
+            _dnsBody.Children.Add(lbl1);
+            var g1 = Two();
+            string routerDns = _orig?.DnsAuto == true && _orig.Dns.Count > 0 ? _orig.Dns[0] : PT("automatic");
+            g1.Children.Add(Line(PT("The router"), routerDns + "\n" + PT("what the provider gives"), _routerDnsMs == -2 ? -3 : _routerDnsMs, w.DnsAuto,
+                                 () => { w.DnsAuto = true; _customDns = false; w.Dns = _orig?.DnsAuto == true ? new(_orig.Dns) : new(); }));
             foreach (var p in NetConfigService.Presets.Where(p => !p.Family))
-                g1.Children.Add(Tile(p.Name, p.Primary + " · " + p.Secondary, p.Note.Length > 0 ? PT(p.Note) : "", Ms(p.Primary), IsPreset(p),
-                                     () => { w.DnsAuto = false; _customDns = false; w.Dns = new() { p.Primary, p.Secondary }; }));
+                g1.Children.Add(Line(p.Name, Tip(p), Ms(p.Primary), IsPreset(p), () => { w.DnsAuto = false; _customDns = false; w.Dns = new() { p.Primary, p.Secondary }; }));
             _dnsBody.Children.Add(g1);
 
             _dnsBody.Children.Add(Label(PT("Protection for children")));
-            var g2 = Grid3();
+            var g2 = Two();
             foreach (var p in NetConfigService.Presets.Where(p => p.Family))
-                g2.Children.Add(Tile(PT(p.Name), p.Primary + " · " + p.Secondary, p.Note.Length > 0 ? PT(p.Note) : "", Ms(p.Primary), IsPreset(p),
-                                     () => { w.DnsAuto = false; _customDns = false; w.Dns = new() { p.Primary, p.Secondary }; }));
-            g2.Children.Add(Tile(PT("Custom…"), "", PT("your own addresses"), -2, !w.DnsAuto && _customDns,
-                                 () => { w.DnsAuto = false; _customDns = true; }));
+                g2.Children.Add(Line(PT(p.Name), Tip(p), Ms(p.Primary), IsPreset(p), () => { w.DnsAuto = false; _customDns = false; w.Dns = new() { p.Primary, p.Secondary }; }));
+            g2.Children.Add(Line(PT("Custom…"), PT("your own addresses"), -2, !w.DnsAuto && _customDns, () => { w.DnsAuto = false; _customDns = true; }));
             _dnsBody.Children.Add(g2);
 
             if (!w.DnsAuto && _customDns)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
                 _txtDns1 = Box(w.Dns.ElementAtOrDefault(0) ?? ""); _txtDns2 = Box(w.Dns.ElementAtOrDefault(1) ?? "");
-                _txtDns1.Width = 160; _txtDns2.Width = 160; _txtDns2.Margin = new Thickness(8, 0, 0, 0);
-                void Sync() { w.Dns = new[] { _txtDns1!.Text.Trim(), _txtDns2!.Text.Trim() }.Where(s => s.Length > 0).ToList(); UpdateApplyBar(); }
+                _txtDns1.Width = 150; _txtDns2.Width = 150; _txtDns2.Margin = new Thickness(8, 0, 0, 0);
+                void Sync() { w.Dns = new[] { _txtDns1!.Text.Trim(), _txtDns2!.Text.Trim() }.Where(x => x.Length > 0).ToList(); UpdateApplyBar(); }
                 _txtDns1.TextChanged += (_, _) => Sync(); _txtDns2.TextChanged += (_, _) => Sync();
                 row.Children.Add(Txt(PT("Preferred"), "TextSecondaryBrush", Ui.FontS)); row.Children.Add(_txtDns1);
                 var alt = Txt(PT("Alternate"), "TextSecondaryBrush", Ui.FontS); alt.Margin = new Thickness(12, 0, 0, 0);
@@ -420,6 +449,18 @@ namespace SMDWin.Views.Net
                 foreach (var t in row.Children.OfType<TextBlock>()) { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(t.Margin.Left, 0, 8, 0); }
                 _dnsBody.Children.Add(row);
             }
+
+            // the chosen server, once: its addresses and what it does
+            var line = new Border { Height = 1, Margin = new Thickness(0, 10, 0, 8) };
+            line.SetResourceReference(Border.BackgroundProperty, "RowSeparatorBrush");
+            _dnsBody.Children.Add(line);
+            var chosen = NetConfigService.Presets.FirstOrDefault(IsPreset);
+            string pickedText = w.DnsAuto ? PT("The router") + " · " + routerDns
+                              : chosen != null ? PT(chosen.Name) + " · " + chosen.Primary + " · " + chosen.Secondary + (chosen.Note.Length > 0 ? " — " + PT(chosen.Note) : "")
+                              : PT("Custom…") + " · " + string.Join(" · ", w.Dns);
+            var picked = Txt(PT("Chosen:") + " " + pickedText, "TextSecondaryBrush", Ui.FontS);
+            _dnsBody.Children.Add(picked);
+            _dnsBody.Children.Add(Txt(PT("The times are measured now, from this PC: lower is better."), "TextSecondaryBrush", Ui.FontXS));
         }
 
         private async Task MeasureDnsAsync()
@@ -633,7 +674,8 @@ namespace SMDWin.Views.Net
             _backupList.Children.Clear();
             var list = NetConfigService.Backups();
             if (list.Count == 0) { _backupList.Children.Add(NetWindowHelper.Hint(PT("No backup yet."))); return; }
-            foreach (var b in list.Take(8))
+            // the newest 3; the rest fold under "Show all", as the snapshots do
+            foreach (var b in list.Take(_showAllBackups ? 50 : 3))
             {
                 var g = new Grid { Margin = new Thickness(0, 6, 0, 0) };
                 g.ColumnDefinitions.Add(new ColumnDefinition());
@@ -660,7 +702,14 @@ namespace SMDWin.Views.Net
                 g.Children.Add(texts); g.Children.Add(restore); g.Children.Add(more);
                 _backupList.Children.Add(g);
             }
+            if (list.Count > 3)
+            {
+                var more = LinkText(_showAllBackups ? PT("Show fewer") : PT("Show all ({0})", list.Count), () => { _showAllBackups = !_showAllBackups; RenderBackups(); });
+                more.Margin = new Thickness(0, 6, 0, 0);
+                _backupList.Children.Add(more);
+            }
         }
+        private bool _showAllBackups;
 
         private void Export(NetBackup b)
         {
@@ -683,7 +732,69 @@ namespace SMDWin.Views.Net
             catch (Exception ex) { _status.Text = PT("The file holds no network settings.") + " " + ex.Message; }
         }
 
-        // ── advanced (the rest comes in the next batch) ─────────────────────────────────────────────────────────────
+        // ── quick repairs (moved here from the Quick fixes tab) ─────────────────────────────────────────────────────
+
+        private UIElement BuildFixes()
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(Txt(PT("For a connection that misbehaves. A backup of the settings is made before a reset."), "TextSecondaryBrush", Ui.FontS));
+            void Row(string name, string what, string button, Func<Task> act, bool warn = false)
+            {
+                var g = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+                g.ColumnDefinitions.Add(new ColumnDefinition());
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                texts.Children.Add(Txt(name, bold: true));
+                texts.Children.Add(Txt(what, "TextSecondaryBrush", Ui.FontS));
+                var b = NetWindowHelper.SecondaryButton(button);
+                b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(10, 0, 0, 0);
+                if (warn) b.SetResourceReference(Control.ForegroundProperty, "StatusWarnBrush");
+                b.Click += async (_, _) =>
+                {
+                    if (_busy) return;
+                    b.IsEnabled = false;
+                    try { await act(); }
+                    catch (Exception ex) { _status.Text = ex.Message; AppLogger.Swallowed(ex); }
+                    finally { b.IsEnabled = true; }
+                };
+                Grid.SetColumn(b, 1);
+                g.Children.Add(texts); g.Children.Add(b);
+                var line = new Border { Height = 1, Margin = new Thickness(0, 10, 0, 0) };
+                line.SetResourceReference(Border.BackgroundProperty, "RowSeparatorBrush");
+                sp.Children.Add(line);
+                sp.Children.Add(g);
+            }
+            Task Run(Action? a) { a?.Invoke(); return Task.CompletedTask; }
+            Row(PT("Flush DNS"), PT("Clears the saved names. Helps when a site opens on one device but not on this one."), PT("Flush"), () => Run(_flushDns));
+            Row(PT("Release / renew IP"), PT("Asks the router for a new address. The connection drops for a few seconds."), PT("Renew"), () => Run(_renewIp));
+            Row(PT("MTU test"), PT("Finds the largest packet size the connection carries without splitting it."), PT("Test"), () => Run(_mtu));
+            Row(PT("Winsock reset"), PT("Repairs the network stack. Needs a restart afterwards."), PT("Reset"), async () =>
+            {
+                await Task.Run(() => NetConfigService.Save(PT("Before a network reset"), true, _adapters));
+                _winsock?.Invoke();
+                RenderBackups();
+            }, warn: true);
+            Row(PT("Full network reset"), PT("Winsock, the IP settings, the DNS cache and the proxy, all at once — with a backup first. Needs a restart."), PT("Reset all"), async () =>
+            {
+                await Task.Run(() => NetConfigService.Save(PT("Before a network reset"), true, _adapters));
+                var err = await NetAdvanced.FullResetAsync();
+                RenderBackups();
+                _status.Text = err == null ? PT("Network reset done. Restart the computer to finish.") : PT("Windows refused part of the change:") + " " + err;
+                _status.SetResourceReference(TextBlock.ForegroundProperty, err == null ? "TextSecondaryBrush" : "StatusWarnBrush");
+            }, warn: true);
+            // the results of the repairs that the Network page runs (the same text it shows there)
+            foreach (var src in new[] { _fixStatusSource, _mtuSource })
+            {
+                if (src == null) continue;
+                var t = Txt("", "TextSecondaryBrush", Ui.FontS);
+                t.Margin = new Thickness(0, 8, 0, 0);
+                t.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(TextBlock.Text)) { Source = src });
+                sp.Children.Add(t);
+            }
+            return sp;
+        }
+
+        // ── advanced ────────────────────────────────────────────────────────────────────────────────────────────────
 
         partial void BuildAdvancedMore();
 
@@ -698,16 +809,12 @@ namespace SMDWin.Views.Net
             _advBody.Children.Clear();
             BuildAdvancedMore();
             var note = Txt("", "TextSecondaryBrush", Ui.FontS);
-            note.Inlines.Add(PT("Flush DNS, renew the address, winsock and MTU stay in") + " ");
-            var fixes = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(PT("Quick fixes") + " →"));
-            fixes.Click += (_, _) => OpenTool("Fixes");
-            note.Inlines.Add(fixes);
-            note.Inlines.Add(". " + PT("Saved Wi-Fi passwords stay in") + " ");
+            note.Inlines.Add(PT("Saved Wi-Fi passwords stay in") + " ");
             var wifi = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Wi-Fi →"));
             wifi.Click += (_, _) => OpenTool("Wifi");
             note.Inlines.Add(wifi);
             note.Inlines.Add(".");
-            note.Margin = new Thickness(0, 8, 0, 0);
+            note.Margin = new Thickness(0, 4, 0, 0);
             _advBody.Children.Add(note);
         }
     }
