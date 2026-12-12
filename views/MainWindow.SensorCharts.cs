@@ -378,26 +378,16 @@ namespace SMDWin.Views
         private enum ChartValKind { None, Temp, Percent }
         private WpfColor ResolveChartColor(WpfColor identityColor, float? value = null, ChartValKind kind = ChartValKind.None)
         {
-            switch (SettingsService.Current.ChartColorMode)
+            // S160: the theme decides the chart colour (Blue: the accent, Graphite: grey, Duotone: cyan, Sections: the page colour)
+            try
             {
-                case "Accent":
-                    try
-                    {
-                        if (TryFindResource("DataBrush") is SolidColorBrush accentB) return accentB.Color;
-                    }
-                    catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    return identityColor;
-                case "LightBlue": return _chartLightBlue;
-                case "Gray":      return WpfColor.FromRgb(0x9C, 0xA3, 0xAF);
-                case "Gradient":
-                    if (value.HasValue && kind == ChartValKind.Temp)    return GradientTempColor(value.Value);
-                    if (value.HasValue && kind == ChartValKind.Percent) return GradientPercentColor(value.Value);
-                    return _chartLightBlue; // metrics without a natural gradient (Freq/Power/VCore) — fall back to light blue
-                default:          return identityColor; // "Colored"
+                if (TryFindResource("DataBrush") is SolidColorBrush accentB) return accentB.Color;
             }
+            catch (Exception ex) { AppLogger.Debug(ex.Message); }
+            return identityColor;
         }
 
-        private bool IsMonoChartMode => SettingsService.Current.ChartColorMode != "Colored";
+        private bool IsMonoChartMode => true;
 
         private void DrawSlotChart(System.Windows.Controls.Canvas canvas, string tag,
             SMDWin.Services.TempSnapshot? snap, int idx, string valTbName)

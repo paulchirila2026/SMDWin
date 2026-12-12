@@ -126,6 +126,19 @@ namespace SMDWin.Views
             }
 
             NavIcons.Apply(allIcons, activeIconMap.TryGetValue(panel, out var an) ? an : null);
+            // Sections: every page's icon in its own colour, so the menu reads as a colour map of the app
+            if (ThemeManager.StyleName == "Sections")
+            {
+                bool light = ThemeManager.IsLight(ThemeManager.Normalize(SettingsService.Current.ThemeName == "Auto" ? ThemeManager.ResolveAuto() : SettingsService.Current.ThemeName));
+                foreach (var el in allIcons)
+                {
+                    var page = activeIconMap.FirstOrDefault(kv => kv.Value == el.Name).Key;
+                    if (page == null) continue;
+                    var br = new System.Windows.Media.SolidColorBrush(ThemeManager.ParseHex(ThemeManager.SectionHex(page, light)));
+                    br.Freeze();
+                    el.SetValue(System.Windows.Documents.TextElement.ForegroundProperty, br);
+                }
+            }
             if (!activeIconMap.TryGetValue(panel, out var activeName)) return;
             foreach (var el in allIcons.Where(i => i.Name == activeName))
                 el.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "SbItemActiveIconBrush");
@@ -323,7 +336,7 @@ namespace SMDWin.Views
 
             try
             {
-                string accentHex = SMDWin.Services.ThemeManager.GetAccentHex(SettingsService.Current.AccentName);
+                string accentHex = SMDWin.Services.ThemeManager.CurrentAccentHex;
                 var baseColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(accentHex);
                 bool isDark = wpfUiTheme == Wpf.Ui.Appearance.ApplicationTheme.Dark;
 
@@ -347,7 +360,8 @@ namespace SMDWin.Views
 
             try
             {
-                var onAccent = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.White);
+                var onAccent = new System.Windows.Media.SolidColorBrush(SMDWin.Services.ThemeManager.OnAccentIsDark
+                    ? System.Windows.Media.Color.FromRgb(0x18, 0x18, 0x1B) : System.Windows.Media.Colors.White);
                 onAccent.Freeze();
                 var appRes = System.Windows.Application.Current.Resources;
                 appRes["AccentButtonForeground"]            = onAccent;
@@ -405,7 +419,8 @@ namespace SMDWin.Views
             if (SidebarAccentGlow != null)
                 SidebarAccentGlow.Background = System.Windows.Media.Brushes.Transparent;
             // Initialize per-page accent with default (Dashboard)
-            ThemeManager.SetNavPageAccent("Dashboard", Application.Current.Resources);
+            ThemeManager.SetNavPageAccent(_currentPanel ?? "Dashboard", Application.Current.Resources);
+            HighlightActiveNavIcon(_currentPanel ?? "Dashboard");
             ApplySidebarShadow(SettingsService.Current.ThemeName);
             RefreshChartPens(SettingsService.Current.ThemeName);
             __Lap("SidebarShadow+ChartPens");
@@ -520,6 +535,13 @@ namespace SMDWin.Views
             {
                 bool isDark = ThemeManager.IsDark(SettingsService.Current.ThemeName);
 
+                // Duotone: the menu is a solid indigo block, with or without Mica
+                if (ThemeManager.StyleName == "Duotone" && TryFindResource("DuotoneSidebarBrush") is System.Windows.Media.Brush duo)
+                {
+                    System.Windows.Application.Current.Resources["SidebarAcrylicBrush"] = duo;
+                    return;
+                }
+
                 if (micaActive)
                 {
                     // A neutral translucent layer: low alpha so Mica dominates the colour.
@@ -618,9 +640,8 @@ namespace SMDWin.Views
             _pen70 = light ? MakeChartPen(100, 116, 139, 0.5, 55)
                            : MakeChartPen(100, 116, 139, 0.4, 35);
             // CPU line — use current accent color for consistency with UI theme
-            var accentForChart = SMDWin.Services.ThemeManager.GetAccentHex(
-                SMDWin.Services.SettingsService.Current.AccentName);
-            var accentRgb = SMDWin.Services.ThemeManager.ParseHex(accentForChart);
+            var accentRgb = TryFindResource("DataColor") is WpfColor dc ? dc
+                : SMDWin.Services.ThemeManager.ParseHex(SMDWin.Services.ThemeManager.CurrentAccentHex);
             _penCpu = MakeChartPen(accentRgb.R, accentRgb.G, accentRgb.B, 1.5);
             // GPU line — always orange (semantic: heat/temperature)
             _penGpu = MakeChartPen(234, 88, 12, 1.5);
@@ -658,6 +679,18 @@ namespace SMDWin.Views
                 _       => themeName,
             };
             TxtCurrentTheme.Text = LanguageService.S("Settings", "CurrentThemeLabel", "Current theme:") + " " + name + (auto ? " (auto)" : "");
+        }
+
+        /// <summary>Blue · Graphite · Duotone · Sections (on top of Light / Dark).</summary>
+        public void SetThemeStyle(string style)
+        {
+            if (style is not ("Blue" or "Graphite" or "Duotone" or "Sections")) return;
+            if (SettingsService.Current.ThemeStyle == style) return;
+            SettingsService.Current.ThemeStyle = style;
+            string oldTheme = SettingsService.Current.ThemeName;
+            AnimateThemeTransition(oldTheme, oldTheme, () => ApplyCurrentTheme());
+            _chartDefs.Clear(); _slotDrawn.Clear(); _renderDirty = true;
+            _ = System.Threading.Tasks.Task.Run(() => { try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Debug(ex.Message); } });
         }
 
         public void SetAccentPreset(string accent)

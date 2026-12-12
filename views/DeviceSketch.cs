@@ -386,7 +386,7 @@ namespace SMDWin.Views
 
             /// <summary>
             /// The SATA plugs seen from the back, as on a real drive: one plastic frame, the data slot (7 contacts) on the left and
-            /// the power slot (15 contacts) on the right, each with its L-shaped key at the outer end. Returns the frame's width.
+            /// the power slot (15 contacts) on the right, each with its L-shaped key at the inner end (towards the gap between them). Returns the frame's width.
             /// </summary>
             private double SataRear(Mm m, double u, double v, double sc)
             {
@@ -394,12 +394,12 @@ namespace SMDWin.Views
                 double W = fr + dw + gap + pw + fr;
                 MRect(m, u, v, W, h + fr * 1.4, 0.6 * sc, Sty.Ln2);
                 double sx = u + fr, sy = v + fr * 0.7, px = sx + dw + gap;
-                Path(Poly(m, sx, sy, sx + dw, sy, sx + dw, sy + h1, sx + k, sy + h1, sx + k, sy + h, sx, sy + h) + "Z", Sty.Ln2);
-                Path(Poly(m, px, sy, px + pw, sy, px + pw, sy + h, px + pw - k, sy + h, px + pw - k, sy + h1, px, sy + h1) + "Z", Sty.Ln2);
+                Path(Poly(m, sx, sy, sx + dw, sy, sx + dw, sy + h, sx + dw - k, sy + h, sx + dw - k, sy + h1, sx, sy + h1) + "Z", Sty.Ln2);
+                Path(Poly(m, px, sy, px + pw, sy, px + pw, sy + h1, px + k, sy + h1, px + k, sy + h, px, sy + h) + "Z", Sty.Ln2);
                 if (m.L(1) >= 0.8)   // the contacts only when they are big enough to see
                 {
-                    for (int i = 0; i < 7; i++) { double x = sx + k + 0.9 * sc + i * (dw - k - 1.8 * sc) / 6; MLine(m, x, sy + 0.5 * sc, x, sy + h1 - 0.5 * sc, Sty.Faint); }
-                    for (int i = 0; i < 15; i++) { double x = px + 0.9 * sc + i * (pw - k - 1.8 * sc) / 14; MLine(m, x, sy + 0.5 * sc, x, sy + h1 - 0.5 * sc, Sty.Faint); }
+                    for (int i = 0; i < 7; i++) { double x = sx + 0.9 * sc + i * (dw - k - 1.8 * sc) / 6; MLine(m, x, sy + 0.5 * sc, x, sy + h1 - 0.5 * sc, Sty.Faint); }
+                    for (int i = 0; i < 15; i++) { double x = px + k + 0.9 * sc + i * (pw - k - 1.8 * sc) / 14; MLine(m, x, sy + 0.5 * sc, x, sy + h1 - 0.5 * sc, Sty.Faint); }
                 }
                 return W;
             }

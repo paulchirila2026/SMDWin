@@ -57,6 +57,7 @@ namespace SMDWin.Views.Pages
         private void WidgetStyle_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.WidgetStyle_Click(sender, e); }
         private void AccentSwatch_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentSwatch_Checked(sender, e); }
         private void AccentCustom_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentCustom_Click(sender, e); }
+        private void ThemeStyle_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ThemeStyle_Checked(sender, e); }
 
         // Window transparency: a layer of the theme colour over Mica (0 % = all Mica, 70 % = almost solid). Applied at once.
         private bool _micaTintLoaded;

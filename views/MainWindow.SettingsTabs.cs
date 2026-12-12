@@ -148,6 +148,7 @@ namespace SMDWin.Views
                 if (RbCloseQuit != null) RbCloseQuit.IsChecked = !s.CloseToTray;
 
                 PaintAccentSwatches(s.AccentName ?? "MatchWindows");
+                if (FindName("RbStyle" + (s.ThemeStyle ?? "Blue")) is RadioButton style) style.IsChecked = true;
 
                 ApplyTempLimits();
                 SelectLimitChip("Cpu", s.CpuTempLimit);
@@ -236,6 +237,13 @@ namespace SMDWin.Views
                 PaintAccentSwatches("Custom");
             }
             catch (Exception ex) { AppLogger.Warning(ex, "AccentCustom_Click"); }
+        }
+
+        /// <summary>Settings › Appearance › Style: Blue · Graphite · Duotone · Sections.</summary>
+        internal void ThemeStyle_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_settingsUiLoading || sender is not RadioButton rb || rb.Tag is not string tag) return;
+            SetThemeStyle(tag);
         }
 
         internal void AccentSwatch_Checked(object sender, RoutedEventArgs e)

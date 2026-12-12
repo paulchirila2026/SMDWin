@@ -1585,6 +1585,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "graphite": "Grafit",
+    "duotone": "Duoton",
+    "sections": "Secțiuni",
+    "colours_of_the_menu_buttons_and_charts_on_light_and_dark": "Culorile meniului, butoanelor și graficelor, pe deschis și pe închis",
     "0_first": "{0} primul",
     "windows_now_uses_0_first": "Windows folosește acum mai întâi {0}.",
     "windows_chooses_the_order_again": "Windows alege din nou ordinea.",

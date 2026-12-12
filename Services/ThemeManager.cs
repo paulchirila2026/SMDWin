@@ -287,9 +287,13 @@ namespace SMDWin.Services
             bool isLight = IsLight(themeName);
             bool isDark  = IsDark(themeName);
             string accentHex = GetAccentHex(SettingsService.Current.AccentName);
+            string style = StyleName;
+            t = Styled(t, style, isLight);
+            accentHex = StyleAccentHex(style, isLight, accentHex);
+            CurrentAccentHex = accentHex;
 
             bool isAppDict = ReferenceEquals(resources, System.Windows.Application.Current?.Resources);
-            string signature = $"{themeName}|{accentHex}|{_customAccentHex ?? ""}";
+            string signature = $"{themeName}|{accentHex}|{_customAccentHex ?? ""}|{style}";
             if (isAppDict && signature == _lastAppliedSignature) return;
 
             var brushesBefore = isAppDict ? SnapshotBrushes(resources) : null;
@@ -808,14 +812,26 @@ namespace SMDWin.Services
             resources["AccentBrush"] = new System.Windows.Media.SolidColorBrush(accentBase);
             // Data colour (charts, dials, bars): the accent, except accents that resemble a status.
             {
-                var dataColor = IsStatusLikeAccent(accentBase) ? ParseHex(isLight ? "#2563EB" : "#5B9BFF") : accentBase;
+                var dataColor = style switch
+                {
+                    "Graphite" => ParseHex(isLight ? "#52525B" : "#A1A1AA"),
+                    "Duotone"  => ParseHex(isLight ? "#0891B2" : "#22D3EE"),
+                    "Sections" => accentBase,
+                    _ => IsStatusLikeAccent(accentBase) ? ParseHex(isLight ? "#2563EB" : "#5B9BFF") : accentBase,
+                };
                 var dataBrush = new SolidColorBrush(dataColor); dataBrush.Freeze();
                 var dataSoft  = new SolidColorBrush(Color.FromArgb(isLight ? (byte)0x18 : (byte)0x22, dataColor.R, dataColor.G, dataColor.B)); dataSoft.Freeze();
                 resources["DataColor"]     = dataColor;
                 resources["DataBrush"]     = dataBrush;
                 resources["DataSoftBrush"] = dataSoft;
                 // the far end of the data gradient (dials go from DataColor to this colour along the arc; charts fade into it)
-                resources["DataEndColor"]  = ParseHex(isLight ? "#8B5CF6" : "#A78BFA");
+                resources["DataEndColor"]  = style switch
+                {
+                    "Graphite" => ParseHex(isLight ? "#A1A1AA" : "#71717A"),
+                    "Duotone"  => ParseHex(isLight ? "#4F46E5" : "#818CF8"),
+                    "Sections" => Lighten(dataColor, isLight ? 0.35 : 0.25),
+                    _ => ParseHex(isLight ? "#8B5CF6" : "#A78BFA"),
+                };
             }
             resources["GreenGradientBrush"]   = new System.Windows.Media.SolidColorBrush(ParseHex("#107C10"));
             resources["RedGradientBrush"]     = new System.Windows.Media.SolidColorBrush(ParseHex("#C42B1C"));
@@ -965,6 +981,8 @@ namespace SMDWin.Services
                 resources["WarningBannerBgBrush"]  = new SolidColorBrush(warnBg);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.unknown"); }
+
+            ApplyStyleExtras(style, isLight, accentHex, resources);
 
             try { resources.EndInit(); }
             catch (Exception ex) { AppLogger.Debug($"ThemeManager EndInit: {ex.Message}"); }
@@ -1214,6 +1232,7 @@ namespace SMDWin.Services
 
         public static void SetNavPageAccent(string pageTag, ResourceDictionary resources)
         {
+            if (StyleName == "Sections" && SectionColors.ContainsKey(pageTag)) ApplySectionAccent(pageTag, resources);
             if (!NavPageAccents.ContainsKey(pageTag)) return;
             try
             {
@@ -1224,6 +1243,179 @@ namespace SMDWin.Services
                 resources["NavPageActiveBgBrush"] = new SolidColorBrush(Color.FromArgb(30, c.R, c.G, c.B));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.unknown"); }
+        }
+
+        // ── Theme styles (S160): Blue · Graphite · Duotone · Sections, each on Light and Dark ─────────────────────────────
+
+        /// <summary>The chosen style; anything unknown is the classic Blue.</summary>
+        public static string StyleName => SettingsService.Current.ThemeStyle is "Graphite" or "Duotone" or "Sections" ? SettingsService.Current.ThemeStyle : "Blue";
+
+        /// <summary>The accent in use after the style (Sections: the colour of the open page).</summary>
+        public static string CurrentAccentHex { get; private set; } = "#1D6FE8";
+
+        /// <summary>Graphite on Dark has a light grey accent: the text on it is dark.</summary>
+        public static bool OnAccentIsDark => StyleName == "Graphite" && !IsLight(Normalize(SettingsService.Current.ThemeName == "Auto" ? ResolveAuto() : SettingsService.Current.ThemeName));
+
+        private static string _sectionPage = "Dashboard";
+
+        /// <summary>Sections: one colour per page (Light, Dark). No green, amber or red — those are for states only.</summary>
+        public static readonly Dictionary<string, (string Light, string Dark)> SectionColors = new()
+        {
+            ["Dashboard"] = ("#4F46E5", "#818CF8"),
+            ["SysInfo"]   = ("#2563EB", "#60A5FA"),
+            ["Stress"]    = ("#7C3AED", "#A78BFA"),
+            ["Benchmark"] = ("#DB2777", "#F472B6"),
+            ["Disk"]      = ("#0891B2", "#22D3EE"),
+            ["Storage"]   = ("#0891B2", "#22D3EE"),
+            ["Ram"]       = ("#9333EA", "#C084FC"),
+            ["RAM"]       = ("#9333EA", "#C084FC"),
+            ["Battery"]   = ("#C026D3", "#E879F9"),
+            ["Network"]   = ("#0284C7", "#38BDF8"),
+            ["Apps"]      = ("#4338CA", "#A5B4FC"),
+            ["Services"]  = ("#6D28D9", "#C4B5FD"),
+            ["Processes"] = ("#1D4ED8", "#93C5FD"),
+            ["Startup"]   = ("#BE185D", "#F9A8D4"),
+            ["Tools"]     = ("#0E7490", "#67E8F9"),
+            ["Events"]    = ("#6366F1", "#A5B4FC"),
+            ["Crash"]     = ("#A21CAF", "#F0ABFC"),
+            ["Drivers"]   = ("#0369A1", "#7DD3FC"),
+            ["Settings"]  = ("#475569", "#94A3B8"),
+        };
+
+        public static string SectionHex(string page, bool isLight) =>
+            SectionColors.TryGetValue(page, out var c) ? (isLight ? c.Light : c.Dark) : (isLight ? "#4F46E5" : "#818CF8");
+
+        private static Color Lighten(Color c, double t) =>
+            Color.FromRgb((byte)(c.R + (255 - c.R) * t), (byte)(c.G + (255 - c.G) * t), (byte)(c.B + (255 - c.B) * t));
+
+        private static Dictionary<string, string> Styled(Dictionary<string, string> t, string style, bool isLight)
+        {
+            if (style == "Blue") return t;
+            var d = new Dictionary<string, string>(t);
+            void O(string light, string dark, params string[] keys) { foreach (var k in keys) d[k] = isLight ? light : dark; }
+            switch (style)
+            {
+                case "Graphite":
+                    O("#F4F4F5", "#18181B", "BgDark");
+                    O("#FFFFFF", "#27272A", "BgCard");
+                    O("#EDEDEF", "#2E2E32", "BgHover");
+                    O("#18181B", "#FAFAFA", "TextPrimary");
+                    O("#52525B", "#A1A1AA", "TextSecondary");
+                    O("#E4E4E7", "#3F3F46", "Border");
+                    O("#EDEDEF", "#1C1C1F", "SidebarBg");
+                    O("#E4E4E7", "#2E2E32", "NavActive");
+                    break;
+                case "Duotone":
+                    O("#F3F6FB", "#0B1020", "BgDark");
+                    O("#FFFFFF", "#141B36", "BgCard");
+                    O("#EAF0F8", "#1A2342", "BgHover");
+                    O("#141A2E", "#E6ECFF", "TextPrimary");
+                    O("#4B5578", "#A3AFCF", "TextSecondary");
+                    O("#DDE3EF", "#27345E", "Border");
+                    O("#272360", "#1A1745", "SidebarBg");
+                    break;
+                case "Sections":
+                    O("#F6F6FB", "#121320", "BgDark");
+                    O("#FFFFFF", "#1E1F33", "BgCard");
+                    O("#EFEFF7", "#25263D", "BgHover");
+                    O("#5F6180", "#A3A5C2", "TextSecondary");
+                    O("#E3E3EE", "#2E3050", "Border");
+                    break;
+            }
+            return d;
+        }
+
+        private static string StyleAccentHex(string style, bool isLight, string blueAccent) => style switch
+        {
+            "Graphite" => isLight ? "#3F3F46" : "#D4D4D8",
+            "Duotone"  => isLight ? "#4F46E5" : "#818CF8",
+            "Sections" => SectionHex(_sectionPage, isLight),
+            _ => blueAccent,
+        };
+
+        /// <summary>What the style changes beyond the palette: the Duotone menu, the text on a light accent.</summary>
+        private static void ApplyStyleExtras(string style, bool isLight, string accentHex, ResourceDictionary r)
+        {
+            SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
+            if (style == "Graphite" && !isLight)
+            {
+                r["PrimaryButtonFgColor"] = ParseHex("#18181B");
+                r["PrimaryButtonFgBrush"] = B("#18181B");
+            }
+            if (style == "Duotone")
+            {
+                // the menu is a solid indigo block in both themes, with light text and the open page marked in cyan
+                var side = new LinearGradientBrush(ParseHex(isLight ? "#312E81" : "#1E1B4B"), ParseHex(isLight ? "#1E1B4B" : "#110F33"), 90);
+                side.Freeze();
+                r["DuotoneSidebarBrush"] = side;
+                r["SidebarTextColor"] = ParseHex("#E0E7FF");
+                r["SidebarTextBrush"] = B("#E0E7FF");
+                r["SidebarTextPrimaryColor"] = ParseHex("#FFFFFF");
+                r["SidebarTextPrimaryBrush"] = B("#FFFFFF");
+                r["SidebarHoverColor"] = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF);
+                r["SidebarHoverBrush"] = B("#1FFFFFFF");
+                r["SbItemActiveBase"] = B("#26FFFFFF");
+                r["SbItemActiveBg"] = B("#26FFFFFF");
+                r["SbItemActivePillFg"] = B("#FFFFFF");
+                r["SbItemActiveIconBrush"] = B("#67E8F9");
+                r["SbRailBrush"] = B("#22D3EE");
+                r["NavAccentBarColor"] = ParseHex("#22D3EE");
+                r["NavAccentBarBrush"] = B("#22D3EE");
+                r["NavCatFgColor"] = ParseHex("#A5B4FC");
+                r["NavCatFgBrush"] = B("#A5B4FC");
+            }
+            if (style == "Sections") TintActivePill(ParseHex(accentHex), isLight, r);
+        }
+
+        private static void TintActivePill(Color c, bool isLight, ResourceDictionary r)
+        {
+            var pill = new SolidColorBrush(Color.FromArgb(isLight ? (byte)0x1F : (byte)0x33, c.R, c.G, c.B)); pill.Freeze();
+            r["SbItemActiveBase"] = pill;
+            r["SbItemActiveBg"] = pill;
+            var icon = new SolidColorBrush(c); icon.Freeze();
+            r["SbItemActiveIconBrush"] = icon;
+            r["SbRailBrush"] = icon;
+            r["NavAccentBarColor"] = c;
+            r["NavAccentBarBrush"] = icon;
+        }
+
+        /// <summary>
+        /// Sections: a new page brings its colour — the accent, the data colour, the selected menu item and the WPF-UI buttons
+        /// change together. Only these keys are replaced (a full Apply would be too slow on every click).
+        /// </summary>
+        private static void ApplySectionAccent(string page, ResourceDictionary r)
+        {
+            try
+            {
+                _sectionPage = page;
+                string theme = Normalize(SettingsService.Current.ThemeName == "Auto" ? ResolveAuto() : SettingsService.Current.ThemeName);
+                bool isLight = IsLight(theme);
+                string hex = SectionHex(page, isLight);
+                if (hex == CurrentAccentHex) return;
+                CurrentAccentHex = hex;
+                var c = ParseHex(hex);
+                SolidColorBrush Br(Color col) { var b = new SolidColorBrush(col); b.Freeze(); return b; }
+                r["AccentColor"] = c;
+                r["AccentBrush"] = Br(c);
+                r["AccentGradientBrush"] = Br(c);
+                r["PurpleGradientBrush"] = Br(c);
+                r["AccentTextBrush"] = Br(isLight ? c : Lighten(c, 0.2));
+                var hover = isLight ? Color.FromRgb((byte)Math.Max(0, c.R - 20), (byte)Math.Max(0, c.G - 20), (byte)Math.Max(0, c.B - 20)) : Lighten(c, 0.12);
+                r["AccentHoverColor"] = hover;
+                r["AccentHoverBrush"] = Br(hover);
+                r["RowSelectBrush"] = Br(Color.FromArgb(isLight ? (byte)55 : (byte)42, c.R, c.G, c.B));
+                r["DataColor"] = c;
+                r["DataBrush"] = Br(c);
+                r["DataSoftBrush"] = Br(Color.FromArgb(isLight ? (byte)0x18 : (byte)0x22, c.R, c.G, c.B));
+                r["DataEndColor"] = Lighten(c, isLight ? 0.35 : 0.25);
+                r["AccentSwitchGradientBrush"] = Br(c);
+                TintActivePill(c, isLight, r);
+                var tertiary = Color.FromRgb((byte)Math.Max(0, c.R - 28), (byte)Math.Max(0, c.G - 28), (byte)Math.Max(0, c.B - 28));
+                Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(c, c, c, tertiary);
+                _lastAppliedSignature = null;   // the next full Apply must repaint with the page colour
+                try { ThemeChanged?.Invoke(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.ApplySectionAccent"); }
         }
     }
 }

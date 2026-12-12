@@ -382,6 +382,9 @@ namespace SMDWin.Services
             }
             if (Current.AccentName is not ("MatchWindows" or "Blue" or "Purple" or "Teal" or "Green" or "Orange" or "Red" or "Custom"))
                 Current.AccentName = "MatchWindows";
+            if (Current.ThemeStyle is not ("Blue" or "Graphite" or "Duotone" or "Sections")) Current.ThemeStyle = "Blue";
+            // the chart colour is decided by the theme now (the right-click choice is gone)
+            Current.ChartColorMode = "Accent";
             if (Current.AccentName == "Custom" && !System.Text.RegularExpressions.Regex.IsMatch(Current.UserAccentHex ?? "", "^#[0-9A-Fa-f]{6}$"))
                 Current.AccentName = "MatchWindows";
             if (Current.AccentName is not ("MatchWindows" or "Custom")) Current.CustomAccentHex = "";

@@ -95,6 +95,33 @@ namespace SMDWin.Views
                 return btn;
             }
 
+            // ── Accent colour (moved here from Settings in S160) ───────────────
+            AddExpSection("Accent colour");
+            {
+                var note = new TextBlock
+                {
+                    Text = "Only for the Blue style. Red, orange and green look like the warning / OK colours — the charts then stay blue.",
+                    FontSize = Ui.FontS, TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Opacity = 0.8,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 6),
+                };
+                note.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                panel.Children.Add(note);
+                var accents = new (string Key, string Name)[]
+                {
+                    ("MatchWindows", "As in Windows"), ("Blue", "Blue"), ("Purple", "Purple"), ("Teal", "Teal"),
+                    ("Green", "Green"), ("Orange", "Orange"), ("Red", "Red"),
+                };
+                var combo = new ComboBox { Width = 260, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 12) };
+                foreach (var (_, name) in accents) combo.Items.Add(name);
+                combo.SelectedIndex = Math.Max(0, Array.FindIndex(accents, a => a.Key == SettingsService.Current.AccentName));
+                combo.SelectionChanged += (_, _) =>
+                {
+                    if (combo.SelectedIndex < 0) return;
+                    (this.Owner as SMDWin.Views.MainWindow)?.SetAccentPreset(accents[combo.SelectedIndex].Key);
+                };
+                panel.Children.Add(combo);
+            }
+
             // ── Power History ─────────────────────────────────────────────────
             AddExpSection("Boot & Power Timeline");
             panel.Children.Add(MakeExpBtn("Clock", "Power History",

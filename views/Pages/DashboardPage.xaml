@@ -1226,12 +1226,6 @@
               <local:DashOsVersionConverter x:Key="DashOsVer"/>
               <ContextMenu x:Key="DashChartMenu" x:Shared="False">
                 <MenuItem Header="Fill on/off" Click="ChartCtxFill_Click"/>
-                <MenuItem Header="Chart color:" IsEnabled="False" FontWeight="SemiBold"/>
-                <MenuItem Header="   Accent colour" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Accent" Loaded="ChartColorMenuItem_Loaded"/>
-                <MenuItem Header="   Light blue" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="LightBlue" Loaded="ChartColorMenuItem_Loaded"/>
-                <MenuItem Header="   Colorful" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Gradient" Loaded="ChartColorMenuItem_Loaded"/>
-                <MenuItem Header="   Gray" IsCheckable="True" Click="ChartCtxColorMode_Click" Tag="Gray" Loaded="ChartColorMenuItem_Loaded"/>
-                <Separator/>
                 <MenuItem Header="Time range:" IsEnabled="False" FontWeight="SemiBold"/>
                 <MenuItem Header="   Last 1 min" IsCheckable="True" Click="ChartCtxRange_Click" Tag="60" Loaded="ChartRangeMenuItem_Loaded"/>
                 <MenuItem Header="   Last 5 min" IsCheckable="True" Click="ChartCtxRange_Click" Tag="300" Loaded="ChartRangeMenuItem_Loaded"/>

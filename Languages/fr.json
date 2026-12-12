@@ -1777,6 +1777,10 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "graphite": "Graphite",
+    "duotone": "Duotone",
+    "sections": "Sections",
+    "colours_of_the_menu_buttons_and_charts_on_light_and_dark": "Couleurs du menu, des boutons et des graphiques, en clair et en sombre",
     "0_first": "{0} en premier",
     "windows_now_uses_0_first": "Windows utilise maintenant {0} en premier.",
     "windows_chooses_the_order_again": "Windows choisit de nouveau l'ordre.",

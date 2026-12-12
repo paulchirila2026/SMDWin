@@ -1777,6 +1777,10 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "graphite": "Graphit",
+    "duotone": "Duoton",
+    "sections": "Bereiche",
+    "colours_of_the_menu_buttons_and_charts_on_light_and_dark": "Farben von Menü, Schaltflächen und Diagrammen, hell und dunkel",
     "0_first": "{0} zuerst",
     "windows_now_uses_0_first": "Windows verwendet jetzt zuerst {0}.",
     "windows_chooses_the_order_again": "Windows wählt die Reihenfolge wieder selbst.",

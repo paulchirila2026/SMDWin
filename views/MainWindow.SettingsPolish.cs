@@ -46,6 +46,7 @@ namespace SMDWin.Views
             new("RbCpuLimAuto", Radio: "RbCpuLimAuto", Others: new[] { "RbCpuLim85", "RbCpuLim90", "RbCpuLim95", "RbCpuLim100" }),
             new("RbGpuLimAuto", Radio: "RbGpuLimAuto", Others: new[] { "RbGpuLim85", "RbGpuLim90", "RbGpuLim95", "RbGpuLim100" }),
             new("RbThemeAuto", Radio: "RbThemeAuto", Others: new[] { "RbThemeLight", "RbThemeDark" }),
+            new("RbStyleBlue", Radio: "RbStyleBlue", Others: new[] { "RbStyleGraphite", "RbStyleDuotone", "RbStyleSections" }),
             new("RbDensityAuto", Radio: "RbDensityAuto", Others: new[] { "RbDensityCompact", "RbDensityNormal" }),
             new("ChkAnimations", Toggle: true),
             new("ChkAuroraAlert", Toggle: true),

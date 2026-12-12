@@ -1435,6 +1435,8 @@ namespace SMDWin.Models
         // indicatorul „test in curs” din sidebar: Dot | Pulse | SpinRing | Hourglass | Bolt | Square* (SquareBadgeAnim)
         public string TaskBadgeStyle { get; set; } = "SquareOrbit";
         public string ThemeName { get; set; } = "Auto";
+        /// <summary>The look on top of Light / Dark: Blue (the classic one), Graphite, Duotone or Sections.</summary>
+        public string ThemeStyle { get; set; } = "Blue";
         public bool ColorfulIcons { get; set; } = true;   // vivid colored nav icons
         public bool   AutoTheme { get; set; } = false;  // kept for JSON backward compat
         public string AutoDarkTheme  { get; set; } = "Dark";

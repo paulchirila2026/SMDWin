@@ -1585,6 +1585,10 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "graphite": "Graphite",
+    "duotone": "Duotone",
+    "sections": "Sections",
+    "colours_of_the_menu_buttons_and_charts_on_light_and_dark": "Colours of the menu, buttons and charts, on light and dark",
     "0_first": "{0} first",
     "windows_now_uses_0_first": "Windows now uses {0} first.",
     "windows_chooses_the_order_again": "Windows chooses the order again.",
