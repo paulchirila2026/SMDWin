@@ -1585,6 +1585,7 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "the_traffic_goes_straight_out_through_no_other_server": "Traficul iese direct, fără să treacă printr-un alt server.",
     "addresses": "Adrese",
     "backup_and_advanced": "Backup și avansat",
     "quick_repairs": "Reparare rapidă",

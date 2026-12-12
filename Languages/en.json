@@ -1585,6 +1585,7 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "the_traffic_goes_straight_out_through_no_other_server": "The traffic goes straight out, through no other server.",
     "addresses": "Addresses",
     "backup_and_advanced": "Backup and advanced",
     "quick_repairs": "Quick repairs",

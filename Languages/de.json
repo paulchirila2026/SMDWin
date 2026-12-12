@@ -1777,6 +1777,7 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "the_traffic_goes_straight_out_through_no_other_server": "Der Datenverkehr geht direkt hinaus, über keinen anderen Server.",
     "addresses": "Adressen",
     "backup_and_advanced": "Sicherung und Erweitert",
     "quick_repairs": "Schnelle Reparaturen",

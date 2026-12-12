@@ -88,15 +88,12 @@ namespace SMDWin.Views.Net
                   })
                 : null;
             var autoBtn = !auto ? Act(PT("Automatic"), async () => Report(await NetAdvanced.AutoOrderAsync(order.Select(m => m.Alias)), PT("Windows chooses the order again."))) : null;
+            if (order.Count > 1)   // nothing to order with a single card
             AdvRow(PT("Order of the adapters"), PT("When several are connected, Windows uses the first one: the cable, the Wi-Fi or the VPN."),
                    orderText + (auto ? " · " + PT("automatic") : ""), "TextSecondaryBrush", new[] { first, autoBtn }.OfType<Button>().ToArray());
 
-            // encrypted DNS
-            if (!NetAdvanced.DohAvailable)
-                AdvRow(PT("Encrypted DNS (DoH)"), PT("The provider no longer sees which sites are opened."), PT("needs Windows 11"), "TextSecondaryBrush");
-            else if (dohPreset == null)
-                AdvRow(PT("Encrypted DNS (DoH)"), PT("The provider no longer sees which sites are opened."), PT("choose a DNS server that supports it (Cloudflare, Google, Quad9, AdGuard, CleanBrowsing)"), "TextSecondaryBrush");
-            else
+            // encrypted DNS: only when it can be used — Windows 11 and a chosen DNS server that supports it
+            if (NetAdvanced.DohAvailable && dohPreset != null)
                 AdvRow(PT("Encrypted DNS (DoH)"), PT("The provider no longer sees which sites are opened."), dohOn ? PT("turned on") : PT("turned off"), dohOn ? "StatusOkBrush" : "TextSecondaryBrush",
                        Act(dohOn ? PT("Turn off") : PT("Turn on"), async () =>
                            Report(await NetAdvanced.SetDohAsync(new[] { dohPreset.Primary, dohPreset.Secondary }, dohPreset.DohTemplate!, !dohOn),
@@ -109,12 +106,16 @@ namespace SMDWin.Views.Net
                    Act(PT("Edit"), () => { NetAdvanced.EditHosts(); _status.Text = PT("A copy of the file was saved with the network backups."); return Task.CompletedTask; }));
 
             // proxy
-            AdvRow(PT("Proxy"), PT("Whether the traffic goes through another server first — often left behind by unwanted programs."),
-                   proxy ?? PT("none"), proxy != null ? "StatusWarnBrush" : "TextSecondaryBrush",
-                   proxy != null ? new[] { Act(PT("Turn off"), () => { NetAdvanced.ProxyOff(); Report(null, PT("The proxy is off.")); return Task.CompletedTask; }) } : Array.Empty<Button>());
+            // proxy: kept as a check even when there is none (a quiet "none ✓"), with the button only when there is one
+            if (proxy != null)
+                AdvRow(PT("Proxy"), PT("Whether the traffic goes through another server first — often left behind by unwanted programs."),
+                       proxy, "StatusWarnBrush",
+                       Act(PT("Turn off"), () => { NetAdvanced.ProxyOff(); Report(null, PT("The proxy is off.")); return Task.CompletedTask; }));
+            else
+                AdvRow(PT("Proxy"), PT("The traffic goes straight out, through no other server."), PT("none") + " ✓", "StatusOkBrush");
 
             // MAC
-            if (sel != null)
+            if (sel != null && mac.Item1)   // hidden when the card's driver does not allow a change
             {
                 string macText = !mac.Item1 ? PT("the driver does not allow a change") : mac.Item2 != null ? PT("changed: {0}", mac.Item2) : PT("the card's own");
                 var btns = new List<Button>();
