@@ -208,7 +208,7 @@
                               <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
                               <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#4F46E5"/>
                               <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#4F46E5" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas>
-                            <TextBlock Text="Sections" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="104" Margin="0,5,0,0"/>
+                            <TextBlock Text="Spectrum" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="104" Margin="0,5,0,0"/>
                           </StackPanel>
                         </RadioButton>
                       </StackPanel></Border>
@@ -220,15 +220,11 @@
                   </Border>
                   <Border x:Name="RowMicaTint" Style="{StaticResource SetRow}" Padding="0,8,0,8">
                     <DockPanel>
-                      <Border Style="{StaticResource SetRowControl}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                          <TextBlock Text="More" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeS}"/>
-                          <Slider x:Name="SliderMicaTint" Width="180" Minimum="0" Maximum="70" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True"
-                                  VerticalAlignment="Center" ValueChanged="SliderMicaTint_ValueChanged"/>
-                          <TextBlock Text="Less" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeS}"/>
-                      </StackPanel></Border>
+                      <Border Style="{StaticResource SetRowControl}"><CheckBox x:Name="ChkMicaTransparent" Style="{StaticResource ToggleSwitchStyle}"
+                                Checked="MicaTransparent_Changed" Unchecked="MicaTransparent_Changed"/></Border>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource SetRowTitle}" Text="Window transparency (Mica)"/>
-                        <TextBlock Style="{StaticResource SetRowDesc}" Text="How much of the desktop colour shows through the window (Windows 11)"/>
+                        <TextBlock Style="{StaticResource SetRowDesc}" Text="On: the desktop colour shows through the window. Off: solid window (Windows 11)"/>
                       </StackPanel>
                     </DockPanel>
                   </Border>

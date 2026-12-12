@@ -1940,7 +1940,7 @@
             </Border>
 
 
-            <ScrollViewer Grid.Column="1" Margin="12,0,0,0" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="DriverDetailHost" Grid.Column="1" Margin="12,0,0,0" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <!-- when no device is chosen -->
@@ -3188,33 +3188,33 @@
                 </DataGrid.GroupStyle>
                 <DataGrid.ContextMenu>
                   <ContextMenu>
-                    <MenuItem Header="Analyze process" Click="AnalyzeProcess_Click"/>
-                    <MenuItem Header="Pin as Widget" Click="PinProcessAsWidget_Click">
+                    <MenuItem ToolTip="Opens a window with everything about it: file, signature, loaded modules, network connections" Header="Analyze process" Click="AnalyzeProcess_Click"/>
+                    <MenuItem ToolTip="A small window always on top that shows its processor and memory use live" Header="Pin as Widget" Click="PinProcessAsWidget_Click">
                       <MenuItem.Icon>
                         <Viewbox Width="14" Height="14"><Canvas Width="24" Height="24"><Path Fill="{DynamicResource TextPrimaryBrush}" Data="F1 M16.24,2.93 L21.07,7.76 A2.75,2.75 0 0 1 20.35,12.16 L15.48,14.6 A0.8,0.8 0 0 0 15.11,15.02 L13.67,19.19 A1.25,1.25 0 0 1 11.6,19.67 L8.5,16.57 L4.06,21 L3,21 L3,19.94 L7.44,15.5 L4.34,12.4 C3.68,11.74 3.94,10.63 4.81,10.33 L8.98,8.89 Q9.26,8.79 9.4,8.52 L11.84,3.65 A2.75,2.75 0 0 1 16.24,2.93 M20.01,8.82 L15.18,3.99 C14.58,3.39 13.56,3.55 13.18,4.32 L10.74,9.19 C10.48,9.71 10.02,10.12 9.47,10.31 L5.67,11.61 L12.38,18.32 L13.69,14.53 C13.89,13.98 14.29,13.52 14.81,13.26 L19.68,10.82 C20.45,10.44 20.61,9.42 20.01,8.82"/></Canvas></Viewbox>
                       </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Open file location" Click="OpenProcessLocation_Click"/>
-                    <MenuItem Header="Select parent process" Click="SelectParentProcess_Click"/>
+                    <MenuItem ToolTip="Opens the folder with the program file in Explorer" Header="Open file location" Click="OpenProcessLocation_Click"/>
+                    <MenuItem ToolTip="Jumps to the process that started this one" Header="Select parent process" Click="SelectParentProcess_Click"/>
                     <Separator/>
-                    <MenuItem Header="Suspend process" Click="SuspendProcess_Click"/>
-                    <MenuItem Header="Resume process"  Click="ResumeProcess_Click"/>
+                    <MenuItem ToolTip="Freezes it: it stays open but does nothing until resumed" Header="Suspend process" Click="SuspendProcess_Click"/>
+                    <MenuItem ToolTip="Lets a frozen process run again" Header="Resume process"  Click="ResumeProcess_Click"/>
                     <Separator/>
-                    <MenuItem Header="Priority">
+                    <MenuItem ToolTip="How much processor time Windows gives it compared with the other programs" Header="Priority">
                       <MenuItem Header="High" Tag="High" Click="ProcPriority_Click"/>
                       <MenuItem Header="Above normal" Tag="AboveNormal" Click="ProcPriority_Click"/>
                       <MenuItem Header="Normal" Tag="Normal" Click="ProcPriority_Click"/>
                       <MenuItem Header="Below normal" Tag="BelowNormal" Click="ProcPriority_Click"/>
                       <MenuItem Header="Low" Tag="Idle" Click="ProcPriority_Click"/>
                     </MenuItem>
-                    <MenuItem Header="Efficiency mode" Click="ProcEfficiency_Click"/>
-                    <MenuItem Header="Low disk priority" Click="ProcLowIo_Click"/>
+                    <MenuItem ToolTip="Windows runs it slower and on the power-saving cores: less heat and noise, for programs in the background" Header="Efficiency mode" Click="ProcEfficiency_Click"/>
+                    <MenuItem ToolTip="Its disk reads and writes wait for the other programs — a backup or copy no longer slows down the PC" Header="Low disk priority" Click="ProcLowIo_Click"/>
                     <Separator/>
-                    <MenuItem Header="Kill process" Click="KillProcess_Click"/>
-                    <MenuItem Header="End process tree" Click="KillProcessTree_Click"/>
+                    <MenuItem ToolTip="Closes it at once, without saving — unsaved work is lost" Header="Kill process" Click="KillProcess_Click"/>
+                    <MenuItem ToolTip="Closes it and every process it started" Header="End process tree" Click="KillProcessTree_Click"/>
                     <Separator/>
-                    <MenuItem Header="Create memory dump file" Click="ProcDump_Click"/>
-                    <MenuItem x:Name="MenuProcColumns" Header="Columns">
+                    <MenuItem ToolTip="Saves a copy of its memory to a file, for the program&apos;s developer to find a crash or a hang" Header="Create memory dump file" Click="ProcDump_Click"/>
+                    <MenuItem ToolTip="Extra columns in the table" x:Name="MenuProcColumns" Header="Columns">
                       <MenuItem Header="Threads" Tag="Threads" IsCheckable="True" Click="ProcColumn_Click"/>
                       <MenuItem Header="Handles" Tag="Handles" IsCheckable="True" Click="ProcColumn_Click"/>
                       <MenuItem Header="Started by" Tag="Parent" IsCheckable="True" Click="ProcColumn_Click"/>

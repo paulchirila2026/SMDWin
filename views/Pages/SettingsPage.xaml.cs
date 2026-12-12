@@ -59,18 +59,19 @@ namespace SMDWin.Views.Pages
         private void AccentCustom_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.AccentCustom_Click(sender, e); }
         private void ThemeStyle_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ThemeStyle_Checked(sender, e); }
 
-        // Window transparency: a layer of the theme colour over Mica (0 % = all Mica, 70 % = almost solid). Applied at once.
+        // Window transparency (Windows 11): on = all Mica (no theme layer over it), off = the theme colour at 70 % over it,
+        // which looks solid. A plain switch instead of the old slider. Applied at once.
         private bool _micaTintLoaded;
-        private void SliderMicaTint_ValueChanged(object s, System.Windows.RoutedPropertyChangedEventArgs<double> e)
+        private void MicaTransparent_Changed(object s, System.Windows.RoutedEventArgs e)
         {
             if (!_micaTintLoaded) return;
-            SMDWin.Services.SettingsService.Current.MicaTintPercent = (int)System.Math.Round(e.NewValue);
+            SMDWin.Services.SettingsService.Current.MicaTintPercent = ChkMicaTransparent.IsChecked == true ? 0 : 70;
             SMDWin.Services.SettingsService.Save();
             SMDWin.Services.ThemeManager.ApplyMicaTint(System.Windows.Application.Current.Resources);
         }
         private void InitMicaTint()
         {
-            SliderMicaTint.Value = System.Math.Clamp(SMDWin.Services.SettingsService.Current.MicaTintPercent, 0, 70);
+            ChkMicaTransparent.IsChecked = SMDWin.Services.SettingsService.Current.MicaTintPercent < 35;
             RowMicaTint.Visibility = SMDWin.Services.ThemeManager.IsWindows11() ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
             _micaTintLoaded = true;
         }

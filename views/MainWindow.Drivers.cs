@@ -320,6 +320,9 @@ namespace SMDWin.Views
 
         private void SyncDriverModeToggleVisual(bool basic)
         {
+            // Basic shows the details inside the list (open a row); only Advanced, a plain table, keeps the card on the right
+            if (DriverDetailColumn != null) DriverDetailColumn.Width = new GridLength(basic ? 0 : 400);
+            if (DriverDetailHost != null) DriverDetailHost.Visibility = basic ? Visibility.Collapsed : Visibility.Visible;
             if (ChkDriverMode != null) ChkDriverMode.IsChecked = !basic;
             if (SegDriverBasic != null && SegDriverAdvanced != null &&
                 TxtDriverModeBasicLabel != null && TxtDriverModeAdvancedLabel != null)
@@ -415,6 +418,39 @@ namespace SMDWin.Views
         // ─────────────────────────────────────────────────────────────────────────────
         //  PopulateDriversBasicList — builds the visual list
         // ─────────────────────────────────────────────────────────────────────────────
+        /// <summary>
+        /// Empties the device list. A row whose hover animation is still running can make WPF throw while it leaves the
+        /// tree (ArgumentNullException 'defaultDestinationValue', seen on an iMac): the animations are stopped first, and a
+        /// failed clear is tried once more.
+        /// </summary>
+        private void ClearDriverRows()
+        {
+            try
+            {
+                foreach (var child in DriversBasicList.Children.OfType<UIElement>().ToList())
+                    StopAnimationsDeep(child);
+            }
+            catch (Exception ex) { AppLogger.Swallowed(ex); }
+            try { DriversBasicList.Children.Clear(); }
+            catch (ArgumentNullException ex)
+            {
+                AppLogger.Warning(ex, "Drivers: list clear, retrying");
+                try { DriversBasicList.Children.Clear(); } catch (Exception ex2) { AppLogger.Warning(ex2, "Drivers: list clear"); }
+            }
+        }
+
+        private static void StopAnimationsDeep(DependencyObject d)
+        {
+            if (d is UIElement ue)
+            {
+                ue.BeginAnimation(UIElement.OpacityProperty, null);
+                if (ue.RenderTransform is System.Windows.Media.TranslateTransform tt) { tt.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null); tt.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null); }
+                if (ue.RenderTransform is System.Windows.Media.ScaleTransform st) { st.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null); st.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null); }
+            }
+            int n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(d);
+            for (int i = 0; i < n; i++) StopAnimationsDeep(System.Windows.Media.VisualTreeHelper.GetChild(d, i));
+        }
+
         private void PopulateDriversBasicList(string filter)
         {
             string searchText = TxtDriverSearch?.Text?.Trim().ToLowerInvariant() ?? "";
@@ -458,7 +494,7 @@ namespace SMDWin.Views
             var filtered = list.ToList();
             _filteredDevices = filtered;
 
-            DriversBasicList.Children.Clear();
+            ClearDriverRows();
             UpdateDriversAttention();
 
             // Update the counter

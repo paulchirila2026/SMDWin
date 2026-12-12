@@ -644,13 +644,13 @@
   </Style>
   <!-- ══ Component card (dashboard) ══════════════════ -->
   <!-- the colours of the DIMM module drawing (RAM page) — an illustration, the same on Light and Dark -->
-  <SolidColorBrush x:Key="DimmChipBrush" Color="#1B2536"/>
+  <SolidColorBrush x:Key="DimmChipBrush" Color="#36405A"/>
   <SolidColorBrush x:Key="DimmPinBrush"  Color="#D6A94A"/>
   <SolidColorBrush x:Key="DimmSocketBrush" Color="#6B7380"/>
   <SolidColorBrush x:Key="DimmSocketBodyBrush" Color="#2B2F37"/>  <!-- the socket body of an empty RAM slot -->
-  <SolidColorBrush x:Key="DimmPcbBrush" Color="#1E5A3E"/>
-  <SolidColorBrush x:Key="DimmPcbEdgeBrush" Color="#16452F"/>
-  <SolidColorBrush x:Key="DimmChipMarkBrush" Color="#46536A"/>
+  <SolidColorBrush x:Key="DimmPcbBrush" Color="#3B8A63"/>
+  <SolidColorBrush x:Key="DimmPcbEdgeBrush" Color="#2C6E4E"/>
+  <SolidColorBrush x:Key="DimmChipMarkBrush" Color="#7C89A3"/>
   <!-- the colours of the processor drawing (System Information) — the metal lid and the chip; an illustration, the same on
        Light and Dark -->
   <SolidColorBrush x:Key="CpuLidBrush" Color="#C9CED6"/>

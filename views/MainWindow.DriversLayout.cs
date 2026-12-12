@@ -107,7 +107,9 @@ namespace SMDWin.Views
                 FontSize = Ui.FontXS, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
             };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            Grid.SetColumn(sub, 1); head.Children.Add(sub);
+            // next to the title, in the same line (not on top of it)
+            if (head.Children.OfType<StackPanel>().FirstOrDefault() is StackPanel titleLine) titleLine.Children.Add(sub);
+            else { Grid.SetColumn(sub, 2); head.Children.Add(sub); }
             var hide = new CheckBox
             {
                 Content = PT("Hide virtual devices"), IsChecked = _driversHideVirtual, VerticalAlignment = VerticalAlignment.Center,
@@ -158,7 +160,7 @@ namespace SMDWin.Views
             if (action != null && onAction != null)
             {
                 var b = new Button { Content = action, Margin = new Thickness(8, 0, 0, 0) };
-                b.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+                b.Style = TryFindResource("SecondaryButtonStyle") as Style;
                 b.Click += (_, _) => onAction();
                 Grid.SetColumn(b, 3); g.Children.Add(b);
             }
@@ -241,22 +243,34 @@ namespace SMDWin.Views
             Grid.SetColumn(state, 4); g.Children.Add(state);
 
             var more = new Button { Content = "⋯", Padding = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = PT("More actions") };
-            more.SetResourceReference(FrameworkElement.StyleProperty, "GhostButtonStyle");
+            more.Style = TryFindResource("GhostButtonStyle") as Style;
             System.Windows.Automation.AutomationProperties.SetName(more, PT("More actions"));
             Grid.SetColumn(more, 5); g.Children.Add(more);
 
             var row = new Border { Padding = new Thickness(14, 5, 8, 5), BorderThickness = new Thickness(0, 1, 0, 0), Child = g, Cursor = System.Windows.Input.Cursors.Hand, Background = Brushes.Transparent, Tag = d };
             row.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-            row.MouseEnter += (_, _) => row.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
-            row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
-            // the details open right under the row (no panel on the side that stays on screen)
-            var details = new Border { Visibility = Visibility.Collapsed, Padding = new Thickness(54, 8, 14, 10), BorderThickness = new Thickness(0, 1, 0, 0) };
-            details.SetResourceReference(Border.BackgroundProperty, "CardFootBrush");
-            details.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            // the details open right under the row as a tinted panel with an accent edge, joined to the row, which stays
+            // marked while open — so it is clear which device they belong to (no panel on the side that stays on screen)
+            var details = new Border
+            {
+                Visibility = Visibility.Collapsed, Padding = new Thickness(40, 10, 14, 12), Margin = new Thickness(10, 0, 10, 8),
+                BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(0, 0, 8, 8),
+            };
+            details.SetResourceReference(Border.BackgroundProperty, "DataSoftBrush");
+            details.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+            bool open = false;
+            row.MouseEnter += (_, _) => { if (!open) row.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush"); };
+            row.MouseLeave += (_, _) => { if (!open) row.Background = Brushes.Transparent; };
             void Toggle()
             {
                 if (details.Child == null) details.Child = DriverDetails(d, problem);
-                details.Visibility = details.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+                open = details.Visibility != Visibility.Visible;
+                details.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                if (open) row.SetResourceReference(Border.BackgroundProperty, "RowSelectBrush");
+                else row.Background = Brushes.Transparent;
+                row.Margin = open ? new Thickness(10, 4, 10, 0) : new Thickness(0);
+                row.Padding = open ? new Thickness(4, 5, 0, 5) : new Thickness(14, 5, 8, 5);   // the content stays where it was
+                row.CornerRadius = open ? new CornerRadius(8, 8, 0, 0) : new CornerRadius(0);
             }
             row.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is DependencyObject o && IsInside(o, more)) return; Toggle(); };
             row.ContextMenu = DriverContextMenu(d, problem, Toggle);
@@ -302,7 +316,7 @@ namespace SMDWin.Views
             Button Act(string text, Action a)
             {
                 var b = new Button { Content = text, Margin = new Thickness(0, 0, 0, 6), HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch };
-                b.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+                b.Style = TryFindResource("SecondaryButtonStyle") as Style;
                 b.Click += (_, _) => { try { a(); } catch (Exception ex) { AppLogger.Warning(ex, $"Drivers details: {text}"); } };
                 actions.Children.Add(b);
                 return b;

@@ -747,12 +747,18 @@ namespace SMDWin.Views
             }
             else { b.Rect(212, 237, 80, 24, 2.5, Sty.Faint); b.Screw(287, 249); }
             b.Rect(318, 244, 26, 22, 2, Sty.Ln2);
-            // the power board: transformer (with its windings), two large capacitors, a heatsink, the mains and output plugs
+            // the power supply, drawn as one: a closed box with its fan grille, the rating label (a lightning bolt), the mains
+            // socket and the switch — recognisable at a glance as "the PSU"
             b.Rect(104, 140, 72, 128, 4);
-            b.Rect(114, 150, 30, 28, 2, Sty.Ln2); foreach (var y in new[] { 157.0, 164, 171 }) b.Line(117, y, 141, y, Sty.Faint);
-            b.Circ(159, 156, 7); b.Circ(159, 156, 3, Sty.Faint); b.Circ(159, 176, 7); b.Circ(159, 176, 3, Sty.Faint);
-            b.Rect(114, 192, 52, 22, 2, Sty.Ln2); b.Fins(119, 6, 8, 194, 212);
-            b.Rect(114, 240, 18, 16, 2, Sty.Ln2); b.Rect(148, 242, 18, 12, 2, Sty.Ln2);
+            b.Circ(140, 184, 28); b.Circ(140, 184, 22, Sty.Faint); b.Circ(140, 184, 15, Sty.Faint); b.Circ(140, 184, 8, Sty.Faint);
+            b.Line(140, 158, 140, 210, Sty.Faint); b.Line(114, 184, 166, 184, Sty.Faint);
+            b.Circ(140, 184, 3.5, Sty.Ln2);
+            b.Rect(114, 220, 52, 18, 2, Sty.Ln2);
+            b.Path("M141 223 L134 230 H139 L136 236 L145 228 H140 L143 223 Z", Sty.Ln2);
+            b.Line(149, 227, 161, 227, Sty.Faint); b.Line(149, 232, 158, 232, Sty.Faint);
+            b.Path("M120 246 H144 V254 L140 260 H124 L120 254 Z", Sty.Ln2);
+            b.Rect(125, 250, 2.5, 5, 0.6, Sty.Faint); b.Rect(130.75, 250, 2.5, 5, 0.6, Sty.Faint); b.Rect(136.5, 250, 2.5, 5, 0.6, Sty.Faint);
+            b.Rect(152, 246, 12, 14, 2, Sty.Ln2); b.Line(155, 253, 161, 253, Sty.Faint);
             b.Screw(109, 145); b.Screw(171, 145); b.Screw(109, 263); b.Screw(171, 263);
             // right column behind the panel: slim optical drive at the top, 2.5" drive under it
             if (hw.Optical) b.Optical(432, 56, 66, 66);

@@ -5,7 +5,28 @@ namespace SMDWin.Views.Pages
     /// <summary>The "TempStress" page — interface only; the logic is in MainWindow (the MainWindow.*.cs files).</summary>
     public partial class TempStressPage : System.Windows.Controls.UserControl
     {
-        public TempStressPage() { InitializeComponent(); _ready = true; }
+        public TempStressPage()
+        {
+            InitializeComponent();
+            _ready = true;
+            ApplyTopProcCollapsed(SMDWin.Services.SettingsService.Current.StressTopProcCollapsed);
+        }
+
+        /// <summary>Top processes folds to its title (a click on it), so the sensor table gets the whole column.</summary>
+        private void TopProcHeader_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            bool collapsed = !SMDWin.Services.SettingsService.Current.StressTopProcCollapsed;
+            SMDWin.Services.SettingsService.Current.StressTopProcCollapsed = collapsed;
+            ApplyTopProcCollapsed(collapsed);
+            try { SMDWin.Services.SettingsService.Save(); } catch (System.Exception ex) { SMDWin.Services.AppLogger.Swallowed(ex); }
+        }
+
+        private void ApplyTopProcCollapsed(bool collapsed)
+        {
+            StressTopList.Visibility = collapsed ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+            TxtTopProcChevron.Text = collapsed ? "›" : "⌄";
+            TopProcHeader.Margin = new System.Windows.Thickness(0, 0, 0, collapsed ? 0 : 10);
+        }
 
         // events fired by the XAML load itself (e.g. IsChecked="True") do not reach MainWindow: at that point the page is not
         // yet attached to the window and its elements are not reachable from there

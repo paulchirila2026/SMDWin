@@ -453,7 +453,7 @@
                       </Grid.ColumnDefinitions>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
-                          <TextBlock Text="CPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                          <TextBlock Text="CPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
                         </Border>
                         <TextBlock x:Name="TxtCpuModelHeader" Text="" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.9"
@@ -717,7 +717,7 @@
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
                           <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="GPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="GPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
                             <Canvas x:Name="SignatureMarkGpu" Width="14" Height="12" Margin="6,0,0,0"
                                     VerticalAlignment="Center" Visibility="Collapsed"/>
                           </StackPanel>
@@ -903,7 +903,7 @@
                         <Grid Margin="8,7,8,2">
                           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
-                              <TextBlock Text="iGPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                              <TextBlock Text="iGPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
                             </Border>
                             <TextBlock x:Name="TxtIntegratedGpuName" Text="iGPU" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
@@ -929,7 +929,7 @@
                       <Grid Margin="8,4,8,2">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                           <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
-                            <TextBlock Text="System" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="System" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
                           </Border>
                           <TextBlock x:Name="TxtMemoryModelHeader" Text="" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                      Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.9"
@@ -1064,7 +1064,10 @@
               <Border Grid.Row="2" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="18,14,18,14">
                 <Grid>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                  <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                  <DockPanel x:Name="TopProcHeader" Margin="0,0,0,10" LastChildFill="True" Background="Transparent" Cursor="Hand"
+                             ToolTip="Click to hide or show the list" MouseLeftButtonUp="TopProcHeader_Click">
+                    <TextBlock x:Name="TxtTopProcChevron" DockPanel.Dock="Right" Text="⌄" FontSize="{StaticResource FontSizeL}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                     <StackPanel Orientation="Horizontal">
                       <Viewbox Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,11,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M8.46,6.8 L11.75,20.43 C11.92,21.16 12.95,21.2 13.19,20.48 L16.45,10.36 L17.03,12.46 C17.13,12.78 17.42,13 17.75,13 L21.25,13 A0.75,0.75 0 0 0 21.25,11.5 L18.32,11.5 L17.22,7.55 A0.75,0.75 0 0 0 15.78,7.52 L12.58,17.48 L9.23,3.58 C9.04,2.82 7.97,2.81 7.77,3.56 L5.67,11.5 L2.75,11.5 A0.75,0.75 0 0 0 2.75,13 L6.25,13 C6.59,13 6.88,12.77 6.97,12.44 Z"/></Viewbox>
                       <StackPanel VerticalAlignment="Center">

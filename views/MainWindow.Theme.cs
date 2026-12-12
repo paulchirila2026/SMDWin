@@ -421,6 +421,7 @@ namespace SMDWin.Views
             // Initialize per-page accent with default (Dashboard)
             ThemeManager.SetNavPageAccent(_currentPanel ?? "Dashboard", Application.Current.Resources);
             HighlightActiveNavIcon(_currentPanel ?? "Dashboard");
+            StyleSidebarSearch();
             ApplySidebarShadow(SettingsService.Current.ThemeName);
             RefreshChartPens(SettingsService.Current.ThemeName);
             __Lap("SidebarShadow+ChartPens");
@@ -679,6 +680,32 @@ namespace SMDWin.Views
                 _       => themeName,
             };
             TxtCurrentTheme.Text = LanguageService.S("Settings", "CurrentThemeLabel", "Current theme:") + " " + name + (auto ? " (auto)" : "");
+        }
+
+        /// <summary>Duotone: the search box sits on the indigo menu — see-through white with light text instead of a grey box.</summary>
+        private void StyleSidebarSearch()
+        {
+            try
+            {
+                if (SidebarSearchBox == null || TxtSidebarSearch == null || SidebarSearchHint == null) return;
+                if (ThemeManager.StyleName == "Duotone")
+                {
+                    SidebarSearchBox.Background = new System.Windows.Media.SolidColorBrush(WpfColor.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
+                    SidebarSearchBox.BorderBrush = new System.Windows.Media.SolidColorBrush(WpfColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+                    TxtSidebarSearch.Foreground = System.Windows.Media.Brushes.White;
+                    TxtSidebarSearch.CaretBrush = System.Windows.Media.Brushes.White;
+                    SidebarSearchHint.Foreground = new System.Windows.Media.SolidColorBrush(WpfColor.FromRgb(0xC7, 0xD2, 0xFE));
+                }
+                else
+                {
+                    SidebarSearchBox.ClearValue(System.Windows.Controls.Border.BackgroundProperty);
+                    SidebarSearchBox.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
+                    TxtSidebarSearch.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
+                    TxtSidebarSearch.ClearValue(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty);
+                    SidebarSearchHint.ClearValue(TextBlock.ForegroundProperty);
+                }
+            }
+            catch (Exception ex) { AppLogger.Swallowed(ex); }
         }
 
         /// <summary>Blue · Graphite · Duotone · Sections (on top of Light / Dark).</summary>

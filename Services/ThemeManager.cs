@@ -814,7 +814,7 @@ namespace SMDWin.Services
             {
                 var dataColor = style switch
                 {
-                    "Graphite" => ParseHex(isLight ? "#52525B" : "#A1A1AA"),
+                    "Graphite" => ParseHex(isLight ? "#3F3F46" : "#E4E4E7"),   // strong against the grey tracks of dials and charts
                     "Duotone"  => ParseHex(isLight ? "#0891B2" : "#22D3EE"),
                     "Sections" => accentBase,
                     _ => IsStatusLikeAccent(accentBase) ? ParseHex(isLight ? "#2563EB" : "#5B9BFF") : accentBase,
@@ -827,7 +827,7 @@ namespace SMDWin.Services
                 // the far end of the data gradient (dials go from DataColor to this colour along the arc; charts fade into it)
                 resources["DataEndColor"]  = style switch
                 {
-                    "Graphite" => ParseHex(isLight ? "#A1A1AA" : "#71717A"),
+                    "Graphite" => ParseHex(isLight ? "#A1A1AA" : "#A1A1AA"),
                     "Duotone"  => ParseHex(isLight ? "#4F46E5" : "#818CF8"),
                     "Sections" => Lighten(dataColor, isLight ? 0.35 : 0.25),
                     _ => ParseHex(isLight ? "#8B5CF6" : "#A78BFA"),
@@ -1254,7 +1254,7 @@ namespace SMDWin.Services
         public static string CurrentAccentHex { get; private set; } = "#1D6FE8";
 
         /// <summary>Graphite on Dark has a light grey accent: the text on it is dark.</summary>
-        public static bool OnAccentIsDark => StyleName == "Graphite" && !IsLight(Normalize(SettingsService.Current.ThemeName == "Auto" ? ResolveAuto() : SettingsService.Current.ThemeName));
+        public static bool OnAccentIsDark => false;   // Graphite on Dark now uses a mid grey (#71717A) that takes white text
 
         private static string _sectionPage = "Dashboard";
 
@@ -1271,15 +1271,15 @@ namespace SMDWin.Services
             ["RAM"]       = ("#9333EA", "#C084FC"),
             ["Battery"]   = ("#C026D3", "#E879F9"),
             ["Network"]   = ("#0284C7", "#38BDF8"),
-            ["Apps"]      = ("#4338CA", "#A5B4FC"),
-            ["Services"]  = ("#6D28D9", "#C4B5FD"),
-            ["Processes"] = ("#1D4ED8", "#93C5FD"),
-            ["Startup"]   = ("#BE185D", "#F9A8D4"),
-            ["Tools"]     = ("#0E7490", "#67E8F9"),
-            ["Events"]    = ("#6366F1", "#A5B4FC"),
-            ["Crash"]     = ("#A21CAF", "#F0ABFC"),
-            ["Drivers"]   = ("#0369A1", "#7DD3FC"),
-            ["Settings"]  = ("#475569", "#94A3B8"),
+            ["Apps"]      = ("#4338CA", "#818CF8"),
+            ["Services"]  = ("#6D28D9", "#A78BFA"),
+            ["Processes"] = ("#1D4ED8", "#60A5FA"),
+            ["Startup"]   = ("#BE185D", "#F472B6"),
+            ["Tools"]     = ("#0E7490", "#22D3EE"),
+            ["Events"]    = ("#6366F1", "#818CF8"),
+            ["Crash"]     = ("#A21CAF", "#E879F9"),
+            ["Drivers"]   = ("#0369A1", "#38BDF8"),
+            ["Settings"]  = ("#4F46E5", "#818CF8"),
         };
 
         public static string SectionHex(string page, bool isLight) =>
@@ -1327,7 +1327,7 @@ namespace SMDWin.Services
 
         private static string StyleAccentHex(string style, bool isLight, string blueAccent) => style switch
         {
-            "Graphite" => isLight ? "#3F3F46" : "#D4D4D8",
+            "Graphite" => isLight ? "#3F3F46" : "#71717A",
             "Duotone"  => isLight ? "#4F46E5" : "#818CF8",
             "Sections" => SectionHex(_sectionPage, isLight),
             _ => blueAccent,
@@ -1337,11 +1337,6 @@ namespace SMDWin.Services
         private static void ApplyStyleExtras(string style, bool isLight, string accentHex, ResourceDictionary r)
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
-            if (style == "Graphite" && !isLight)
-            {
-                r["PrimaryButtonFgColor"] = ParseHex("#18181B");
-                r["PrimaryButtonFgBrush"] = B("#18181B");
-            }
             if (style == "Duotone")
             {
                 // the menu is a solid indigo block in both themes, with light text and the open page marked in cyan

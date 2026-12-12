@@ -849,9 +849,29 @@ namespace SMDWin.Models
             kbs >= 1024 ? $"{kbs/1024:F1} MB/s" : $"{kbs:F0} KB/s";
         // Process Monitor: second line under the name, CPU bar (full at 25%), disk / network summed
         public int    GroupCount   { get; set; } = 1;
-        public string SubLine      => GroupCount > 1
-            ? (SignDisplay.Length > 0 ? $"{SignDisplay} · {GroupCount} processes" : $"{GroupCount} processes")
-            : SignDisplay;
+        /// <summary>The program's own name from its file ("Microsoft Edge" for msedge), when it says more than the process name.</summary>
+        public string FriendlyName
+        {
+            get
+            {
+                string d = (Description ?? "").Trim();
+                if (d.Length == 0 || d.Length > 60) return "";
+                string n = Name ?? "";
+                if (d.Equals(n, StringComparison.OrdinalIgnoreCase) || d.Equals(n + ".exe", StringComparison.OrdinalIgnoreCase)) return "";
+                return d;
+            }
+        }
+        public string SubLine
+        {
+            get
+            {
+                var parts = new System.Collections.Generic.List<string>();
+                if (FriendlyName.Length > 0) parts.Add(FriendlyName);
+                if (SignDisplay.Length > 0) parts.Add(SignDisplay);
+                if (GroupCount > 1) parts.Add($"{GroupCount} processes");
+                return string.Join(" · ", parts);
+            }
+        }
         public double CpuBarW      => Math.Max(CpuPct > 0.05f ? 2 : 0, Math.Min(56, CpuPct / 25.0 * 56.0));
         public System.Windows.Media.Brush? CpuBarBrush =>
             System.Windows.Application.Current?.TryFindResource(CpuPct >= 10 ? "StatusWarningBrush" : "AccentBrush") as System.Windows.Media.Brush;
@@ -1437,6 +1457,8 @@ namespace SMDWin.Models
         public string ThemeName { get; set; } = "Auto";
         /// <summary>The look on top of Light / Dark: Blue (the classic one), Graphite, Duotone or Sections.</summary>
         public string ThemeStyle { get; set; } = "Blue";
+        /// <summary>Temp &amp; Stress: the Top processes card folded to its title.</summary>
+        public bool StressTopProcCollapsed { get; set; }
         public bool ColorfulIcons { get; set; } = true;   // vivid colored nav icons
         public bool   AutoTheme { get; set; } = false;  // kept for JSON backward compat
         public string AutoDarkTheme  { get; set; } = "Dark";
