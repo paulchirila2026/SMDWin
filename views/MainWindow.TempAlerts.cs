@@ -16,6 +16,8 @@ namespace SMDWin.Views
         private DateTime? _cpuHotSinceUtc, _gpuHotSinceUtc;
         private const double StressHotHoldSec = 30;
         private bool _cpuAlertWasOn, _gpuAlertWasOn;
+        // the alert state is asked from several places (raw and smoothed temperature): one journal line a minute at most
+        private DateTime _cpuAlertLoggedUtc = DateTime.MinValue, _gpuAlertLoggedUtc = DateTime.MinValue;
 
         private bool StressTestRunning => _cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning;
 
@@ -38,7 +40,7 @@ namespace SMDWin.Views
             if (on != _cpuAlertWasOn)
             {
                 _cpuAlertWasOn = on;
-                if (on) LogAlert("CPU temperature", $"{tempC:F0} °C (threshold {CpuAlertThresholdC():F0} °C{(StressTestRunning ? ", stress test" : "")})");
+                if (on && (DateTime.UtcNow - _cpuAlertLoggedUtc).TotalSeconds >= 60 && (_cpuAlertLoggedUtc = DateTime.UtcNow) != default) LogAlert("CPU temperature", $"{tempC:F0} °C (threshold {CpuAlertThresholdC():F0} °C{(StressTestRunning ? ", stress test" : "")})");
             }
             return on;
         }
@@ -50,7 +52,7 @@ namespace SMDWin.Views
             if (on != _gpuAlertWasOn)
             {
                 _gpuAlertWasOn = on;
-                if (on) LogAlert("GPU temperature", $"{tempC:F0} °C (threshold {GpuAlertThresholdC():F0} °C{(StressTestRunning ? ", stress test" : "")})");
+                if (on && (DateTime.UtcNow - _gpuAlertLoggedUtc).TotalSeconds >= 60 && (_gpuAlertLoggedUtc = DateTime.UtcNow) != default) LogAlert("GPU temperature", $"{tempC:F0} °C (threshold {GpuAlertThresholdC():F0} °C{(StressTestRunning ? ", stress test" : "")})");
             }
             return on;
         }

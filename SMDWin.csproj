@@ -13,7 +13,7 @@
     <Authors>Paul Chirilă</Authors>
     <Copyright>© Paul Chirilă — GPL-3.0-or-later</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
-    <Version>0.4.6</Version>
+    <Version>0.4.6.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\smdwin.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
@@ -118,7 +118,9 @@
       <_SmdPublish Condition="'$(_IsPublishing)' == 'true' or '$(SmdPublish)' == 'true'">true</_SmdPublish>
       <_SmdPublish Condition="'$(_SmdPublish)' == ''">false</_SmdPublish>
       <SmdBuild>$([System.Int32]::Parse($(_SmdBuildRead.Trim())))</SmdBuild>
-      <FileVersion>$(Version).$(SmdBuild)</FileVersion>
+      <!-- 0.4.6 → 0.4.6.<build>; a fix release with four parts (0.4.6.1) keeps its own fourth part -->
+      <FileVersion Condition="$(Version.Split('.').Length) &lt; 4">$(Version).$(SmdBuild)</FileVersion>
+      <FileVersion Condition="$(Version.Split('.').Length) &gt;= 4">$(Version)</FileVersion>
       <InformationalVersion>$(Version) build $(SmdBuild)</InformationalVersion>
     </PropertyGroup>
     <ItemGroup>

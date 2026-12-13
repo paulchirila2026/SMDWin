@@ -5,6 +5,21 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+## [0.4.6.1 Beta] — 13.12.2026
+
+### Added
+- Processor limited by the motherboard (BD PROCHOT): detected from a very low clock under load with a cool processor, explained in plain words — only on the charger, on the charger, on battery or on a desktop — with the likely causes (charger not recognised, power jack, charging circuit, battery) and the checks in order. Shown on Temp & Stress, in the alerts and in the stress test report.
+- Firewall: one row per program that opens to its rules, with a summary (allow / block, directions, protocols, profiles); exact duplicates counted and removed with "Delete duplicates" (one copy of each rule stays); a switch between the grouped view and all rules.
+- Checks for testing on many computers, written to the log: sensors that do not move, values that do not fit together, how long and why the processor was limited, how fast it heats up and cools down, battery capacity / jumps / discharge, every alert shown, page opening times and UI freezes — a summary after each stress test and when the app closes; the power source and the real clock in the log.
+
+### Changed
+- Stress test: the processor alert threshold is TjMax − 5 (95 °C for most processors) and an alert appears only when the processor really slows down because of the heat or stays at the threshold for more than 30 s — 90 °C under a stress test is normal for most laptops.
+- Temp & Stress: Reset Min/Max and PDF stay visible next to the interval when the bar has room; on narrow windows they move into "⋯".
+
+### Fixed
+- The Dashboard no longer slows down the longer it stays open (the pulse at the end of the chart lines piled up work on every redraw); page changes are fast again with the Spectrum style.
+- A laptop held at 0.4 GHz by its motherboard was reported as a harmless "Power Limit" when its base clock was low (2.5 GHz).
+
 ## [0.4.6 Beta] — December 2026
 
 ### Added

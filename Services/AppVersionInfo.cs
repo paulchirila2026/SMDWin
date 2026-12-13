@@ -56,7 +56,8 @@ namespace SMDWin.Services
                 {
                     var v = Assembly.GetExecutingAssembly().GetName().Version;
                     if (v == null) return "0.4";
-                    return v.Build > 0 ? $"{v.Major}.{v.Minor}.{v.Build}" : $"{v.Major}.{v.Minor}";
+                    return v.Revision > 0 ? $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}"
+                         : v.Build > 0 ? $"{v.Major}.{v.Minor}.{v.Build}" : $"{v.Major}.{v.Minor}";
                 }
                 catch (Exception ex) { AppLogger.Debug($"AppVersionInfo: {ex.Message}"); return "0.4"; }
             }

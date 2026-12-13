@@ -129,7 +129,8 @@ namespace SMDWin.Services
             try
             {
                 var v = Assembly.GetEntryAssembly()?.GetName().Version;
-                return v != null ? $"{v.Major}.{v.Minor}.{v.Build}" : "0.0.0";
+                // a fix release has a fourth part (0.4.6.1); the build number is not in the assembly version
+                return v != null ? (v.Revision > 0 ? $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}" : $"{v.Major}.{v.Minor}.{v.Build}") : "0.0.0";
             }
             catch { return "0.0.0"; }
         }
@@ -154,7 +155,8 @@ namespace SMDWin.Services
             {
                 1 => $"{parts[0]}.0.0",
                 2 => $"{parts[0]}.{parts[1]}.0",
-                _ => $"{parts[0]}.{parts[1]}.{parts[2]}",
+                3 => $"{parts[0]}.{parts[1]}.{parts[2]}",
+                _ => $"{parts[0]}.{parts[1]}.{parts[2]}.{parts[3]}",   // a fix release (0.4.6.1) is newer than 0.4.6
             };
         }
 

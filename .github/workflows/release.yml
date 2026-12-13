@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ inputs.version }}".Trim().TrimStart('v')
-          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "The version must look like 0.4.1 (got '$v')" }
+          if ($v -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "The version must look like 0.4.1 or 0.4.6.1 (got '$v')" }
           if (git ls-remote --tags origin "refs/tags/v$v") { throw "Tag v$v already exists" }
           "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
           # the build number is the one in the source (build-number.txt), the same as on every other computer
