@@ -268,6 +268,7 @@ namespace SMDWin.Views
         private void SampleThrottleAndStressRuns(float cpuTempRaw, float gpuTemp)
         {
             SampleStressRuns(cpuTempRaw, gpuTemp, _lastThrottle);
+            DiagSample(cpuTempRaw, _cachedCpuPct);   // the read / interpretation checks (MainWindow.DiagChecks)
             CheckStressThermalStop(cpuTempRaw, gpuTemp);
             if (_tempReader != null) _throttleDetector.TjMaxC = _tempReader.EstimatedTjMaxC;
             float load = _cachedCpuPct;
@@ -280,7 +281,12 @@ namespace SMDWin.Views
                 try
                 {
                     var tsnap = _throttleDetector.Read(temp, load, clock);
-                    if (tsnap != null) _lastThrottle = tsnap;
+                    if (tsnap != null)
+                    {
+                        _lastThrottle = tsnap;
+                        if (tsnap.Reason == SMDWin.Services.ThrottleReason.BdProchot) { _boardLimitSnap = tsnap; _boardLimitSeenUtc = DateTime.UtcNow; }
+                        NoteThrottleForLog(tsnap, load, temp);
+                    }
                 }
                 catch (Exception ex) { AppLogger.Debug(ex.Message); }
             });

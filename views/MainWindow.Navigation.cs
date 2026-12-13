@@ -298,6 +298,7 @@ namespace SMDWin.Views
                     _isNavigating = false;
 
                 navSw.Stop();
+                DiagNotePage(panel, navSw.ElapsedMilliseconds);
                 // every page open goes into the log (the first open is usually the slowest): compared across computers
                 if (_pageOpenedOnce.Add(panel))
                     AppLogger.Info($"PAGE-TIMING {panel}: first opening {navSw.ElapsedMilliseconds} ms");

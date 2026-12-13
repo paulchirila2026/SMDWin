@@ -67,11 +67,40 @@ namespace SMDWin.Tests
         }
 
         [Fact]
-        public void SevereDrop_OnDesktop_IsNotBdProchot()
+        public void SevereDrop_OnDesktop_IsBoardLimit_WithoutChargerAdvice()
         {
             var d = new ThrottleDetector(BaseMHz);
             var s = Eval(d, 400f, 55f, 90f, plugged: true, battery: false);
-            Assert.Equal(ThrottleReason.Unknown, s.Reason);
+            Assert.Equal(ThrottleReason.BdProchot, s.Reason);
+            Assert.DoesNotContain("charger", s.ReasonDetail);
+        }
+
+        // HP Pavilion 15-eg (i5-1155G7, base 2496 MHz) of 12.12: 400 MHz on the charger is 16 % of the base — it was reported as a
+        // harmless power limit
+        [Fact]
+        public void LowBaseClockLaptop_At400MHz_OnCharger_IsBoardLimit()
+        {
+            var d = new ThrottleDetector(2496f);
+            var s = d.Evaluate(400f, 16f, 38f, 100f, true, false, true, T0);
+            Assert.Equal(ThrottleReason.BdProchot, s.Reason);
+            Assert.False(s.OnlyOnCharger);   // nothing seen on battery yet
+        }
+
+        [Fact]
+        public void BoardLimit_OnlyOnCharger_AfterFullSpeedOnBattery()
+        {
+            var d = new ThrottleDetector(2496f);
+            d.Evaluate(2500f, 100f, 70f, 100f, false, false, true, T0);                 // on battery: full speed
+            var s = d.Evaluate(400f, 16f, 38f, 100f, true, false, true, T0.AddSeconds(60));
+            Assert.Equal(ThrottleReason.BdProchot, s.Reason);
+            Assert.True(s.OnlyOnCharger);
+        }
+
+        [Fact]
+        public void ModerateClock_UnderLoad_IsNotBoardLimit()
+        {
+            var d = new ThrottleDetector(2496f);
+            Assert.NotEqual(ThrottleReason.BdProchot, d.Evaluate(1600f, 64f, 60f, 100f, true, false, true, T0).Reason);
         }
 
         [Fact]

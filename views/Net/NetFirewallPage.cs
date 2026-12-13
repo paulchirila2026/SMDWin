@@ -16,6 +16,7 @@ using Canvas               = System.Windows.Controls.Canvas;
 using CheckBox             = System.Windows.Controls.CheckBox;
 using ColorConverter       = System.Windows.Media.ColorConverter;
 using ComboBox             = System.Windows.Controls.ComboBox;
+using Control              = System.Windows.Controls.Control;
 using Cursors              = System.Windows.Input.Cursors;
 using FontFamily           = System.Windows.Media.FontFamily;
 using HorizontalAlignment  = System.Windows.HorizontalAlignment;
@@ -38,6 +39,10 @@ namespace SMDWin.Views.Net
         private TextBlock _txtStatus = null!;
         private DataGrid  _grid      = null!;
         private Button    _btnLoad   = null!;
+        private Button    _btnDupes  = null!;
+        private Button    _btnGroup  = null!;
+        private bool      _grouped   = true;   // one row per program by default (dozens of identical rules for one program)
+        private List<FirewallRule> _dupesToRemove = new();
 
         public NetFirewallPage()
         {
@@ -75,6 +80,16 @@ namespace SMDWin.Views.Net
             _txtFilter = new TextBox { Style = (Style)System.Windows.Application.Current.Resources["VanillaTextBoxStyle"], Width = 180, Margin = new Thickness(0,0,10,0), ToolTip = MainWindow.PT("Filter by name, direction, action…") };
             _txtFilter.TextChanged += (_, _) => ApplyFilter();
             hdrRight.Children.Add(_txtFilter);
+            // exact duplicates (same name, program, direction, action, protocol, ports, profile): one copy of each stays
+            _btnDupes = NetWindowHelper.SecondaryButton(MainWindow.PT("Delete duplicates"), MainWindow.PT("Removes the identical copies of a rule; one copy of each rule stays."));
+            _btnDupes.Visibility = Visibility.Collapsed;
+            _btnDupes.Margin = new Thickness(0, 0, 8, 0);
+            _btnDupes.Click += DeleteDuplicates_Click;
+            hdrRight.Children.Add(_btnDupes);
+            _btnGroup = NetWindowHelper.SecondaryButton(MainWindow.PT("All rules"), MainWindow.PT("Switch between one row per program and the full list of rules"));
+            _btnGroup.Margin = new Thickness(0, 0, 8, 0);
+            _btnGroup.Click += (_, _) => { _grouped = !_grouped; ApplyFilter(); };
+            hdrRight.Children.Add(_btnGroup);
             _btnLoad = NetWindowHelper.SecondaryButton("↻ Refresh", "Reload current Windows Firewall rules");
             _btnLoad.Click += LoadFirewallRules_Click;
             hdrRight.Children.Add(_btnLoad);
@@ -90,6 +105,8 @@ namespace SMDWin.Views.Net
             // DataGrid
             _grid = NetWindowHelper.StandardDataGrid();
             _grid.RowHeight = 34;
+            VirtualizingPanel.SetIsVirtualizingWhenGrouping(_grid, true);
+            _grid.GroupStyle.Add(new GroupStyle { ContainerStyle = ProgramGroupStyle() });
             NetWindowHelper.EnableRightClickSelect(_grid);
 
             // Context menu
@@ -179,7 +196,6 @@ namespace SMDWin.Views.Net
                 var rules = await _firewallSvc.GetRulesAsync("");
                 _allRules = rules;
                 ApplyFilter();
-                _txtStatus.Text = $"{rules.Count} rules loaded";
             }
             catch (Exception ex) { _txtStatus.Text = LanguageService.S("Common", "ErrorPrefix") + ex.Message; }
             finally { _btnLoad.IsEnabled = true; }
@@ -196,10 +212,107 @@ namespace SMDWin.Views.Net
                     (r.Direction?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true) ||
                     (r.Action?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true) ||
                     (r.Profile?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true)).ToList();
-            _grid.ItemsSource = filtered;
-            _txtStatus.Text = string.IsNullOrEmpty(filter)
-                ? $"{_allRules.Count} rules loaded"
-                : $"{filtered.Count} / {_allRules.Count} rules (filter: \"{filter}\")";
+            FillGroups(filtered);
+            var view = new System.Windows.Data.ListCollectionView(filtered);
+            if (_grouped) view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(FirewallRule.GroupKey)));
+            _grid.ItemsSource = view;
+            if (_btnGroup.Content is not null) _btnGroup.Content = _grouped ? MainWindow.PT("All rules") : MainWindow.PT("Group by program");
+            int programs = filtered.Select(r => r.GroupKey).Distinct().Count();
+            _dupesToRemove = FindDuplicates(_allRules);
+            _btnDupes.Visibility = _dupesToRemove.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _btnDupes.Content = MainWindow.PT("Delete duplicates ({0})", _dupesToRemove.Count);
+            string dupNote = _dupesToRemove.Count > 0 ? " · " + MainWindow.PT("{0} duplicates", _dupesToRemove.Count) : "";
+            _txtStatus.Text = (string.IsNullOrEmpty(filter)
+                ? MainWindow.PT("{0} rules · {1} programs", _allRules.Count, programs)
+                : MainWindow.PT("{0} / {1} rules (filter: \"{2}\")", filtered.Count, _allRules.Count, filter)) + dupNote;
+        }
+
+        /// <summary>The copies to remove: in each set of identical rules all but the first.</summary>
+        private static List<FirewallRule> FindDuplicates(IEnumerable<FirewallRule> rules) =>
+            rules.Where(r => !string.IsNullOrEmpty(r.Id))
+                 .GroupBy(r => r.DuplicateKey)
+                 .Where(g => g.Count() > 1)
+                 .SelectMany(g => g.Skip(1))
+                 .ToList();
+
+        /// <summary>The header of each program: name, number of rules (and duplicates) and a summary — allow/block, directions,
+        /// protocols, profiles.</summary>
+        private static void FillGroups(List<FirewallRule> rules)
+        {
+            foreach (var g in rules.GroupBy(r => r.GroupKey))
+            {
+                var first = g.First();
+                bool hasApp = !g.Key.StartsWith("~");
+                string title = hasApp ? (string.IsNullOrEmpty(first.AppName) ? first.AppPath : first.AppName + ".exe") : first.DisplayName;
+                int n = g.Count();
+                int dup = n - g.Select(r => r.DuplicateKey).Distinct().Count();
+                int allow = g.Count(r => r.Action == "Allow"), block = n - allow;
+                string act = allow > 0 && block > 0 ? MainWindow.PT("{0} allow · {1} block", allow, block)
+                           : block > 0 ? MainWindow.PT("block") : MainWindow.PT("allow");
+                string dirs = string.Join("/", g.Select(r => r.Direction == "Inbound" ? "⬇" : "⬆").Distinct().OrderBy(x => x));
+                string prots = string.Join("/", g.Select(r => string.IsNullOrEmpty(r.Protocol) || r.Protocol == "Any" ? MainWindow.PT("any") : r.Protocol).Distinct().Take(3));
+                string profs = string.Join(", ", g.SelectMany(r => (r.Profile ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).Distinct().Take(3));
+                string count = n == 1 ? MainWindow.PT("1 rule") : MainWindow.PT("{0} rules", n);
+                if (dup > 0) count += " · " + MainWindow.PT("{0} duplicates", dup);
+                string summary = $"{count}  ·  {act}  ·  {dirs}  ·  {prots}" + (profs.Length > 0 ? $"  ·  {profs}" : "");
+                foreach (var r in g)
+                {
+                    r.GroupTitle = title;
+                    r.GroupSummary = summary;
+                    r.GroupTip = hasApp ? first.AppPath : first.Name;
+                }
+            }
+        }
+
+        /// <summary>A program row: a chevron, the program name and the summary; the rules show when it is opened.</summary>
+        private static Style ProgramGroupStyle()
+        {
+            var tpl = new ControlTemplate(typeof(GroupItem));
+            var exp = new FrameworkElementFactory(typeof(Expander));
+            exp.SetValue(Expander.IsExpandedProperty, false);
+            exp.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 0, 2));
+            var head = new FrameworkElementFactory(typeof(StackPanel));
+            head.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            var t1 = new FrameworkElementFactory(typeof(TextBlock));
+            t1.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Items[0].GroupTitle"));
+            t1.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+            t1.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+            t1.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Items[0].GroupTip"));
+            t1.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            var t2 = new FrameworkElementFactory(typeof(TextBlock));
+            t2.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Items[0].GroupSummary"));
+            t2.SetValue(TextBlock.MarginProperty, new Thickness(12, 0, 0, 0));
+            t2.SetValue(TextBlock.FontSizeProperty, Ui.FontS);
+            t2.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+            t2.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            head.AppendChild(t1); head.AppendChild(t2);
+            var headTpl = new DataTemplate { VisualTree = head };
+            exp.SetValue(HeaderedContentControl.HeaderTemplateProperty, headTpl);
+            exp.SetBinding(HeaderedContentControl.HeaderProperty, new System.Windows.Data.Binding("."));
+            exp.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
+            tpl.VisualTree = exp;
+            var style = new Style(typeof(GroupItem));
+            style.Setters.Add(new Setter(Control.TemplateProperty, tpl));
+            return style;
+        }
+
+        private async void DeleteDuplicates_Click(object sender, RoutedEventArgs e)
+        {
+            var list = _dupesToRemove;
+            if (list.Count == 0) return;
+            int programs = list.Select(r => r.GroupKey).Distinct().Count();
+            string msg = MainWindow.PT("{0} rules are exact copies of other rules ({1} programs). The copies will be deleted; one copy of each rule stays, so nothing changes in what is allowed or blocked.", list.Count, programs);
+            if (!AppDialog.ConfirmDanger(msg, MainWindow.PT("Delete duplicates"), MainWindow.PT("Delete"), MainWindow.PT("Cancel"), Window.GetWindow(this))) return;
+            _btnDupes.IsEnabled = false;
+            _txtStatus.Text = MainWindow.PT("Deleting {0} duplicate rules…", list.Count);
+            try
+            {
+                int removed = await _firewallSvc.RemoveRulesByIdAsync(list.Select(r => r.Id).ToList());
+                if (removed == 0)
+                    NetWindowHelper.ShowInfo(MainWindow.PT("The duplicates could not be deleted — administrator rights are needed."), "Firewall", this);
+                LoadFirewallRules_Click(this, new RoutedEventArgs());
+            }
+            finally { _btnDupes.IsEnabled = true; }
         }
 
         private async void FirewallStatus_Click(object sender, RoutedEventArgs e)

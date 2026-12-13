@@ -9,6 +9,9 @@ namespace SMDWin.Services
     public class FirewallRule
     {
         public string Name        { get; set; } = "";
+        /// <summary>The rule's unique id in Windows (Get-NetFirewallRule .Name, e.g. {GUID}); two duplicates share the display
+        /// name but not this — it is what removes one copy without touching the other.</summary>
+        public string Id          { get; set; } = "";
         public string AppPath     { get; set; } = "";
         public string AppName     { get; set; } = "";
         public string Direction   { get; set; } = "";  // Inbound / Outbound
@@ -29,6 +32,17 @@ namespace SMDWin.Services
             var m = System.Text.RegularExpressions.Regex.Match(raw, @"^@\{([^_?}]+)");
             return m.Success ? m.Groups[1].Value : null;
         }
+
+        /// <summary>Everything that decides what the rule does: two rules with the same key are exact duplicates.</summary>
+        public string DuplicateKey => string.Join("|", Name, AppPath.ToLowerInvariant(), Direction, Action, Protocol, LocalPorts, RemotePorts, Profile, Enabled ? "1" : "0");
+
+        // ── grouping by program (Firewall page) ──
+        /// <summary>The program's full path, or the rule name for rules without a program (services, ports).</summary>
+        public string GroupKey => !string.IsNullOrEmpty(AppPath) && !AppPath.Equals("System", StringComparison.OrdinalIgnoreCase)
+            ? AppPath.ToLowerInvariant() : "~" + DisplayName;
+        public string GroupTitle { get; set; } = "";
+        public string GroupSummary { get; set; } = "";
+        public string GroupTip { get; set; } = "";
 
         public string ActionColor => Action == "Allow" ? "#22C55E" : "#EF4444";
         public string DirectionIcon => Direction == "Inbound" ? "⬇" : "⬆";
@@ -69,6 +83,7 @@ namespace SMDWin.Services
                         $a = $appById[$r.InstanceID]
                         [PSCustomObject]@{
                             Name        = $r.DisplayName
+                            Id          = $r.Name
                             Enabled     = ($r.Enabled.ToString() -eq 'True')
                             Direction   = $r.Direction.ToString()
                             Action      = $r.Action.ToString()
@@ -153,6 +168,7 @@ namespace SMDWin.Services
                     var rule = new FirewallRule
                     {
                         Name        = name,
+                        Id          = S(e, "Id"),
                         Enabled     = B(e, "Enabled"),
                         Direction   = S(e, "Direction"),
                         Action      = S(e, "Action"),
@@ -174,6 +190,44 @@ namespace SMDWin.Services
             return rules;
         }
 
+
+        /// <summary>Removes the rules with these Windows ids (Remove-NetFirewallRule -Name). Returns how many are gone afterwards.
+        /// Used for exact duplicates only: one copy of each rule always stays.</summary>
+        public async Task<int> RemoveRulesByIdAsync(IReadOnlyCollection<string> ids)
+        {
+            var list = ids.Where(i => !string.IsNullOrWhiteSpace(i)).Distinct().ToList();
+            if (list.Count == 0) return 0;
+            return await Task.Run(() =>
+            {
+                int removed = 0;
+                try
+                {
+                    // in batches, so the command line stays short; single quotes doubled inside the PowerShell string
+                    foreach (var batch in list.Chunk(40))
+                    {
+                        string names = string.Join(",", batch.Select(i => "'" + i.Replace("'", "''") + "'"));
+                        string script = "$ErrorActionPreference='SilentlyContinue'\n$n=0\nforeach($id in @(" + names + ")){ Remove-NetFirewallRule -Name $id -ErrorAction SilentlyContinue; if($?){$n++} }\n$n";
+                        var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -")
+                        {
+                            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                            UseShellExecute = false, CreateNoWindow = true,
+                        };
+                        using var proc = Process.Start(psi);
+                        if (proc == null) continue;
+                        proc.StandardInput.Write(script);
+                        proc.StandardInput.Close();
+                        var outTask = proc.StandardOutput.ReadToEndAsync();
+                        _ = proc.StandardError.ReadToEndAsync();
+                        if (!proc.WaitForExit(30000)) { try { proc.Kill(entireProcessTree: true); } catch (Exception kex) { AppLogger.Debug(kex.Message); } continue; }
+                        if (int.TryParse(outTask.GetAwaiter().GetResult().Trim().Split('\n').LastOrDefault()?.Trim(), out int n)) removed += n;
+                    }
+                }
+                catch (Exception ex) { AppLogger.Warning(ex, "FirewallService.RemoveRulesByIdAsync"); }
+                AppLogger.Info("Firewall: removed {0} of {1} duplicate rules", removed, list.Count);
+                InvalidateBlockedCache();
+                return removed;
+            });
+        }
 
         /// <summary>Sets firewall rule action to Allow or Block via netsh.</summary>
         public async Task<bool> SetRuleActionAsync(string ruleName, bool allow)

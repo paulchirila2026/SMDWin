@@ -199,6 +199,8 @@ namespace SMDWin.Views
                         $"sensor interval {st.RefreshInterval:0.#} s, speed {st.UpdateSpeed}, animations {(st.EnableAnimations ? "on" : "off")}, Mica {(st.UseMica ? "on" : "off")}, " +
                         $"drawing tier {System.Windows.Media.RenderCapability.Tier >> 16}, " +
                         $"ETW {(etw.Running ? $"on ({etw.Totals.events} recorded / {etw.RawEvents} callbacks)" : "off")}, " +
+                        $"CPU clock {(_lastThrottle?.FreqMHz > 0 ? $"{_lastThrottle.FreqMHz:F0} MHz" : "—")}{(_lastThrottle?.Reason is ThrottleReason r0 && r0 != ThrottleReason.None ? $" ({r0})" : "")}, " +
+                        $"{(_lastThrottle == null ? "" : _lastThrottle.IsPluggedIn ? "on the charger, " : "on battery, ")}" +
                         $"memory {me.PrivateMemorySize64 / 1048576} MB, GC {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} | " +
                         $"busiest threads (share of one core): {string.Join(", ", threads)} | timed work: {costs}";
                     if (high) AppLogger.Warning(line); else AppLogger.Info(line);

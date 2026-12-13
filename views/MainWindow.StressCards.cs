@@ -66,7 +66,7 @@ namespace SMDWin.Views
             {
                 if (_stHist.Count == 0) return;
                 int cap = Math.Clamp(StressChartPoints, 30, 3600);
-                StShowCpuCharts(cap, SettingsService.Current.TempWarnCpu > 0 ? SettingsService.Current.TempWarnCpu : 90f);
+                StShowCpuCharts(cap, CpuAlertThresholdC());
                 StShowGpuCharts(cap, SettingsService.Current.TempWarnGpu > 0 ? SettingsService.Current.TempWarnGpu : 90f);
             }
             catch (Exception ex) { AppLogger.Debug($"RedrawStressChartsNow: {ex.Message}"); }
@@ -139,7 +139,7 @@ namespace SMDWin.Views
             {
                 if (!_stHooked) { _stHooked = true; HideStressChartChecks(); SetupStressCharts(); }
                 int cap = Math.Clamp(StressChartPoints, 30, 3600);
-                float warnC = SettingsService.Current.TempWarnCpu > 0 ? SettingsService.Current.TempWarnCpu : 90f;
+                float warnC = CpuAlertThresholdC();   // TjMax − 5 during a stress test (MainWindow.TempAlerts)
                 float warnG = SettingsService.Current.TempWarnGpu > 0 ? SettingsService.Current.TempWarnGpu : 90f;
                 var thr = _lastThrottle;
                 bool throttled = thr?.IsThrottled == true;
@@ -400,8 +400,32 @@ namespace SMDWin.Views
         {
             UpdateStressPlanCompact(e.NewSize.Width);   // the test bar (short labels on narrow windows)
             var vis = e.NewSize.Width >= 1100 ? Visibility.Visible : Visibility.Collapsed;
-            foreach (var name in new[] { "TxtBtnStressCpu", "TxtBtnStressGpu", "TxtBtnMaxLoad", "TxtBtnEnduranceMode", "TxtBtnResetChart", "TxtBtnExportPdf" })
+            foreach (var name in new[] { "TxtBtnStressCpu", "TxtBtnStressGpu", "TxtBtnMaxLoad", "TxtBtnEnduranceMode" })
                 if (FindName(name) is TextBlock t && t.Visibility != vis) t.Visibility = vis;
+            // after the plan labels changed size, on the next layout pass
+            Dispatcher.BeginInvoke(new Action(() => FitStressToolbarExtras(e.NewSize.Width)), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        /// <summary>Reset min/max and PDF next to the interval when the whole bar fits on one row with them (real widths, not a
+        /// fixed breakpoint); otherwise they live in "⋯" only.</summary>
+        private void FitStressToolbarExtras(double toolbarWidth)
+        {
+            try
+            {
+                if (FindName("StressToolbarExtras") is not FrameworkElement extras || FindName("StressPlanBar") is not FrameworkElement plan
+                    || FindName("BtnStressRangeMenu") is not FrameworkElement range || FindName("BtnStressMoreMenu") is not FrameworkElement more) return;
+                if (TxtBtnResetChart != null) TxtBtnResetChart.Text = SR("MoreReset", "Reset Min/Max");
+                if (TxtBtnExportPdf != null) TxtBtnExportPdf.Text = "PDF";
+                var inf = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
+                plan.Measure(inf); extras.Measure(inf); range.Measure(inf);
+                double need = plan.DesiredSize.Width + 12 + range.DesiredSize.Width + extras.DesiredSize.Width + 8;
+                bool fits = toolbarWidth >= need;
+                var ev = fits ? Visibility.Visible : Visibility.Collapsed;
+                var mv = fits ? Visibility.Collapsed : Visibility.Visible;
+                if (extras.Visibility != ev) extras.Visibility = ev;
+                if (more.Visibility != mv) more.Visibility = mv;
+            }
+            catch (Exception ex) { AppLogger.Debug($"FitStressToolbarExtras: {ex.Message}"); }
         }
 
         /// <summary>The "All sensors" table on two columns (CPU | GPU + system) when the card is wide enough, otherwise a single

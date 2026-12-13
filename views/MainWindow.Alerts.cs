@@ -109,13 +109,15 @@ namespace SMDWin.Views
             float cpuUsageThreshold = SettingsService.Current.CpuUsageAlertThreshold > 0
                                       ? SettingsService.Current.CpuUsageAlertThreshold : 95f;
 
-            if (cpuTemp.HasValue && cpuTemp >= cpuThreshold)
+            // during a stress test the tray balloon follows the same rule as the other alerts (TjMax − 5, throttling or 30 s)
+            if (StressTestRunning) { cpuThreshold = Math.Max(cpuThreshold, CpuAlertThresholdC()); gpuThreshold = Math.Max(gpuThreshold, GpuAlertThresholdC()); }
+            if (cpuTemp.HasValue && cpuTemp >= cpuThreshold && (!StressTestRunning || IsCpuTempAlert(cpuTemp.Value)))
             {
                 alertTitle = _LS("Notif", "CpuTempAlertTitle");
                 alertMsg = string.Format(_LS("Notif", "CpuTempAlertMsg"), cpuTemp.Value.ToString("F0"));
                 if (cpuTemp >= 95) alertIcon = Forms.ToolTipIcon.Error;
             }
-            else if (gpuTemp.HasValue && gpuTemp >= gpuThreshold)
+            else if (gpuTemp.HasValue && gpuTemp >= gpuThreshold && (!StressTestRunning || IsGpuTempAlert(gpuTemp.Value)))
             {
                 alertTitle = _LS("Notif", "GpuTempAlertTitle");
                 alertMsg = string.Format(_LS("Notif", "GpuTempAlertMsg"), gpuTemp.Value.ToString("F0"));

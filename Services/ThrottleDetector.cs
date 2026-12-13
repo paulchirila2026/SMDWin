@@ -34,6 +34,9 @@ namespace SMDWin.Services
         /// <summary>Turbo is disabled in the Windows power plan (Processor performance boost mode = Disabled) for the current
         /// source (AC / battery). Not throttling: the processor is limited to its base frequency by a setting.</summary>
         public bool  BoostDisabled { get; set; }
+        /// <summary>For a board limit (BdProchot): the limit was seen only on the charger, while on battery the processor
+        /// reached its normal speed in this session.</summary>
+        public bool  OnlyOnCharger { get; init; }
     }
 
     public sealed class ThrottleDetector : IDisposable
@@ -66,6 +69,17 @@ namespace SMDWin.Services
         private const int SustainedThrottleSeconds = 8;
 
         private float _observedMaxMHz = 0f;
+        // full speed under load seen on each source this session — "only on the charger" needs both sides
+        private bool _fullSpeedSeenOnBattery, _fullSpeedSeenOnAc;
+        private bool _boardLimitSeenOnAc, _boardLimitSeenOnBattery;
+        /// <summary>A board limit: the frequency is at most this, under real load, with a cool processor (0.4 GHz on the HP
+        /// Pavilion 15-eg of 12.12: 400 MHz is 16 % of its 2496 MHz base — above the old 15 % "severe" rule, so it was
+        /// reported as a harmless power limit).</summary>
+        private const float BoardLimitMaxMHz = 1200f;
+        private const float BoardLimitMaxRatio = 0.35f;
+        private const float BoardLimitCoolC = 65f;
+
+        private static string PT(string en, params object?[] a) => a.Length == 0 ? LiteralTexts.Translate(en) : string.Format(LiteralTexts.Translate(en), a);
         private const float HighLoadForCalibration = 85f;
 
         private readonly System.Collections.Generic.List<(DateTime t, float freq, float load)> _sustainedSamples = new();
@@ -399,6 +413,7 @@ namespace SMDWin.Services
 
             return new ThrottleSnapshot
             {
+                OnlyOnCharger = reason == ThrottleReason.BdProchot && isPluggedIn && _fullSpeedSeenOnBattery && !_boardLimitSeenOnBattery,
                 FreqMHz    = freqMHz,
                 MaxFreqMHz = effectiveMaxMHz,
                 FreqRatio  = ratio,
@@ -430,16 +445,21 @@ namespace SMDWin.Services
 
             bool lowLoad = !float.IsNaN(loadPct) && loadPct < 55f;
 
-            if (severe && pluggedIn && hasBattery && !lowLoad && (float.IsNaN(temp) || temp < nearC))
+            // full speed under real load, per source — the comparison behind "only on the charger"
+            if (!lowLoad && !float.IsNaN(loadPct) && ratio >= 0.60f)
             {
-                string freqText = freqMHz > 0f ? $"{freqMHz:F0} MHz" : "N/A";
-                string detail = string.Format(
-                    LanguageService.S("Throttle", "BdProchotDetail",
-                        "Charger or EC signals overcurrent to the processor.\nFix: ThrottleStop → Options → disable BD PROCHOT.\nCurrent frequency: {0} ({1}% of max)"),
-                    freqText, (ratio * 100).ToString("F0"));
-                return (ThrottleReason.BdProchot,
-                        LanguageService.S("Throttle", "BdProchotLabel", "BD PROCHOT"),
-                        detail);
+                if (pluggedIn) _fullSpeedSeenOnAc = true; else _fullSpeedSeenOnBattery = true;
+            }
+
+            // Limited by the motherboard (BD PROCHOT and the like): a very low clock under real load while the processor stays
+            // cool. Windows Battery Saver is a known, harmless cause on battery and goes first.
+            bool boardLimited = !lowLoad && !float.IsNaN(loadPct) && freqMHz > 0f
+                && (severe || (freqMHz <= BoardLimitMaxMHz && ratio < BoardLimitMaxRatio))
+                && (float.IsNaN(temp) || temp < Math.Min(nearC, BoardLimitCoolC));
+            if (boardLimited && !(batterySaver && !pluggedIn))
+            {
+                if (pluggedIn) _boardLimitSeenOnAc = true; else _boardLimitSeenOnBattery = true;
+                return (ThrottleReason.BdProchot, PT("Limited by the motherboard"), BoardLimitDetail(freqMHz, temp, pluggedIn, hasBattery));
             }
 
             // Thermal = hot AND a low frequency. Modern processors (Ryzen, recent Intel) climb by themselves close to TjMax and hold
@@ -532,6 +552,31 @@ namespace SMDWin.Services
             }
 
             return (ThrottleReason.None, "OK", "");
+        }
+
+        /// <summary>The explanation for a board limit: what is happening, the likely causes for the current situation (only on
+        /// the charger / on the charger / on battery / a desktop), and the checks in order, cheapest first.</summary>
+        private string BoardLimitDetail(float freqMHz, float temp, bool pluggedIn, bool hasBattery)
+        {
+            string t = float.IsNaN(temp) ? "—" : $"{temp:F0} °C";
+            string what = PT("The processor runs at {0} MHz under load while it stays cool ({1}). The limit comes from the motherboard, not from the temperature (BD PROCHOT).", freqMHz.ToString("F0"), t);
+            string causes;
+            if (!hasBattery)
+                causes = PT("Possible causes: the power circuit on the motherboard or the BIOS settings.");
+            else if (pluggedIn && _fullSpeedSeenOnBattery && !_boardLimitSeenOnBattery)
+                causes = PT("It happens only on the charger: on battery the processor reached its normal speed. Possible causes: the charger is not recognised (not original, too little power, damaged cable or centre pin), the power jack or the charging circuit on the motherboard.");
+            else if (pluggedIn && _boardLimitSeenOnBattery)
+                causes = PT("It happens both on the charger and on battery. Possible causes: the power circuit on the motherboard, the battery or the BIOS settings.");
+            else if (pluggedIn)
+                causes = PT("On the charger, possible causes: the charger is not recognised (not original, too little power, damaged cable or centre pin), the power jack or the charging circuit on the motherboard. Worth comparing: the same load on battery.");
+            else if (_boardLimitSeenOnAc)
+                causes = PT("It happens both on the charger and on battery. Possible causes: the power circuit on the motherboard, the battery or the BIOS settings.");
+            else
+                causes = PT("On battery, possible causes: a worn or unrecognised battery, or power-saving settings in the BIOS.");
+            string steps = hasBattery
+                ? PT("Checks, in order: another original charger with the right power → the power jack → a test with the battery disconnected → the manufacturer's diagnostics → a BIOS update.")
+                : PT("Checks: the BIOS settings and a BIOS update, then the power supply.");
+            return what + "\n" + causes + "\n" + steps;
         }
 
         public void Dispose()

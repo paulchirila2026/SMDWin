@@ -1296,6 +1296,7 @@ namespace SMDWin.Views
                     lhmOk = finished && cleanup.Result;
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "Shutdown cleanup"); }
+                LogSessionChecks();
                 AppLogger.Info("SHUTDOWN: cleanup {0} in {1}ms (sensor driver closed cleanly: {2})",
                     finished ? "completa" : "INTRERUPTA (timeout 7s)", shutdownSw.ElapsedMilliseconds, lhmOk);
             };

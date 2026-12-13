@@ -138,21 +138,22 @@ namespace SMDWin.Views
                 // Temperature warning notification (if temp exceeds threshold and ShowTempNotif is on)
                 if (SettingsService.Current.EnableNotifications)
                 {
-                    if (cpuTemp >= SettingsService.Current.TempWarnCpu && cpuTemp > 0)
+                    if (IsCpuTempAlert(cpuTemp))
                         ShowToastWarning(string.Format(_LS("Stress", "CpuHotFmt"), $"{cpuTemp:F0}"));
-                    else if (gpuTemp >= SettingsService.Current.TempWarnGpu && gpuTemp > 0)
+                    else if (IsGpuTempAlert(gpuTemp))
                         ShowToastWarning(string.Format(_LS("Stress", "GpuHotFmt"), $"{gpuTemp:F0}"));
                 }
 
                 // ── SIDEBAR BADGES — live alert indicators ────────────────────
                 // Temp badge: show when CPU or GPU is hot (>= warn threshold)
-                bool cpuTempAlert = cpuTemp > 0 && cpuTemp >= SettingsService.Current.TempWarnCpu;
-                bool gpuTempAlert = gpuTemp > 0 && gpuTemp >= SettingsService.Current.TempWarnGpu;
+                // during a stress test: TjMax − 5 and only throttling or 30 s at the limit (MainWindow.TempAlerts)
+                bool cpuTempAlert = IsCpuTempAlert(cpuTemp);
+                bool gpuTempAlert = IsGpuTempAlert(gpuTemp);
                 bool tempAlert = cpuTempAlert || gpuTempAlert;
                 // the warning sound once, when the temperature crosses the limit (not on every reading while it stays hot)
                 if (tempAlert && !_fxTempWasHot && SettingsService.Current.EnableNotifications) Fx.Play(Fx.Sound.Warning);
                 _fxTempWasHot = tempAlert;
-                int severityLevel = ((cpuTemp >= 90 || gpuTemp >= 90) && tempAlert) ? 2 : (tempAlert ? 1 : 0);
+                int severityLevel = ((cpuTempAlert && cpuTemp >= Math.Max(90f, CpuAlertThresholdC())) || (gpuTempAlert && gpuTemp >= 90)) ? 2 : (tempAlert ? 1 : 0);
 
                 bool stressRunning = _cpuStress.Running || _gpuStress.IsRunning;
                 if (stressRunning) _cpuHighCount = 0;
@@ -168,9 +169,9 @@ namespace SMDWin.Views
 
                 var tempReasons = new List<string>();
                 if (cpuTempAlert)
-                    tempReasons.Add(cpuTemp >= 90
+                    tempReasons.Add(cpuTemp >= 90 && !StressTestRunning
                         ? string.Format(_LS("Notif", "CpuTempReasonCritical"), cpuTemp.ToString("F0"))
-                        : string.Format(_LS("Notif", "CpuTempReasonWarn"), cpuTemp.ToString("F0"), SettingsService.Current.TempWarnCpu.ToString("F0")));
+                        : string.Format(_LS("Notif", "CpuTempReasonWarn"), cpuTemp.ToString("F0"), CpuAlertThresholdC().ToString("F0")));
                 if (gpuTempAlert)
                     tempReasons.Add(gpuTemp >= 90
                         ? string.Format(_LS("Notif", "GpuTempReasonCritical"), gpuTemp.ToString("F0"))

@@ -1097,6 +1097,11 @@ namespace SMDWin.Views
                 if (FindName("TxtStressThrottleLabel") is System.Windows.Controls.TextBlock thl2)
                 {
                     bool isBdProchot = _tSnap?.Reason == SMDWin.Services.ThrottleReason.BdProchot;
+                    if (!isBdProchot)
+                    {
+                        if (thl2.ToolTip != null) thl2.ToolTip = null;
+                        if (FindName("TxtThrottleInfo") is System.Windows.Controls.TextBlock tiReset && tiReset.ToolTip != null) tiReset.ToolTip = null;
+                    }
                     if (!showThrottle)
                     {
                         // turbo disabled in the power plan is not throttling, but it explains the low frequency
@@ -1112,13 +1117,21 @@ namespace SMDWin.Views
                     }
                     else if (isBdProchot)
                     {
-                        thl2.Text = "BD PROCHOT";
+                        // limited by the motherboard (BD PROCHOT): what and where, not a tool to switch it off; the causes and the
+                        // checks are in the tooltip
+                        thl2.Text = MainWindow.PT("Limited by the motherboard");
                         thl2.Foreground = _brRed;
+                        thl2.ToolTip = _tSnap?.ReasonDetail;
                         if (FindName("ThrottleDot") is System.Windows.Shapes.Ellipse dot2) dot2.Fill = _brRed;
                         if (FindName("TxtThrottleInfo") is System.Windows.Controls.TextBlock ti2)
+                        {
+                            string where = _tSnap?.OnlyOnCharger == true ? MainWindow.PT("only on the charger")
+                                         : _tSnap?.IsPluggedIn == true ? MainWindow.PT("on the charger") : MainWindow.PT("on battery");
                             ti2.Text = _tSnap?.FreqMHz > 0
-                                ? $"Locked at {_tSnap!.FreqMHz:F0} MHz — use ThrottleStop to disable BD PROCHOT"
-                                : "Power/charging issue detected — see ThrottleStop";
+                                ? MainWindow.PT("{0} MHz under load, cool processor · {1} · likely cause: charger or power circuit", _tSnap!.FreqMHz.ToString("F0"), where)
+                                : MainWindow.PT("Power or charging problem");
+                            ti2.ToolTip = _tSnap?.ReasonDetail;
+                        }
                     }
                     else if (isBenignPowerLimit)
                     {
@@ -1364,7 +1377,7 @@ namespace SMDWin.Views
                             TxtDashCpuTempBig.Foreground = ct > 90 ? _brRed : ct > 80 ? _brOrange : _brValue;   // colour only when it needs attention
                         }
                         if (DashCpuTempCard != null)
-                            UpdateCardAlert(DashCpuTempCard, ct >= SettingsService.Current.TempWarnCpu, ref _cpuTempAlertSince);
+                            UpdateCardAlert(DashCpuTempCard, IsCpuTempAlert(ct), ref _cpuTempAlertSince);
                         // update the right column of the Hardware card (live)
                         if (FindName("TxtDashHwCpuTemp2") is System.Windows.Controls.TextBlock ct2x)
                         {
@@ -1398,7 +1411,7 @@ namespace SMDWin.Views
                         AnimateValue(TxtDashGpuTempBig, TempUnit.Convert(gt), "°");
                         TxtDashGpuTempBig.Foreground = gt > 90 ? _brRed : gt > 80 ? _brOrange : _brValue;   // colour only when it needs attention
                         if (DashGpuTempCard != null)
-                            UpdateCardAlert(DashGpuTempCard, gt >= SettingsService.Current.TempWarnGpu, ref _gpuTempAlertSince);
+                            UpdateCardAlert(DashGpuTempCard, IsGpuTempAlert(gt), ref _gpuTempAlertSince);
                         // GPU temp in the right column of Hardware
                         if (FindName("TxtDashHwGpuTemp2") is System.Windows.Controls.TextBlock gt2x)
                         {
@@ -1614,7 +1627,7 @@ namespace SMDWin.Views
 
                 if (SettingsService.Current.EnableNotifications)
                 {
-                    Title = snap.CpuTemp > SettingsService.Current.TempWarnCpu
+                    Title = snap.CpuTemp is float tt && IsCpuTempAlert(tt)
                         ? $"CPU {TempUnit.Fmt(snap.CpuTemp)} — SMD Win"
                         : "SMD Win — System & Monitoring Data";
                 }

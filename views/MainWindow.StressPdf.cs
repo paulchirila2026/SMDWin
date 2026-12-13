@@ -67,6 +67,9 @@ namespace SMDWin.Views
             string testKind = parts.Count > 0 ? string.Join(" + ", parts) : "—";
 
             float cpuWarn = SettingsService.Current.CpuTempAlertThreshold > 0 ? SettingsService.Current.CpuTempAlertThreshold : 90f;
+            // a stress test pushes most laptops past 90 °C: the report uses the same limit as the alerts during a test (TjMax − 5)
+            if (anyStress && _tempReader != null) cpuWarn = Math.Max(cpuWarn, Math.Clamp((float)_tempReader.EstimatedTjMaxC, 85f, 115f) - 5f);
+            var board = _boardLimitSnap != null && _boardLimitSeenUtc.ToLocalTime() >= _stressSessionStart ? _boardLimitSnap : null;
             float gpuWarn = SettingsService.Current.GpuTempAlertThreshold > 0 ? SettingsService.Current.GpuTempAlertThreshold : 90f;
             int errors = CpuStressor.IntegrityErrorCount + GpuStressService.IntegrityErrorCount + PsuStressService.IntegrityErrorCount;
             bool hot = (_cpuMax.HasValue && _cpuMax.Value >= cpuWarn) || (_gpuMax.HasValue && _gpuMax.Value >= gpuWarn);
@@ -96,6 +99,13 @@ namespace SMDWin.Views
             {
                 (vTitle, vWord, vKind, vCol, vSoft) = ("Errors during the test — the system may be unstable", "Problem", "x", PdfKit.Problem, PdfKit.ProblemSoft);
                 vText = $"{errors} calculation error(s) found. Repeat the test; if they come back, check cooling, memory and overclock settings.";
+            }
+            else if (board != null)
+            {
+                (vTitle, vWord, vKind, vCol, vSoft) = ("The processor is limited by the motherboard, not by the temperature", "Problem", "x", PdfKit.Problem, PdfKit.ProblemSoft);
+                vText = board.OnlyOnCharger
+                    ? $"Under load it stayed at about {board.FreqMHz:F0} MHz while cool, only on the charger. Likely cause: the charger is not recognised, the power jack or the charging circuit."
+                    : $"Under load it stayed at about {board.FreqMHz:F0} MHz while cool ({(board.IsPluggedIn ? "on the charger" : "on battery")}). Likely cause: the charger, the power jack, the charging circuit or the battery.";
             }
             else if (hot)
             {
