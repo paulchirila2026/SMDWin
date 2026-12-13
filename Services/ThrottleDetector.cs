@@ -70,7 +70,7 @@ namespace SMDWin.Services
 
         private float _observedMaxMHz = 0f;
         // full speed under load seen on each source this session — "only on the charger" needs both sides
-        private bool _fullSpeedSeenOnBattery, _fullSpeedSeenOnAc;
+        private bool _fullSpeedSeenOnBattery;
         private bool _boardLimitSeenOnAc, _boardLimitSeenOnBattery;
         /// <summary>A board limit: the frequency is at most this, under real load, with a cool processor (0.4 GHz on the HP
         /// Pavilion 15-eg of 12.12: 400 MHz is 16 % of its 2496 MHz base — above the old 15 % "severe" rule, so it was
@@ -436,6 +436,9 @@ namespace SMDWin.Services
             float hotC   = _tjMaxC - 10f;   // zona fierbinte
             float nearC  = _tjMaxC - 20f;
 
+            // full speed under real load on battery — the comparison behind "only on the charger"
+            if (!pluggedIn && !float.IsNaN(loadPct) && loadPct >= 55f && ratio >= 0.60f) _fullSpeedSeenOnBattery = true;
+
             bool tempInThermalRange = !float.IsNaN(temp) && temp >= hotC;
             if (!severe && ratio >= 0.50f && !stuckUnderLoad && !tempInThermalRange)
             {
@@ -444,12 +447,6 @@ namespace SMDWin.Services
             }
 
             bool lowLoad = !float.IsNaN(loadPct) && loadPct < 55f;
-
-            // full speed under real load, per source — the comparison behind "only on the charger"
-            if (!lowLoad && !float.IsNaN(loadPct) && ratio >= 0.60f)
-            {
-                if (pluggedIn) _fullSpeedSeenOnAc = true; else _fullSpeedSeenOnBattery = true;
-            }
 
             // Limited by the motherboard (BD PROCHOT and the like): a very low clock under real load while the processor stays
             // cool. Windows Battery Saver is a known, harmless cause on battery and goes first.
