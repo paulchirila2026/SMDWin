@@ -62,7 +62,7 @@ namespace SMDWin.Views
                 if (total == 0)
                 {
                     TxtDriversAttnCaption.Text = MainWindow.PT("All good");
-                    TxtDriversAttnSub.Text = _allDevices.Count == 0 ? "Scanning devices…" : $"All {_allDevices.Count} devices have a working, signed driver";
+                    TxtDriversAttnSub.Text = _allDevices.Count == 0 ? PT("Scanning devices…") : PT("All {0} devices have a working, signed driver", _allDevices.Count);
                     DriversAttnIcon.Data = SMDWin.Services.FluentIcons.Get("checkmark_circle");
                     return;
                 }

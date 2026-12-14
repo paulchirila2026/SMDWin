@@ -101,8 +101,8 @@ namespace SMDWin.Services
                     // DisableDeleteNotify = 0  →  TRIM enabled;  = 1  →  TRIM disabled
                     ts.TrimEnabled = !disabled;
                     ts.Description = ts.TrimEnabled
-                        ? "TRIM enabled ✔"
-                        : $"TRIM disabled ✘ — run: fsutil behavior set DisableDeleteNotify {(isRefs ? "ReFS " : "NTFS ")}0";
+                        ? LiteralTexts.Translate("TRIM enabled") + " ✔"
+                        : string.Format(LiteralTexts.Translate("TRIM disabled ✘ — run: {0}"), $"fsutil behavior set DisableDeleteNotify {(isRefs ? "ReFS " : "NTFS ")}0");
                     results.Add(ts);
                 }
             }).ConfigureAwait(false);

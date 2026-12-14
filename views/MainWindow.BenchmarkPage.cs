@@ -416,7 +416,9 @@ namespace SMDWin.Views
                     ? new("\uE850", false, PT("On battery"), PT("Plug in the charger"), PT("On battery — plug in the charger. On battery the processor is slowed down and laptops often use the integrated graphics."))
                     : new("\uE945", true, PT("Plugged in"), PT("Charger connected"), ""));
             bool turboOff = BenchTurboOff();
-            list.Add(turboOff
+            if (!CpuTurbo.ThisPcHas() && !turboOff)
+                list.Add(new("\uEC4A", true, PT("No Turbo"), PT("This processor has one top speed"), ""));
+            else list.Add(turboOff
                 ? new("\uEC4A", false, PT("Turbo is off"), PT("Marks come out lower"), PT("Turbo is off in the power plan — the processor stays at its base speed and the marks come out much lower."), IsTurbo: true)
                 : new("\uEC4A", true, PT("Turbo on"), PT("Full processor speed"), ""));
             try
@@ -657,7 +659,7 @@ namespace SMDWin.Views
                 bool ac = !BenchOnBattery();
                 var boost = PowerAdvancedService.GetBoostMode(ac);
                 int? max = PowerAdvancedService.GetMaxProcessorState(ac);
-                return boost == PowerAdvancedService.BoostMode.Disabled || (max is int m && m < 100);
+                return (boost == PowerAdvancedService.BoostMode.Disabled && CpuTurbo.ThisPcHas()) || (max is int m && m < 100);
             }
             catch { return false; }
         }
@@ -925,9 +927,33 @@ namespace SMDWin.Views
             }
 
             _benchNames.Children.Clear();
+            // a narrow scale (1366 × 768: "Standard Advanced" and "HighWorkstation" ran together): the names on one line each,
+            // every second one a line lower, so neighbours never touch
+            double natural = 0;
+            foreach (var t in BenchmarkScore.Tiers)
+            {
+                var probe = new TextBlock { Text = PT(t.Name), FontSize = Ui.FontS, FontWeight = FontWeights.Bold };
+                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                natural += probe.DesiredSize.Width + 8;
+            }
+            bool staggered = natural > w;
+            int ti = 0;
             foreach (var t in BenchmarkScore.Tiers)
             {
                 bool on = cur == t;
+                if (staggered)
+                {
+                    var sn = new TextBlock { Text = PT(t.Name), FontSize = Ui.FontS, FontWeight = on ? FontWeights.Bold : FontWeights.Normal,
+                                             ToolTip = PT(t.Name) + "\n" + PT("Suitable for: {0}", PT(t.GoodFor)), Background = Brushes.Transparent };
+                    sn.SetResourceReference(TextBlock.ForegroundProperty, on ? "TextPrimaryBrush" : "TextSecondaryBrush");
+                    sn.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    double cx = (t.From + t.To) / 2 / 10 * w, sw = sn.DesiredSize.Width;
+                    Canvas.SetLeft(sn, Math.Clamp(cx - sw / 2, 0, Math.Max(0, w - sw)));
+                    Canvas.SetTop(sn, ti % 2 == 0 ? 2 : 2 + Ui.FontS + 4);
+                    _benchNames.Children.Add(sn);
+                    ti++;
+                    continue;
+                }
                 // a name wider than its class wraps on two lines ("High / Performance") instead of being cut
                 var n = new TextBlock { Text = PT(t.Name), FontSize = Ui.FontS, FontWeight = on ? FontWeights.Bold : FontWeights.Normal,
                                         TextWrapping = TextWrapping.WrapWithOverflow, TextAlignment = TextAlignment.Center, LineHeight = Ui.FontS + 3,
@@ -998,6 +1024,7 @@ namespace SMDWin.Views
             c.Ring = new MarkRing { Width = 46, Height = 46, Format = v => BNum(v), VerticalAlignment = VAlign.Top, Margin = new Thickness(8, -2, 0, 0) };
             DockPanel.SetDock(c.Ring, Dock.Right);
             head.Children.Add(c.Ring);
+            ComboBox? gpuPick = null;
             if (index == 2)
             {
                 // the storage card chooses the drive (fixed, ready drives; the system drive first)
@@ -1020,7 +1047,8 @@ namespace SMDWin.Views
             else if (index == 3 && _benchGpuAdapters is { Count: > 1 } adapters)
             {
                 // two graphics adapters (laptop): choose which one is tested; the dedicated one by default
-                var cb = new ComboBox { MaxWidth = 150, VerticalAlignment = VAlign.Top, Margin = new Thickness(8, 0, 0, 0), ToolTip = PT("Graphics card to test") };
+                // under the title, not beside it: beside it the name was squeezed to "Grap NVI…" (ASUS X550LD of 14.12)
+                var cb = new ComboBox { MaxWidth = 260, HorizontalAlignment = HAlign.Left, Margin = new Thickness(0, 6, 0, 0), ToolTip = PT("Graphics card to test") };
                 foreach (var a in adapters) cb.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Index, ToolTip = a.DedicatedMB > 0 ? $"{a.Name} · {a.DedicatedMB} MB" : a.Name });
                 cb.SelectedIndex = Math.Max(0, adapters.FindIndex(a => a.Index == _benchGpuAdapter));
                 cb.SelectionChanged += (_, _) =>
@@ -1032,8 +1060,7 @@ namespace SMDWin.Views
                         UpdateBenchCards();
                     }
                 };
-                DockPanel.SetDock(cb, Dock.Right);
-                head.Children.Add(cb);
+                gpuPick = cb;
             }
             var titles = new StackPanel();
             var name = new TextBlock { Text = c.Name, FontSize = Ui.FontL, FontWeight = FontWeights.SemiBold };
@@ -1042,6 +1069,7 @@ namespace SMDWin.Views
             c.DeviceText = new TextBlock { Text = c.Device, FontSize = Ui.FontS, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = c.Device };
             c.DeviceText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             titles.Children.Add(c.DeviceText);
+            if (gpuPick != null) titles.Children.Add(gpuPick);
             head.Children.Add(titles);
             g.Children.Add(head);
 

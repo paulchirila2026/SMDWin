@@ -261,7 +261,7 @@ namespace SMDWin.Views
                 };
                 licBadge.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
                 var licTb = new TextBlock { Text = e.License, FontSize = 11, FontWeight = FontWeights.SemiBold };
-                licTb.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                licTb.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 licBadge.Child = licTb;
                 Grid.SetColumn(licBadge, 1);
                 headerRow.Children.Add(licBadge);
@@ -283,7 +283,7 @@ namespace SMDWin.Views
                     Text = shortUrl + " ↗", FontSize = 11.5, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = e.Url,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 };
-                linkTb.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                linkTb.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 linkTb.MouseLeftButtonUp += (_, _) =>
                 {
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Url) { UseShellExecute = true }); }

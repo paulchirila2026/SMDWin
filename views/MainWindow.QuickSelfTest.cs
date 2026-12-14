@@ -48,6 +48,7 @@ namespace SMDWin.Views
         private async Task RunQuickSelfTestAsync(bool longMode = false)
         {
             _quickSelfTestRunning = true;
+            UiStallLogger.SelfTestActive = true;
             AppLogger.Info("Quick self-test started from the Dashboard (LIVE ×5), {0}", longMode ? "long" : "short");
             // the progress card (a separate small window: it never shows in the screenshots); the tests take about the first 45 %,
             // the screenshots the rest
@@ -138,6 +139,7 @@ namespace SMDWin.Views
             finally
             {
                 _quickSelfTestRunning = false;
+                UiStallLogger.SelfTestActive = false;
                 try { card?.Report(1, null); await Task.Delay(600); card?.Close(); }
                 catch (Exception ex) { AppLogger.Debug($"Self-test progress card close: {ex.Message}"); }
             }

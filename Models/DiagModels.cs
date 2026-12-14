@@ -672,7 +672,7 @@ namespace SMDWin.Models
         public string Hive { get; set; } = "HKLM";
         /// <summary>Width of the size bar in the table (0–60 px), relative to the largest program in the list.</summary>
         public double SizeBarW { get; set; }
-        public string PublisherLine => string.IsNullOrWhiteSpace(Publisher) ? "Unknown publisher" : Publisher;
+        public string PublisherLine => string.IsNullOrWhiteSpace(Publisher) ? SMDWin.Views.MainWindow.PT("Unknown publisher") : Publisher;
         public bool IsRecent => InstallDateRaw.HasValue && (DateTime.Now - InstallDateRaw.Value).TotalDays <= 30;
         public bool IsLarge  => SizeBytes >= 1L * 1024 * 1024 * 1024;
 
@@ -1164,12 +1164,12 @@ namespace SMDWin.Models
         /// <summary>Where it starts from, in plain words.</summary>
         public string WhereLabel => RegistryHive switch
         {
-            "HKCU"    => "Registry · this account",
-            "HKLM"    => Location.Contains("Winlogon") ? "Registry · Winlogon"
-                       : Location.Contains("Active Setup") ? "Registry · Active Setup" : "Registry · all users",
-            "Folder"  => "Startup folder",
-            "Task"    => "Scheduled task",
-            "Service" => "Service",
+            "HKCU"    => SMDWin.Views.MainWindow.PT("Registry · this account"),
+            "HKLM"    => Location.Contains("Winlogon") ? SMDWin.Views.MainWindow.PT("Registry · Winlogon")
+                       : Location.Contains("Active Setup") ? SMDWin.Views.MainWindow.PT("Registry · Active Setup") : SMDWin.Views.MainWindow.PT("Registry · all users"),
+            "Folder"  => SMDWin.Views.MainWindow.PT("Startup folder"),
+            "Task"    => SMDWin.Views.MainWindow.PT("Scheduled task"),
+            "Service" => SMDWin.Views.MainWindow.PT("Service"),
             _         => Category,
         };
 
@@ -1178,8 +1178,8 @@ namespace SMDWin.Models
         public double ImpactBar1 => ImpactLevel >= 1 ? 1.0 : 0.2;
         public double ImpactBar2 => ImpactLevel >= 2 ? 1.0 : 0.2;
         public double ImpactBar3 => ImpactLevel >= 3 ? 1.0 : 0.2;
-        public string ImpactText => IsBroken ? "None" : ImpactRating == "—" ? "Unknown" : ImpactRating;
-        public string PublisherLine => string.IsNullOrWhiteSpace(Publisher) ? "Unknown publisher" : Publisher;
+        public string ImpactText => SMDWin.Views.MainWindow.PT(IsBroken ? "None" : ImpactRating switch { "High" => "High", "Medium" => "Medium", "Low" => "Low", _ => "Unknown" });
+        public string PublisherLine => string.IsNullOrWhiteSpace(Publisher) ? SMDWin.Views.MainWindow.PT("Unknown publisher") : Publisher;
 
         public string BrokenTooltip => IsBroken ? $"File not found: {TargetPath}\nThe program was probably uninstalled or moved — this entry can be removed." : "";
 
@@ -1574,7 +1574,10 @@ namespace SMDWin.Models
         public float GpuTempAlertThreshold  { get; set; } = 85f;
         public float CpuUsageAlertThreshold { get; set; } = 95f;
         /// <summary>Secondary/accent color name: "Blue" | "Red" | "Green" | "Orange"</summary>
-        public string AccentName { get; set; } = "MatchWindows";   // MatchWindows | Blue | Purple | Teal | Green | Orange | Red | Custom
+        public string AccentName { get; set; } = "Blue";
+        /// <summary>S167: the accent stopped following Windows by default ("Blue" showed purple on a Dell whose Windows accent was
+        /// purple). Moved to Blue once; the Windows accent stays available as a choice in Settings.</summary>
+        public bool FixedBlueMigrated { get; set; } = false;   // MatchWindows | Blue | Purple | Teal | Green | Orange | Red | Custom
         /// <summary>S127: the one-time move to the Windows look (accent from Windows, charts in the accent colour) was done.</summary>
         public bool WindowsLookMigrated { get; set; }
         /// <summary>The colour picked with "Custom…" in Settings › Appearance (#RRGGBB); used when AccentName is "Custom".</summary>
@@ -1711,6 +1714,9 @@ namespace SMDWin.Models
         public int GpuTempLimit { get; set; } = 0;
         /// <summary>How often values are read: "Saver" (3 s), "Normal" (1 s), "Fast" (0.5 s).</summary>
         public string UpdateSpeed { get; set; } = "Normal";
+        /// <summary>The light settings for a weak computer (≤ 4 threads or ≤ 4 GB) were applied once; never again, so a choice the
+        /// user makes later stays.</summary>
+        public bool WeakPcDefaultsApplied { get; set; } = false;
         /// <summary>On battery it switches to Saver by itself.</summary>
         public bool SlowerOnBattery { get; set; } = true;
         public bool WidgetEnabled { get; set; } = false;

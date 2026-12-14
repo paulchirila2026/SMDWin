@@ -70,7 +70,7 @@
                 <TextBlock x:Name="TxtAppLicenseBody" TextWrapping="Wrap" FontSize="{StaticResource FontSizeM}"
                            Foreground="{DynamicResource TextSecondaryBrush}" LineHeight="20"/>
                 <TextBlock x:Name="TxtAppLicenseLink" Margin="0,10,0,0" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
-                           Foreground="{DynamicResource AccentBrush}" Cursor="Hand" Text="Read the full license (gnu.org) ↗"
+                           Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" Text="Read the full license (gnu.org) ↗"
                            MouseLeftButtonUp="AppLicenseLink_Click"/>
               </StackPanel>
             </Border>

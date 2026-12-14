@@ -169,9 +169,9 @@ namespace SMDWin.Views
             }
 
             double gb = list.Sum(a => (double)a.SizeBytes) / 1_073_741_824.0;
-            if (TxtAppsTableSub != null) TxtAppsTableSub.Text = $"{list.Count} programs · {gb:F1} GB";
+            if (TxtAppsTableSub != null) TxtAppsTableSub.Text = PT("{0} programs", list.Count) + $" · {gb:F1} GB";
             if (TxtAppsCount != null)
-                TxtAppsCount.Text = _appFilter == "Recent" ? "Newest first" : _appFilter == "Unused" ? PT("Longest unused first") : "Sorted by size";
+                TxtAppsCount.Text = _appFilter == "Recent" ? PT("Newest first") : _appFilter == "Unused" ? PT("Longest unused first") : PT("Sorted by size");
             if (FindName("BtnAppUpdateAll") is FrameworkElement upAll)
                 upAll.Visibility = _appFilter == "Updates" && list.Count > 0 && !_wingetBusy ? Visibility.Visible : Visibility.Collapsed;
             if (BtnUninstall != null) BtnUninstall.IsEnabled = AppsGrid.SelectedItem is InstalledApp;
@@ -236,7 +236,7 @@ namespace SMDWin.Views
             // the registry date was rewritten by an update: the first install is shown, the update next to it
             if (app.UpdatedDateRaw is DateTime upd)
                 TxtAppDetInstalled.Text += " · " + PT("updated {0}", SMDWin.Services.DateFormatHelper.FormatDate(upd));
-            TxtAppDetScope.Text     = app.Hive == "HKCU" ? "This account" : "All users";
+            TxtAppDetScope.Text     = app.Hive == "HKCU" ? PT("This account") : PT("All users");
             TxtAppDetLocation.Text  = string.IsNullOrWhiteSpace(app.InstallLocation) ? "Not reported by the installer" : app.InstallLocation;
             BtnAppOpenFolder.IsEnabled = !string.IsNullOrWhiteSpace(app.InstallLocation) && Directory.Exists(app.InstallLocation);
 

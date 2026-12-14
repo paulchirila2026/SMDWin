@@ -232,6 +232,9 @@ namespace SMDWin.Views
                 w.ShowActivated = false;
                 w.Show();
                 await Task.Delay(settleMs, ct);
+                // the Health window still checking after the settle time showed an empty dial (14.12): wait until it ends (max 60 s)
+                if (w is HealthCheckWindow hw)
+                    for (int i = 0; i < 120 && hw.IsRunning; i++) await Task.Delay(500, ct);
                 if (SaveElementPng(w, file)) done.Add(file);
                 if (issues != null) CheckPicture(w, $"{theme} · {Path.GetFileNameWithoutExtension(file)}", pageBg ?? Brushes.White, issues);
             }

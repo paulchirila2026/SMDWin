@@ -628,6 +628,22 @@ namespace SMDWin.Views
         }
 
         /// <summary>The "Activity" row: the top 3 processes by CPU and by memory + the number of processes.</summary>
+        /// <summary>The licence kind in words ("Volume" alone read like a sound setting).</summary>
+        private static string LicenseTypeText(string type) => type switch
+        {
+            "Volume" => PT("volume licence"), "OEM" => PT("OEM licence"), "Retail" => PT("retail licence"),
+            "Digital" => PT("digital licence"), _ => type,
+        };
+
+        private static readonly string _selfProcessName = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+        /// <summary>"SMDWin (this program)": on a weak computer SMDWin itself is often the top process (14.12: 37–51 %), which read
+        /// like an unknown program using the processor.</summary>
+        internal static string SelfLabel(string name)
+        {
+            string n = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+            return string.Equals(n, _selfProcessName, StringComparison.OrdinalIgnoreCase) ? $"{n} {PT("(this program)")}" : name;
+        }
+
         private void UpdateDashTopProcesses(ProcessSnapshot snap)
         {
             try
@@ -650,7 +666,7 @@ namespace SMDWin.Views
                     {
                         string exe = string.IsNullOrWhiteSpace(g.ExeName) ? g.DisplayName : g.ExeName;
                         if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
-                        topCpu.Text = $"{exe} · {g.TotalCpuPct:F0}%";
+                        topCpu.Text = $"{SelfLabel(exe)} · {g.TotalCpuPct:F0}%";
                         topCpu.ToolTip = g.DisplayName;
                     }
                 }

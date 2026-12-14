@@ -613,11 +613,65 @@ namespace SMDWin.Views
             SMDWin.Services.BootTiming.Mark("Settings and language loaded");
         }
 
+        /// <summary>On a weak computer (14.12: i3 with 2 cores / 4 threads and 4 GB, where SMDWin itself was the top process at
+        /// 37–51 %) the program starts light: no Mica, no animations, readings every 3 s. Done once; Settings can turn each back on.</summary>
+        internal static bool WeakPcLightModeJustApplied;
+        private static void ApplyWeakPcDefaults()
+        {
+            try
+            {
+                var s = SettingsService.Current;
+                if (s.WeakPcDefaultsApplied) return;
+                double ramGb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0;
+                bool weak = Environment.ProcessorCount <= 4 || ramGb <= 4.5;
+                s.WeakPcDefaultsApplied = true;
+                if (weak)
+                {
+                    s.UseMica = false;
+                    s.MicaExplicitlyDisabled = true;
+                    s.EnableAnimations = false;
+                    if (s.UpdateSpeed == "Normal" || s.UpdateSpeed == "Fast") s.UpdateSpeed = "Saver";
+                    WeakPcLightModeJustApplied = true;
+                    AppLogger.Info("Light mode for a weak computer: {0} threads, {1:F1} GB — no Mica, no animations, readings every 3 s", Environment.ProcessorCount, ramGb);
+                }
+                SettingsService.Save();
+            }
+            catch (Exception ex) { AppLogger.Debug($"ApplyWeakPcDefaults: {ex.Message}"); }
+        }
+
+        private bool? _navCompact;
+        private void CompactNavIfShort()
+        {
+            try
+            {
+                if (FindName("NavStackPanel") is not StackPanel nav || FindName("NavScrollViewer") is not ScrollViewer sv) return;
+                // compact when the full menu would not fit; back to normal only with a clear margin (no flip-flop)
+                double full = nav.ActualHeight + (_navCompact == true ? _navCompactSaved : 0);
+                bool compact = _navCompact == true ? full > sv.ActualHeight - 24 : nav.ActualHeight > sv.ActualHeight + 1;
+                if (compact == (_navCompact ?? false) && _navCompact != null) return;
+                double before = nav.ActualHeight;
+                foreach (var child in nav.Children)
+                {
+                    if (child is Button b)
+                    {
+                        if (compact) b.Padding = new Thickness(10, 3, 10, 3);
+                        else b.ClearValue(System.Windows.Controls.Control.PaddingProperty);
+                    }
+                }
+                _navCompact = compact;
+                nav.UpdateLayout();
+                _navCompactSaved = compact ? Math.Max(0, before - nav.ActualHeight) : 0;
+            }
+            catch (Exception ex) { AppLogger.Debug($"CompactNavIfShort: {ex.Message}"); }
+        }
+        private double _navCompactSaved;
+
         public MainWindow()
         {
             SMDWin.Services.BootTiming.Mark("MainWindow(): constructor start (after the services created as members)");
 
             PrepareSettingsAndLanguage();
+            ApplyWeakPcDefaults();
             ButtonContrastGuard.Install();
             SMDWin.Services.BootTiming.Mark("MainWindow(): before InitializeComponent");
             InitializeComponent();
@@ -646,7 +700,7 @@ namespace SMDWin.Views
             healthCheckStartupTimer.Start();
             // The Drivers page: the slow WMI queries (~4-5 s) run in the background, after the app has settled, so the list is
             // already ready on first open (and the sidebar badge appears).
-            var driversWarmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            var driversWarmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
             driversWarmTimer.Tick += async (_, _) =>
             {
                 driversWarmTimer.Stop();
@@ -770,7 +824,17 @@ namespace SMDWin.Views
             };
 
             Loaded += MainWindow_Loaded;
-            Loaded += (_, _) => StartBatteryPowerSampler();   // the power history is collected even when the Battery page is not open
+            Loaded += (_, _) => StartBatteryPowerSampler();
+            // a short window (1366 × 768 and 1280 × 720 laptops of 14.12): the menu items closer together, so "Diagnostics"
+            // (Event Viewer, BSOD, Drivers) is not hidden under Settings
+            if (FindName("NavScrollViewer") is FrameworkElement navSv)
+                navSv.SizeChanged += (_, _) => CompactNavIfShort();
+            Loaded += (_, _) =>
+            {
+                if (WeakPcLightModeJustApplied)
+                    Dispatcher.BeginInvoke(new Action(() => ShowToastInfo(PT("Light mode for this computer: no transparency, no animations, readings every 3 s. Settings can change it."), 7000)),
+                        System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            };   // the power history is collected even when the Battery page is not open
             Loaded += (_, _) => StartPlanPerSource();
             Loaded += (_, _) => _betaNoticeTask = ShowStartNoticesAsync();   // beta notice (first start only), then the safe-sensor notice (MainWindow.SensorSafeNotice.cs)         // laptop: the plan chosen for plugged in / on battery (MainWindow.PowerRedesign.cs)
 

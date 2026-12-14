@@ -174,9 +174,9 @@ namespace SMDWin.Views
                 ProcNetChart.ShowHistory(_procSumHist, sumWindow, 3);
 
                 static string Rate(float kbs) => kbs >= 1024 ? $"{kbs / 1024f:F1} MB/s" : $"{kbs:F0} KB/s";
-                void Top(TextBlock name, TextBlock val, ProcessEntry? p, string v, string prefix = "Most: ")
+                void Top(TextBlock name, TextBlock val, ProcessEntry? p, string v, string? prefix = null)
                 {
-                    name.Text = p == null ? "" : prefix + p.Name;
+                    name.Text = p == null ? "" : (prefix ?? PT("Most:")) + " " + SelfLabel(p.Name);
                     val.Text  = p == null ? "" : v;
                 }
                 var all = snap.AllProcesses;
@@ -187,7 +187,7 @@ namespace SMDWin.Views
                 Top(TxtProcCpuTop,  TxtProcCpuTopVal,  cpu,  cpu == null ? "" : cpu.CpuDisplay);
                 Top(TxtProcRamTop,  TxtProcRamTopVal,  ram,  ram == null ? "" : ram.RamDisplay);
                 // the biggest I/O (files + network + pipes) — not necessarily disk, so it is named that way
-                Top(TxtProcDiskTop, TxtProcDiskTopVal, disk, disk == null ? "" : Rate(disk.DiskTotalKBs), "Most I/O: ");
+                Top(TxtProcDiskTop, TxtProcDiskTopVal, disk, disk == null ? "" : Rate(disk.DiskTotalKBs), PT("Most I/O:"));
                 Top(TxtProcNetTop,  TxtProcNetTopVal,  net,  net == null ? "" : Rate(net.NetTotalKBs));
                 if (disk == null) TxtProcDiskTop.Text = T4("Idle", "Inactiv", "Leerlauf", "Inactif");
                 if (net == null)  TxtProcNetTop.Text  = T4("Idle", "Inactiv", "Leerlauf", "Inactif");

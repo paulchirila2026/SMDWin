@@ -127,7 +127,7 @@ namespace SMDWin.Views
                         ? new SolidColorBrush(WpfColor.FromArgb(18, 96, 165, 250))
                         : Brushes.Transparent,
                     Cursor = isFuture ? Cursors.Arrow : Cursors.Hand,
-                    Opacity = isFuture ? 0.4 : 1.0
+                    Opacity = isFuture ? 0.7 : 1.0
                 };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelW) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -315,7 +315,7 @@ namespace SMDWin.Views
                     Foreground = future ? Res("TextSecondaryBrush")
                                : crashes > 0 ? new SolidColorBrush(WpfColor.FromRgb(239, 68, 68))
                                : Res("TextPrimaryBrush"),
-                    Opacity = future ? 0.4 : 1
+                    Opacity = future ? 0.7 : 1
                 };
                 Grid.SetRow(numTb, 0); cellGrid.Children.Add(numTb);
 

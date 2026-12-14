@@ -133,7 +133,7 @@ namespace SMDWin.Views
                 if (sleep.HasValue) rows.Add(("sleep", PW("NowSleep", "Sleep"), After(sleep), PW("NowSleepTip", "Time without use before the PC goes to sleep.")));
                 if (pMin.HasValue && pMax.HasValue)
                 {
-                    string turbo = boost is null ? "" : boost == PowerAdvancedService.BoostMode.Disabled
+                    string turbo = boost is null || !CpuTurbo.ThisPcHas() ? "" : boost == PowerAdvancedService.BoostMode.Disabled
                         ? " · " + PW("NowTurboOff", "Turbo off") : " · " + PW("NowTurboOn", "Turbo on");
                     rows.Add(("cpu", PW("NowCpu", "Processor"), $"{pMin}–{pMax} %{turbo}", PW("NowCpuTip", "Lowest and highest speed the plan allows, as a share of the maximum.")));
                 }

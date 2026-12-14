@@ -26,9 +26,15 @@ namespace SMDWin.Services
 
         /// <summary>Blocks of the window over the threshold since start, and their total length (read by the self-test).</summary>
         public static int StallCount;
+        /// <summary>The part of them that happened while a self-test ran (its screenshots were 80 % of the blocks on 14.12):
+        /// counted apart, so the summary shows what a user really feels.</summary>
+        public static int SelfTestStallCount;
+        public static long SelfTestStallMs;
         public static long StallTotalMs;
         public static long LongestStallMs;
         private static int _uiThreadId;
+        /// <summary>Set by the quick self-test (the Debug window's one sets ThreadTags.SelfTestRunning).</summary>
+        public static volatile bool SelfTestActive;
 
         public static void Install(Dispatcher dispatcher)
         {
@@ -54,8 +60,10 @@ namespace SMDWin.Services
                     if (_nestedStarts != s.Nested) return;
                     // over 2 minutes: the computer was in sleep / hibernation with the operation running, not a window freeze
                     if (ms > 120_000) return;
+                    bool inTest = ThreadTags.SelfTestRunning || SelfTestActive;
                     StallCount++;
                     StallTotalMs += ms;
+                    if (inTest) { SelfTestStallCount++; SelfTestStallMs += ms; }
                     if (ms > LongestStallMs) LongestStallMs = ms;
                     try
                     {
@@ -68,7 +76,7 @@ namespace SMDWin.Services
                                 sb.Append(i > 0 ? ", " : "").Append(_marks[i].Label).Append(" +").Append(_marks[i].Ms).Append("ms");
                             marks = sb.ToString();
                         }
-                        AppLogger.Warning($"UI-STALL {ms} ms: {Describe(e.Operation)} | priority {e.Operation.Priority} | GC pause {gcMs:F0} ms " +
+                        AppLogger.Warning($"UI-STALL{(inTest ? " [self-test]" : "")} {ms} ms: {Describe(e.Operation)} | priority {e.Operation.Priority} | GC pause {gcMs:F0} ms " +
                             $"(collections gen0/1/2: +{GC.CollectionCount(0) - s.G0}/+{GC.CollectionCount(1) - s.G1}/+{GC.CollectionCount(2) - s.G2}){marks}");
                     }
                     catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }

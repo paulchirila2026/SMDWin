@@ -138,7 +138,7 @@ namespace SMDWin.Views
                 double avgMs = boots.Average(b => (double)b.TotalBootMs);
                 var slowest = boots.OrderByDescending(b => b.TotalBootMs).First();
 
-                TxtBootTimeSub.Text = boots.Count == 1 ? "Last start" : $"Last {boots.Count} starts";
+                TxtBootTimeSub.Text = boots.Count == 1 ? PT("Last start") : PT("Last {0} starts", boots.Count);
                 TxtBootTotalTime.Text = FormatBootMs(latest.TotalBootMs);
                 TxtBootAvg.Text       = FormatBootMs((int)avgMs);
                 TxtBootSlowest.Text   = $"{FormatBootMs(slowest.TotalBootMs)} · {slowest.BootDate:dd.MM}";
@@ -254,7 +254,7 @@ namespace SMDWin.Views
             int on = all.Count(e => e.IsEnabled), off = all.Count - on;
             int high = all.Count(e => e.IsEnabled && e.ImpactRating == "High");
             int broken = all.Count(e => e.IsBroken);
-            TxtStartupCount.Text = $"{all.Count} entries · {on} on" + (q.Length > 0 ? $" · {view.Count} match" : "");
+            TxtStartupCount.Text = PT("{0} entries · {1} on", all.Count, on) + (q.Length > 0 ? " · " + PT("{0} match", view.Count) : "");
             TxtStartupFootOn.Text = $"{on} on · {off} off";
             TxtStartupFootHigh.Text = high.ToString();
             TxtStartupFootHigh.SetResourceReference(TextBlock.ForegroundProperty, high > 0 ? "StatusWarningBrush" : "TextPrimaryBrush");
@@ -281,11 +281,11 @@ namespace SMDWin.Views
             StartupDetailPanel.Visibility = Visibility.Visible;
 
             TxtStDetName.Text = en.Name;
-            (string pill, string brush) = en.IsBroken ? ("File not found", "StatusErrorBrush")
-                                        : en.ImpactRating == "High" ? ("High impact", "StatusWarningBrush")
-                                        : en.ImpactRating == "Medium" ? ("Medium impact", "AccentBrush")
-                                        : en.ImpactRating == "Low" ? ("Low impact", "StatusSuccessBrush")
-                                        : ("Impact unknown", "TextSecondaryBrush");
+            (string pill, string brush) = en.IsBroken ? (PT("File not found"), "StatusErrorBrush")
+                                        : en.ImpactRating == "High" ? (PT("High impact"), "StatusWarningBrush")
+                                        : en.ImpactRating == "Medium" ? (PT("Medium impact"), "AccentBrush")
+                                        : en.ImpactRating == "Low" ? (PT("Low impact"), "StatusSuccessBrush")
+                                        : (PT("Impact unknown"), "TextSecondaryBrush");
             TxtStDetPill.Text = pill;
             TxtStDetPill.SetResourceReference(TextBlock.ForegroundProperty, brush);
             StDetPillBg.SetResourceReference(StatusMark.FillProperty, brush);

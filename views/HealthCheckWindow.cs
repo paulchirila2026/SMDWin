@@ -176,6 +176,8 @@ namespace SMDWin.Views
         private readonly string _driveLetter;
         private CancellationTokenSource? _cts;
         private bool _running;
+        /// <summary>The check is still running (the self-test waits for it before the screenshot).</summary>
+        internal bool IsRunning => _running;
         private readonly Stopwatch _sw = new();
 
         private TextBlock _txtStatus = null!;

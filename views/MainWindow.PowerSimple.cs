@@ -226,7 +226,10 @@ namespace SMDWin.Views
             {
                 var sp = new StackPanel { HorizontalAlignment = HAlign.Center };
                 var t = new TextBlock { Text = PSim("Cpu_" + key, title), FontWeight = FontWeights.SemiBold, HorizontalAlignment = HAlign.Center };
-                var s = new TextBlock { Text = PSim("CpuSub_" + key, sub), FontSize = Ui.FontXS, HorizontalAlignment = HAlign.Center, Opacity = 0.8 };
+                // a processor without Turbo (i3 up to the 7th generation, Celeron, Pentium): the steps differ only in speed
+                string subText = CpuTurbo.ThisPcHas() ? PSim("CpuSub_" + key, sub)
+                    : key switch { "cool" => PT("slower, cooler"), "normal" => PT("as needed"), _ => PT("always at top speed") };
+                var s = new TextBlock { Text = subText, FontSize = Ui.FontXS, HorizontalAlignment = HAlign.Center, Opacity = 0.8 };
                 sp.Children.Add(t); sp.Children.Add(s);
                 var rb = new RadioButton { GroupName = "CpuModeGroup", Tag = key, Content = sp, HorizontalAlignment = HAlign.Stretch };
                 if (TryFindResource("SegmentChipStyle") is Style st) rb.Style = st;

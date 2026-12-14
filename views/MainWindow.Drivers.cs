@@ -233,15 +233,22 @@ namespace SMDWin.Views
         private DateTime _advDriversAt = DateTime.MinValue;
 
         // Start-up: reads the device list in the background (if the user has not opened the page yet).
-        private async Task WarmDriversInBackgroundAsync()
+        // S167: the first open still took 5–8 s on the 14.12 laptops (the page opened before the warm-up, or the warm-up and
+        // the page read the devices twice). One shared read, wake / power-save settings included; the page waits for it.
+        private Task? _driversWarmTask;
+        private Task WarmDriversInBackgroundAsync() => _driversWarmTask ??= WarmDriversCoreAsync();
+        private async Task WarmDriversCoreAsync()
         {
             if (_allDevices.Count > 0) return;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var list = await _driverService.GetDeviceManagerDevicesAsync();
+            try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
             if (_allDevices.Count == 0 && list.Count > 0)
             {
                 _allDevices = list;
                 UpdateSidebarBadge("Drivers", list.Count(d => d.IsMissing));
             }
+            AppLogger.Info("Drivers: device list read ahead in {0} ms ({1} devices)", sw.ElapsedMilliseconds, list.Count);
         }
 
         private async Task LoadAllDriversInternalAsync(bool force = false)
@@ -402,8 +409,12 @@ namespace SMDWin.Views
             ShowLoading(_LS("Drivers", "LoadingDevices"));
             try
             {
-                _allDevices = await _driverService.GetDeviceManagerDevicesAsync();
-                try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+                await WarmDriversInBackgroundAsync();   // the read-ahead, if it already started; otherwise it starts now
+                if (_allDevices.Count == 0)
+                {
+                    _allDevices = await _driverService.GetDeviceManagerDevicesAsync();
+                    try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+                }
                 PopulateDriversBasicList(filter);
                 int problemCount = _allDevices.Count(d => d.IsMissing);
                 UpdateSidebarBadge("Drivers", problemCount);

@@ -72,7 +72,7 @@ namespace SMDWin.Views
         };
 
         private Kind _kind = Kind.Desktop;
-        public Kind DeviceKind { get => _kind; set { if (_kind != value) { _kind = value; _model = null; InvalidateVisual(); } } }
+        public Kind DeviceKind { get => _kind; set { if (_kind != value) { _kind = value; _model = null; InvalidateMeasure(); InvalidateVisual(); } } }
 
         private bool _dgpu = true;
         /// <summary>The computer has a dedicated graphics card (drawn on desktops and laptops; never on all-in-ones and mini PCs).</summary>
@@ -111,6 +111,10 @@ namespace SMDWin.Views
         public Func<double, string> Format { get; set; } = v => v.ToString("0.0", CultureInfo.InvariantCulture);
 
         private const double SceneW = 760, SceneH = 420;
+        // S167: the drawings and callouts fill y ≈ 30–385 of the scene; showing only that band makes everything ~14 % larger
+        // (14.12: the laptop drawing looked small, with wide empty bands above and below)
+        private double ViewTop => Current.ViewTop;
+        private double ViewH => Current.ViewH;
         private const double RingX = 474, TextX = 504, LeadEndX = 450;
         // the callout rows from the top: in the order in which the lines leave the drawing (worked out per drawing), so the
         // lines never cross each other
@@ -155,6 +159,7 @@ namespace SMDWin.Views
         public void Refresh()
         {
             UpdateTimer();
+            InvalidateMeasure();
             InvalidateVisual();
         }
 
@@ -235,8 +240,8 @@ namespace SMDWin.Views
         protected override Size MeasureOverride(Size available)
         {
             double w = double.IsInfinity(available.Width) ? SceneW : available.Width;
-            double h = w * SceneH / SceneW;
-            if (!double.IsInfinity(available.Height) && h > available.Height) { h = available.Height; w = h * SceneW / SceneH; }
+            double h = w * ViewH / SceneW;
+            if (!double.IsInfinity(available.Height) && h > available.Height) { h = available.Height; w = h * SceneW / ViewH; }
             return new Size(w, h);
         }
 
@@ -261,6 +266,8 @@ namespace SMDWin.Views
         private sealed class Model
         {
             public double S = 1, Dx, Dy;
+            /// <summary>The band of the scene shown (the whole 420 by default; the laptop uses 22–390).</summary>
+            public double ViewTop = 0, ViewH = 420;
             public bool CanDGpu;
             public readonly List<Op> Ops = new();
             public readonly Point[] Anchor = new Point[4];
@@ -639,7 +646,7 @@ namespace SMDWin.Views
         private static Model BuildLaptop(Hardware hw)
         {
             var b = new Builder();
-            var m = b.M; m.S = 0.85; m.Dx = -40; m.Dy = 39; m.CanDGpu = true;
+            var m = b.M; m.S = 0.85; m.Dx = -40; m.Dy = 39; m.CanDGpu = true; m.ViewTop = 22; m.ViewH = 368;
             b.Shadow(300, 372, 225, 8);
             b.Rect(90, 46, 420, 16, 6, Sty.Ln2);
             b.Rect(90, 62, 420, 292, 16, Sty.Case, -1, 2.2); b.Rect(98, 70, 404, 276, 11, Sty.Ln2);
@@ -895,7 +902,10 @@ namespace SMDWin.Views
                 _load[i] = anim ? _load[i] + (target[i] - _load[i]) * Math.Min(1, dt * 1.6) : target[i];
                 // a test spins the fan up in about two seconds; the small ups and downs of an idle processor are averaged out
                 _spin[i] = anim ? _spin[i] + (_load[i] - _spin[i]) * Math.Min(1, dt * 0.45) : _load[i];
-                _rot[i] = (_rot[i] + dt * 360 * (0.06 + 2.3 * _spin[i])) % 360;
+                // S167: when the test leaves the window few frames (5/s on a 2-core laptop), a full step per frame turned a blade
+                // almost onto the next one and the fan looked stopped (or turning backwards): at most ~35° a frame, so it is always
+                // seen turning forward
+                _rot[i] = (_rot[i] + Math.Min(35, dt * 360 * (0.06 + 2.3 * _spin[i]))) % 360;
                 _edge[i] = (_edge[i] + dt * 18 * (0.25 + 3.75 * _spin[i])) % 18;
                 // the glow: full while tested, otherwise a little with the temperature (60 °C faint, 90 °C clear)
                 double tf = i == 3 ? gpuTempF : i == 0 ? cpuTempF : 0;
@@ -959,10 +969,11 @@ namespace SMDWin.Views
             var hotFill = B(Hot, 0.13);
             var accentC = (TryFindResource("DataBrush") as SolidColorBrush)?.Color ?? Color.FromRgb(0x4F, 0x86, 0xFF);
 
-            double k = Math.Min(W / SceneW, H / SceneH);
+            double k = Math.Min(W / SceneW, H / ViewH);
             // left-aligned: a wider control gives the callout texts more room instead of empty margins
-            dc.PushTransform(new TranslateTransform(0, (H - SceneH * k) / 2));
-            _k = k; _offY = (H - SceneH * k) / 2;
+            double offY = (H - ViewH * k) / 2 - ViewTop * k;
+            dc.PushTransform(new TranslateTransform(0, offY));
+            _k = k; _offY = offY;
             _textRight = W / k - 6;
             // callout texts grow in scene units on a small drawing (laptop screen), so the title stays about 12–13 px on screen
             double tk = Math.Clamp(0.95 / Math.Max(0.1, k), 1, 1.6);

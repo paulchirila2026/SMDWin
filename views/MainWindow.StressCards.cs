@@ -252,6 +252,7 @@ namespace SMDWin.Views
                         // with Turbo off in the power plan the clock stays at the base speed and "none" made the processor
                         // look slow by itself (i5-10210U held at 1.61 GHz)
                         bool turboOff = _stThrottledSec == 0 && TurboOffCached();
+                        if (FindName("TxtStCpuThrottleKey") is TextBlock ttk) ttk.Text = PT("Slowed down");
                         tt.Text = _stThrottledSec > 0 ? PT("{0} s this session", _stThrottledSec) : turboOff ? PT("Turbo off (power plan)") : PT("none");
                         tt.ToolTip = turboOff ? PT("Turbo is off in the power plan (Power › Processor): the processor stays at its base speed.") : null;
                         tt.SetResourceReference(TextBlock.ForegroundProperty, _stThrottledSec > 0 || turboOff ? "StatusWarnBrush" : "TextPrimaryBrush");   // colour only when it needs attention
@@ -371,7 +372,7 @@ namespace SMDWin.Views
         private void StSetStatus(string name, float? temp, float warn, bool throttled, float? load, bool underTest = false)
         {
             if (FindName(name) is not TextBlock t) return;
-            (string txt, string key) = throttled ? (PT("Throttling"), "StatusWarnBrush")
+            (string txt, string key) = throttled ? (PT("Slowing down"), "StatusWarnBrush")
                 : temp >= warn ? (T4("Hot", "Fierbinte", "Heiß", "Chaud"), "StatusCritBrush")
                 : temp >= warn - 10 ? (T4("Warm", "Cald", "Warm", "Tiède"), "StatusWarnBrush")
                 : !temp.HasValue ? (T4("No sensor", "Fără senzor", "Kein Sensor", "Pas de capteur"), "TextSecondaryBrush")

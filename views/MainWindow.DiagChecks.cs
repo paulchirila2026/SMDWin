@@ -424,7 +424,8 @@ namespace SMDWin.Views
                             .OrderByDescending(x => Math.Max(x.first, x.later)).Take(12);
                         lines.Add("pages (first opening / slowest later, ms): " + string.Join(", ", pages.Select(x => $"{x.Key} {x.first}/{(x.n > 1 ? x.later.ToString() : "—")}")));
                     }
-                    lines.Add($"UI freezes over 0.5 s: {UiStallLogger.StallCount}, longest {UiStallLogger.LongestStallMs} ms, total {UiStallLogger.StallTotalMs / 1000.0:F1} s");
+                    lines.Add($"UI freezes over 0.5 s: {UiStallLogger.StallCount - UiStallLogger.SelfTestStallCount} in use ({(UiStallLogger.StallTotalMs - UiStallLogger.SelfTestStallMs) / 1000.0:F1} s)"
+                        + $" + {UiStallLogger.SelfTestStallCount} during self-tests ({UiStallLogger.SelfTestStallMs / 1000.0:F1} s), longest {UiStallLogger.LongestStallMs} ms");
                     if (_diagBatteryJumps.Count > 0) lines.Add("battery jumps: " + string.Join(" | ", _diagBatteryJumps.TakeLast(5)));
                     if (_boardLimitSnap != null) lines.Add($"motherboard limit seen: {_boardLimitSnap.FreqMHz:F0} MHz, {(_boardLimitSnap.OnlyOnCharger ? "only on the charger" : _boardLimitSnap.IsPluggedIn ? "on the charger" : "on battery")}");
                 }

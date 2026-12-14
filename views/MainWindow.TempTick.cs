@@ -1210,12 +1210,12 @@ namespace SMDWin.Views
                         if (ThrottleLed != null) ThrottleLed.Fill = showThrottle ? tlColor : _brGreen;
                         if (TxtThrottleLedLabel != null)
                         {
-                            if (TxtThrottleLedLabel != null) TxtThrottleLedLabel.Text = !showThrottle ? "No throttle"
+                            if (TxtThrottleLedLabel != null) TxtThrottleLedLabel.Text = !showThrottle ? PT("Not slowed down")
                                 : tlTier switch
                                 {
                                     "critical" => $"⚠ {_tl!.ReasonLabel}",
-                                    "info"     => "Power Limit (normal)",
-                                    _          => "Throttling",
+                                    "info"     => PT("Power limit (normal)"),
+                                    _          => PT("Slowing down"),
                                 };
                         }
                     }

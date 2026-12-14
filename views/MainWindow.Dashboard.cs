@@ -328,8 +328,8 @@ namespace SMDWin.Views
                                         : desc.Contains("Volume", StringComparison.OrdinalIgnoreCase) ? "Volume"
                                         : desc.Contains("MSDN", StringComparison.OrdinalIgnoreCase) ? "MSDN"
                                         : !string.IsNullOrEmpty(family) ? family : "Digital";
-                            string statusStr = status == 1 ? T4("Licensed", "Licențiat", "Lizenziert", "Sous licence") : status == 5 ? T4("Notification", "Notificare", "Benachrichtigung", "Notification") : T4("Not activated", "Neactivat", "Nicht aktiviert", "Non activé");
-                            lic = $"{statusStr} · {type}"; licOk = status == 1;
+                            string statusStr = status == 1 ? T4("Licensed", "Licențiat", "Lizenziert", "Sous licence") : status == 5 ? PT("Not activated (notification mode)") : T4("Not activated", "Neactivat", "Nicht aktiviert", "Non activé");
+                            lic = $"{statusStr} · {LicenseTypeText(type)}"; licOk = status == 1;
                         }
                         else lic = "—";
                     }
@@ -755,8 +755,9 @@ namespace SMDWin.Views
                                       : desc.Contains("Volume",  StringComparison.OrdinalIgnoreCase) ? "Volume"
                                       : desc.Contains("MSDN",    StringComparison.OrdinalIgnoreCase) ? "MSDN"
                                       : !string.IsNullOrEmpty(family) ? family : "Digital";
-                        string statusStr = status == 1 ? T4("Licensed", "Licențiat", "Lizenziert", "Sous licence") : status == 5 ? T4("Notification", "Notificare", "Benachrichtigung", "Notification") : T4("Not activated", "Neactivat", "Nicht aktiviert", "Non activé");
-                        lic.Text = $"{statusStr} · {type}";
+                        string statusStr = status == 1 ? T4("Licensed", "Licențiat", "Lizenziert", "Sous licence") : status == 5 ? PT("Not activated (notification mode)") : T4("Not activated", "Neactivat", "Nicht aktiviert", "Non activé");
+                        lic.Text = $"{statusStr} · {LicenseTypeText(type)}";
+                        lic.ToolTip = lic.Text;
                         SetCachedValueFg(lic, status == 1 ? _brValue : _brOrange);   // follows a later theme change
                     }
                     else { lic.Text = "—"; }
