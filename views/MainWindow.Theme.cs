@@ -491,7 +491,8 @@ namespace SMDWin.Views
                 var helper = new System.Windows.Interop.WindowInteropHelper(this);
                 if (helper.Handle != IntPtr.Zero)
                 {
-                    bool useMica = ThemeManager.IsWindows11();
+                    // S170: Metal never uses Mica — the wallpaper colour coming through made the metal look tinted
+                    bool useMica = ThemeManager.IsWindows11() && ThemeManager.StyleName != "Graphite";
                     bool isDark  = ThemeManager.IsDark(SettingsService.Current.ThemeName);
                     ApplyMicaWindowBackground(useMica);
                     ThemeManager.ApplyTitleBarColor(helper.Handle, SettingsService.Current.ThemeName);

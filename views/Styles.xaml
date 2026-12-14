@@ -1255,14 +1255,18 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid Margin="6,3,6,3" Height="{StaticResource NavItemHeight}">
-            <Border x:Name="BgBorder" CornerRadius="5" BorderThickness="0"
+          <!-- margin, corners and the left mark come from the theme: Metal (S170) draws the selection as a graphite bar across
+               the whole menu, square, without the mark — like the Finder of older macOS -->
+          <Grid Margin="{DynamicResource SbItemActiveMargin}" Height="{StaticResource NavItemHeight}">
+            <Border x:Name="BgBorder" CornerRadius="{DynamicResource SbItemActiveRadius}" BorderThickness="0,1,0,1"
+                    BorderBrush="{DynamicResource SbItemActiveEdge}"
                     Background="{DynamicResource SbItemActiveBase}" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="Center"/>
             </Border>
             <!-- the Windows navigation mark: a short rounded accent bar at the left edge -->
             <Border Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Opacity="{DynamicResource SbItemActiveMarkOpacity}"
                     Background="{DynamicResource SbItemActiveIconBrush}" IsHitTestVisible="False"/>
           </Grid>
           <ControlTemplate.Triggers>
@@ -1285,6 +1289,9 @@
   <SolidColorBrush x:Key="SbItemActiveBg"        Color="#425B9BFF"/>
   <SolidColorBrush x:Key="SbItemActiveBase"      Color="#425B9BFF"/>
   <SolidColorBrush x:Key="SbItemActiveEdge"      Color="Transparent"/>
+  <Thickness x:Key="SbItemActiveMargin">6,3,6,3</Thickness>
+  <CornerRadius x:Key="SbItemActiveRadius">5</CornerRadius>
+  <sys:Double x:Key="SbItemActiveMarkOpacity">1</sys:Double>
   <Color x:Key="SbItemActiveShadowColor">Transparent</Color>
   <sys:Double x:Key="SbItemActiveShadowOpacity">0</sys:Double>
   <SolidColorBrush x:Key="SbItemActivePillFg"    Color="#ECEEF1"/>

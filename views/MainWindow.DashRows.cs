@@ -638,10 +638,15 @@ namespace SMDWin.Views
         private static readonly string _selfProcessName = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
         /// <summary>"SMDWin (this program)": on a weak computer SMDWin itself is often the top process (14.12: 37–51 %), which read
         /// like an unknown program using the processor.</summary>
+        internal static bool IsSelf(string name)
+            => string.Equals(name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name, _selfProcessName, StringComparison.OrdinalIgnoreCase);
+
         internal static string SelfLabel(string name)
         {
             string n = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
-            return string.Equals(n, _selfProcessName, StringComparison.OrdinalIgnoreCase) ? $"{n} {PT("(this program)")}" : name;
+            // S170: "SMDWin (this program) · 37%" was cut on a 14-inch screen — the short form "SMDWin ✦" (same on the CPU and
+            // the memory card); the tooltip says it is this program
+            return string.Equals(n, _selfProcessName, StringComparison.OrdinalIgnoreCase) ? $"{n} ✦" : name;
         }
 
         private void UpdateDashTopProcesses(ProcessSnapshot snap)
@@ -667,7 +672,7 @@ namespace SMDWin.Views
                         string exe = string.IsNullOrWhiteSpace(g.ExeName) ? g.DisplayName : g.ExeName;
                         if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
                         topCpu.Text = $"{SelfLabel(exe)} · {g.TotalCpuPct:F0}%";
-                        topCpu.ToolTip = g.DisplayName;
+                        topCpu.ToolTip = IsSelf(exe) ? PT("SMDWin — this program (measuring uses some processor)") : g.DisplayName;
                     }
                 }
                 // the Memory card footer: the top 3 applications, grouped as on the RAM page ("msedge · 21"), so the numbers match
@@ -683,9 +688,9 @@ namespace SMDWin.Views
                         string exe = p == null ? "" : string.IsNullOrWhiteSpace(p.ExeName) ? p.DisplayName : p.ExeName;
                         if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
                         // name + memory (the process count is in the tooltip: "svchost (95) · 2.17 GB" did not fit in the cell)
-                        v.Text = p == null ? "" : $"{exe} · "
+                        v.Text = p == null ? "" : $"{SelfLabel(exe)} · "
                             + (p.TotalRamMB >= 1024 ? $"{p.TotalRamMB / 1024:F1} GB" : $"{p.TotalRamMB:F0} MB");
-                        v.ToolTip = p == null ? null : p.InstanceCount > 1 ? $"{p.DisplayName} · {p.InstanceCount} processes" : p.DisplayName;
+                        v.ToolTip = p == null ? null : IsSelf(exe) ? PT("SMDWin — this program (measuring uses some processor)") : p.InstanceCount > 1 ? $"{p.DisplayName} · {p.InstanceCount} processes" : p.DisplayName;
                     }
                 }
                 if (FindName("DashRamTopList") is StackPanel ramTop) // the Memory row

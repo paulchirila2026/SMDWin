@@ -48,6 +48,9 @@ namespace SMDWin.Views
             public int Span = 1;                     // how many cells it spans (Protection: the labels on two cells, so they do not wrap onto two lines)
         }
 
+        private readonly List<(string Text, string BrushKey)> _rowAttention = new();
+        private string _tableFitKey = "";
+
         private sealed class TableRowData
         {
             public string Tag = "";
@@ -104,6 +107,16 @@ namespace SMDWin.Views
             Add(RowProtection(parts));
             if (TableGroups) Add(RowPower(parts));
 
+            // S170: "To check · N" counts every row shown in orange / red (it said 1 with 3 orange rows) — the rows whose problem
+            // is not already in the list (disk space, Windows updates and the protections are)
+            _rowAttention.Clear();
+            foreach (var r in rows.Where(r => !r.IsGroupHeader && r.Status != null && r.StatusBrush is "StatusCheckBrush" or "StatusProblemBrush"))
+            {
+                if (r.Tag is "Shield" or "Windows") continue;
+                if (r.Status!.Contains(MainWindow.PT("{0} almost full", "").Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                _rowAttention.Add(($"{r.Caption}: {r.Status}", r.StatusBrush));
+            }
+
             var header = TableGroups ? BuildBandHeader(parts) : BuildBoxHeader(parts);
             // on a short window (laptop) the big header gives way to a single line with only what needs attention (FitTableLayout)
             _tableHeaderFull = header;
@@ -131,6 +144,17 @@ namespace SMDWin.Views
         private Grid BuildTable(List<TableRowData> rows)
         {
             var table = new Grid();
+            // S170: the three value columns get the same pixel widths on every row. As star columns each row shared its width
+            // on its own, and a wide drawing (cores, the update timeline, the protection labels) moved the next column ~10 px
+            // on its row only — the columns did not line up.
+            var rowGrids = new List<Grid>();
+            double alignedFor = -1;
+            table.SizeChanged += (_, e) =>
+            {
+                if (Math.Abs(e.NewSize.Width - alignedFor) < 1) return;   // only a width change re-aligns (heights do not matter)
+                alignedFor = e.NewSize.Width;
+                AlignTableColumns(table, rowGrids);
+            };
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
@@ -165,6 +189,7 @@ namespace SMDWin.Views
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = TableGroups ? new GridLength(0) : new GridLength(TableStatusW) });
                 card.Child = row;
+                rowGrids.Add(row);
 
                 row.Children.Add(TableIcon(r.IconKey));
 
@@ -211,6 +236,22 @@ namespace SMDWin.Views
                 }
             }
             return table;
+        }
+
+        private static void AlignTableColumns(Grid table, List<Grid> rows)
+        {
+            // the card: 1 px border and 18 px padding on each side; the fixed columns: icon, name, state
+            double fixedW = TableIconBox + 16 + TableNameW + (TableGroups ? 0 : TableStatusW);
+            double avail = table.ActualWidth - 2 - 36 - fixedW;
+            if (avail < 150) return;
+            double unit = avail / 3.3;
+            foreach (var row in rows)
+            {
+                if (row.ColumnDefinitions.Count < 5) continue;
+                row.ColumnDefinitions[2].Width = new GridLength(Math.Floor(unit * 1.3));
+                row.ColumnDefinitions[3].Width = new GridLength(Math.Floor(unit));
+                row.ColumnDefinitions[4].Width = new GridLength(Math.Floor(unit));
+            }
         }
 
         /// <summary>A theme colour, with the given transparency (the background of the labels and icons).</summary>
@@ -701,10 +742,10 @@ namespace SMDWin.Views
         }
 
         /// <summary>The small label (health, temperature): an optional icon and coloured text on a very light background.</summary>
-        private static FrameworkElement ProtectionPill(string name, bool on)
+        private static FrameworkElement ProtectionPill(string name, bool on, bool critical = true)
         {
-            // on: tinted fill + coloured outline + ✓; off: no fill, a grey outline, ✕ and the name struck through
-            string key = on ? "StatusGoodBrush" : "StatusCheckBrush";
+            // on: tinted fill + coloured outline + ✓; off: no fill, a grey outline, ✕ (orange only for the antivirus / firewall)
+            string key = on ? "StatusGoodBrush" : critical ? "StatusCheckBrush" : "TextSecondaryBrush";
             var sp = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
             var mark = HeroText(on ? "✓" : "✕", Ui.FontXS, key, semibold: true);
             mark.Margin = new Thickness(0, 0, 5, 0);
@@ -905,12 +946,15 @@ namespace SMDWin.Views
             if (bat.WearPct is int wear)
             {
                 int health = Math.Clamp(100 - wear, 0, 100);
-                string hb = health >= 80 ? "StatusGoodBrush" : health >= 60 ? "StatusCheckBrush" : "StatusProblemBrush";
+                // one rule everywhere (StatusRules): 60–79 % is normal wear — neutral, not orange
+                string hb = StatusRules.BatteryBrush(health);
                 // only the health (the wear is the same figure the other way round)
                 r.Cells.Add(Cell(VisualCell(string.Format(SI("CellHealth", "Health {0}%"), health),
-                    Blocks(10, (int)Math.Round(health / 10.0), hb, 10))));
-                r.Status = health >= 80 ? SI("StatusOk", "OK") : string.Format(SI("StatusHealth", "Health {0}%"), health);
-                r.StatusBrush = health >= 80 ? "StatusGoodBrush" : hb;
+                    Blocks(10, (int)Math.Round(health / 10.0), hb == "TextSecondaryBrush" ? "AccentBrush" : hb, 10))));
+                r.Status = health >= StatusRules.BatteryGoodPct ? SI("StatusOk", "OK")
+                         : health >= StatusRules.BatteryWornPct ? MainWindow.PT("Normal wear")
+                         : string.Format(SI("StatusHealth", "Health {0}%"), health);
+                r.StatusBrush = hb;
             }
             if (bat.FullCapacityMWh > 0 && bat.DesignCapacityMWh > 0)
                 r.Cells.Add(Cell(HeroFact("Battery", SpecSheet.Hue("Battery"), $"{bat.FullCapacityMWh / 1000.0:0.#} / {bat.DesignCapacityMWh / 1000.0:0.#} Wh",
@@ -1131,7 +1175,7 @@ namespace SMDWin.Views
             // depend on telling green from orange (a weak screen, colour blindness)
             var chips = new WrapPanel();
             foreach (var (n, on) in named.Where(x => x.On.HasValue))
-                chips.Children.Add(ProtectionPill(n, on == true));
+                chips.Children.Add(ProtectionPill(n, on == true, critical: n == "Firewall" || ReferenceEquals(n, named[0].Name)));
             var chipsCell = Cell(chips);
             chipsCell.Span = 2;
             r.Cells.Add(chipsCell);
@@ -1145,9 +1189,11 @@ namespace SMDWin.Views
             }
             else if (Has(w.BootMode)) r.Cells.Add(Cell(HeroFact("Bolt", hue, w.BootMode, Ws("BootMode"))));
 
-            var (active, known) = WindowsFacts.ProtectionScore(named.Select(x => x.On).ToArray());
-            r.Status = known > 0 && active < known ? SI("StatusAttention", "Attention") : SI("StatusOk", "OK");
-            r.StatusBrush = av == false ? "StatusProblemBrush" : known > 0 && active < known ? "StatusCheckBrush" : "StatusGoodBrush";
+            // S170 — the same rule as Health and the Dashboard: only the antivirus and the firewall make a warning; Secure Boot,
+            // TPM and BitLocker off are information (the PC works normally without them; Windows 11 / some games need them)
+            bool attention = av == false || w.Firewall == false;
+            r.Status = attention ? SI("StatusAttention", "Attention") : SI("StatusOk", "OK");
+            r.StatusBrush = av == false ? "StatusProblemBrush" : attention ? "StatusCheckBrush" : "StatusGoodBrush";
             return r;
         }
 
@@ -1187,6 +1233,11 @@ namespace SMDWin.Views
         {
             var host = _allCardsHost;
             if (host == null || _tableLayout == null || _tableGrid == null || _tableCard == null) return;
+            // S170: the same window size and the same table → nothing to do. Each fit resets the heights, which changes the
+            // page height and asked for another fit; in the background the UI thread stayed at 30–49 % of a core (E14 log).
+            string key = $"{scroll.ActualWidth:0}x{scroll.ActualHeight:0}|{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_tableGrid)}";
+            if (key == _tableFitKey) return;
+            _tableFitKey = key;
             host.LayoutTransform = Transform.Identity;
             _currentColumns = 2;
             bool narrow = scroll.ActualWidth < TableNarrowBelow;

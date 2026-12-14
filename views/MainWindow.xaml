@@ -1694,8 +1694,8 @@
                   <Setter Property="Padding" Value="12,6"/>
                 </Style>
               </WrapPanel.Resources>
-              <Border CornerRadius="8" Background="{DynamicResource SegTrackBrush}" Padding="3" Margin="0,0,6,0"
-                      ToolTip="Basic: simplified view by category. Advanced: all installed .sys files.">
+              <!-- S170: Advanced (a table of ~1000 .sys files) removed — everything is in the one list; the toggle stays hidden -->
+              <Border CornerRadius="8" Background="{DynamicResource SegTrackBrush}" Padding="3" Margin="0,0,6,0" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                   <Border x:Name="SegDriverBasic" CornerRadius="6" Padding="10,4" Cursor="Hand" Tag="Basic" MouseLeftButtonUp="DriverMode_Click">
                     <TextBlock x:Name="TxtDriverModeBasicLabel" Text="Basic" VerticalAlignment="Center"

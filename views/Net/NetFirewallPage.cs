@@ -41,6 +41,7 @@ namespace SMDWin.Views.Net
         private Button    _btnLoad   = null!;
         private Button    _btnDupes  = null!;
         private Button    _btnGroup  = null!;
+        private int       _actionFilter;   // 0 all · 1 allowed · 2 blocked · 3 only the rules that are on
         private bool      _grouped   = true;   // one row per program by default (dozens of identical rules for one program)
         private List<FirewallRule> _dupesToRemove = new();
 
@@ -80,6 +81,18 @@ namespace SMDWin.Views.Net
             _txtFilter = new TextBox { Style = (Style)System.Windows.Application.Current.Resources["VanillaTextBoxStyle"], Width = 180, Margin = new Thickness(0,0,10,0), ToolTip = MainWindow.PT("Filter by name, direction, action…") };
             _txtFilter.TextChanged += (_, _) => ApplyFilter();
             hdrRight.Children.Add(_txtFilter);
+            var seg = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            var segBtns = new List<Wpf.Ui.Controls.Button>();
+            string[] segNames = { MainWindow.PT("All"), MainWindow.PT("Allowed"), MainWindow.PT("Blocked"), MainWindow.PT("Only active") };
+            for (int k = 0; k < segNames.Length; k++)
+            {
+                int idx = k;
+                var b = new Wpf.Ui.Controls.Button { Content = segNames[k], Padding = new Thickness(10, 4, 10, 6), MinHeight = 28, Margin = new Thickness(0, 0, 2, 0), Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary };
+                b.Click += (_, _) => { _actionFilter = idx; for (int q = 0; q < segBtns.Count; q++) MainWindow.SetTabButtonActive(segBtns[q], q == idx); ApplyFilter(); };
+                segBtns.Add(b); seg.Children.Add(b);
+            }
+            MainWindow.SetTabButtonActive(segBtns[0], true);
+            hdrRight.Children.Add(seg);
             // exact duplicates (same name, program, direction, action, protocol, ports, profile): one copy of each stays
             _btnDupes = NetWindowHelper.SecondaryButton(MainWindow.PT("Delete duplicates"), MainWindow.PT("Removes the identical copies of a rule; one copy of each rule stays."));
             _btnDupes.Visibility = Visibility.Collapsed;
@@ -105,7 +118,7 @@ namespace SMDWin.Views.Net
             // DataGrid
             _grid = NetWindowHelper.StandardDataGrid();
             _grid.RowHeight = 34;
-            VirtualizingPanel.SetIsVirtualizingWhenGrouping(_grid, true);
+            VirtualizingPanel.SetIsVirtualizingWhenGrouping(_grid, false);   // S170: the opened groups were empty
             _grid.GroupStyle.Add(new GroupStyle { ContainerStyle = ProgramGroupStyle() });
             NetWindowHelper.EnableRightClickSelect(_grid);
 
@@ -213,8 +226,22 @@ namespace SMDWin.Views.Net
                     (r.Action?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true) ||
                     (r.Profile?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true)).ToList();
             FillGroups(filtered);
+            // S170: the action filter (All / Allowed / Blocked / Only active)
+            filtered = _actionFilter switch
+            {
+                1 => filtered.Where(r => r.Action == "Allow").ToList(),
+                2 => filtered.Where(r => r.Action != "Allow").ToList(),
+                3 => filtered.Where(r => r.Enabled).ToList(),
+                _ => filtered,
+            };
             var view = new System.Windows.Data.ListCollectionView(filtered);
-            if (_grouped) view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(FirewallRule.GroupKey)));
+            if (_grouped)
+            {
+                // the user's programs first, then Windows programs, then Windows rules without a program
+                view.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(FirewallRule.GroupOrder), System.ComponentModel.ListSortDirection.Ascending));
+                view.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(FirewallRule.GroupTitle), System.ComponentModel.ListSortDirection.Ascending));
+                view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(FirewallRule.GroupKey)));
+            }
             _grid.ItemsSource = view;
             if (_btnGroup.Content is not null) _btnGroup.Content = _grouped ? MainWindow.PT("All rules") : MainWindow.PT("Group by program");
             int programs = filtered.Select(r => r.GroupKey).Distinct().Count();
@@ -237,60 +264,161 @@ namespace SMDWin.Views.Net
 
         /// <summary>The header of each program: name, number of rules (and duplicates) and a summary — allow/block, directions,
         /// protocols, profiles.</summary>
+        private static readonly Dictionary<string, string> _descCache = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>"%systemroot%\system32\services.exe" → "Services and Controller app" (the file's own description), cached.</summary>
+        private static string FriendlyProgram(string path, out string expanded)
+        {
+            expanded = Environment.ExpandEnvironmentVariables(path ?? "");
+            if (_descCache.TryGetValue(expanded, out var d)) return d;
+            string name = System.IO.Path.GetFileName(expanded);
+            try
+            {
+                if (System.IO.File.Exists(expanded))
+                {
+                    var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(expanded);
+                    string desc = (vi.FileDescription ?? "").Trim();
+                    if (desc.Length > 2 && !desc.Equals(name, StringComparison.OrdinalIgnoreCase)) name = $"{desc} ({name})";
+                }
+            }
+            catch (Exception ex) { AppLogger.Debug($"Firewall FriendlyProgram: {ex.Message}"); }
+            _descCache[expanded] = name;
+            return name;
+        }
+
+        private static readonly string _winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+        /// <summary>The header of each group: a readable name (the program's description, never a "~" or a raw
+        /// %systemroot% path), a second line (the path), how many rules allow and block, directions, protocols, profiles.</summary>
         private static void FillGroups(List<FirewallRule> rules)
         {
             foreach (var g in rules.GroupBy(r => r.GroupKey))
             {
                 var first = g.First();
                 bool hasApp = !g.Key.StartsWith("~");
-                string title = hasApp ? (string.IsNullOrEmpty(first.AppName) ? first.AppPath : first.AppName + ".exe") : first.DisplayName;
+                string title, sub; int order;
+                if (hasApp)
+                {
+                    title = FriendlyProgram(first.AppPath, out var full);
+                    sub = full;
+                    order = full.StartsWith(_winDir, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                }
+                else
+                {
+                    title = first.DisplayName;
+                    sub = MainWindow.PT("Windows rule without a program (a service or a port)");
+                    order = 2;
+                }
                 int n = g.Count();
                 int dup = n - g.Select(r => r.DuplicateKey).Distinct().Count();
                 int allow = g.Count(r => r.Action == "Allow"), block = n - allow;
-                string act = allow > 0 && block > 0 ? MainWindow.PT("{0} allow · {1} block", allow, block)
-                           : block > 0 ? MainWindow.PT("block") : MainWindow.PT("allow");
-                string dirs = string.Join("/", g.Select(r => r.Direction == "Inbound" ? "⬇" : "⬆").Distinct().OrderBy(x => x));
+                string dirs = string.Join(" · ", g.Select(r => r.Direction == "Inbound" ? MainWindow.PT("in") : MainWindow.PT("out")).Distinct().OrderBy(x => x));
                 string prots = string.Join("/", g.Select(r => string.IsNullOrEmpty(r.Protocol) || r.Protocol == "Any" ? MainWindow.PT("any") : r.Protocol).Distinct().Take(3));
-                string profs = string.Join(", ", g.SelectMany(r => (r.Profile ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).Distinct().Take(3));
                 string count = n == 1 ? MainWindow.PT("1 rule") : MainWindow.PT("{0} rules", n);
                 if (dup > 0) count += " · " + MainWindow.PT("{0} duplicates", dup);
-                string summary = $"{count}  ·  {act}  ·  {dirs}  ·  {prots}" + (profs.Length > 0 ? $"  ·  {profs}" : "");
+                string summary = $"{count}  ·  {dirs}  ·  {prots}";
                 foreach (var r in g)
                 {
                     r.GroupTitle = title;
+                    r.GroupSub = sub;
                     r.GroupSummary = summary;
-                    r.GroupTip = hasApp ? first.AppPath : first.Name;
+                    r.GroupTip = hasApp ? sub : first.Name;
+                    r.GroupOrder = order;
+                    r.GroupAllow = allow; r.GroupBlock = block;
+                    r.GroupAllowText = allow > 0 ? MainWindow.PT("{0} allow", allow) : "";
+                    r.GroupBlockText = block > 0 ? MainWindow.PT("{0} block", block) : "";
                 }
             }
         }
 
-        /// <summary>A program row: a chevron, the program name and the summary; the rules show when it is opened.</summary>
+        /// <summary>A group: our own header (the WPF-UI Expander ignored the header template — it showed the raw key
+        /// "~Remote Service…" — and, with virtualization, showed an empty body when opened). Click the header to open it.</summary>
         private static Style ProgramGroupStyle()
         {
             var tpl = new ControlTemplate(typeof(GroupItem));
-            var exp = new FrameworkElementFactory(typeof(Expander));
-            exp.SetValue(Expander.IsExpandedProperty, false);
-            exp.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 0, 2));
-            var head = new FrameworkElementFactory(typeof(StackPanel));
-            head.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            var root = new FrameworkElementFactory(typeof(Border));
+            root.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+            root.SetValue(Border.MarginProperty, new Thickness(0, 0, 0, 4));
+            root.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            root.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
+            root.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            var dock = new FrameworkElementFactory(typeof(DockPanel));
+            root.AppendChild(dock);
+
+            var tg = new FrameworkElementFactory(typeof(System.Windows.Controls.Primitives.ToggleButton));
+            tg.Name = "Tg";
+            tg.SetValue(DockPanel.DockProperty, Dock.Top);
+            tg.SetValue(FrameworkElement.CursorProperty, System.Windows.Input.Cursors.Hand);
+            tg.SetValue(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch);
+            var tgTpl = new ControlTemplate(typeof(System.Windows.Controls.Primitives.ToggleButton));
+            var cp = new FrameworkElementFactory(typeof(Border));
+            cp.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+            cp.SetValue(Border.PaddingProperty, new Thickness(12, 8, 12, 8));
+            cp.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
+            tgTpl.VisualTree = cp;
+            tg.SetValue(Control.TemplateProperty, tgTpl);
+
+            var head = new FrameworkElementFactory(typeof(Grid));
+            void Col(GridLength w) { var c = new FrameworkElementFactory(typeof(ColumnDefinition)); c.SetValue(ColumnDefinition.WidthProperty, w); head.AppendChild(c); }
+            Col(new GridLength(1, GridUnitType.Star)); Col(GridLength.Auto); Col(GridLength.Auto); Col(GridLength.Auto); Col(GridLength.Auto);
+            var titles = new FrameworkElementFactory(typeof(StackPanel));
             var t1 = new FrameworkElementFactory(typeof(TextBlock));
             t1.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Items[0].GroupTitle"));
             t1.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
-            t1.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
-            t1.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Items[0].GroupTip"));
+            t1.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
             t1.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            var t2 = new FrameworkElementFactory(typeof(TextBlock));
-            t2.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Items[0].GroupSummary"));
-            t2.SetValue(TextBlock.MarginProperty, new Thickness(12, 0, 0, 0));
-            t2.SetValue(TextBlock.FontSizeProperty, Ui.FontS);
-            t2.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
-            t2.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            head.AppendChild(t1); head.AppendChild(t2);
-            var headTpl = new DataTemplate { VisualTree = head };
-            exp.SetValue(HeaderedContentControl.HeaderTemplateProperty, headTpl);
-            exp.SetBinding(HeaderedContentControl.HeaderProperty, new System.Windows.Data.Binding("."));
-            exp.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
-            tpl.VisualTree = exp;
+            var t1b = new FrameworkElementFactory(typeof(TextBlock));
+            t1b.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Items[0].GroupSub"));
+            t1b.SetValue(TextBlock.FontSizeProperty, Ui.FontXS);
+            t1b.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+            t1b.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            titles.AppendChild(t1); titles.AppendChild(t1b);
+            titles.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Items[0].GroupTip"));
+            head.AppendChild(titles);
+            FrameworkElementFactory Chip(string path, string brush, int col)
+            {
+                var b = new FrameworkElementFactory(typeof(Border));
+                b.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));
+                b.SetValue(Border.PaddingProperty, new Thickness(8, 1, 8, 2));
+                b.SetValue(FrameworkElement.MarginProperty, new Thickness(8, 0, 0, 0));
+                b.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                b.SetValue(Grid.ColumnProperty, col);
+                b.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
+                var t = new FrameworkElementFactory(typeof(TextBlock));
+                t.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(path));
+                t.SetValue(TextBlock.FontSizeProperty, Ui.FontXS);
+                t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+                b.AppendChild(t);
+                return b;
+            }
+            var sum = new FrameworkElementFactory(typeof(TextBlock));
+            sum.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Items[0].GroupSummary"));
+            sum.SetValue(TextBlock.FontSizeProperty, Ui.FontXS);
+            sum.SetValue(FrameworkElement.MarginProperty, new Thickness(12, 0, 0, 0));
+            sum.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            sum.SetValue(Grid.ColumnProperty, 1);
+            sum.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            head.AppendChild(sum);
+            var allowChip = Chip("Items[0].GroupAllowText", "StatusOkBrush", 2);
+            head.AppendChild(allowChip);
+            var blockChip = Chip("Items[0].GroupBlockText", "StatusCritBrush", 3);
+            head.AppendChild(blockChip);
+            var chev = new FrameworkElementFactory(typeof(TextBlock));
+            chev.SetValue(TextBlock.TextProperty, "");
+            chev.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"));
+            chev.SetValue(TextBlock.FontSizeProperty, 11.0);
+            chev.SetValue(FrameworkElement.MarginProperty, new Thickness(12, 0, 0, 0));
+            chev.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            chev.SetValue(Grid.ColumnProperty, 4);
+            chev.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            head.AppendChild(chev);
+            tg.AppendChild(head);
+            dock.AppendChild(tg);
+
+            var items = new FrameworkElementFactory(typeof(ItemsPresenter));
+            items.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("IsChecked")
+            { ElementName = "Tg", Converter = new BooleanToVisibilityConverter() });
+            dock.AppendChild(items);
+            tpl.VisualTree = root;
             var style = new Style(typeof(GroupItem));
             style.Setters.Add(new Setter(Control.TemplateProperty, tpl));
             return style;

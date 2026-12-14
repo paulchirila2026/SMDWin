@@ -9,6 +9,15 @@ namespace SMDWin.Services
         public const double DiskWarnPct = 85, DiskCritPct = 95;
         public const double MemWarnPct = 80, MemCritPct = 92;
 
+        /// <summary>S170 — battery health, one rule everywhere: ≥ 80 % good · 60–79 % normal wear (information, not a
+        /// warning) · 40–59 % worn, replace soon · under 40 % replace.</summary>
+        public const int BatteryGoodPct = 80, BatteryWornPct = 60, BatteryReplacePct = 40;
+
+        /// <summary>Colour key for a battery health: good green, normal wear neutral, worn orange, replace red.</summary>
+        public static string BatteryBrush(int health) =>
+            health >= BatteryGoodPct ? "StatusGoodBrush" : health >= BatteryWornPct ? "TextSecondaryBrush"
+            : health >= BatteryReplacePct ? "StatusCheckBrush" : "StatusProblemBrush";
+
         /// <summary>Colour key for a disk space usage bar.</summary>
         public static string DiskBrushKey(double usedPct, string normalKey = "AccentBrush")
             => usedPct >= DiskCritPct ? "StatusCritBrush" : usedPct >= DiskWarnPct ? "StatusWarnBrush" : normalKey;

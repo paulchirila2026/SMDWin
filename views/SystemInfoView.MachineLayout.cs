@@ -323,13 +323,13 @@ namespace SMDWin.Views
                     if (days > UpdateStaleDays)
                         items.Add((string.Format(SI("AttentionUpdateStale", "No Windows update for {0} days"), days), "StatusCheckBrush"));
                 }
-                bool? tpm = w.TpmRead ? !string.IsNullOrEmpty(w.TpmVersion) : (bool?)null;
+                // S170: only what Health also counts — the antivirus and the firewall (Secure Boot / TPM / BitLocker off are
+                // information, shown in the Protection row)
                 bool? av = w.AntivirusRead ? w.Antivirus is { Enabled: true, UpToDate: true } : (bool?)null;
-                var (active, known) = WindowsFacts.ProtectionScore(new bool?[] { w.SecureBoot, tpm, av, w.Firewall, w.DiskEncrypted });
-                if (known > 0 && active < known)
-                    items.Add((string.Format(SI("AttentionProtection", "{0} of {1} protections active"), active, known),
-                               av == false ? "StatusProblemBrush" : "StatusCheckBrush"));
+                if (av == false) items.Add((MainWindow.PT("Antivirus off or not up to date"), "StatusProblemBrush"));
+                if (w.Firewall == false) items.Add((MainWindow.PT("Firewall off"), "StatusCheckBrush"));
             }
+            if (UseTableLayout) items.AddRange(_rowAttention);
             return items;
         }
 

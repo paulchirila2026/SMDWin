@@ -115,14 +115,15 @@ namespace SMDWin.Views
             public WPath IconPath = null!;
             public StatusMark Mark = null!;
             public TextBlock Headline = null!, Value = null!;
+            /// <summary>One line per check (S170: what was only in the tooltip is shown in the card).</summary>
+            public StackPanel Lines = null!;
             public List<Row> Rows = new();
         }
 
         private sealed class Half
         {
             public bool Hardware;
-            public PercentGauge Gauge = null!;
-            public TextBlock Value = null!, Unit = null!, Ghost = null!, Summary = null!, Verdict = null!;
+            public TextBlock Value = null!, Unit = null!, Summary = null!, Verdict = null!;
             public UGrid Strip = null!;
             public List<CatCard> Cards = new();
         }
@@ -247,41 +248,31 @@ namespace SMDWin.Views
         private StackPanel BuildHalf(Half half)
         {
             var col = new StackPanel();
-            // ── the head: small dial · title, summary, conclusion, the category strip ──
-            var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            var dial = new Grid();
-            dial.SetResourceReference(StyleProperty, "CompDialGrid");
-            half.Gauge = new PercentGauge { ShowValue = false, Segments = 20, WarnAt = 101, CritAt = 101, HasValue = false };
-            dial.Children.Add(half.Gauge);
-            var vt = new StackPanel();
-            vt.SetResourceReference(StyleProperty, "CompDialText");
-            half.Ghost = new TextBlock(); half.Ghost.SetResourceReference(StyleProperty, "CompDialUnitGhost");
-            half.Value = new TextBlock { Text = "—" }; half.Value.SetResourceReference(StyleProperty, "CompDialValue");
-            half.Unit = new TextBlock(); half.Unit.SetResourceReference(StyleProperty, "CompDialUnit");
-            vt.Children.Add(half.Ghost); vt.Children.Add(half.Value); vt.Children.Add(half.Unit);
-            dial.Children.Add(vt);
-            var sub = new TextBlock { Text = P("passed") }; sub.SetResourceReference(StyleProperty, "CompDialSub");
-            dial.Children.Add(sub);
-            g.Children.Add(new Viewbox { Width = 96, Height = 88, Child = dial, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VAlign.Center });
-
-            var right = new StackPanel { VerticalAlignment = VAlign.Center };
-            var tl = new StackPanel { Orientation = Orientation.Horizontal };
-            tl.Children.Add(new Viewbox { Width = 20, Height = 20, Child = IconPath(half.Hardware ? "desktop" : "windows", "TextPrimaryBrush"), Margin = new Thickness(0, 0, 8, 0) });
+            // ── the head (S170: no dial — two dials read as two things still loading): title, "6 of 6 categories fine",
+            //    the conclusion and a strip with the name of each category under its colour ──
+            var right = new StackPanel();
+            var tl = new DockPanel();
+            var ic = new Viewbox { Width = 20, Height = 20, Child = IconPath(half.Hardware ? "desktop" : "windows", "TextPrimaryBrush"), Margin = new Thickness(0, 0, 8, 0) };
+            DockPanel.SetDock(ic, Dock.Left); tl.Children.Add(ic);
+            half.Summary = Txt("", "TextSecondaryBrush", Ui.FontS);
+            half.Summary.VerticalAlignment = VAlign.Center;
+            DockPanel.SetDock(half.Summary, Dock.Right); tl.Children.Add(half.Summary);
             tl.Children.Add(Txt(half.Hardware ? P("Hardware") : P("Software"), "TextPrimaryBrush", Ui.FontL, FontWeights.SemiBold));
             right.Children.Add(tl);
-            half.Summary = Txt("", "TextSecondaryBrush", Ui.FontS);
-            half.Summary.Margin = new Thickness(0, 2, 0, 6);
-            right.Children.Add(half.Summary);
+            var big = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 2) };
+            half.Value = Txt("—", "TextPrimaryBrush", 26, FontWeights.SemiBold);
+            half.Value.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
+            half.Unit = Txt(P("categories fine"), "TextSecondaryBrush", Ui.FontM);
+            half.Unit.VerticalAlignment = VAlign.Bottom; half.Unit.Margin = new Thickness(8, 0, 0, 5);
+            big.Children.Add(half.Value); big.Children.Add(half.Unit);
+            right.Children.Add(big);
             half.Verdict = Txt(P("Checking…"), "TextPrimaryBrush", Ui.FontM);
             half.Verdict.TextWrapping = TextWrapping.Wrap; half.Verdict.TextTrimming = TextTrimming.None;
             half.Verdict.MaxHeight = Ui.FontM * 4.2;
             right.Children.Add(half.Verdict);
-            half.Strip = new UGrid { Rows = 1, Height = 5, Margin = new Thickness(0, 10, 0, 0) };
+            half.Strip = new UGrid { Rows = 1, Margin = new Thickness(0, 10, 0, 0) };
             right.Children.Add(half.Strip);
-            Grid.SetColumn(right, 1); g.Children.Add(right);
-            col.Children.Add(Card(g, new Thickness(16, 12, 18, 14)));
+            col.Children.Add(Card(right, new Thickness(16, 12, 18, 12)));
 
             // ── one card per category ──
             foreach (var cat in Categories.Where(c => c.Hardware == half.Hardware))
@@ -322,7 +313,10 @@ namespace SMDWin.Views
             cc.Headline = Txt(P("Waiting…"), "TextSecondaryBrush", Ui.FontS);
             cc.Headline.Margin = new Thickness(0, 2, 0, 0);
             mid.Children.Add(cc.Headline);
+            cc.Lines = new StackPanel { Margin = new Thickness(0, 3, 0, 0) };
+            mid.Children.Add(cc.Lines);
             Grid.SetColumn(mid, 1); g.Children.Add(mid);
+            cc.IconTile.VerticalAlignment = VAlign.Top;
 
             var right = new StackPanel { VerticalAlignment = VAlign.Center, HorizontalAlignment = HAlign.Right };
             cc.Value = Txt("…", "TextPrimaryBrush", Ui.FontL, FontWeights.SemiBold);
@@ -533,6 +527,17 @@ namespace SMDWin.Views
                 headline = P("The charger connection is unstable") + (headline.Length > 0 ? " · " + headline : "");
             cc.Headline.Text = headline;
             cc.Headline.SetResourceReference(TextBlock.ForegroundProperty, st is "bad" or "warn" ? brush : "TextSecondaryBrush");
+            // the checks, one per line, each with its own mark; the headline stays only while checking / for a not-tested
+            // card / for the charger note (the lines say the rest)
+            cc.Lines.Children.Clear();
+            bool unstable = cc.Cat.Key == "bat" && _owner?._diagPowerUnstable == true;
+            if (st is not ("busy" or "none" or "skip"))
+            {
+                if (unstable) cc.Lines.Children.Add(CheckLine(Sev.Warning, false, P("The charger connection is unstable")));
+                foreach (var r in cc.Rows.Where(r => !r.Skip && r.Severity != null))
+                    cc.Lines.Children.Add(CheckLine(r.Severity!.Value, r.NotTested, r.Summary.Length > 0 ? r.Summary : r.Name));
+            }
+            cc.Headline.Visibility = cc.Lines.Children.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             int ok = judged.Count(r => r.Severity == Sev.Ok);
             cc.Value.Text = st == "busy" ? "…" : judged.Count == 0 ? "—" : $"{ok}/{judged.Count}";
             cc.Value.SetResourceReference(TextBlock.ForegroundProperty, st is "bad" or "warn" ? brush : "TextPrimaryBrush");
@@ -553,6 +558,20 @@ namespace SMDWin.Views
             cc.Card.ToolTip = tipSp;
         }
 
+        private static FrameworkElement CheckLine(Sev sev, bool notTested, string text)
+        {
+            var sp = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
+            var m = new StatusMark { Width = 10, Height = 10, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VAlign.Center };
+            string brush = notTested ? "TextSecondaryBrush" : BrushOf(sev);
+            m.SetResourceReference(StatusMark.FillProperty, brush);
+            if (notTested) m.Opacity = 0.5;
+            DockPanel.SetDock(m, Dock.Left); sp.Children.Add(m);
+            var t = Txt(text, sev is Sev.Critical or Sev.Warning && !notTested ? brush : notTested ? "TextSecondaryBrush" : "TextPrimaryBrush", Ui.FontS);
+            t.ToolTip = text;
+            sp.Children.Add(t);
+            return sp;
+        }
+
         private void PaintHalf(Half half)
         {
             var states = half.Cards.Select(c => (c, st: StateOf(c))).Where(x => x.st != "skip").ToList();
@@ -561,15 +580,11 @@ namespace SMDWin.Views
             int ok = judged.Count(r => r.Severity == Sev.Ok);
             int bad = states.Count(x => x.st == "bad"), warn = states.Count(x => x.st == "warn"), fine = states.Count(x => x.st == "ok"), none = states.Count(x => x.st == "none");
 
-            half.Gauge.Busy = _running;
-            half.Gauge.HasValue = judged.Count > 0 && !_running;
-            half.Gauge.Value = judged.Count > 0 ? ok * 100.0 / judged.Count : 0;
-            string key = _running || judged.Count == 0 ? "AccentBrush" : bad > 0 ? "StatusCritBrush" : warn > 0 ? "StatusWarnBrush" : "StatusOkBrush";
-            half.Gauge.NormalBrush = TryFindResource(key) as Brush;
-            half.Gauge.InvalidateVisual();
-            half.Value.Text = judged.Count > 0 && !_running ? ok.ToString() : "—";
-            half.Unit.Text = judged.Count > 0 && !_running ? $"/{judged.Count}" : "";
-            half.Ghost.Text = half.Unit.Text;
+            int judgedCats = fine + bad + warn;
+            half.Value.Text = _running ? "…" : judgedCats > 0 ? P("{0} of {1}", fine, judgedCats) : "—";
+            half.Value.SetResourceReference(TextBlock.ForegroundProperty, _running || judgedCats == 0 ? "TextPrimaryBrush"
+                : bad > 0 ? "StatusCritBrush" : warn > 0 ? "StatusWarnBrush" : "TextPrimaryBrush");
+            half.Unit.Text = P("categories fine");
 
             var parts = new List<string>();
             if (bad > 0) parts.Add(bad == 1 ? P("1 problem") : P("{0} problems", bad));
@@ -597,9 +612,14 @@ namespace SMDWin.Views
             half.Strip.Columns = Math.Max(1, states.Count);
             foreach (var (c, st) in states)
             {
-                var block = new Border { CornerRadius = new CornerRadius(2.5), Margin = new Thickness(2, 0, 2, 0), Opacity = st is "none" or "busy" ? 0.35 : 1, ToolTip = P(c.Cat.Title) };
+                var cell = new StackPanel { Margin = new Thickness(2, 0, 2, 0), ToolTip = P(c.Cat.Title) };
+                var block = new Border { Height = 6, CornerRadius = new CornerRadius(3), Opacity = st is "none" or "busy" ? 0.35 : 1 };
                 block.SetResourceReference(Border.BackgroundProperty, st == "busy" ? "BorderBrush2" : StateBrush(st));
-                half.Strip.Children.Add(block);
+                cell.Children.Add(block);
+                var cap = Txt(P(c.Cat.Title), "TextSecondaryBrush", Ui.FontXS);
+                cap.Margin = new Thickness(0, 3, 0, 0);
+                cell.Children.Add(cap);
+                half.Strip.Children.Add(cell);
             }
         }
 

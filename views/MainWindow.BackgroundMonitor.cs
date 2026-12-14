@@ -228,7 +228,7 @@ namespace SMDWin.Views
                 if (!_badgeBatteryActive && _batteryWearPct >= 0)
                 {
                     int health = Math.Max(0, 100 - _batteryWearPct);
-                    if (health > 0 && health < 50) { _badgeBatteryActive = true; UpdateSidebarBadge("Battery", 1); }
+                    if (health > 0 && health < StatusRules.BatteryWornPct) { _badgeBatteryActive = true; UpdateSidebarBadge("Battery", 1); }
                 }
             }
             catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.unknown"); }

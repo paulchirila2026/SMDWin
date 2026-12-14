@@ -235,6 +235,38 @@ namespace SMDWin.Services
                 ? (Math.Round(mhz / 50.0) * 50 / 1000.0).ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture) + " GHz"
                 : mhz + " MHz";
         }
+
+        /// <summary>
+        /// S170 — the real base and turbo clock. Windows' "maximum clock" (WMI MaxClockSpeed) is neither: an i5-10210U reports
+        /// 2.1 GHz, its base is 1.6 and its turbo 4.2. Base: the "@ 1.60GHz" in Intel's name, else the hardware database, else
+        /// Windows' figure. Turbo: the hardware database (null when unknown).
+        /// </summary>
+        public static (double? BaseGhz, double? TurboGhz) BaseAndTurbo(string? cpuName, string? wmiMhzText)
+        {
+            double? baseGhz = null;
+            var at = Regex.Match(cpuName ?? "", @"@\s*(\d+(?:\.\d+)?)\s*GHz", RegexOptions.IgnoreCase);
+            if (at.Success && double.TryParse(at.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double g) && g > 0.3)
+                baseGhz = g;
+            SMDWin.Services.CpuSpec? db = null;
+            try { db = SMDWin.Services.HardwareDatabaseService.LookupCpu(cpuName ?? ""); } catch { }
+            if (baseGhz == null && db?.BaseClockGhz is > 0.3) baseGhz = db.BaseClockGhz;
+            if (baseGhz == null)
+            {
+                var m = Regex.Match(wmiMhzText ?? "", @"(\d+)\s*MHz", RegexOptions.IgnoreCase);
+                if (m.Success && int.TryParse(m.Groups[1].Value, out int mhz) && mhz > 300) baseGhz = mhz / 1000.0;
+            }
+            double? turbo = db?.BoostClockGhz is double b && b > (baseGhz ?? 0) + 0.05 ? b : null;
+            return (baseGhz, turbo);
+        }
+
+        /// <summary>"1.6 GHz · turbo 4.2 GHz" (or only the base).</summary>
+        public static string BaseTurboText(string? cpuName, string? wmiMhzText)
+        {
+            var (b, t) = BaseAndTurbo(cpuName, wmiMhzText);
+            if (b == null) return "—";
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            return t is double tt ? $"{b.Value.ToString("0.0#", ci)} GHz · turbo {tt.ToString("0.0#", ci)} GHz" : $"{b.Value.ToString("0.0#", ci)} GHz";
+        }
     }
 
     /// <summary>Drawing of a processor, as a shape list (painted in views/ArtPicture.cs).</summary>

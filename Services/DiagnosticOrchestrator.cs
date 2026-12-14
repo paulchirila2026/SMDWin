@@ -203,8 +203,9 @@ namespace SMDWin.Services
                     return result;
                 }
                 int health = 100 - info.WearPct.Value;
-                result.Severity = health < 40 ? DiagnosticSeverity.Critical      // red only when really worn out
-                                 : health < 70 ? DiagnosticSeverity.Warning
+                // the same rule as System Info and Power (StatusRules): 60–79 % is normal wear, not a warning
+                result.Severity = health < StatusRules.BatteryReplacePct ? DiagnosticSeverity.Critical
+                                 : health < StatusRules.BatteryWornPct ? DiagnosticSeverity.Warning
                                  : DiagnosticSeverity.Ok;
                 result.Success = result.Severity == DiagnosticSeverity.Ok;
                 result.Summary = Tx("{0}% health", health) +

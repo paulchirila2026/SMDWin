@@ -43,6 +43,14 @@ namespace SMDWin.Services
         public string GroupTitle { get; set; } = "";
         public string GroupSummary { get; set; } = "";
         public string GroupTip { get; set; } = "";
+        /// <summary>The second line of a group: the program's path, or what the Windows component is.</summary>
+        public string GroupSub { get; set; } = "";
+        public int GroupAllow { get; set; }
+        public int GroupBlock { get; set; }
+        public string GroupAllowText { get; set; } = "";
+        public string GroupBlockText { get; set; } = "";
+        /// <summary>0 = a program installed by the user, 1 = a Windows program, 2 = a Windows rule without a program.</summary>
+        public int GroupOrder { get; set; }
 
         public string ActionColor => Action == "Allow" ? "#22C55E" : "#EF4444";
         public string DirectionIcon => Direction == "Inbound" ? "⬇" : "⬆";

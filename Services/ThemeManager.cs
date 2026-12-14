@@ -1119,7 +1119,7 @@ namespace SMDWin.Services
                 int darkMode = dark ? 1 : 0;
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, sizeof(int));
 
-                bool useMica = SettingsService.Current.UseMica && IsWindows11();
+                bool useMica = SettingsService.Current.UseMica && IsWindows11() && StyleName != "Graphite";
                 if (useMica)
                 {
                     int colorNone = unchecked((int)0xFFFFFFFE);
@@ -1312,12 +1312,12 @@ namespace SMDWin.Services
                     break;
                 case "Duotone":
                     O("#F3F6FB", "#0B1020", "BgDark");
-                    O("#FFFFFF", "#141B36", "BgCard");
-                    O("#EAF0F8", "#1A2342", "BgHover");
+                    O("#FFFFFF", "#151A2E", "BgCard");     // S170: a muted indigo — the saturated one looked like a bug next to the cards
+                    O("#EAF0F8", "#1B2139", "BgHover");
                     O("#141A2E", "#E6ECFF", "TextPrimary");
                     O("#4B5578", "#A3AFCF", "TextSecondary");
-                    O("#DDE3EF", "#27345E", "Border");
-                    O("#4338CA", "#2E2A8F", "SidebarBg");
+                    O("#DDE3EF", "#262E4D", "Border");
+                    O("#3B3790", "#2F2B6E", "SidebarBg");
                     break;
                 case "Sections":
                     O("#F6F6FB", "#121320", "BgDark");
@@ -1362,14 +1362,20 @@ namespace SMDWin.Services
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
             foreach (var k in StyleOnlyKeys) if (r.Contains(k)) r.Remove(k);
+            r["SbItemActiveMargin"] = new Thickness(6, 3, 6, 3);
+            r["SbItemActiveRadius"] = new CornerRadius(5);
+            r["SbItemActiveMarkOpacity"] = 1.0;
             if (style == "Graphite") ApplyMetal(isLight, r);
             if (style == "Duotone")
             {
                 // U1 (S169): the whole menu is an indigo → violet → teal gradient with a soft light in the corner, white text;
                 // the buttons, switches and dials run indigo → cyan
+                // S170: the same colours, about half as saturated (Paul: strident on both themes)
                 var side = isLight
-                    ? Grad(170, ("#4338CA", 0), ("#6D28D9", 0.6), ("#0E7490", 1.4))
-                    : Grad(170, ("#3730A3", 0), ("#5B21B6", 0.6), ("#155E75", 1.4));
+                    ? Grad(175, ("#3B3790", 0), ("#4A3487", 0.55), ("#1F4E66", 1.2))
+                    : Grad(175, ("#2F2B6E", 0), ("#3A2A6B", 0.55), ("#173A52", 1.2));
+                // one surface for cards and tables: the opaque card colour (tables were indigo, cards navy)
+                if (!isLight) { r["CardSurfaceBrush"] = B("#151A2E"); r["CardEdgeBrush"] = B("#232B48"); }
                 r["DuotoneSidebarBrush"] = side;
                 r["StyleSidebarBrush"] = side;
                 r["AccentButtonBackground"] = isLight ? Grad(100, ("#4F46E5", 0), ("#0891B2", 1)) : Grad(100, ("#6366F1", 0), ("#0E9FBF", 1));
@@ -1384,8 +1390,8 @@ namespace SMDWin.Services
                 r["SidebarTextPrimaryBrush"] = B("#FFFFFF");
                 r["SidebarHoverColor"] = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF);
                 r["SidebarHoverBrush"] = B("#1FFFFFFF");
-                r["SbItemActiveBase"] = B("#33FFFFFF");
-                r["SbItemActiveBg"] = B("#33FFFFFF");
+                r["SbItemActiveBase"] = B("#29FFFFFF");
+                r["SbItemActiveBg"] = B("#29FFFFFF");
                 r["SbItemActivePillFg"] = B("#FFFFFF");
                 r["SbItemActiveIconBrush"] = B("#67E8F9");
                 r["SbRailBrush"] = B("#22D3EE");
@@ -1410,12 +1416,18 @@ namespace SMDWin.Services
         private static void ApplyMetal(bool isLight, ResourceDictionary r)
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
+            // S170, variant A: the selected item is a graphite bar across the whole menu, square, white text, a light top line
+            // (like the Finder sidebar of older macOS); no left mark
+            r["SbItemActiveMargin"] = new Thickness(0, 2, 0, 2);
+            r["SbItemActiveRadius"] = new CornerRadius(0);
+            r["SbItemActiveMarkOpacity"] = 0.0;
+            r["SbItemActivePillFg"] = B("#FFFFFF");
             if (isLight)
             {
-                r["StyleSidebarBrush"] = Grad(180, ("#FDFDFE", 0), ("#ECEEF1", 0.45), ("#DDE1E6", 1));
-                var pill = Grad(180, ("#FFFFFF", 0), ("#E9ECEF", 1));
+                r["StyleSidebarBrush"] = Grad(180, ("#F4F5F7", 0), ("#E9EBEE", 0.5), ("#E0E3E7", 1));
+                var pill = Grad(180, ("#9AA5B4", 0), ("#6F7C8E", 1));
                 r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = B("#C9CED5");
+                r["SbItemActiveEdge"] = Grad(180, ("#B4BDC9", 0), ("#5E6A7B", 1));
                 r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F5F6F8", 1));
                 r["CardEdgeBrush"] = B("#D6DBE0");
                 r["AccentButtonBackground"] = Grad(180, ("#C78457", 0), ("#94512A", 1));
@@ -1426,10 +1438,10 @@ namespace SMDWin.Services
             }
             else
             {
-                r["StyleSidebarBrush"] = Grad(180, ("#2C2F35", 0), ("#1A1C20", 1));
-                var pill = Grad(180, ("#3A3E45", 0), ("#2F3238", 1));
+                r["StyleSidebarBrush"] = Grad(180, ("#2E3137", 0), ("#1D1F23", 1));
+                var pill = Grad(180, ("#5D6573", 0), ("#434A56", 1));
                 r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = B("#454A52");
+                r["SbItemActiveEdge"] = Grad(180, ("#727B89", 0), ("#363C45", 1));
                 r["CardSurfaceBrush"] = Grad(180, ("#26292E", 0), ("#1F2125", 1));
                 r["CardEdgeBrush"] = B("#33373D");
                 r["AccentButtonBackground"] = Grad(180, ("#C98552", 0), ("#9A5A2E", 1));
@@ -1440,7 +1452,7 @@ namespace SMDWin.Services
             }
             r["AccentButtonForeground"] = B("#FFFFFF");
             var copper = ParseHex(isLight ? "#B0683A" : "#E3A173");
-            r["SbItemActiveIconBrush"] = B(isLight ? "#B0683A" : "#E3A173");
+            r["SbItemActiveIconBrush"] = B("#FFFFFF");
             r["SbRailBrush"] = B(isLight ? "#B0683A" : "#E3A173");
             r["NavAccentBarColor"] = copper;
             r["NavAccentBarBrush"] = B(isLight ? "#B0683A" : "#E3A173");

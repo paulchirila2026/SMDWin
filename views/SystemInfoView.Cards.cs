@@ -100,6 +100,14 @@ namespace SMDWin.Views
 
         /// <summary>The Win32_SoundDevice query + building the rows (plain text, no UI elements) — can run entirely on a
         /// background thread.</summary>
+        private static bool IsPlaceholderTag(string v)
+        {
+            string t = v.Trim().ToLowerInvariant();
+            return SMDWin.Services.HardwareInfo.IsJunkBoardValue(v) || t.Contains("asset information") || t.Contains("default string")
+                || t.Contains("to be filled") || t is "none" or "n/a" or "na" or "unknown" or "not specified" or "no asset tag" or "system serial number"
+                || t.StartsWith("asset-") && t.Trim('a', 's', 'e', 't', '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Length == 0;
+        }
+
         private static List<(string, string)> FetchAudioRows()
         {
             var audioRows = new List<(string, string)>();
@@ -175,7 +183,7 @@ namespace SMDWin.Views
             var cpuRows = new List<(string, string)>
             {
                 (L("Cores / Threads","Nuclee / Fire","Kerne / Threads","Cœurs / Threads"), summary.CpuCores),
-                (L("Max Clock","Frecvență Max","Max. Takt","Fréq. max"),        summary.CpuMaxMHz),
+                (L("Base / turbo clock","Frecvență bază / turbo","Basis- / Turbotakt","Fréq. de base / turbo"), CpuPackage.BaseTurboText(summary.Cpu, summary.CpuMaxMHz)),
                 (L("Cache","Cache","Cache","Cache"),                   summary.CpuCache),
             };
             try
@@ -396,8 +404,10 @@ namespace SMDWin.Views
                         30 or 31 or 32     => L("Tablet","Tabletă","Tablet","Tablette"),
                         _                  => L("Other","Altul","Andere","Autre"),
                     };
-                serial   = enclosureInfo.SerialNumber?.Trim() is { Length: > 0 } sn ? sn : "—";
-                assetTag = enclosureInfo.AssetTag?.Trim() is { Length: > 0 } at && at != "0" ? at : "—";
+                // a trailing "." some makers leave in SMBIOS is not part of the serial; placeholder asset tags ("No Asset
+                // Information", "Default string"…) are left out (an empty row is not printed)
+                serial   = enclosureInfo.SerialNumber?.Trim().TrimEnd('.', ' ') is { Length: > 0 } sn && !IsPlaceholderTag(sn) ? sn : "—";
+                assetTag = enclosureInfo.AssetTag?.Trim() is { Length: > 0 } at && at != "0" && !IsPlaceholderTag(at) ? at : "—";
                 _heroChassisType = chassisType == "—" ? "" : chassisType;
                 _heroChassisSerial = serial == "—" ? "" : serial;
                 AddCard(_tabPanels["Chassis"], L("Chassis","Șasiu","Gehäuse","Châssis"), chassisType, "Chassis",
@@ -586,8 +596,10 @@ namespace SMDWin.Views
                 _heroAudio = audioRows.Select(a => a.Item2.Split('\n')[0].Trim()).Where(x => x.Length > 0 && x != "—").ToList();
                 if (!audioRows.Any()) audioRows.Add(("1.", L("Audio devices","Dispozitive audio","Audiogeräte","Périphériques audio")));
 
-                var combinedRows = new List<(string, string)>(usbRows);
-                combinedRows.AddRange(audioRows);
+                // one numbering for the whole card (USB then audio): the audio started again at "1." after the USB list
+                var combinedRows = usbRows.Concat(audioRows)
+                    .Select((r, k) => (System.Text.RegularExpressions.Regex.IsMatch(r.Item1, @"^\s*\d+\.\s*$") ? $"{k + 1}." : r.Item1, r.Item2))
+                    .ToList();
 
                 string periphSubtitle = usbRows.Count > 0
                     ? $"{usbs.Count} " + L("USB","USB","USB","USB") + $" · {audioRows.Count} " + L("audio","audio","Audio","audio")

@@ -724,7 +724,7 @@ namespace SMDWin.Views
                             : state == false ? T4("Disabled", "Dezactivat", "Deaktiviert", "Désactivé")
                             : PT("Not supported");
                     // off: a warning (orange); not supported by this PC (Mac, old BIOS): grey, not a warning; on: normal text
-                    sb.SetResourceReference(TextBlock.ForegroundProperty, state == true ? "TextPrimaryBrush" : state == false ? "StatusWarnBrush" : "TextSecondaryBrush");
+                    sb.SetResourceReference(TextBlock.ForegroundProperty, state == true ? "TextPrimaryBrush" : "TextSecondaryBrush");   // S170: off is information, as in Health
                 }
                 catch { sb.Text = "—"; }
             }

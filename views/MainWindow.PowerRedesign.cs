@@ -1544,11 +1544,13 @@ namespace SMDWin.Views
         {
             _prHealthBody!.Children.Clear();
             int? health = info.WearPct is int w ? Math.Clamp(100 - w, 0, 100) : null;
-            string key = health is null ? "TextSecondaryBrush" : health >= 80 ? "StatusGoodBrush" : health >= 40 ? "StatusCheckBrush" : "StatusProblemBrush";
+            string key = health is int hh ? StatusRules.BatteryBrush(hh) : "TextSecondaryBrush";
             if (_prHealthChip != null)
             {
                 _prHealthChip.Child = health is null ? null
-                    : DiagChip(health >= 80 ? PSim("HealthGood", "Good") : health >= 40 ? PSim("HealthWorn", "Worn") : PSim("HealthReplace", "Replace soon"), key);
+                    : DiagChip(health >= StatusRules.BatteryGoodPct ? PSim("HealthGood", "Good")
+                             : health >= StatusRules.BatteryWornPct ? PT("Normal wear")
+                             : health >= StatusRules.BatteryReplacePct ? PSim("HealthWorn", "Worn") : PSim("HealthReplace", "Replace soon"), key);
             }
             var top = new Grid { Margin = new Thickness(0, 4, 0, 12) };
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

@@ -13,6 +13,9 @@ namespace SMDWin.Services
         public float? GpuTemp      { get; set; }
         public string CpuSensorName{ get; set; } = "--";
         public string GpuSensorName{ get; set; } = "--";
+        /// <summary>The integrated GPU has no sensor of its own: GpuTemp is the processor's temperature (same chip).</summary>
+        public bool GpuTempIsCpu => GpuSensorName.Contains("≈ CPU", System.StringComparison.Ordinal)
+                                    || GpuSensorName.Contains("processor sensor", System.StringComparison.OrdinalIgnoreCase);
         public string Backend      { get; set; } = "none";
         public bool   CpuTempStale { get; set; } = false;
 

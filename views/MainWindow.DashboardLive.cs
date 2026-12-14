@@ -304,7 +304,7 @@ namespace SMDWin.Views
             var snap = _lastTempSnap;
             _sensorLogger.Log(
                 cpuTempC:   snap?.CpuTemp,
-                gpuTempC:   snap?.GpuTemp,
+                gpuTempC:   snap?.GpuTempIsCpu == true ? null : snap?.GpuTemp,   // no own sensor: left empty, not a copy of CPU_C
                 cpuLoadPct: cpuPct >= 0 ? cpuPct : (float?)null,
                 gpuLoadPct: snap?.GpuLoadPct,
                 ramPct:     ramPct >= 0 ? ramPct : (float?)null,

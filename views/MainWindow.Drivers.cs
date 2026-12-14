@@ -452,6 +452,11 @@ namespace SMDWin.Views
 
         private static void StopAnimationsDeep(DependencyObject d)
         {
+            // a control whose style comes from the theme (implicit) gets a new style when it leaves the tree, and WPF drops its
+            // template while a hover animation is still running → ArgumentNullException 'defaultDestinationValue' (E14,
+            // 14.12). Keeping the current style as a local value means nothing changes on the way out.
+            if (d is FrameworkElement fe && fe.Style != null && fe.ReadLocalValue(FrameworkElement.StyleProperty) == DependencyProperty.UnsetValue)
+                fe.Style = fe.Style;
             if (d is UIElement ue)
             {
                 ue.BeginAnimation(UIElement.OpacityProperty, null);

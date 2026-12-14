@@ -116,6 +116,7 @@ namespace SMDWin.Views
                 FontSize = Ui.FontXS, Margin = new Thickness(0, 0, 8, 0),
             };
             hide.SetResourceReference(Control.ForegroundProperty, "TextSecondaryBrush");
+            hide.Style = TryFindResource(typeof(CheckBox)) as Style;   // a local style: nothing changes when the list is cleared
             hide.Click += (_, _) => { _driversHideVirtual = hide.IsChecked == true; _driversOthersOpen = true; PopulateDriversBasicList(_driverBasicFilter); };
             Grid.SetColumn(hide, 3); head.Children.Add(hide);
             var chevron = new TextBlock { Text = _driversOthersOpen ? "⌄" : "›", FontSize = Ui.FontL, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
@@ -280,52 +281,180 @@ namespace SMDWin.Views
             return wrap;
         }
 
-        /// <summary>The facts of one driver (only the ones Windows knows — no "n/a") and the main actions.</summary>
+        /// <summary>S170: the details in three columns — the driver facts · Power (switches that apply at once) · Actions.</summary>
         private FrameworkElement DriverDetails(DeviceManagerEntry d, bool problem)
         {
             var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            TextBlock Head(string t)
+            {
+                var h = new TextBlock { Text = t.ToUpperInvariant(), FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+                h.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                return h;
+            }
+
+            // ── 1 · the driver ──
+            var left = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
+            left.Children.Add(Head(PT("Driver")));
             var facts = new Grid();
-            facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
             facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            facts.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             int r = 0;
-            void Fact(string label, string? value, bool mono = false)
+            void Fact(string label, string? value, bool mono = false, bool copy = false)
             {
                 if (string.IsNullOrWhiteSpace(value) || value == "n/a") return;
                 facts.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var l = new TextBlock { Text = label, FontSize = Ui.FontXS, Margin = new Thickness(0, 2, 8, 2) };
                 l.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                var v = new TextBlock { Text = value, FontSize = Ui.FontXS, Margin = new Thickness(0, 2, 0, 2), TextWrapping = TextWrapping.Wrap };
+                var v = new TextBlock { Text = value, FontSize = Ui.FontXS, Margin = new Thickness(0, 2, 0, 2), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = value };
                 v.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                 if (mono) v.SetResourceReference(TextBlock.FontFamilyProperty, "MonoFont");
                 Grid.SetRow(l, r); Grid.SetRow(v, r); Grid.SetColumn(v, 1);
-                facts.Children.Add(l); facts.Children.Add(v); r++;
+                facts.Children.Add(l); facts.Children.Add(v);
+                if (copy)
+                {
+                    var c = new Button { Content = PT("Copy"), Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(6, 0, 0, 0), FontSize = Ui.FontXS, VerticalAlignment = VerticalAlignment.Center };
+                    c.Style = TryFindResource("GhostButtonStyle") as Style;
+                    c.Click += (_, _) => { try { System.Windows.Clipboard.SetText(value); ShowToastSuccess(_LS("Drivers", "DeviceIdCopied")); } catch (Exception ex) { AppLogger.Swallowed(ex); } };
+                    Grid.SetRow(c, r); Grid.SetColumn(c, 2); facts.Children.Add(c);
+                }
+                r++;
             }
             if (problem) Fact(PT("Problem"), DriverProblemText(d));
             Fact(PT("Driver version"), d.Version, mono: true);
             Fact(PT("Provider"), d.Manufacturer);
             Fact(PT("Driver date"), d.Date);
             Fact(PT("Signed"), problem ? null : d.IsSigned ? PT("Yes") : PT("No"));
-            Fact(PT("Hardware ID"), string.IsNullOrWhiteSpace(d.HardwareId) ? d.DeviceId : d.HardwareId, mono: true);
-            if (DeviceWake.CanWake(d.Name)) Fact(PT("Power"), DeviceWake.WakeArmed(d.Name) ? PT("Can wake the PC from sleep") : PT("Cannot wake the PC"));
-            if (DeviceWake.PowerSaveAllowed(d.DeviceId) is bool psv)
-                Fact(PT("Power saving"), psv ? PT("Windows may turn it off to save power") : PT("Always kept on"));
-            g.Children.Add(facts);
-            var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+            Fact(PT("Category"), CategoryDisplay(GetSimplifiedCategory(d)));
+            Fact(PT("Hardware ID"), string.IsNullOrWhiteSpace(d.HardwareId) ? d.DeviceId : d.HardwareId, mono: true, copy: true);
+            left.Children.Add(facts);
+            g.Children.Add(left);
+
+            // ── 2 · Power: the same switches as in Device Manager → Power Management, applied at once ──
+            var power = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
+            power.Children.Add(Head(PT("Power")));
+            CheckBox Switch(string text, bool on, Func<bool, Task<bool>> apply)
+            {
+                var cb = new CheckBox { IsChecked = on, Margin = new Thickness(0, 2, 0, 6), VerticalAlignment = VerticalAlignment.Center };
+                cb.Style = TryFindResource("ToggleSwitchStyle") as Style;
+                var t = new TextBlock { Text = text, FontSize = Ui.FontXS, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+                t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+                var line = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+                DockPanel.SetDock(cb, Dock.Left); line.Children.Add(cb); line.Children.Add(t);
+                power.Children.Add(line);
+                bool busy = false;
+                cb.Click += async (_, _) =>
+                {
+                    if (busy) return;
+                    busy = true; cb.IsEnabled = false;
+                    bool want = cb.IsChecked == true, ok = false;
+                    try { ok = await apply(want); } catch (Exception ex) { AppLogger.Warning(ex, "Drivers power switch"); }
+                    if (!ok) { cb.IsChecked = !want; ShowToastWarning(PT("Windows did not allow the change (administrator rights are needed).")); }
+                    cb.IsEnabled = true; busy = false;
+                };
+                return cb;
+            }
+            bool any = false;
+            if (!problem && DeviceWake.CanWake(d.Name))
+            {
+                any = true;
+                Switch(PT("Can wake the PC from sleep"), DeviceWake.WakeArmed(d.Name), async on =>
+                {
+                    bool ok = await DeviceWake.SetAsync(d.Name, on);
+                    if (ok) ShowToastSuccess(on ? PT("{0} can wake the PC", d.Name) : PT("{0} can no longer wake the PC", d.Name));
+                    return ok;
+                });
+            }
+            if (!problem && DeviceWake.PowerSaveAllowed(d.DeviceId) is bool psv)
+            {
+                any = true;
+                Switch(PT("Windows may turn it off to save power"), psv, on => DeviceWake.SetPowerSaveAsync(d.DeviceId, on));
+            }
+            if (!any)
+            {
+                var none = new TextBlock { Text = PT("This device has no power options."), FontSize = Ui.FontXS, TextWrapping = TextWrapping.Wrap };
+                none.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                power.Children.Add(none);
+            }
+            Grid.SetColumn(power, 1); g.Children.Add(power);
+
+            // ── 3 · Actions ──
+            var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Top, MinWidth = 190 };
+            actions.Children.Add(Head(PT("Actions")));
             Button Act(string text, Action a)
             {
-                var b = new Button { Content = text, Margin = new Thickness(0, 0, 0, 6), HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch };
+                var b = new Button { Content = text, Margin = new Thickness(0, 0, 0, 6), HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch, HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left };
                 b.Style = TryFindResource("SecondaryButtonStyle") as Style;
                 b.Click += (_, _) => { try { a(); } catch (Exception ex) { AppLogger.Warning(ex, $"Drivers details: {text}"); } };
                 actions.Children.Add(b);
                 return b;
             }
             Act(problem ? PT("Search the driver online") : PT("Search newer driver online"), () => SearchDriverOnline(d));
-            if (!problem) Act(PT("Back up this driver"), () => { _selectedDriverEntry = d; DetailBackup_Click(this, new RoutedEventArgs()); });
+            if (!problem)
+            {
+                Act(PT("Back up this driver"), () => { _selectedDriverEntry = d; DetailBackup_Click(this, new RoutedEventArgs()); });
+                // the previous driver: Windows keeps the button in the device properties (Driver → Roll Back Driver)
+                Act(PT("Roll back driver…"), () => OpenDeviceProperties(d));
+            }
+            bool disabled = d.ErrorCode == 22;
+            Act(disabled ? PT("Enable device") : PT("Disable device"), async () =>
+            {
+                if (!disabled && !AppDialog.Confirm(PT("Disable {0}? It stops working until it is enabled again from here or from Device Manager.", d.Name), PT("Disable device"))) return;
+                bool ok = await PnpUtilAsync(disabled ? "/enable-device" : "/disable-device", d.DeviceId);
+                if (ok) { ShowToastSuccess(disabled ? PT("{0} enabled", d.Name) : PT("{0} disabled", d.Name)); await RescanDriversQuietAsync(); }
+                else ShowToastWarning(PT("Windows did not allow the change (administrator rights are needed)."));
+            });
+            Act(PT("Uninstall device…"), async () =>
+            {
+                if (!AppDialog.Confirm(PT("Uninstall {0}? Windows reinstalls it at the next restart or hardware scan, with the driver it finds.", d.Name), PT("Uninstall device"))) return;
+                bool ok = await PnpUtilAsync("/remove-device", d.DeviceId);
+                if (ok) { ShowToastSuccess(PT("{0} uninstalled", d.Name)); await RescanDriversQuietAsync(); }
+                else ShowToastWarning(PT("Windows did not allow the change (administrator rights are needed)."));
+            });
             Act(PT("Open in Device Manager"), () => _driverService.OpenDeviceManager());
-            Grid.SetColumn(actions, 1); g.Children.Add(actions);
+            Grid.SetColumn(actions, 2); g.Children.Add(actions);
             return g;
+        }
+
+        /// <summary>The Windows properties window of one device (it has the Roll Back Driver button).</summary>
+        private static void OpenDeviceProperties(DeviceManagerEntry d)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rundll32.exe",
+                    $"devmgr.dll,DeviceProperties_RunDLL /DeviceID \"{d.DeviceId}\"") { UseShellExecute = false });
+                ToolActivityLog.Add("Drivers", $"Device properties: {d.Name}", "info");
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "Drivers: device properties"); }
+        }
+
+        private static async Task<bool> PnpUtilAsync(string verb, string deviceId)
+        {
+            if (string.IsNullOrWhiteSpace(deviceId)) return false;
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("pnputil.exe", $"{verb} \"{deviceId.Replace("\"", "")}\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                using var p = System.Diagnostics.Process.Start(psi);
+                if (p == null) return false;
+                var o = p.StandardOutput.ReadToEndAsync();
+                var done = p.WaitForExitAsync();
+                if (await Task.WhenAny(done, Task.Delay(20_000)) != done) { try { p.Kill(true); } catch (Exception ex) { AppLogger.Swallowed(ex); } return false; }
+                string outText = await o;
+                AppLogger.Info("Drivers: pnputil {0} {1} → exit {2} {3}", verb, deviceId, p.ExitCode, outText.Trim());
+                ToolActivityLog.Add("Drivers", $"pnputil {verb}: {deviceId}", p.ExitCode == 0 ? "ok" : "warn");
+                return p.ExitCode == 0 || p.ExitCode == 3010;   // 3010 = done, a restart finishes it
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "Drivers: pnputil"); return false; }
+        }
+
+        private async Task RescanDriversQuietAsync()
+        {
+            _allDevices.Clear();
+            await LoadDriversBasicAsync(_driverBasicFilter);
         }
 
         /// <summary>A category of "Other devices": a 28 px line that opens to its devices.</summary>

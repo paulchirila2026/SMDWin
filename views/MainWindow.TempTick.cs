@@ -862,7 +862,9 @@ namespace SMDWin.Views
                 }
 
                 {
-                    const float basePowerW = 45f; // motherboard + RAM + SSD baseline
+                    // the rest of the system (board, RAM, SSD, screen): ~45 W on a desktop, ~8 W on a laptop (it was 45 W
+                    // everywhere — a laptop reported 57 W while the battery measured far less)
+                    float basePowerW = IsLaptopChassisPublic() ? 8f : 45f;
                     float cpuW = snap.CpuPowerW ?? 0f;
                     float gpuW = snap.GpuPowerW ?? 0f;
                     if (cpuW > 0 || gpuW > 0)

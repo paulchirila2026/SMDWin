@@ -117,6 +117,12 @@ namespace SMDWin.Views
                 (vTitle, vWord, vKind, vCol, vSoft) = ("Stable — the processor slowed down for a while", "Check", "!", PdfKit.Check, PdfKit.CheckSoft);
                 vText = $"No calculation errors. Throttling for {Dur(thrSec)} — usually the power limit of the computer.";
             }
+            else if (stressSec < 180)
+            {
+                // 6 seconds of load said "Stable" — too short: the temperature and the power limits settle after a few minutes
+                (vTitle, vWord, vKind, vCol, vSoft) = ("The test was too short to judge stability", "Check", "!", PdfKit.Check, PdfKit.CheckSoft);
+                vText = $"It ran {Dur(stressSec)}, without errors. For a verdict run it at least 3 minutes (10 minutes or more for cooling).";
+            }
             else
             {
                 (vTitle, vWord, vKind, vCol, vSoft) = ("Stable — no errors during the test", "OK", "ok", PdfKit.Good, PdfKit.GoodSoft);
@@ -173,29 +179,41 @@ namespace SMDWin.Views
             string tU = TempUnit.Symbol;
             string TNum(float? v) => v.HasValue && v.Value > 0 ? $"{TempUnit.Convert(v.Value):F0}" : "—";
             Kpi(0, "CPU max temperature", TNum(_cpuMax), tU, null, _cpuMax.HasValue ? _cpuMax.Value / 100.0 : null, _cpuMax >= cpuWarn ? PdfKit.Problem : PdfKit.Accent);
-            Kpi(1, "GPU max temperature", TNum(_gpuMax), tU, null, _gpuMax.HasValue ? _gpuMax.Value / 100.0 : null, _gpuMax >= gpuWarn ? PdfKit.Problem : PdfKit.Orange);
+            bool gpuIsCpu = _lastTempSnap?.GpuTempIsCpu == true;
+            if (gpuIsCpu)   // an integrated GPU with no sensor of its own: its "temperature" is the processor's — not shown as a GPU reading
+                Kpi(1, "GPU max temperature", "≈ CPU", "", "integrated, no own sensor", null, PdfKit.Orange);
+            else
+                Kpi(1, "GPU max temperature", TNum(_gpuMax), tU, null, _gpuMax.HasValue ? _gpuMax.Value / 100.0 : null, _gpuMax >= gpuWarn ? PdfKit.Problem : PdfKit.Orange);
             Kpi(2, "CPU power (peak)", _cpuPowerMax > 0 ? $"{_cpuPowerMax:F1}" : "—", "W", "package power", null, PdfKit.Accent);
-            Kpi(3, "System power (est.)", _sysPowerPeak.HasValue ? $"{_sysPowerPeak.Value:F0}" : "—", "W", "CPU + GPU + ~45 W", null, PdfKit.Accent);
+            if (IsLaptopChassisPublic())
+            {
+                // a laptop: what the battery measured during the test (on battery); on the charger nothing is measured, so the
+                // estimate is not shown — the test length is
+                var batPts = _batDrawHist.Where(bp => bp.T >= _stressSessionStart && bp.W > 0.5).ToList();
+                if (batPts.Count >= 2)
+                    Kpi(3, "System power (battery)", $"{batPts.Max(bp => bp.W):F0}", "W", "measured by the battery", null, PdfKit.Accent);
+                else
+                    Kpi(3, "Test length", anyStress ? Dur(stressSec) : "—", "", "on the charger: not measured", null, PdfKit.Accent);
+            }
+            else
+                Kpi(3, "System power (est.)", _sysPowerPeak.HasValue ? $"{_sysPowerPeak.Value:F0}" : "—", "W", "CPU + GPU + ~45 W", null, PdfKit.Accent);
             y += kH + 10;
 
             // ── processor / graphics card ──
             double cGap = 10, cW = (W - 2 * M - cGap) / 2;
             float cpuFreqAvg = _cpuFreqCount > 0 ? _cpuFreqSum / _cpuFreqCount : 0f;
-            string cpuBase = "—";
-            if (!string.IsNullOrEmpty(_summary?.CpuMaxMHz) && float.TryParse(_summary!.CpuMaxMHz.Replace("MHz", "").Trim(),
-                    System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out float nom) && nom > 0)
-                cpuBase = $"{nom / 1000f:F2} GHz";
+            string cpuBase = CpuPackage.BaseTurboText(_summary?.Cpu, _summary?.CpuMaxMHz);
             var cpuRows = new List<(string, string)>
             {
                 ("Temperature", _cpuMin.HasValue && _cpuMax.HasValue ? $"{TNum(_cpuMin)} – {Temp(_cpuMax)}" : Temp(_cpuMax)),
                 ("Load (peak)", _cpuLoadMax > 0 ? $"{_cpuLoadMax:F0} %" : "—"),
                 ("Clock min · avg · max", _cpuFreqMax > 0 ? $"{Ghz(_cpuFreqMin)} · {Ghz(cpuFreqAvg)} · {Ghz(_cpuFreqMax)} GHz" : "—"),
-                ("Base clock", cpuBase),
+                ("Base · turbo clock", cpuBase),
                 ("Power (peak)", _cpuPowerMax > 0 ? $"{_cpuPowerMax:F1} W" : "not reported"),
             };
             var gpuRows = new List<(string, string)>
             {
-                ("Temperature", _gpuMin.HasValue && _gpuMax.HasValue ? $"{TNum(_gpuMin)} – {Temp(_gpuMax)}" : Temp(_gpuMax)),
+                ("Temperature", _lastTempSnap?.GpuTempIsCpu == true ? "≈ CPU (integrated, no own sensor)" : _gpuMin.HasValue && _gpuMax.HasValue ? $"{TNum(_gpuMin)} – {Temp(_gpuMax)}" : Temp(_gpuMax)),
                 ("Load (peak)", _gpuLoadMax > 0 ? $"{_gpuLoadMax:F0} %" : "not reported by the driver"),
                 ("Clock (max)", _gpuFreqMax > 0 ? (_gpuFreqMax >= 1000 ? $"{_gpuFreqMax / 1000f:F2} GHz" : $"{_gpuFreqMax:F0} MHz") : "not reported by the driver"),
                 ("Video memory (peak)", _gpuVramMax.HasValue ? $"{_gpuVramMax:F0} MB" : "not reported by the driver"),

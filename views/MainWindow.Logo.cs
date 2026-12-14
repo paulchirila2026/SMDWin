@@ -196,7 +196,7 @@ namespace SMDWin.Views
                     var st = SettingsService.Current;
                     string line = $"CPU-WATCH: SMD Win used {pct:F1}% of the whole PC ({Environment.ProcessorCount} logical CPUs) in the last {secs:F0} s — page {panel}, " +
                         $"{(WindowState == WindowState.Minimized || !IsVisible ? "minimized/hidden" : IsActive ? "in front" : "behind other windows")}, other windows [{windows}], " +
-                        $"sensor interval {st.RefreshInterval:0.#} s, speed {st.UpdateSpeed}, animations {(st.EnableAnimations ? "on" : "off")}, Mica {(st.UseMica ? "on" : "off")}, " +
+                        $"sensor interval {st.RefreshInterval:0.#} s, speed {(st.SlowerOnBattery && IsOnBattery() && st.UpdateSpeed != "Saver" ? $"{st.UpdateSpeed} → Saver (on battery)" : st.UpdateSpeed)}, animations {(st.EnableAnimations ? "on" : "off")}, Mica {(st.UseMica ? "on" : "off")}, " +
                         $"drawing tier {System.Windows.Media.RenderCapability.Tier >> 16}, " +
                         $"ETW {(etw.Running ? $"on ({etw.Totals.events} recorded / {etw.RawEvents} callbacks)" : "off")}, " +
                         $"CPU clock {(_lastThrottle?.FreqMHz > 0 ? $"{_lastThrottle.FreqMHz:F0} MHz" : "—")}{(_lastThrottle?.Reason is ThrottleReason r0 && r0 != ThrottleReason.None ? $" ({r0})" : "")}, " +

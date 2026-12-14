@@ -34,6 +34,8 @@ namespace SMDWin.Services
 
         public string CurrentFile => _currentFile;
 
+        private string _lastStamp = "";
+
         public SensorLogger()
         {
             _logDir = AppLogger.LogDirectory;
@@ -56,8 +58,12 @@ namespace SMDWin.Services
                 EnsureFile();
                 if (_writer == null) return;
 
+                // one row per second: two ticks in the same second wrote the same timestamp twice (duplicate rows in the CSV)
+                string stamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                if (stamp == _lastStamp) return;
+                _lastStamp = stamp;
                 var sb = new StringBuilder(128);
-                sb.Append(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+                sb.Append(stamp);
                 sb.Append(','); AppF(sb, cpuTempC);
                 sb.Append(','); AppF(sb, gpuTempC);
                 sb.Append(','); AppF(sb, cpuLoadPct, 1);
