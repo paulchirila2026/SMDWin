@@ -814,7 +814,7 @@ namespace SMDWin.Services
             {
                 var dataColor = style switch
                 {
-                    "Graphite" => ParseHex(isLight ? "#3F3F46" : "#E4E4E7"),   // strong against the grey tracks of dials and charts
+                    "Graphite" => ParseHex(isLight ? "#A0562A" : "#F0B88F"),   // Metal (S169): copper on titanium
                     "Duotone"  => ParseHex(isLight ? "#0891B2" : "#22D3EE"),
                     "Sections" => accentBase,
                     _ => IsStatusLikeAccent(accentBase) ? ParseHex(isLight ? "#2563EB" : "#5B9BFF") : accentBase,
@@ -827,7 +827,7 @@ namespace SMDWin.Services
                 // the far end of the data gradient (dials go from DataColor to this colour along the arc; charts fade into it)
                 resources["DataEndColor"]  = style switch
                 {
-                    "Graphite" => ParseHex(isLight ? "#A1A1AA" : "#A1A1AA"),
+                    "Graphite" => ParseHex(isLight ? "#C9B19C" : "#7A6455"),   // the copper fades into the metal
                     "Duotone"  => ParseHex(isLight ? "#4F46E5" : "#818CF8"),
                     "Sections" => Lighten(dataColor, isLight ? 0.35 : 0.25),
                     _ => ParseHex(isLight ? "#8B5CF6" : "#A78BFA"),
@@ -982,6 +982,8 @@ namespace SMDWin.Services
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.unknown"); }
 
+            // the page title: the text colour (Spectrum: the page colour, ApplyStyleExtras / ApplySectionAccent)
+            resources["PageTitleBrush"] = resources.Contains("TextPrimaryBrush") ? resources["TextPrimaryBrush"] : new SolidColorBrush(ParseHex(isLight ? "#15181D" : "#F1F2F6"));
             ApplyStyleExtras(style, isLight, accentHex, resources);
 
             try { resources.EndInit(); }
@@ -1298,15 +1300,15 @@ namespace SMDWin.Services
             void O(string light, string dark, params string[] keys) { foreach (var k in keys) d[k] = isLight ? light : dark; }
             switch (style)
             {
-                case "Graphite":
-                    O("#F4F4F5", "#18181B", "BgDark");
-                    O("#FFFFFF", "#27272A", "BgCard");
-                    O("#EDEDEF", "#2E2E32", "BgHover");
-                    O("#18181B", "#FAFAFA", "TextPrimary");
-                    O("#52525B", "#A1A1AA", "TextSecondary");
-                    O("#E4E4E7", "#3F3F46", "Border");
-                    O("#EDEDEF", "#1C1C1F", "SidebarBg");
-                    O("#E4E4E7", "#2E2E32", "NavActive");
+                case "Graphite":   // shown as "Metal" (S169): titanium greys, clean aluminium menu, copper accents
+                    O("#ECEEF1", "#17181B", "BgDark");
+                    O("#FFFFFF", "#24272C", "BgCard");
+                    O("#E6E9ED", "#2C3036", "BgHover");
+                    O("#15181D", "#F3F4F6", "TextPrimary");
+                    O("#565D67", "#A7ADB5", "TextSecondary");
+                    O("#D6DBE0", "#353940", "Border");
+                    O("#E6E9ED", "#1F2125", "SidebarBg");
+                    O("#E1E5EA", "#33363C", "NavActive");
                     break;
                 case "Duotone":
                     O("#F3F6FB", "#0B1020", "BgDark");
@@ -1315,7 +1317,7 @@ namespace SMDWin.Services
                     O("#141A2E", "#E6ECFF", "TextPrimary");
                     O("#4B5578", "#A3AFCF", "TextSecondary");
                     O("#DDE3EF", "#27345E", "Border");
-                    O("#272360", "#1A1745", "SidebarBg");
+                    O("#4338CA", "#2E2A8F", "SidebarBg");
                     break;
                 case "Sections":
                     O("#F6F6FB", "#121320", "BgDark");
@@ -1330,39 +1332,118 @@ namespace SMDWin.Services
 
         private static string StyleAccentHex(string style, bool isLight, string blueAccent) => style switch
         {
-            "Graphite" => isLight ? "#3F3F46" : "#71717A",
+            "Graphite" => isLight ? "#B0683A" : "#D08A5A",
             "Duotone"  => isLight ? "#4F46E5" : "#818CF8",
             "Sections" => SectionHex(_sectionPage, isLight),
             _ => blueAccent,
         };
 
         /// <summary>What the style changes beyond the palette: the Duotone menu, the text on a light accent.</summary>
+        /// <summary>Keys only Metal / Duotone set (the base Apply does not): removed again for the other styles.</summary>
+        private static readonly string[] StyleOnlyKeys =
+        {
+            "AccentButtonBackground", "AccentButtonBackgroundPointerOver", "AccentButtonBackgroundPressed", "AccentButtonForeground",
+            "AccentControlElevationBorderBrush", "StyleSidebarBrush", "DuotoneSidebarBrush",
+        };
+
+        private static LinearGradientBrush Grad(double angle, params (string Hex, double At)[] stops)
+        {
+            var rad = angle * Math.PI / 180;
+            var g = new LinearGradientBrush();
+            // angles as in CSS: 180 = top → bottom, 90 = left → right
+            g.StartPoint = new System.Windows.Point(0.5 - Math.Sin(rad) * 0.5, 0.5 + Math.Cos(rad) * 0.5);
+            g.EndPoint   = new System.Windows.Point(0.5 + Math.Sin(rad) * 0.5, 0.5 - Math.Cos(rad) * 0.5);
+            foreach (var (hex, at) in stops) g.GradientStops.Add(new GradientStop(ParseHex(hex), at));
+            g.Freeze();
+            return g;
+        }
+
         private static void ApplyStyleExtras(string style, bool isLight, string accentHex, ResourceDictionary r)
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
+            foreach (var k in StyleOnlyKeys) if (r.Contains(k)) r.Remove(k);
+            if (style == "Graphite") ApplyMetal(isLight, r);
             if (style == "Duotone")
             {
-                // the menu is a solid indigo block in both themes, with light text and the open page marked in cyan
-                var side = new LinearGradientBrush(ParseHex(isLight ? "#312E81" : "#1E1B4B"), ParseHex(isLight ? "#1E1B4B" : "#110F33"), 90);
-                side.Freeze();
+                // U1 (S169): the whole menu is an indigo → violet → teal gradient with a soft light in the corner, white text;
+                // the buttons, switches and dials run indigo → cyan
+                var side = isLight
+                    ? Grad(170, ("#4338CA", 0), ("#6D28D9", 0.6), ("#0E7490", 1.4))
+                    : Grad(170, ("#3730A3", 0), ("#5B21B6", 0.6), ("#155E75", 1.4));
                 r["DuotoneSidebarBrush"] = side;
+                r["StyleSidebarBrush"] = side;
+                r["AccentButtonBackground"] = isLight ? Grad(100, ("#4F46E5", 0), ("#0891B2", 1)) : Grad(100, ("#6366F1", 0), ("#0E9FBF", 1));
+                r["AccentButtonBackgroundPointerOver"] = isLight ? Grad(100, ("#5B53EE", 0), ("#0EA5C8", 1)) : Grad(100, ("#7378F5", 0), ("#22B5D3", 1));
+                r["AccentButtonBackgroundPressed"] = isLight ? Grad(100, ("#4338CA", 0), ("#0E7490", 1)) : Grad(100, ("#4F46E5", 0), ("#0891B2", 1));
+                r["AccentButtonForeground"] = B("#FFFFFF");
+                r["AccentSwitchGradientBrush"] = isLight ? Grad(100, ("#4F46E5", 0), ("#0891B2", 1)) : Grad(100, ("#818CF8", 0), ("#22D3EE", 1));
+                r["DataEndColor"] = ParseHex(isLight ? "#7C3AED" : "#A78BFA");   // dials: indigo → violet → cyan along the arc
                 r["SidebarTextColor"] = ParseHex("#E0E7FF");
                 r["SidebarTextBrush"] = B("#E0E7FF");
                 r["SidebarTextPrimaryColor"] = ParseHex("#FFFFFF");
                 r["SidebarTextPrimaryBrush"] = B("#FFFFFF");
                 r["SidebarHoverColor"] = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF);
                 r["SidebarHoverBrush"] = B("#1FFFFFFF");
-                r["SbItemActiveBase"] = B("#26FFFFFF");
-                r["SbItemActiveBg"] = B("#26FFFFFF");
+                r["SbItemActiveBase"] = B("#33FFFFFF");
+                r["SbItemActiveBg"] = B("#33FFFFFF");
                 r["SbItemActivePillFg"] = B("#FFFFFF");
                 r["SbItemActiveIconBrush"] = B("#67E8F9");
                 r["SbRailBrush"] = B("#22D3EE");
                 r["NavAccentBarColor"] = ParseHex("#22D3EE");
                 r["NavAccentBarBrush"] = B("#22D3EE");
-                r["NavCatFgColor"] = ParseHex("#A5B4FC");
-                r["NavCatFgBrush"] = B("#A5B4FC");
+                r["NavCatFgColor"] = ParseHex("#C7D2FE");
+                r["NavCatFgBrush"] = B("#C7D2FE");
             }
-            if (style == "Sections") TintActivePill(ParseHex(accentHex), isLight, r);
+            if (style == "Sections")
+            {
+                TintActivePill(ParseHex(accentHex), isLight, r);
+                var c = ParseHex(accentHex);
+                var t = new SolidColorBrush(isLight ? c : Lighten(c, 0.15)); t.Freeze();
+                r["PageTitleBrush"] = t;
+            }
+        }
+
+        /// <summary>
+        /// Metal (S169, mockup G3): a clean aluminium menu (a smooth light gradient, no brushed lines), the selected item as a
+        /// silver pill with a copper bar, cards with a soft top-light, copper buttons with a metallic sheen, copper switches.
+        /// </summary>
+        private static void ApplyMetal(bool isLight, ResourceDictionary r)
+        {
+            SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
+            if (isLight)
+            {
+                r["StyleSidebarBrush"] = Grad(180, ("#FDFDFE", 0), ("#ECEEF1", 0.45), ("#DDE1E6", 1));
+                var pill = Grad(180, ("#FFFFFF", 0), ("#E9ECEF", 1));
+                r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
+                r["SbItemActiveEdge"] = B("#C9CED5");
+                r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F5F6F8", 1));
+                r["CardEdgeBrush"] = B("#D6DBE0");
+                r["AccentButtonBackground"] = Grad(180, ("#C78457", 0), ("#94512A", 1));
+                r["AccentButtonBackgroundPointerOver"] = Grad(180, ("#D18F62", 0), ("#A05A31", 1));
+                r["AccentButtonBackgroundPressed"] = Grad(180, ("#94512A", 0), ("#B06A3D", 1));
+                r["AccentControlElevationBorderBrush"] = B("#87491F");
+                r["AccentSwitchGradientBrush"] = Grad(180, ("#D08C5E", 0), ("#9C5A31", 1));
+            }
+            else
+            {
+                r["StyleSidebarBrush"] = Grad(180, ("#2C2F35", 0), ("#1A1C20", 1));
+                var pill = Grad(180, ("#3A3E45", 0), ("#2F3238", 1));
+                r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
+                r["SbItemActiveEdge"] = B("#454A52");
+                r["CardSurfaceBrush"] = Grad(180, ("#26292E", 0), ("#1F2125", 1));
+                r["CardEdgeBrush"] = B("#33373D");
+                r["AccentButtonBackground"] = Grad(180, ("#C98552", 0), ("#9A5A2E", 1));
+                r["AccentButtonBackgroundPointerOver"] = Grad(180, ("#D69463", 0), ("#A86537", 1));
+                r["AccentButtonBackgroundPressed"] = Grad(180, ("#9A5A2E", 0), ("#B8713F", 1));
+                r["AccentControlElevationBorderBrush"] = B("#7A4421");
+                r["AccentSwitchGradientBrush"] = Grad(180, ("#E3A173", 0), ("#B9703F", 1));
+            }
+            r["AccentButtonForeground"] = B("#FFFFFF");
+            var copper = ParseHex(isLight ? "#B0683A" : "#E3A173");
+            r["SbItemActiveIconBrush"] = B(isLight ? "#B0683A" : "#E3A173");
+            r["SbRailBrush"] = B(isLight ? "#B0683A" : "#E3A173");
+            r["NavAccentBarColor"] = copper;
+            r["NavAccentBarBrush"] = B(isLight ? "#B0683A" : "#E3A173");
         }
 
         private static void TintActivePill(Color c, bool isLight, ResourceDictionary r)
@@ -1407,6 +1488,7 @@ namespace SMDWin.Services
                 r["DataSoftBrush"] = Br(Color.FromArgb(isLight ? (byte)0x18 : (byte)0x22, c.R, c.G, c.B));
                 r["DataEndColor"] = Lighten(c, isLight ? 0.35 : 0.25);
                 r["AccentSwitchGradientBrush"] = Br(c);
+                r["PageTitleBrush"] = Br(isLight ? c : Lighten(c, 0.15));   // Spectrum: the page colour shows in its title (item 48)
                 TintActivePill(c, isLight, r);
                 var tertiary = Color.FromRgb((byte)Math.Max(0, c.R - 28), (byte)Math.Max(0, c.G - 28), (byte)Math.Max(0, c.B - 28));
                 Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(c, c, c, tertiary);

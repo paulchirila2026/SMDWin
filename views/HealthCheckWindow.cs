@@ -140,7 +140,7 @@ namespace SMDWin.Views
         private readonly Stopwatch _sw = new();
 
         private TextBlock _txtStatus = null!;
-        private Button _btnRerun = null!, _btnCopy = null!, _btnMissing = null!;
+        private Button _btnRerun = null!, _btnCopy = null!, _btnMissing = null!, _btnPdf = null!;
         private TextBlock _txtVerdictName = null!;   // kept for the copied report: the overall conclusion
 
         public HealthCheckWindow(string driveLetter, MainWindow? owner = null)
@@ -210,7 +210,10 @@ namespace SMDWin.Views
             var close = Net.NetWindowHelper.CloseIconButton(32);
             close.Margin = new Thickness(8, 0, 0, 0);
             close.Click += (_, _) => Close();
-            btns.Children.Add(_btnMissing); btns.Children.Add(_btnCopy); btns.Children.Add(_btnRerun); btns.Children.Add(close);
+            _btnPdf = Net.NetWindowHelper.SecondaryButton(P("Client report"), P("One page in PDF with the state of the computer, in plain words — for the client"));
+            _btnPdf.Margin = new Thickness(0, 0, 8, 0);
+            _btnPdf.Click += (_, _) => SaveClientReport();
+            btns.Children.Add(_btnMissing); btns.Children.Add(_btnPdf); btns.Children.Add(_btnCopy); btns.Children.Add(_btnRerun); btns.Children.Add(close);
             DockPanel.SetDock(btns, Dock.Right); hdr.Children.Add(btns);
             var shield = new Viewbox { Width = 24, Height = 24, Child = IconPath("shield_checkmark", "TextPrimaryBrush"), VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 11, 0) };
             DockPanel.SetDock(shield, Dock.Left); hdr.Children.Add(shield);
@@ -416,6 +419,7 @@ namespace SMDWin.Views
             _running = true;
             _btnRerun.IsEnabled = false;
             _btnCopy.IsEnabled = false;
+            _btnPdf.IsEnabled = false;
             _cts = new CancellationTokenSource();
             foreach (var r in _rows.Values) ResetRow(r);
             _txtStatus.Text = P("Checking… this takes a few seconds");
@@ -455,6 +459,7 @@ namespace SMDWin.Views
                 _running = false;
                 _btnRerun.IsEnabled = true;
                 _btnCopy.IsEnabled = true;
+                _btnPdf.IsEnabled = true;
                 _sw.Stop();
                 RefreshSummary();
             }
@@ -655,6 +660,118 @@ namespace SMDWin.Views
                 _txtStatus.Text = P("Report copied — paste it into an e-mail or a document.");
             }
             catch (Exception ex) { AppLogger.Warning(ex, "HealthCheckWindow.CopyReport"); }
+        }
+
+        // ══ The client report (item 47): one page, plain words, in the app language ══════════════════════════════════
+        private void SaveClientReport()
+        {
+            try
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog
+                {
+                    Filter = "PDF|*.pdf",
+                    FileName = $"{P("Health report")} {Environment.MachineName} {DateTime.Now:yyyy-MM-dd}.pdf".Replace(' ', '_'),
+                    InitialDirectory = SettingsService.GetEffectiveReportFolder(),
+                };
+                if (dlg.ShowDialog(this) != true) return;
+                BuildClientReport(dlg.FileName);
+                _txtStatus.Text = P("Client report saved: {0}", System.IO.Path.GetFileName(dlg.FileName));
+                try { Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warning(ex, "HealthCheckWindow.SaveClientReport");
+                _txtStatus.Text = P("Something went wrong: {0}", ex.Message);
+            }
+        }
+
+        private static (string Maker, string Model) ComputerName()
+        {
+            try
+            {
+                using var q = WmiHelper.Searcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem", TimeSpan.FromSeconds(5));
+                foreach (System.Management.ManagementObject o in q.Get())
+                    using (o) return ((o["Manufacturer"]?.ToString() ?? "").Trim(), (o["Model"]?.ToString() ?? "").Trim());
+            }
+            catch (Exception ex) { AppLogger.Debug($"ComputerName: {ex.Message}"); }
+            return ("", "");
+        }
+
+        private void BuildClientReport(string path)
+        {
+            PdfKit.EnsureFontResolver();
+            var doc = new PdfSharp.Pdf.PdfDocument();
+            doc.Info.Title = P("Health report");
+            doc.Info.Creator = "SMD Win";
+            const double W = 595, H = 842, M = 40;
+            var page = doc.AddPage();
+            page.Width = PdfSharp.Drawing.XUnitPt.FromPoint(W);
+            page.Height = PdfSharp.Drawing.XUnitPt.FromPoint(H);
+            var g = PdfSharp.Drawing.XGraphics.FromPdfPage(page);
+            g.DrawRectangle(PdfSharp.Drawing.XBrushes.White, 0, 0, W, H);
+
+            var (maker, model) = ComputerName();
+            string device = string.Join(" ", new[] { maker, model }.Where(x => x.Length > 0 && !x.Contains("To be filled", StringComparison.OrdinalIgnoreCase)));
+            if (device.Length == 0) device = Environment.MachineName;
+            var right = new List<string> { DateTime.Now.ToString("dd.MM.yyyy HH:mm") };
+            if (ReportBranding.NameAndPhone.Length > 0) right.Add(ReportBranding.NameAndPhone);
+            double y = PdfKit.Header(g, W, M, 34, P("Health report"), device, _txtVerdictName.Text, right);
+
+            // the two halves, one row per category: state badge · name · what was found
+            var fName = PdfKit.F(10.5, true); var fText = PdfKit.F(9);
+            double colW = (W - 2 * M - 14) / 2;
+            double yEnd = y;
+            for (int hi = 0; hi < 2; hi++)
+            {
+                var half = _halves[hi];
+                double x = M + hi * (colW + 14), cy = y;
+                g.DrawString((half.Hardware ? P("Hardware") : P("Software")).ToUpperInvariant(), PdfKit.F(8, true), PdfKit.B(PdfKit.Ink3), x, cy + 8);
+                cy += 16;
+                foreach (var cc in half.Cards)
+                {
+                    string st = StateOf(cc);
+                    if (st == "skip") continue;
+                    var (fg, bg, kind) = st switch
+                    {
+                        "bad"  => (PdfKit.Problem, PdfKit.ProblemSoft, "x"),
+                        "warn" => (PdfKit.Check, PdfKit.CheckSoft, "!"),
+                        "ok"   => (PdfKit.Good, PdfKit.GoodSoft, "ok"),
+                        _      => (PdfKit.Unknown, PdfKit.UnknownSoft, "!"),
+                    };
+                    string text = cc.Headline.Text;
+                    var lines = PdfKit.Wrap(g, text, fText, colW - 44).Take(3).ToList();
+                    double h = 24 + lines.Count * 11.5;
+                    PdfKit.Card(g, x, cy, colW, h);
+                    PdfKit.CheckBadge(g, x + 17, cy + 17, 8, fg, bg, kind);
+                    g.DrawString(P(cc.Cat.Title), fName, PdfKit.B(PdfKit.Ink), x + 32, cy + 20);
+                    double ly = cy + 33;
+                    foreach (var l in lines) { g.DrawString(l, fText, PdfKit.B(st is "bad" or "warn" ? fg : PdfKit.Ink2), x + 32, ly); ly += 11.5; }
+                    cy += h + 6;
+                }
+                yEnd = Math.Max(yEnd, cy);
+            }
+
+            // what to do: the advice for every check that is not fine, most serious first
+            y = yEnd + 10;
+            var todo = _rows.Values.Where(r => !r.Skip && r.Severity is Sev.Critical or Sev.Warning && !r.NotTested)
+                                   .OrderByDescending(r => r.Severity == Sev.Critical).ToList();
+            g.DrawString(P("Recommendations").ToUpperInvariant(), PdfKit.F(8, true), PdfKit.B(PdfKit.Ink3), M, y + 8);
+            y += 18;
+            if (todo.Count == 0)
+                g.DrawString(P("Nothing needs to be done — the computer is in good order."), PdfKit.F(10), PdfKit.B(PdfKit.Good), M, y + 10);
+            int n = 1;
+            foreach (var r in todo)
+            {
+                string why = r.Tip.Length > 0 ? r.Tip : Advice.TryGetValue(r.Phase, out var a) ? P(a) : r.Summary;
+                var lines = PdfKit.Wrap(g, $"{r.Name}: {why}", PdfKit.F(9.5), W - 2 * M - 22);
+                if (y + lines.Count * 12.5 > H - 60) break;
+                PdfKit.Dot(g, M + 6, y + 6.5, 3.2, r.Severity == Sev.Critical ? PdfKit.Problem : PdfKit.Check);
+                foreach (var l in lines) { g.DrawString(l, PdfKit.F(9.5), PdfKit.B(PdfKit.Ink), M + 18, y + 10); y += 12.5; }
+                y += 4; n++;
+            }
+            string footL = ReportBranding.Workshop.Length > 0 ? $"{ReportBranding.Workshop} · {P("made with SMD Win")}" : P("Generated by SMD Win");
+            PdfKit.Footer(g, W, H, M, footL, P("Nothing was changed on the computer during the check."));
+            doc.Save(path);
         }
     }
 }

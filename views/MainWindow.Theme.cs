@@ -537,9 +537,10 @@ namespace SMDWin.Views
                 bool isDark = ThemeManager.IsDark(SettingsService.Current.ThemeName);
 
                 // Duotone: the menu is a solid indigo block, with or without Mica
-                if (ThemeManager.StyleName == "Duotone" && TryFindResource("DuotoneSidebarBrush") is System.Windows.Media.Brush duo)
+                // Duotone (gradient) and Metal (aluminium): the menu has its own painted surface, with or without Mica
+                if (ThemeManager.StyleName is "Duotone" or "Graphite" && TryFindResource("StyleSidebarBrush") is System.Windows.Media.Brush styled)
                 {
-                    System.Windows.Application.Current.Resources["SidebarAcrylicBrush"] = duo;
+                    System.Windows.Application.Current.Resources["SidebarAcrylicBrush"] = styled;
                     return;
                 }
 

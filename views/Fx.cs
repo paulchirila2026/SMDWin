@@ -121,7 +121,10 @@ namespace SMDWin.Views
         private static Brush OpaqueSurface()
         {
             var app = Application.Current;
-            Color card = (app?.TryFindResource("CardSurfaceBrush") as SolidColorBrush)?.Color ?? Colors.White;
+            // Metal (S169) paints the cards with a gradient: its first colour is the card colour
+            var cardRes = app?.TryFindResource("CardSurfaceBrush");
+            Color card = cardRes is SolidColorBrush scb ? scb.Color
+                       : cardRes is GradientBrush gb && gb.GradientStops.Count > 0 ? gb.GradientStops[0].Color : Colors.White;
             Color bg = (app?.TryFindResource("BgDarkBrush") as SolidColorBrush)?.Color ?? Color.FromRgb(0x11, 0x14, 0x18);
             double a = card.A / 255.0;
             byte Mix(byte c, byte b) => (byte)Math.Round(c * a + b * (1 - a));

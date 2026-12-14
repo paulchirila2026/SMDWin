@@ -345,6 +345,7 @@
   <SolidColorBrush x:Key="CardHoverBg" Color="Transparent"/>
   <!-- card surfaces and component colours: defaults until ThemeManager sets them for the active theme -->
   <SolidColorBrush x:Key="CardSurfaceBrush" Color="#0CFFFFFF"/>
+  <SolidColorBrush x:Key="PageTitleBrush" Color="#F1F2F6"/>
   <SolidColorBrush x:Key="CardEdgeBrush" Color="#17FFFFFF"/>
   <SolidColorBrush x:Key="CardFootBrush" Color="#07FFFFFF"/>
   <SolidColorBrush x:Key="CardFootLineBrush" Color="#10FFFFFF"/>
@@ -2505,7 +2506,8 @@
     <Setter Property="FontSize"   Value="{StaticResource FontSizeSectionTitle}"/>
     <Setter Property="FontWeight" Value="Bold"/>
     <Setter Property="FontFamily" Value="{StaticResource AppFontDisplay}"/>
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    <!-- the page title: the text colour, or the page colour with Spectrum (S169) -->
+    <Setter Property="Foreground" Value="{DynamicResource PageTitleBrush}"/>
     <Setter Property="Margin"     Value="0,0,0,2"/>
   </Style>
 

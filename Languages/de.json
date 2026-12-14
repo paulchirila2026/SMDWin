@@ -1777,6 +1777,15 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "metal": "Metall",
+    "client_report": "Kundenbericht",
+    "one_page_in_pdf_with_the_state_of_the_computer_in_plain_word": "Eine PDF-Seite mit dem Zustand des Computers, verständlich formuliert — für den Kunden",
+    "health_report": "Zustandsbericht",
+    "client_report_saved_0": "Kundenbericht gespeichert: {0}",
+    "nothing_needs_to_be_done_the_computer_is_in_good_order": "Es ist nichts zu tun — der Computer ist in Ordnung.",
+    "made_with_smd_win": "erstellt mit SMD Win",
+    "generated_by_smd_win": "Erstellt von SMD Win",
+    "nothing_was_changed_on_the_computer_during_the_check": "Während der Prüfung wurde am Computer nichts geändert.",
     "1_problem": "1 Problem",
     "0_problems": "{0} Probleme",
     "0_fine": "{0} in Ordnung",

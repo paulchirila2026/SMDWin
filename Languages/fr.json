@@ -1777,6 +1777,15 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "metal": "Métal",
+    "client_report": "Rapport client",
+    "one_page_in_pdf_with_the_state_of_the_computer_in_plain_word": "Une page PDF avec l'état de l'ordinateur, en mots simples — pour le client",
+    "health_report": "Rapport d'état",
+    "client_report_saved_0": "Rapport client enregistré : {0}",
+    "nothing_needs_to_be_done_the_computer_is_in_good_order": "Rien à faire — l'ordinateur est en bon état.",
+    "made_with_smd_win": "réalisé avec SMD Win",
+    "generated_by_smd_win": "Généré par SMD Win",
+    "nothing_was_changed_on_the_computer_during_the_check": "Rien n'a été modifié sur l'ordinateur pendant la vérification.",
     "1_problem": "1 problème",
     "0_problems": "{0} problèmes",
     "0_fine": "{0} en ordre",

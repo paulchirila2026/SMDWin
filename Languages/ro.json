@@ -1585,6 +1585,15 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "metal": "Metal",
+    "client_report": "Raport pentru client",
+    "one_page_in_pdf_with_the_state_of_the_computer_in_plain_word": "O pagină PDF cu starea calculatorului, pe înțelesul oricui — pentru client",
+    "health_report": "Raport de stare",
+    "client_report_saved_0": "Raport pentru client salvat: {0}",
+    "nothing_needs_to_be_done_the_computer_is_in_good_order": "Nu e nevoie de nimic — calculatorul este în regulă.",
+    "made_with_smd_win": "realizat cu SMD Win",
+    "generated_by_smd_win": "Generat de SMD Win",
+    "nothing_was_changed_on_the_computer_during_the_check": "Nimic nu a fost modificat pe calculator în timpul verificării.",
     "1_problem": "1 problemă",
     "0_problems": "{0} probleme",
     "0_fine": "{0} în regulă",
