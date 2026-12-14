@@ -269,6 +269,7 @@ namespace SMDWin.Views
 
         private static bool? _isLaptopChassis;
         /// <summary>Portable / laptop / notebook / convertible enclosure (SMBIOS chassis types), read once.</summary>
+        public static bool IsLaptopChassisPublic() => IsLaptopChassis();
         internal static bool IsLaptopChassis()
         {
             if (_isLaptopChassis.HasValue) return _isLaptopChassis.Value;

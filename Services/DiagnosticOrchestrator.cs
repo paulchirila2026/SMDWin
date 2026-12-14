@@ -171,7 +171,29 @@ namespace SMDWin.Services
                 PhaseProgress?.Invoke(DiagnosticPhase.BatteryHealth, 1.0);
                 if (!info.Present)
                 {
+                    // a laptop without a detected battery: dead or disconnected (S168), not a desktop
+                    if (SMDWin.Views.MainWindow.IsLaptopChassisPublic())
+                    {
+                        result.Severity = DiagnosticSeverity.Critical;
+                        result.Summary = Tx("Laptop without a detected battery — dead or disconnected");
+                        result.Details["Tip"] = Tx("The laptop switches off as soon as the charger moves or the power goes out.");
+                        return result;
+                    }
                     result.Skip = true; // desktop — nothing to report, the row is hidden
+                    return result;
+                }
+                // 0 % and no capacity on the charger: the battery does not answer (ASUS X712 of 14.12) — Windows may still say 100 %
+                if (info.ReadIssue == "dead")
+                {
+                    result.Severity = DiagnosticSeverity.Critical;
+                    result.Summary = Tx("The battery does not respond — probably dead");
+                    result.Details["Tip"] = Tx("The laptop will switch off when unplugged, and many laptops keep the processor slow on the charger. A new battery fixes both.");
+                    return result;
+                }
+                if (info.ReadIssue == "misread")
+                {
+                    result.Severity = DiagnosticSeverity.Warning;
+                    result.Summary = Tx("The battery reports {0} % charge — a wrong reading", info.ChargePercent);
                     return result;
                 }
                 if (!info.WearPct.HasValue)
@@ -300,6 +322,10 @@ namespace SMDWin.Services
 
         // ── Antivirus — WMI root\SecurityCenter2, the standard mechanism used by
         //    Windows Security itself to list registered antivirus products ────────────────
+        /// <summary>Security programs that often come bundled with free downloads and that security vendors flag as potentially
+        /// unwanted (14.12: "Reason Cybersecurity" on a client laptop).</summary>
+        private static readonly string[] PupAntivirus = { "Reason Cybersecurity", "RAV Endpoint", "Segurazo", "SAntivirus", "Total AV", "PC Accelerate", "ByteFence", "Wave Browser" };
+
         private async Task<DiagnosticPhaseResult> RunAntivirusPhaseAsync(CancellationToken ct)
         {
             var result = new DiagnosticPhaseResult { Phase = DiagnosticPhase.Antivirus };
@@ -310,6 +336,7 @@ namespace SMDWin.Services
                     using var searcher = SMDWin.Services.WmiHelper.Searcher(
                         @"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct", System.TimeSpan.FromSeconds(10));
                     string bestName = ""; bool anyEnabled = false; bool found = false;
+                    var activeNames = new List<string>();
                     using (var __wmiTmp1 = searcher.Get())
                     {
                         foreach (System.Management.ManagementObject obj in __wmiTmp1)
@@ -322,7 +349,7 @@ namespace SMDWin.Services
                         // 0x10=on, 0x11=on (snoozed), 0x01/0x00=off — the publicly known "enabled" bits are checked
                         // (standard technique, also used by Windows Security Center).
                         bool enabled = ((state >> 12) & 0xF) == 1 || ((state >> 4) & 0xF) == 1 || ((state >> 4) & 0xF) == 0x1;
-                        if (enabled) { anyEnabled = true; bestName = name; }
+                        if (enabled) { anyEnabled = true; bestName = name; if (!activeNames.Contains(name, StringComparer.OrdinalIgnoreCase)) activeNames.Add(name); }
                         else if (string.IsNullOrEmpty(bestName)) bestName = name;
                     }
                     }
@@ -336,6 +363,21 @@ namespace SMDWin.Services
                         result.Severity = anyEnabled ? DiagnosticSeverity.Ok : DiagnosticSeverity.Critical;
                         result.Success = anyEnabled;
                         result.Summary = anyEnabled ? Tx("{0} is active", bestName) : Tx("{0} appears to be disabled", bestName);
+                        // two real-time antivirus programs check every file twice and can block each other (S168, item 42);
+                        // Defender turns itself off when another one is active, so two names here are two that really run
+                        if (activeNames.Count >= 2)
+                        {
+                            result.Severity = DiagnosticSeverity.Warning;
+                            result.Summary = Tx("{0} antivirus programs active at once: {1}", activeNames.Count, string.Join(", ", activeNames));
+                            result.Details["Tip"] = Tx("Two antivirus programs working at the same time slow the computer down and can block each other. Keep one and uninstall the other.");
+                        }
+                        // programs that present themselves as antivirus but are known as potentially unwanted
+                        var pup = activeNames.Concat(new[] { bestName }).FirstOrDefault(n => PupAntivirus.Any(p => n.Contains(p, StringComparison.OrdinalIgnoreCase)));
+                        if (pup != null)
+                        {
+                            result.Severity = DiagnosticSeverity.Warning;
+                            result.Summary = Tx("{0} is a potentially unwanted program (often installed together with other programs)", pup);
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -826,6 +868,16 @@ namespace SMDWin.Services
             return result;
         }
 
+        /// <summary>Total size of the paging files in MB (0 = none or unknown).</summary>
+        private static long PagingFileMb()
+        {
+            long mb = 0;
+            using var q = SMDWin.Services.WmiHelper.Searcher("SELECT AllocatedBaseSize FROM Win32_PageFileUsage", TimeSpan.FromSeconds(5));
+            foreach (System.Management.ManagementObject o in q.Get())
+                using (o) if (o["AllocatedBaseSize"] is uint u) mb += u;
+            return mb;
+        }
+
         private async Task<DiagnosticPhaseResult> RunFreeSpacePhaseAsync(CancellationToken ct)
         {
             var result = new DiagnosticPhaseResult { Phase = DiagnosticPhase.FreeSpace };
@@ -894,6 +946,18 @@ namespace SMDWin.Services
                     else
                         result.Summary = Tx("Free space OK on all {0} partition(s)", allParts.Count);
 
+                    // a tiny paging file (ThinkPad T570 of 14.12: 16 MB) with little memory makes programs close when memory runs out
+                    try
+                    {
+                        long pageMb = PagingFileMb();
+                        if (pageMb is > 0 and < 512)
+                        {
+                            if (result.Severity == DiagnosticSeverity.Ok) result.Severity = DiagnosticSeverity.Warning;
+                            result.Summary += " · " + Tx("paging file only {0} MB", pageMb);
+                            result.Details["Tip"] = Tx("With a tiny paging file programs close by themselves when memory runs out. Free space on {0} and let Windows manage the paging file size.", sysPart.Letter ?? sysRoot);
+                        }
+                    }
+                    catch (Exception pex) { AppLogger.Debug($"FreeSpace pagefile: {pex.Message}"); }
                     result.Details["SystemDrive"] = sysPart.Letter ?? sysRoot;
                     result.Details["SystemDriveUsedPct"] = (sysFrac * 100).ToString("F0");
                     result.Details["PartitionCount"] = allParts.Count.ToString();

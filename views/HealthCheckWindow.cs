@@ -31,20 +31,29 @@ namespace SMDWin.Views
     /// here — the latest tests from Temp &amp; Stress / RAM are read (TestResultStore). A test that has not run has a
     /// "Run test" button leading to its page.
     /// </summary>
+    /// <summary>
+    /// System Health Check (S168, mockup E2): two halves, Hardware and Software. Each half has a small dial with its conclusion
+    /// and a strip of its categories; under it one card per category (processor, battery, storage… / security, updates…) with
+    /// its state, the main finding, a short value and the page it opens. All checks finish within a few seconds: the processor,
+    /// graphics and memory tests are not run here — the latest tests from Temp &amp; Stress / RAM are read (TestResultStore).
+    /// </summary>
     public class HealthCheckWindow : Window
     {
-        private sealed record Group(string Caption, string Icon, Phase[] Phases);
+        /// <summary>One card: a category of checks, the page it leads to.</summary>
+        private sealed record Category(string Key, string Title, string Icon, Phase[] Phases, string PageLabel, bool Hardware);
 
-        private static readonly Group[] Groups =
+        private static readonly Category[] Categories =
         {
-            new("SECURITY", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
-                new[] { Phase.WindowsActivation, Phase.Security, Phase.Firewall, Phase.Antivirus, Phase.WindowsUpdate }),
-            new("STORAGE", "M4 5a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
-                new[] { Phase.StorageHealth, Phase.FreeSpace, Phase.DiskTemperature, Phase.RestorePoints }),
-            new("HARDWARE", "M9 9h6v6H9z M5 5h14v14H5z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3",
-                new[] { Phase.MissingDrivers, Phase.HardwareErrors, Phase.Cpu, Phase.Throttling, Phase.Gpu, Phase.Ram, Phase.RamDiagnosticHistory, Phase.BatteryHealth }),
-            new("SYSTEM", "M6 3h9l4 4v14H6z M9 12h7 M9 16h5",
-                new[] { Phase.CriticalServices, Phase.Uptime, Phase.EventLogErrors, Phase.BsodHistory, Phase.NetworkDriverErrors, Phase.ClockSync }),
+            new("cpu",  "Processor",     "developer_board", new[] { Phase.Cpu, Phase.Throttling, Phase.HardwareErrors }, "Temp & Stress", true),
+            new("bat",  "Battery",       "battery_5",       new[] { Phase.BatteryHealth }, "Power", true),
+            new("disk", "Storage",       "hard_drive",      new[] { Phase.StorageHealth, Phase.FreeSpace, Phase.DiskTemperature }, "Storage", true),
+            new("ram",  "Memory",        "memory",          new[] { Phase.Ram, Phase.RamDiagnosticHistory }, "RAM", true),
+            new("gpu",  "Graphics card", "gpu",             new[] { Phase.Gpu }, "Temp & Stress", true),
+            new("sec",  "Security",      "shield_checkmark", new[] { Phase.WindowsActivation, Phase.Security, Phase.Firewall, Phase.Antivirus }, "Windows Security", false),
+            new("upd",  "Updates and recovery", "arrow_sync", new[] { Phase.WindowsUpdate, Phase.RestorePoints, Phase.ClockSync }, "Windows Update", false),
+            new("stab", "Stability",     "pulse",           new[] { Phase.BsodHistory, Phase.CriticalServices, Phase.Uptime }, "BSOD / Crash", false),
+            new("evt",  "Event log",     "document_text",   new[] { Phase.EventLogErrors, Phase.NetworkDriverErrors }, "Event Viewer", false),
+            new("drv",  "Drivers",       "puzzle_piece",    new[] { Phase.MissingDrivers }, "Drivers", false),
         };
 
         private static readonly Dictionary<Phase, string> Names = new()
@@ -89,88 +98,38 @@ namespace SMDWin.Views
             [Phase.HardwareErrors] = "The processor, the memory or a PCIe device reported hardware errors. Check the temperatures, remove any overclock and update the BIOS.",
         };
 
+        /// <summary>The result of one check (kept for the cards, the copy and the cache).</summary>
         private sealed class Row
         {
             public Phase Phase;
             public string Name = "";
-            public Border Container = null!;
-            public Ellipse Dot = null!;
-            public TextBlock Result = null!;
-            public Grid Pill = null!;
-            public StatusMark PillBg = null!;
-            public TextBlock PillText = null!;
             public Sev? Severity;
-            public bool Skip, NotTested, Info;
-            public string Summary = "";
+            public bool Skip, NotTested, Info, Stale;
+            public string Summary = "", Tip = "";
         }
 
-        private sealed class GroupCard
+        private sealed class CatCard
         {
-            public Group Group = null!;
-            public Border Card = null!;
-            public Ellipse StatusDot = null!;
-            public TextBlock Status = null!, Count = null!;
-            public UGrid Strip = null!;   // one block per check, coloured by state
+            public Category Cat = null!;
+            public Border Card = null!, IconTile = null!;
+            public WPath IconPath = null!;
+            public StatusMark Mark = null!;
+            public TextBlock Headline = null!, Value = null!;
             public List<Row> Rows = new();
         }
 
+        private sealed class Half
+        {
+            public bool Hardware;
+            public PercentGauge Gauge = null!;
+            public TextBlock Value = null!, Unit = null!, Ghost = null!, Summary = null!, Verdict = null!;
+            public UGrid Strip = null!;
+            public List<CatCard> Cards = new();
+        }
+
         private readonly Dictionary<Phase, Row> _rows = new();
-        private readonly List<ScrollViewer> _groupScrolls = new();
-        private UIElement? _fitRoot;
-        private bool _fitQueued, _fitting;
-
-        // ── No scrolling: when a group's rows do not fit, the whole window moves to a more compact step ──
-        // 0 = normal, 1 = lower rows, 2 = even lower, result on a single line (the full text stays in the tooltip).
-        private static readonly (double Pad, double MinH, int Lines)[] FitLevels = { (8, 56, 2), (5, 46, 2), (4, 40, 1), (2, 34, 1) };
-
-        private bool AnyGroupScrolls() => _groupScrolls.Any(sv => sv.ExtentHeight > sv.ViewportHeight + 0.5 && sv.ViewportHeight > 0);
-
-        /// <summary>On tall windows each group's rows stretch over the whole card height (at most 16 px more per row),
-        /// instead of staying stuck to the top with a gap below.</summary>
-        private void SpreadGroupRows()
-        {
-            for (int i = 0; i < _cards.Count && i < _groupScrolls.Count; i++)
-            {
-                var sv = _groupScrolls[i];
-                var rows = _cards[i].Rows;
-                if (rows.Count == 0 || sv.ViewportHeight <= 0) continue;
-                double extra = sv.ViewportHeight - sv.ExtentHeight;
-                if (extra < 6) continue;
-                double add = Math.Min(16, extra / rows.Count);
-                foreach (var r in rows) r.Container.MinHeight = Math.Max(r.Container.MinHeight, r.Container.ActualHeight + add);
-            }
-        }
-
-        private void QueueFit()
-        {
-            if (_fitQueued) return;
-            _fitQueued = true;
-            Dispatcher.BeginInvoke(new Action(() => { _fitQueued = false; FitGroups(); }), System.Windows.Threading.DispatcherPriority.Loaded);
-        }
-
-        private void FitGroups()
-        {
-            if (_fitting || _fitRoot == null || !IsLoaded) return;
-            _fitting = true;
-            try
-            {
-                for (int lvl = 0; lvl < FitLevels.Length; lvl++)
-                {
-                    var (pad, minH, lines) = FitLevels[lvl];
-                    foreach (var r in _rows.Values)
-                    {
-                        r.Container.Padding = new Thickness(0, pad, 0, pad);
-                        r.Container.MinHeight = minH;
-                        r.Result.MaxHeight = Ui.FontS * (lines == 2 ? 2.9 : 1.5);
-                    }
-                    _fitRoot.UpdateLayout();
-                    if (!AnyGroupScrolls()) break;
-                }
-                SpreadGroupRows();
-            }
-            finally { _fitting = false; }
-        }
-        private readonly List<GroupCard> _cards = new();
+        private readonly List<CatCard> _cards = new();
+        private readonly Half[] _halves = { new() { Hardware = true }, new() { Hardware = false } };
         private readonly DiagnosticOrchestrator _orchestrator = new();
         private readonly MainWindow? _owner;
         private readonly string _driveLetter;
@@ -181,28 +140,16 @@ namespace SMDWin.Views
         private readonly Stopwatch _sw = new();
 
         private TextBlock _txtStatus = null!;
-        private Button _btnRerun = null!;
-        private Button _btnCopy = null!;
-        private PercentGauge _gauge = null!;
-        private TextBlock _txtPassed = null!, _txtPassedUnit = null!, _txtPassedGhost = null!;
-        private TextBlock _txtVerdictName = null!, _txtVerdictStatus = null!, _txtVerdictText = null!;
-        private Ellipse _verdictDot = null!;
-        private StackPanel _legend = null!;
-        private DockPanel _verdictFoot = null!;
-        private TextBlock _txtVerdictFoot = null!;
-        private Button _btnMissing = null!;
-        private StackPanel _attentionList = null!;
-        private Grid _attentionHost = null!;
-        private TextBlock? _attentionMore;
-        private TextBlock _attentionCount = null!;
+        private Button _btnRerun = null!, _btnCopy = null!, _btnMissing = null!;
+        private TextBlock _txtVerdictName = null!;   // kept for the copied report: the overall conclusion
 
         public HealthCheckWindow(string driveLetter, MainWindow? owner = null)
         {
             PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Close(); };
             _owner = owner;
             _driveLetter = driveLetter;
-            double h = Math.Clamp(SystemParameters.WorkArea.Height - 40, 640, 900);
-            double w = Math.Clamp(SystemParameters.WorkArea.Width - 40, 980, 1220);
+            double h = Math.Clamp(SystemParameters.WorkArea.Height - 40, 640, 860);
+            double w = Math.Clamp(SystemParameters.WorkArea.Width - 40, 980, 1180);
             Net.NetWindowHelper.SetupWindow(this, P("System Health Check") + " — SMD Win", w, h);
             Content = Net.NetWindowHelper.WindowShell(BuildUI());
             Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this); Ui.UseAppScrollBars(this);
@@ -222,87 +169,23 @@ namespace SMDWin.Views
             return t;
         }
 
-        private static FrameworkElement CardIcon(string data, double size = 20)
+        private static WPath IconPath(string name, string brush)
         {
             var p = new WPath { Width = 24, Height = 24 };
-            SMDWin.Services.FluentIcons.SetIcon(p, data);
-            return new Viewbox { Width = size, Height = size, Child = p, VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 11, 0) };
+            SMDWin.Services.FluentIcons.SetIcon(p, name, brush);
+            return p;
         }
 
-        private static Ellipse Dot(string brush)
+        private static Border Card(UIElement child, Thickness pad)
         {
-            var e = new Ellipse { Width = 14, Height = 14, VerticalAlignment = VAlign.Center };
-            e.SetResourceReference(StatusMark.FillProperty, brush);
-            return e;
-        }
-
-        private static Border Card(UIElement child, Thickness? pad = null)
-        {
-            var b = new Border { Child = child, Cursor = System.Windows.Input.Cursors.Arrow };
+            var b = new Border { Child = child, Padding = pad };
             b.SetResourceReference(StyleProperty, "CompCardStyle");
-            if (pad.HasValue) b.Padding = pad.Value;
             return b;
-        }
-
-        /// <summary>The card header used throughout the app: icon · CAPTION + name · (right) the state.</summary>
-        private static DockPanel CardHead(string icon, string caption, TextBlock name, UIElement? right = null)
-        {
-            var d = new DockPanel { Margin = new Thickness(0, 0, 0, 10), LastChildFill = true };
-            if (right != null) { DockPanel.SetDock(right, Dock.Right); d.Children.Add(right); }
-            var ic = CardIcon(icon); DockPanel.SetDock(ic, Dock.Left); d.Children.Add(ic);
-            // single-row header: the card title + the summary next to it ("Security  5 checks")
-            // the summary shortens with "…" when the state on the right needs the room (a narrow card: "6 checks" was cut
-            // to "6" with the state dot right after it)
-            var names = new DockPanel { VerticalAlignment = VAlign.Center, LastChildFill = true };
-            var cap = new TextBlock { Text = SMDWin.Services.DisplayFormat.SentenceCase(caption) };
-            cap.SetResourceReference(StyleProperty, "DashRowName");
-            DockPanel.SetDock(cap, Dock.Left);
-            names.Children.Add(cap);
-            name.SetResourceReference(StyleProperty, "DashRowInlineSub");
-            name.TextTrimming = TextTrimming.CharacterEllipsis;
-            name.Margin = new Thickness(name.Margin.Left, name.Margin.Top, 10, name.Margin.Bottom);
-            names.Children.Add(name);
-            // a count cut to "6 ver…" or squeezed to a few pixels says nothing: it is hidden (kept in the layout) until it fits
-            void FitSummary()
-            {
-                if (string.IsNullOrEmpty(name.Text)) return;
-                try
-                {
-                    var ft = new FormattedText(name.Text, System.Globalization.CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
-                        new Typeface(name.FontFamily, name.FontStyle, name.FontWeight, name.FontStretch), name.FontSize, System.Windows.Media.Brushes.Black,
-                        VisualTreeHelper.GetDpi(name).PixelsPerDip);
-                    name.Opacity = name.ActualWidth + 1 >= ft.WidthIncludingTrailingWhitespace ? 1 : 0;
-                }
-                catch (Exception ex) { SMDWin.Services.AppLogger.Debug($"Health FitSummary: {ex.Message}"); }
-            }
-            name.SizeChanged += (_, _) => FitSummary();
-            System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock))
-                ?.AddValueChanged(name, (_, _) => name.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(FitSummary)));
-            d.Children.Add(names);
-            return d;
-        }
-
-        private static StackPanel StatusLabel(out Ellipse dot, out TextBlock text)
-        {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VAlign.Center };
-            dot = Dot("TextSecondaryBrush"); dot.Margin = new Thickness(0, 0, 6, 0);
-            text = new TextBlock { Text = "" };
-            text.SetResourceReference(StyleProperty, "CompStatusText");
-            text.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            sp.Children.Add(dot); sp.Children.Add(text);
-            return sp;
         }
 
         // the window's texts in the user's language (PageText keys, like the rest of the app)
         private static string P(string en) => SMDWin.Views.MainWindow.PT(en);
         private static string P(string en, params object?[] args) => SMDWin.Views.MainWindow.PT(en, args);
-
-        private static void SetStatus(Ellipse dot, TextBlock text, string label, string brush)
-        {
-            text.Text = label;
-            text.SetResourceReference(TextBlock.ForegroundProperty, brush);
-            dot.SetResourceReference(StatusMark.FillProperty, brush);
-        }
 
         private static string BrushOf(Sev s) => s switch { Sev.Critical => "StatusCritBrush", Sev.Warning => "StatusWarnBrush", _ => "StatusOkBrush" };
 
@@ -310,12 +193,15 @@ namespace SMDWin.Views
         {
             var root = new Grid { Margin = new Thickness(22, 16, 22, 18) };
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            // ── antet: titlu + stare · Copy report · Re-run · inchidere ──
-            var hdr = new DockPanel { Margin = new Thickness(0, 0, 0, 10), Background = Brushes.Transparent, LastChildFill = true };
+            // ── header: title + state · Run missing tests · Copy report · Re-run · close ──
+            var hdr = new DockPanel { Margin = new Thickness(0, 0, 0, 12), Background = Brushes.Transparent, LastChildFill = true };
             var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VAlign.Center };
+            _btnMissing = Net.NetWindowHelper.SecondaryButton(P("Run missing tests"), P("Opens the page of the first test that has not been run yet"));
+            _btnMissing.Visibility = Visibility.Collapsed;
+            _btnMissing.Margin = new Thickness(0, 0, 8, 0);
+            _btnMissing.Click += (_, _) => { if (_btnMissing.Tag is Phase ph) Open(ph); };
             _btnCopy = Net.NetWindowHelper.SecondaryButton(P("Copy report"), P("Copies every check and its result as text"));
             _btnCopy.Click += (_, _) => CopyReport();
             _btnRerun = Net.NetWindowHelper.PrimaryButton(P("Re-run"), P("Run all the checks again"));
@@ -324,246 +210,172 @@ namespace SMDWin.Views
             var close = Net.NetWindowHelper.CloseIconButton(32);
             close.Margin = new Thickness(8, 0, 0, 0);
             close.Click += (_, _) => Close();
-            btns.Children.Add(_btnCopy); btns.Children.Add(_btnRerun); btns.Children.Add(close);
+            btns.Children.Add(_btnMissing); btns.Children.Add(_btnCopy); btns.Children.Add(_btnRerun); btns.Children.Add(close);
             DockPanel.SetDock(btns, Dock.Right); hdr.Children.Add(btns);
-            var shield = CardIcon("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4", 24);
+            var shield = new Viewbox { Width = 24, Height = 24, Child = IconPath("shield_checkmark", "TextPrimaryBrush"), VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 11, 0) };
             DockPanel.SetDock(shield, Dock.Left); hdr.Children.Add(shield);
             var titles = new StackPanel { VerticalAlignment = VAlign.Center };
-            var title = Txt("System Health Check", "TextPrimaryBrush", 24, FontWeights.SemiBold);
+            var title = Txt(P("System Health Check"), "TextPrimaryBrush", 24, FontWeights.SemiBold);
             title.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
             titles.Children.Add(title);
-            _txtStatus = Txt("Starting…", "TextSecondaryBrush", Ui.FontS);
+            _txtVerdictName = Txt("", "TextPrimaryBrush", Ui.FontS);
+            _txtStatus = Txt(P("Starting…"), "TextSecondaryBrush", Ui.FontS);
             titles.Children.Add(_txtStatus);
             hdr.Children.Add(titles);
             Net.NetWindowHelper.MakeDraggable(hdr, this);
             root.Children.Add(hdr);
 
-            // ── row 1: the verdict | what to do ──
-            var top = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 380 });
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 380 });   // two equal cards
-            var verdict = BuildVerdictCard();
-            top.Children.Add(verdict);
-            var att = BuildAttentionCard();
-            att.VerticalAlignment = VAlign.Stretch; verdict.VerticalAlignment = VAlign.Stretch;   // same row: same height
-            Grid.SetColumn(att, 2); top.Children.Add(att);
-            Grid.SetRow(top, 1); root.Children.Add(top);
-
-            // ── row 2: the 4 groups ──
-            var groups = new UGrid { Rows = 1, Columns = Groups.Length };
-            for (int i = 0; i < Groups.Length; i++)
+            // ── the two halves ──
+            var halves = new Grid();
+            halves.ColumnDefinitions.Add(new ColumnDefinition());
+            halves.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            halves.ColumnDefinitions.Add(new ColumnDefinition());
+            for (int i = 0; i < 2; i++)
             {
-                var gc = BuildGroupCard(Groups[i]);
-                gc.Card.Margin = new Thickness(i == 0 ? 0 : 6, 0, i == Groups.Length - 1 ? 0 : 6, 0);
-                groups.Children.Add(gc.Card);
-                _cards.Add(gc);
+                var col = BuildHalf(_halves[i]);
+                Grid.SetColumn(col, i * 2);
+                halves.Children.Add(col);
             }
-            Grid.SetRow(groups, 2); root.Children.Add(groups);
-            _fitRoot = root;
-            groups.SizeChanged += (_, _) => { ArrangeGroups(groups); QueueFit(); };
-            Loaded += (_, _) => QueueFit();
+            var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = halves };
+            Grid.SetRow(sv, 1); root.Children.Add(sv);
             return root;
         }
 
-        // Below 1150 px the 4 groups go to 2 × 2 (otherwise the text in the columns would be cut).
-        private void ArrangeGroups(UGrid groups)
+        private StackPanel BuildHalf(Half half)
         {
-            bool two = groups.ActualWidth > 0 && groups.ActualWidth < 1150 && Groups.Length == 4;
-            int cols = two ? 2 : Groups.Length, rows = two ? 2 : 1;
-            if (groups.Columns == cols && groups.Rows == rows) return;
-            groups.Columns = cols; groups.Rows = rows;
-            for (int i = 0; i < _cards.Count; i++)
-            {
-                int c = i % cols, r = i / cols;
-                _cards[i].Card.Margin = new Thickness(c == 0 ? 0 : 6, r == 0 ? 0 : 6, c == cols - 1 ? 0 : 6, r == rows - 1 ? 0 : 6);
-            }
-        }
-
-        private Border BuildVerdictCard()
-        {
-            _txtVerdictName = new TextBlock { Text = P("Checking…") };
-            var status = StatusLabel(out _verdictDot, out _txtVerdictStatus);
-            var sp = new StackPanel();
-            sp.Children.Add(CardHead("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", P("Verdict").ToUpper(System.Globalization.CultureInfo.CurrentUICulture), _txtVerdictName, status));
-
-            var body = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            body.ColumnDefinitions.Add(new ColumnDefinition());
+            var col = new StackPanel();
+            // ── the head: small dial · title, summary, conclusion, the category strip ──
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
             var dial = new Grid();
             dial.SetResourceReference(StyleProperty, "CompDialGrid");
-            _gauge = new PercentGauge { ShowValue = false, Segments = 20, WarnAt = 101, CritAt = 101, HasValue = false };
-            dial.Children.Add(_gauge);
+            half.Gauge = new PercentGauge { ShowValue = false, Segments = 20, WarnAt = 101, CritAt = 101, HasValue = false };
+            dial.Children.Add(half.Gauge);
             var vt = new StackPanel();
             vt.SetResourceReference(StyleProperty, "CompDialText");
-            _txtPassedGhost = new TextBlock(); _txtPassedGhost.SetResourceReference(StyleProperty, "CompDialUnitGhost");
-            _txtPassed = new TextBlock { Text = "—" }; _txtPassed.SetResourceReference(StyleProperty, "CompDialValue");
-            _txtPassedUnit = new TextBlock(); _txtPassedUnit.SetResourceReference(StyleProperty, "CompDialUnit");
-            vt.Children.Add(_txtPassedGhost); vt.Children.Add(_txtPassed); vt.Children.Add(_txtPassedUnit);
+            half.Ghost = new TextBlock(); half.Ghost.SetResourceReference(StyleProperty, "CompDialUnitGhost");
+            half.Value = new TextBlock { Text = "—" }; half.Value.SetResourceReference(StyleProperty, "CompDialValue");
+            half.Unit = new TextBlock(); half.Unit.SetResourceReference(StyleProperty, "CompDialUnit");
+            vt.Children.Add(half.Ghost); vt.Children.Add(half.Value); vt.Children.Add(half.Unit);
             dial.Children.Add(vt);
             var sub = new TextBlock { Text = P("passed") }; sub.SetResourceReference(StyleProperty, "CompDialSub");
             dial.Children.Add(sub);
-            body.Children.Add(new Viewbox { Width = 108, Height = 98, Child = dial, Margin = new Thickness(0, 0, 18, 0) });
+            g.Children.Add(new Viewbox { Width = 96, Height = 88, Child = dial, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VAlign.Center });
 
             var right = new StackPanel { VerticalAlignment = VAlign.Center };
-            _txtVerdictText = Txt("", "TextPrimaryBrush", Ui.FontM);
-            _txtVerdictText.TextWrapping = TextWrapping.Wrap;
-            right.Children.Add(_txtVerdictText);
-            _legend = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            right.Children.Add(_legend);
-            Grid.SetColumn(right, 1); body.Children.Add(right);
-            sp.Children.Add(body);
+            var tl = new StackPanel { Orientation = Orientation.Horizontal };
+            tl.Children.Add(new Viewbox { Width = 20, Height = 20, Child = IconPath(half.Hardware ? "desktop" : "windows", "TextPrimaryBrush"), Margin = new Thickness(0, 0, 8, 0) });
+            tl.Children.Add(Txt(half.Hardware ? P("Hardware") : P("Software"), "TextPrimaryBrush", Ui.FontL, FontWeights.SemiBold));
+            right.Children.Add(tl);
+            half.Summary = Txt("", "TextSecondaryBrush", Ui.FontS);
+            half.Summary.Margin = new Thickness(0, 2, 0, 6);
+            right.Children.Add(half.Summary);
+            half.Verdict = Txt(P("Checking…"), "TextPrimaryBrush", Ui.FontM);
+            half.Verdict.TextWrapping = TextWrapping.Wrap; half.Verdict.TextTrimming = TextTrimming.None;
+            half.Verdict.MaxHeight = Ui.FontM * 4.2;
+            right.Children.Add(half.Verdict);
+            half.Strip = new UGrid { Rows = 1, Height = 5, Margin = new Thickness(0, 10, 0, 0) };
+            right.Children.Add(half.Strip);
+            Grid.SetColumn(right, 1); g.Children.Add(right);
+            col.Children.Add(Card(g, new Thickness(16, 12, 18, 14)));
 
-            // footer: the last check + "Run missing tests" (goes to the page of the first test that has not run)
-            _txtVerdictFoot = Txt("", "TextSecondaryBrush", Ui.FontS);
-            _txtVerdictFoot.VerticalAlignment = VAlign.Center;
-            _btnMissing = Net.NetWindowHelper.SecondaryButton(P("Run missing tests"), P("Opens the page of the first test that has not been run yet"));
-            _btnMissing.Visibility = Visibility.Collapsed;
-            // a compact button on the line of the footer text: the standard size stuck out under the card edge
-            _btnMissing.Padding = new Thickness(12, 3, 12, 3);
-            _btnMissing.FontSize = Ui.FontS;
-            _btnMissing.MinHeight = 0;
-            _btnMissing.VerticalAlignment = VAlign.Center;
-            _btnMissing.Click += (_, _) => { if (_btnMissing.Tag is Phase ph) Open(ph); };
-            DockPanel.SetDock(_btnMissing, Dock.Right);
-            _verdictFoot = new DockPanel { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
-            _verdictFoot.Children.Add(_btnMissing);
-            _verdictFoot.Children.Add(_txtVerdictFoot);
-            sp.Children.Add(_verdictFoot);
-
-            var dock = new DockPanel { LastChildFill = true };
-            dock.Children.Add(sp);
-            return Card(dock);
-        }
-
-        private Border BuildAttentionCard()
-        {
-            var name = new TextBlock { Text = P("What to do, most important first") };
-            _attentionCount = Txt("", "TextSecondaryBrush", Ui.FontS, FontWeights.SemiBold);
-            _attentionCount.VerticalAlignment = VAlign.Center;
-            var sp = new DockPanel { LastChildFill = true };
-            var head = CardHead("M13 2L4 14h7l-2 8 11-13h-7z", P("Needs attention").ToUpper(System.Globalization.CultureInfo.CurrentUICulture), name, _attentionCount);
-            DockPanel.SetDock(head, Dock.Top); sp.Children.Add(head);
-            // no scroll: rows that do not fit are hidden and the last row says how many more there are (FitAttention)
-            _attentionList = new StackPanel { VerticalAlignment = VAlign.Top };
-            _attentionHost = new Grid { ClipToBounds = true };
-            _attentionHost.Children.Add(_attentionList);
-            _attentionHost.SizeChanged += (_, _) => FitAttention();
-            sp.Children.Add(_attentionHost);
-            return Card(sp, new Thickness(18, 14, 18, 8));
-        }
-
-        private GroupCard BuildGroupCard(Group g)
-        {
-            var gc = new GroupCard { Group = g };
-            gc.Count = new TextBlock { Text = $"{g.Phases.Length} checks" };
-            var status = StatusLabel(out gc.StatusDot, out gc.Status);
-            var dock = new DockPanel { LastChildFill = true };
-            var head = CardHead(g.Icon, P(g.Caption).ToUpper(System.Globalization.CultureInfo.CurrentUICulture), gc.Count, status);
-            DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
-            gc.Strip = new UGrid { Rows = 1, Height = 6, Margin = new Thickness(0, 0, 0, 8) };
-            DockPanel.SetDock(gc.Strip, Dock.Top); dock.Children.Add(gc.Strip);
-            var list = new StackPanel();
-            foreach (var ph in g.Phases)
+            // ── one card per category ──
+            foreach (var cat in Categories.Where(c => c.Hardware == half.Hardware))
             {
-                var row = BuildRow(ph);
-                _rows[ph] = row; gc.Rows.Add(row);
-                list.Children.Add(row.Container);
+                var cc = BuildCatCard(cat);
+                cc.Card.Margin = new Thickness(0, 8, 0, 0);
+                half.Cards.Add(cc); _cards.Add(cc);
+                col.Children.Add(cc.Card);
             }
-            var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list };
-            _groupScrolls.Add(sv);
-            dock.Children.Add(sv);
-            gc.Card = Card(dock, new Thickness(18, 14, 18, 6));
-            return gc;
+            return col;
         }
 
-        private Row BuildRow(Phase ph)
+        private CatCard BuildCatCard(Category cat)
         {
-            var row = new Row { Phase = ph, Name = Names.TryGetValue(ph, out var n) ? P(n) : ph.ToString() };
+            var cc = new CatCard { Cat = cat };
+            foreach (var ph in cat.Phases)
+            {
+                var row = new Row { Phase = ph, Name = Names.TryGetValue(ph, out var n) ? P(n) : ph.ToString() };
+                _rows[ph] = row; cc.Rows.Add(row);
+            }
             var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
-            row.Dot = Dot("BorderBrush2");
-            g.Children.Add(row.Dot);
 
-            var texts = new StackPanel { VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 8, 0) };
-            texts.Children.Add(Txt(row.Name, "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold));
-            row.Result = Txt("Waiting…", "TextSecondaryBrush", Ui.FontS);
-            // the result may take two lines (no longer cut after one line); the rest stays in the tooltip
-            row.Result.TextWrapping = TextWrapping.Wrap;
-            row.Result.MaxHeight = Ui.FontS * 2.9;
-            texts.Children.Add(row.Result);
-            Grid.SetColumn(texts, 1); g.Children.Add(texts);
+            // the icon on a soft tile in the colour of the state
+            cc.IconPath = IconPath(cat.Icon, "TextSecondaryBrush");
+            cc.IconTile = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VAlign.Center,
+                                       Child = new Viewbox { Width = 19, Height = 19, Child = cc.IconPath } };
+            g.Children.Add(cc.IconTile);
 
-            // the CHECK / WARNING pill (only when not OK) or the "Run test" button (test not run)
-            row.Pill = new Grid { VerticalAlignment = VAlign.Center, Visibility = Visibility.Collapsed };
-            // the Windows way: a small mark (! / i in a filled circle) and the coloured word, no tinted box
-            row.PillBg = new StatusMark { Width = 13, Height = 13, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = VAlign.Center };
-            row.PillText = new TextBlock { FontSize = Ui.FontXS, FontWeight = FontWeights.Bold, Margin = new Thickness(19, 3, 0, 3) };
-            row.Pill.Children.Add(row.PillBg); row.Pill.Children.Add(row.PillText);
-            Grid.SetColumn(row.Pill, 2); g.Children.Add(row.Pill);
-            // (no "Run test" buttons: a test that has not run just says so; clicking the row opens its page)
+            var mid = new StackPanel { VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 10, 0) };
+            var tl = new StackPanel { Orientation = Orientation.Horizontal };
+            tl.Children.Add(Txt(P(cat.Title), "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold));
+            cc.Mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VAlign.Center, Visibility = Visibility.Collapsed };
+            tl.Children.Add(cc.Mark);
+            mid.Children.Add(tl);
+            cc.Headline = Txt(P("Waiting…"), "TextSecondaryBrush", Ui.FontS);
+            cc.Headline.Margin = new Thickness(0, 2, 0, 0);
+            mid.Children.Add(cc.Headline);
+            Grid.SetColumn(mid, 1); g.Children.Add(mid);
 
-            var action = NavAction(ph);
-            if (action != null)
-            {
-                var chev = new WPath { Data = Geometry.Parse("M9 6l6 6-6 6"), Width = 12, Height = 12, Stretch = Stretch.Uniform, StrokeThickness = 1.8,
-                                       HorizontalAlignment = HAlign.Right, VerticalAlignment = VAlign.Center, Opacity = 0.6 };
-                chev.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextSecondaryBrush");
-                Grid.SetColumn(chev, 3); g.Children.Add(chev);
-            }
+            var right = new StackPanel { VerticalAlignment = VAlign.Center, HorizontalAlignment = HAlign.Right };
+            cc.Value = Txt("…", "TextPrimaryBrush", Ui.FontL, FontWeights.SemiBold);
+            cc.Value.HorizontalAlignment = HAlign.Right;
+            cc.Value.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
+            right.Children.Add(cc.Value);
+            var page = Txt(P(cat.PageLabel) + " →", "AccentTextBrush", Ui.FontXS);
+            page.HorizontalAlignment = HAlign.Right;
+            right.Children.Add(page);
+            Grid.SetColumn(right, 2); g.Children.Add(right);
 
-            row.Container = new Border { Child = g, Padding = new Thickness(0, 8, 0, 8), MinHeight = 56, BorderThickness = new Thickness(0, 1, 0, 0), Background = Brushes.Transparent };
-            row.Container.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-            if (action != null)
-            {
-                row.Container.Cursor = System.Windows.Input.Cursors.Hand;
-                row.Container.MouseEnter += (_, _) => row.Container.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
-                row.Container.MouseLeave += (_, _) => row.Container.Background = Brushes.Transparent;
-                row.Container.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase) Open(ph); };
-            }
-            row.Container.MouseRightButtonUp += (_, _) => CopyRow(row);
-            return row;
+            cc.Card = Card(g, new Thickness(12, 10, 14, 10));
+            cc.Card.Cursor = System.Windows.Input.Cursors.Hand;
+            cc.Card.MouseEnter += (_, _) => cc.Card.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
+            cc.Card.MouseLeave += (_, _) => cc.Card.ClearValue(Border.BackgroundProperty);
+            cc.Card.MouseLeftButtonUp += (_, _) => OpenCategory(cc);
+            cc.Card.MouseRightButtonUp += (_, _) => CopyCategory(cc);
+            PaintCard(cc);
+            return cc;
         }
 
-        // ══ Where each check leads ════════════════════════════════════════════════
+        // ══ Where each category leads ═══════════════════════════════════════════════
         private Action? NavAction(Phase ph) => ph switch
         {
             Phase.WindowsActivation => () => _ = _owner?.ShowWindowsInfoDialogPublic(),
             Phase.Firewall => () => _owner?.OpenFirewallPublic(),
-            Phase.Antivirus => () => Shell("windowsdefender:"),
-            Phase.WindowsUpdate => () => Shell("ms-settings:windowsupdate"),
+            Phase.Antivirus or Phase.Security => () => Shell("windowsdefender:"),
+            Phase.WindowsUpdate or Phase.ClockSync => () => Shell("ms-settings:windowsupdate"),
             Phase.RestorePoints => () => Shell("SystemPropertiesProtection.exe"),
             Phase.StorageHealth or Phase.FreeSpace or Phase.DiskTemperature => () => _ = _owner?.NavigateToPublic("Disk"),
             Phase.BatteryHealth => () => _ = _owner?.NavigateToPublic("Battery"),
             Phase.MissingDrivers => () => _ = _owner?.NavigateToPublic("Drivers"),
             Phase.CriticalServices => () => _ = _owner?.NavigateToPublic("Services"),
             Phase.EventLogErrors or Phase.NetworkDriverErrors or Phase.HardwareErrors => () => _ = _owner?.NavigateToPublic("Events"),
-            Phase.BsodHistory => () => _ = _owner?.NavigateToPublic("Crash"),
+            Phase.BsodHistory or Phase.Uptime => () => _ = _owner?.NavigateToPublic("Crash"),
             Phase.Cpu or Phase.Gpu or Phase.Throttling => () => _ = _owner?.NavigateToPublic("Stress"),
             Phase.Ram or Phase.RamDiagnosticHistory => () => _ = _owner?.NavigateToPublic("Ram"),
             _ => null,
         };
 
-        private static string ActionLabel(Phase ph) => ph switch
+        /// <summary>A card opens the page of its worst check (the security card with an inactive firewall opens the firewall), or
+        /// of its first check when all are fine.</summary>
+        private void OpenCategory(CatCard cc)
         {
-            Phase.WindowsActivation => P("Open"), Phase.Firewall => P("Open firewall"), Phase.Antivirus => P("Open security"),
-            Phase.WindowsUpdate => P("Open updates"), Phase.RestorePoints => P("Turn on"),
-            Phase.StorageHealth or Phase.FreeSpace or Phase.DiskTemperature => P("Open storage"),
-            Phase.BatteryHealth => P("Open power"), Phase.MissingDrivers => P("Open drivers"), Phase.CriticalServices => P("Open services"),
-            Phase.EventLogErrors or Phase.NetworkDriverErrors or Phase.HardwareErrors => P("Open events"), Phase.BsodHistory => P("Open crash"),
-            Phase.Cpu or Phase.Gpu or Phase.Throttling => P("Open Temp & Stress"),
-            Phase.Ram or Phase.RamDiagnosticHistory => P("Open RAM"),
-            _ => P("Open"),
-        };
+            var target = cc.Rows.Where(r => !r.Skip && r.Severity != null && !r.NotTested && r.Severity != Sev.Ok)
+                                .OrderByDescending(r => r.Severity == Sev.Critical).FirstOrDefault()
+                         ?? cc.Rows.FirstOrDefault(r => !r.Skip && r.NotTested)
+                         ?? cc.Rows.FirstOrDefault(r => !r.Skip) ?? cc.Rows[0];
+            Open(target.Phase);
+        }
 
         private void Open(Phase ph)
         {
             var a = NavAction(ph);
             if (a == null) return;
-            bool page = ph is not (Phase.Antivirus or Phase.WindowsUpdate or Phase.RestorePoints);
+            bool page = ph is not (Phase.Antivirus or Phase.Security or Phase.WindowsUpdate or Phase.ClockSync or Phase.RestorePoints);
             if (page) Close();
             try { a(); } catch (Exception ex) { AppLogger.Warning(ex, $"HealthCheckWindow.Open({ph})"); }
         }
@@ -594,7 +406,7 @@ namespace SMDWin.Views
             if (!force && _cachedResults != null && _cachedDrive == _driveLetter
                 && DateTime.Now - _cachedAt < CacheLifetime && _cachedTestStamp == TestStamp())
             {
-                foreach (var r in _rows.Values) { r.Severity = null; r.Skip = false; r.NotTested = false; r.Info = false; r.Summary = ""; r.Container.Visibility = Visibility.Visible; }
+                foreach (var r in _rows.Values) ResetRow(r);
                 _shownRunAt = _cachedAt; _shownRunSeconds = _cachedSeconds;
                 foreach (var r in _cachedResults) OnPhaseCompleted(r);
                 _txtStatus.Text = P("{0} checks · result from {1} · run the check again for fresh values", _cachedResults.Count(r => !r.Skip), _cachedAt.ToString("HH:mm"));
@@ -605,15 +417,7 @@ namespace SMDWin.Views
             _btnRerun.IsEnabled = false;
             _btnCopy.IsEnabled = false;
             _cts = new CancellationTokenSource();
-            foreach (var r in _rows.Values)
-            {
-                r.Severity = null; r.Skip = false; r.NotTested = false; r.Info = false; r.Summary = "";
-                r.Container.Visibility = Visibility.Visible;
-                r.Result.Text = P("Checking…");
-                r.Dot.SetResourceReference(StatusMark.FillProperty, "BorderBrush2");
-                r.Pill.Visibility = Visibility.Collapsed;
-                r.Container.ToolTip = null;
-            }
+            foreach (var r in _rows.Values) ResetRow(r);
             _txtStatus.Text = P("Checking… this takes a few seconds");
             _sw.Restart();
             RefreshSummary();
@@ -656,264 +460,161 @@ namespace SMDWin.Views
             }
         }
 
+        private static void ResetRow(Row r) { r.Severity = null; r.Skip = false; r.NotTested = false; r.Info = false; r.Stale = false; r.Summary = ""; r.Tip = ""; }
+
         private void OnPhaseCompleted(DiagnosticPhaseResult r)
         {
             if (!_rows.TryGetValue(r.Phase, out var row)) return;
-            if (r.Skip)
-            {
-                row.Skip = true;
-                row.Container.Visibility = Visibility.Collapsed;
-                RefreshSummary();
-                return;
-            }
-            QueueFit();
+            if (r.Skip) { row.Skip = true; RefreshSummary(); return; }
             row.Severity = r.Severity;
             row.NotTested = r.Details.ContainsKey("NotTested") && r.Phase != Phase.Throttling;
             row.Summary = r.Summary;
-            row.Result.Text = r.Summary;
-            row.Result.ToolTip = r.Details.TryGetValue("Tip", out var tip) ? r.Summary + "\n" + tip : r.Summary;
+            row.Tip = r.Details.TryGetValue("Tip", out var tip) ? tip : "";
             row.Info = !row.NotTested && r.Severity == Sev.Ok && r.Details.ContainsKey("Info");
-            string brush = row.NotTested ? "TextSecondaryBrush" : row.Info ? "AccentBrush" : BrushOf(r.Severity);
-            row.Dot.SetResourceReference(StatusMark.FillProperty, brush);
-            // the state shows through the dot and the result colour; the pill stays only for "OLD TEST" (extra information)
-            bool problem = !row.NotTested && r.Severity != Sev.Ok;
-            row.Result.SetResourceReference(TextBlock.ForegroundProperty, problem ? brush : "TextSecondaryBrush");
-            row.Pill.Visibility = Visibility.Collapsed;
-            if (!row.NotTested && r.Details.ContainsKey("Stale"))
-            {
-                row.PillText.Text = P("Old test").ToUpper(System.Globalization.CultureInfo.CurrentUICulture);
-                row.PillText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                row.PillBg.SetResourceReference(StatusMark.FillProperty, "TextSecondaryBrush");
-                row.Pill.Visibility = Visibility.Visible;
-            }
-            row.Container.ToolTip = Details(r);
+            row.Stale = !row.NotTested && r.Details.ContainsKey("Stale");
             RefreshSummary();
         }
 
-        private static object? Details(DiagnosticPhaseResult r)
-        {
-            var rows = r.Details.Where(kv => kv.Key is not ("NotTested" or "Stale" or "Info")).ToList();
-            if (rows.Count == 0) return null;
-            var sp = new StackPanel();
-            foreach (var kv in rows) sp.Children.Add(new TextBlock { Text = $"{SpaceOut(kv.Key)}: {kv.Value}", FontSize = Ui.FontXS });
-            return sp;
-        }
-
-        private static string SpaceOut(string key)
-        {
-            var sb = new StringBuilder();
-            foreach (char c in key) { if (char.IsUpper(c) && sb.Length > 0) sb.Append(' '); sb.Append(c); }
-            return sb.ToString();
-        }
-
-        // ══ Verdict, "Needs attention", the group states ══════════════════════════════════
+        // ══ The cards, the halves ═══════════════════════════════════════════════════════
         private void RefreshSummary()
         {
             try { RefreshSummaryCore(); } finally { SMDWin.Services.Tx.Tree(this); }
         }
 
-        /// <summary>The group's block strip: green = OK, yellow = check, red = warning, grey = not tested / being checked.</summary>
-        private static void FillStrip(GroupCard gc, List<Row> rows)
+        /// <summary>The state of a category: "bad" (a warning), "warn" (to check), "ok", "none" (not tested), "busy", "skip".</summary>
+        private static string StateOf(CatCard cc)
         {
-            gc.Strip.Children.Clear();
-            gc.Strip.Columns = Math.Max(1, rows.Count);
-            foreach (var r in rows)
+            var vis = cc.Rows.Where(r => !r.Skip).ToList();
+            if (vis.Count == 0) return "skip";
+            if (vis.Any(r => r.Severity == null)) return "busy";
+            var judged = vis.Where(r => !r.NotTested).ToList();
+            if (judged.Any(r => r.Severity == Sev.Critical)) return "bad";
+            if (judged.Any(r => r.Severity == Sev.Warning)) return "warn";
+            if (judged.Count == 0) return "none";
+            return "ok";
+        }
+
+        private static string StateBrush(string st) => st switch
+        {
+            "bad" => "StatusCritBrush", "warn" => "StatusWarnBrush", "ok" => "StatusOkBrush", _ => "TextSecondaryBrush",
+        };
+
+        private void PaintCard(CatCard cc)
+        {
+            string st = StateOf(cc);
+            cc.Card.Visibility = st == "skip" ? Visibility.Collapsed : Visibility.Visible;
+            string brush = StateBrush(st);
+            cc.IconPath.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, st is "busy" or "none" ? "TextSecondaryBrush" : brush);
+            // the tile: the state colour, very light (the cards stay like the rest of the app: no coloured border)
+            if (TryFindResource(st is "busy" or "none" ? "TextSecondaryBrush" : brush) is SolidColorBrush sb)
             {
-                string key = r.Severity == null ? "BorderBrush2"
-                    : r.NotTested ? "TextSecondaryBrush"
-                    : r.Info ? "AccentBrush"
-                    : r.Severity == Sev.Critical ? "StatusCritBrush"
-                    : r.Severity == Sev.Warning ? "StatusWarnBrush" : "StatusOkBrush";
-                var block = new Border { CornerRadius = new CornerRadius(2), Margin = new Thickness(1, 0, 1, 0), Opacity = r.NotTested ? 0.35 : 1 };
-                block.SetResourceReference(Border.BackgroundProperty, key);
-                block.ToolTip = r.Name;
-                gc.Strip.Children.Add(block);
+                var c = sb.Color; c.A = (byte)(st is "busy" or "none" ? 22 : 34);
+                cc.IconTile.Background = new SolidColorBrush(c);
+            }
+            cc.Mark.Visibility = st is "bad" or "warn" or "ok" ? Visibility.Visible : Visibility.Collapsed;
+            cc.Mark.SetResourceReference(StatusMark.FillProperty, brush);
+
+            var vis = cc.Rows.Where(r => !r.Skip && r.Severity != null).ToList();
+            var judged = vis.Where(r => !r.NotTested && !r.Info).ToList();
+            var worst = vis.Where(r => !r.NotTested && r.Severity != Sev.Ok).OrderByDescending(r => r.Severity == Sev.Critical).FirstOrDefault();
+            string headline = st switch
+            {
+                "busy" => P("Checking…"),
+                "none" => P("Not tested yet — the card opens the test"),
+                _ => worst?.Summary ?? vis.FirstOrDefault(r => !r.NotTested)?.Summary ?? "",
+            };
+            // the battery: a connection that flickered this session (MainWindow.DiagChecks) is worth saying here too
+            if (cc.Cat.Key == "bat" && _owner?._diagPowerUnstable == true && st != "busy")
+                headline = P("The charger connection is unstable") + (headline.Length > 0 ? " · " + headline : "");
+            cc.Headline.Text = headline;
+            cc.Headline.SetResourceReference(TextBlock.ForegroundProperty, st is "bad" or "warn" ? brush : "TextSecondaryBrush");
+            int ok = judged.Count(r => r.Severity == Sev.Ok);
+            cc.Value.Text = st == "busy" ? "…" : judged.Count == 0 ? "—" : $"{ok}/{judged.Count}";
+            cc.Value.SetResourceReference(TextBlock.ForegroundProperty, st is "bad" or "warn" ? brush : "TextPrimaryBrush");
+
+            // the tooltip: every check of the card, with what to do for the ones that are not fine
+            var tipSp = new StackPanel { MaxWidth = 420 };
+            foreach (var r in cc.Rows.Where(r => !r.Skip))
+            {
+                string state = r.Severity == null ? "…" : r.NotTested ? P("not tested") : r.Severity == Sev.Critical ? P("warning") : r.Severity == Sev.Warning ? P("to check") : "OK";
+                tipSp.Children.Add(new TextBlock { Text = $"{r.Name}: {(r.Summary.Length > 0 ? r.Summary : "…")}  [{state}]", FontSize = Ui.FontS, TextWrapping = TextWrapping.Wrap, FontWeight = r.Severity is Sev.Critical or Sev.Warning && !r.NotTested ? FontWeights.SemiBold : FontWeights.Normal });
+                if (r.Severity is Sev.Critical or Sev.Warning && !r.NotTested)
+                {
+                    string why = r.Tip.Length > 0 ? r.Tip : Advice.TryGetValue(r.Phase, out var a) ? P(a) : "";
+                    if (why.Length > 0) tipSp.Children.Add(new TextBlock { Text = why, FontSize = Ui.FontXS, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 0, 4), Opacity = 0.85 });
+                }
+                if (r.Stale) tipSp.Children.Add(new TextBlock { Text = P("Old test") + " — " + P("run it again for a fresh result"), FontSize = Ui.FontXS, Margin = new Thickness(10, 0, 0, 4), Opacity = 0.85 });
+            }
+            cc.Card.ToolTip = tipSp;
+        }
+
+        private void PaintHalf(Half half)
+        {
+            var states = half.Cards.Select(c => (c, st: StateOf(c))).Where(x => x.st != "skip").ToList();
+            var rows = half.Cards.SelectMany(c => c.Rows).Where(r => !r.Skip && r.Severity != null).ToList();
+            var judged = rows.Where(r => !r.NotTested && !r.Info).ToList();
+            int ok = judged.Count(r => r.Severity == Sev.Ok);
+            int bad = states.Count(x => x.st == "bad"), warn = states.Count(x => x.st == "warn"), fine = states.Count(x => x.st == "ok"), none = states.Count(x => x.st == "none");
+
+            half.Gauge.Busy = _running;
+            half.Gauge.HasValue = judged.Count > 0 && !_running;
+            half.Gauge.Value = judged.Count > 0 ? ok * 100.0 / judged.Count : 0;
+            string key = _running || judged.Count == 0 ? "AccentBrush" : bad > 0 ? "StatusCritBrush" : warn > 0 ? "StatusWarnBrush" : "StatusOkBrush";
+            half.Gauge.NormalBrush = TryFindResource(key) as Brush;
+            half.Gauge.InvalidateVisual();
+            half.Value.Text = judged.Count > 0 && !_running ? ok.ToString() : "—";
+            half.Unit.Text = judged.Count > 0 && !_running ? $"/{judged.Count}" : "";
+            half.Ghost.Text = half.Unit.Text;
+
+            var parts = new List<string>();
+            if (bad > 0) parts.Add(bad == 1 ? P("1 problem") : P("{0} problems", bad));
+            if (warn > 0) parts.Add(P("{0} to check", warn));
+            if (fine > 0) parts.Add(P("{0} fine", fine));
+            if (none > 0) parts.Add(P("{0} not tested", none));
+            half.Summary.Text = _running ? P("Checking…") : string.Join(" · ", parts);
+
+            // the conclusion: the most serious finding in words, or that all is fine
+            var worstCard = states.Where(x => x.st == "bad").Select(x => x.c).FirstOrDefault() ?? states.Where(x => x.st == "warn").Select(x => x.c).FirstOrDefault();
+            if (_running && rows.Count < half.Cards.Sum(c => c.Rows.Count(r => !r.Skip)))
+                half.Verdict.Text = half.Hardware ? P("Reading the drives, the battery and the last test results.") : P("Reading Windows, its logs and its settings.");
+            else if (worstCard != null)
+            {
+                var wr = worstCard.Rows.Where(r => !r.Skip && !r.NotTested && r.Severity != Sev.Ok && r.Severity != null)
+                                       .OrderByDescending(r => r.Severity == Sev.Critical).First();
+                string why = wr.Tip.Length > 0 ? wr.Tip : Advice.TryGetValue(wr.Phase, out var a) ? P(a) : wr.Summary;
+                half.Verdict.Text = $"{P(worstCard.Cat.Title)}: {why}";
+            }
+            else if (none > 0) half.Verdict.Text = P("Everything checked looks good. Run the missing tests for a complete picture.");
+            else half.Verdict.Text = half.Hardware ? P("The hardware looks healthy.") : P("Windows looks healthy.");
+            half.Verdict.SetResourceReference(TextBlock.ForegroundProperty, worstCard != null && !_running ? StateBrush(StateOf(worstCard)) : "TextPrimaryBrush");
+
+            half.Strip.Children.Clear();
+            half.Strip.Columns = Math.Max(1, states.Count);
+            foreach (var (c, st) in states)
+            {
+                var block = new Border { CornerRadius = new CornerRadius(2.5), Margin = new Thickness(2, 0, 2, 0), Opacity = st is "none" or "busy" ? 0.35 : 1, ToolTip = P(c.Cat.Title) };
+                block.SetResourceReference(Border.BackgroundProperty, st == "busy" ? "BorderBrush2" : StateBrush(st));
+                half.Strip.Children.Add(block);
             }
         }
 
         private void RefreshSummaryCore()
         {
+            foreach (var cc in _cards) PaintCard(cc);
+            foreach (var h in _halves) PaintHalf(h);
+
             var done = _rows.Values.Where(r => r.Severity != null && !r.Skip).ToList();
             var judged = done.Where(r => !r.NotTested && !r.Info).ToList();
-            int ok = judged.Count(r => r.Severity == Sev.Ok);
-            int warn = judged.Count(r => r.Severity == Sev.Warning);
-            int crit = judged.Count(r => r.Severity == Sev.Critical);
-            int notTested = done.Count(r => r.NotTested);
-            int info = done.Count(r => r.Info);
-
-            // the groups
-            foreach (var gc in _cards)
-            {
-                var vis = gc.Rows.Where(r => !r.Skip).ToList();
-                gc.Count.Text = $"{vis.Count} checks";
-                FillStrip(gc, vis);
-                if (vis.Any(r => r.Severity == null)) { SetStatus(gc.StatusDot, gc.Status, P("Checking"), "TextSecondaryBrush"); continue; }
-                int c = vis.Count(r => !r.NotTested && r.Severity == Sev.Critical);
-                int w = vis.Count(r => !r.NotTested && r.Severity == Sev.Warning);
-                int nt = vis.Count(r => r.NotTested);
-                int okCount = vis.Count(r => !r.NotTested && r.Severity == Sev.Ok);
-                if (c > 0) SetStatus(gc.StatusDot, gc.Status, c == 1 ? P("1 warning") : P("{0} warnings", c), "StatusCritBrush");
-                else if (w > 0) SetStatus(gc.StatusDot, gc.Status, P("{0} to check", w), "StatusWarnBrush");
-                else if (nt > 0) SetStatus(gc.StatusDot, gc.Status, P("{0} OK · {1} not tested", okCount, nt), "TextSecondaryBrush");   /// "All clear" only when all have run
-                else SetStatus(gc.StatusDot, gc.Status, P("All clear"), "StatusOkBrush");
-            }
-
-            // the verdict
-            int total = judged.Count;
-            _gauge.Busy = _running;   // while the check runs the dial spins: it shows that the app is working
-            _gauge.HasValue = total > 0 && !_running;
-            _gauge.Value = total > 0 ? ok * 100.0 / total : 0;
-            // dial colour = the overall state: red (warnings), yellow (to check), green (all good)
-            string gaugeKey = _running || total == 0 ? "AccentBrush" : crit > 0 ? "StatusCritBrush" : warn > 0 ? "StatusWarnBrush" : "StatusOkBrush";
-            _gauge.NormalBrush = TryFindResource(gaugeKey) as System.Windows.Media.Brush;
-            _gauge.InvalidateVisual();
-            _txtPassed.Text = total > 0 && !_running ? ok.ToString() : "—";
-            _txtPassedUnit.Text = total > 0 && !_running ? $"/{total}" : "";
-            _txtPassedGhost.Text = _txtPassedUnit.Text;
-            if (_running)
-            {
-                _txtVerdictName.Text = P("Checking…");
-                SetStatus(_verdictDot, _txtVerdictStatus, P("Checking"), "TextSecondaryBrush");
-                _txtVerdictText.Text = P("Reading Windows, the drives and the last test results.");
-            }
-            else if (crit > 0)
-            {
-                int attn = crit + warn;   // the same number as the "Needs attention" list
-                // a single number, the same as the "Needs attention" list (the severity shows in each row's colour)
-                _txtVerdictName.Text = attn == 1 ? P("1 thing to fix") : P("{0} things to fix", attn);
-                SetStatus(_verdictDot, _txtVerdictStatus, P("Warning"), "StatusCritBrush");
-                _txtVerdictText.Text = P("Start with the first item on the right — it is the most important.");
-            }
-            else if (warn > 0)
-            {
-                _txtVerdictName.Text = warn == 1 ? P("Mostly healthy · 1 thing to check") : P("Mostly healthy · {0} things to check", warn);
-                SetStatus(_verdictDot, _txtVerdictStatus, P("Needs attention"), "StatusWarnBrush");
-                _txtVerdictText.Text = P("Nothing is broken; a few things are worth a look when you have time.");
-            }
-            else
-            {
-                _txtVerdictName.Text = P("Healthy · nothing to fix");
-                SetStatus(_verdictDot, _txtVerdictStatus, P("Healthy"), "StatusOkBrush");
-                _txtVerdictText.Text = notTested > 0 ? P("Everything checked looks good. Run the missing tests for a complete picture.")
-                                                     : P("Everything checked looks good.");
-            }
-            // the dial counts only what could be judged (e.g. 13 of 15); the groups list every check (19): say why they differ
-            if (!_running && total > 0 && notTested + info > 0)
-                _txtVerdictText.Text += "\n" + P("The dial counts the {0} checks that could be judged; {1} not tested and {2} for information only are left out.", total, notTested, info);
-            _legend.Children.Clear();
-            void Leg(int n, string label, string brush)
-            {
-                if (n == 0) return;
-                var d = Dot(brush); d.Margin = new Thickness(0, 0, 6, 0);
-                var t = Txt($"{n} {label}", "TextSecondaryBrush", Ui.FontS);
-                t.Margin = new Thickness(0, 0, 16, 0);
-                _legend.Children.Add(d); _legend.Children.Add(t);
-            }
-            if (!_running) { Leg(ok, "OK", "StatusOkBrush"); Leg(warn, P("to check"), "StatusWarnBrush"); Leg(crit, crit == 1 ? P("warning") : P("warnings"), "StatusCritBrush"); Leg(info, P("info"), "AccentBrush"); Leg(notTested, P("not tested"), "TextSecondaryBrush"); }
-
-            // verdict footer: when the check ran, how long it took, and the way to the missing tests
+            int warn = judged.Count(r => r.Severity == Sev.Warning), crit = judged.Count(r => r.Severity == Sev.Critical);
+            _txtVerdictName.Text = _running ? P("Checking…")
+                : crit + warn == 0 ? P("Healthy · nothing to fix")
+                : crit > 0 ? (crit + warn == 1 ? P("1 thing to fix") : P("{0} things to fix", crit + warn))
+                : warn == 1 ? P("Mostly healthy · 1 thing to check") : P("Mostly healthy · {0} things to check", warn);
             var firstMissing = done.FirstOrDefault(r => r.NotTested);
-            bool showFoot = !_running && done.Count > 0;
-            _verdictFoot.Visibility = showFoot ? Visibility.Visible : Visibility.Collapsed;
-            if (showFoot)
-                _txtVerdictFoot.Text = P("Last run {0:HH:mm} · Took {1} s", _shownRunAt, Math.Max(1, _shownRunSeconds));
-            _btnMissing.Visibility = showFoot && firstMissing != null ? Visibility.Visible : Visibility.Collapsed;
+            _btnMissing.Visibility = !_running && firstMissing != null ? Visibility.Visible : Visibility.Collapsed;
             _btnMissing.Tag = firstMissing?.Phase;
-
-            BuildAttention(done);
-        }
-
-        private void BuildAttention(List<Row> done)
-        {
-            _attentionList.Children.Clear();
-            _attentionMore = null;
-            var bad = done.Where(r => !r.NotTested && r.Severity != Sev.Ok)
-                          .OrderByDescending(r => r.Severity == Sev.Critical).ToList();
-            int missing = done.Count(r => r.NotTested);
-            _attentionCount.Text = bad.Count > 0 ? (bad.Count == 1 ? P("1 item") : P("{0} items", bad.Count)) : "";
-
-            if (_running && bad.Count == 0)
-            {
-                _attentionList.Children.Add(Txt(P("Checking…"), "TextSecondaryBrush", Ui.FontM));
-                return;
-            }
-            // serious problems keep the explanation under the title; the others have it in the tooltip, so each takes one row
-            foreach (var r in bad)
-            {
-                string why = Advice.TryGetValue(r.Phase, out var a) ? P(a) : "";
-                _attentionList.Children.Add(AttentionRow(BrushOf(r.Severity!.Value), $"{r.Name} · {r.Summary}",
-                    r.Severity == Sev.Critical ? why : "", why, NavAction(r.Phase) != null ? ActionLabel(r.Phase) : null, r.Phase));
-            }
-            if (bad.Count == 0)
-                _attentionList.Children.Add(AttentionRow("StatusOkBrush", P("Nothing needs your attention"),
-                    missing > 0 ? (missing == 1 ? P("1 test not run yet — run it from Temp & Stress or the RAM page.") : P("{0} tests not run yet — run them from Temp & Stress or the RAM page.", missing)) : P("Every check passed."), "", null, null));
-            _attentionMore = Txt("", "TextSecondaryBrush", Ui.FontS);
-            _attentionMore.Margin = new Thickness(18, 8, 0, 0);
-            _attentionMore.Visibility = Visibility.Collapsed;
-            _attentionList.Children.Add(_attentionMore);
-            Dispatcher.BeginInvoke(new Action(FitAttention), System.Windows.Threading.DispatcherPriority.Loaded);
-        }
-
-        /// <summary>Hides the "Needs attention" rows that do not fit and writes "+N more" — the card has no scroll.</summary>
-        private void FitAttention()
-        {
-            try
-            {
-                if (_attentionHost == null || _attentionHost.ActualHeight <= 0) return;
-                double avail = _attentionHost.ActualHeight, w = Math.Max(100, _attentionHost.ActualWidth), used = 0;
-                var rows = _attentionList.Children.OfType<FrameworkElement>().Where(c => !ReferenceEquals(c, _attentionMore)).ToList();
-                foreach (var r in rows) r.Visibility = Visibility.Visible;
-                if (_attentionMore != null) _attentionMore.Visibility = Visibility.Collapsed;
-                const double moreH = 30;
-                int hidden = 0;
-                for (int i = 0; i < rows.Count; i++)
-                {
-                    rows[i].Measure(new System.Windows.Size(w, double.PositiveInfinity));
-                    double h = rows[i].DesiredSize.Height;
-                    bool last = i == rows.Count - 1;
-                    if (hidden > 0 || used + h > avail - (last ? 0 : moreH)) { rows[i].Visibility = Visibility.Collapsed; hidden++; }
-                    else used += h;
-                }
-                if (hidden > 0 && _attentionMore != null)
-                {
-                    _attentionMore.Text = P("+{0} more — see the cards below", hidden);
-                    _attentionMore.Visibility = Visibility.Visible;
-                }
-            }
-            catch (Exception ex) { AppLogger.Debug($"FitAttention: {ex.Message}"); }
-        }
-
-        private Border AttentionRow(string brush, string title, string why, string tip, string? button, Phase? ph)
-        {
-            var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.Children.Add(Dot(brush));
-            var sp = new StackPanel { VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 10, 0) };
-            var t = Txt(title, "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold);
-            // a long finding ("Processor under load · Hot under load: 91 °C · 11 min test on …") wraps instead of being cut
-            t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None;
-            sp.Children.Add(t);
-            if (why.Length > 0)
-            {
-                var w = Txt(why, "TextSecondaryBrush", Ui.FontS);
-                w.TextWrapping = TextWrapping.Wrap; w.TextTrimming = TextTrimming.None;
-                sp.Children.Add(w);
-            }
-            Grid.SetColumn(sp, 1); g.Children.Add(sp);
-            if (button != null && ph.HasValue)
-            {
-                var b = Net.NetWindowHelper.SecondaryButton(button);
-                b.Padding = new Thickness(12, 4, 12, 4); b.VerticalAlignment = VAlign.Center;
-                var p = ph.Value;
-                b.Click += (_, _) => Open(p);
-                Grid.SetColumn(b, 2); g.Children.Add(b);
-            }
-            var wrap = new Border { Child = g, Padding = new Thickness(0, 7, 0, 7), BorderThickness = new Thickness(0, 1, 0, 0),
-                                    Background = Brushes.Transparent, ToolTip = tip.Length > 0 ? $"{title}\n{tip}" : title };
-            wrap.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-            return wrap;
+            if (!_running && done.Count > 0 && _txtStatus.Tag as string != "custom")
+                _txtStatus.Text = _txtVerdictName.Text + " · " + P("Last run {0:HH:mm} · Took {1} s", _shownRunAt, Math.Max(1, _shownRunSeconds));
         }
 
         // ══ Copiere ════════════════════════════════════════════════════════════════════
@@ -922,19 +623,15 @@ namespace SMDWin.Views
             Sev.Critical => P("Warning"), Sev.Warning => P("Check"), Sev.Ok => "OK", _ => "",
         }).ToUpper(System.Globalization.CultureInfo.CurrentUICulture);
 
-        private void CopyRow(Row r)
+        private void CopyCategory(CatCard cc)
         {
-            if (r.Severity == null) return;
             try
             {
-                System.Windows.Clipboard.SetText($"{r.Name}: {r.Summary} [{Label(r)}]");
-                var old = r.Container.Background;
-                r.Container.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
-                var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
-                t.Tick += (_, _) => { r.Container.Background = old; t.Stop(); };
-                t.Start();
+                var lines = cc.Rows.Where(r => !r.Skip && r.Severity != null).Select(r => $"{r.Name}: {r.Summary} [{Label(r)}]");
+                System.Windows.Clipboard.SetText(P(cc.Cat.Title) + "\n" + string.Join("\n", lines));
+                _txtStatus.Text = P("Copied: {0}", P(cc.Cat.Title));
             }
-            catch (Exception ex) { AppLogger.Debug($"HealthCheckWindow.CopyRow: {ex.Message}"); }
+            catch (Exception ex) { AppLogger.Debug($"HealthCheckWindow.CopyCategory: {ex.Message}"); }
         }
 
         private void CopyReport()
@@ -947,8 +644,9 @@ namespace SMDWin.Views
                 sb.AppendLine($"{_txtVerdictName.Text}");
                 foreach (var gc in _cards)
                 {
+                    if (gc.Rows.All(r => r.Skip)) continue;
                     sb.AppendLine();
-                    sb.AppendLine(P(gc.Group.Caption).ToUpper(System.Globalization.CultureInfo.CurrentUICulture));
+                    sb.AppendLine((gc.Cat.Hardware ? P("Hardware") : P("Software")) + " · " + P(gc.Cat.Title).ToUpper(System.Globalization.CultureInfo.CurrentUICulture));
                     foreach (var r in gc.Rows.Where(r => !r.Skip && r.Severity != null))
                         sb.AppendLine($"  [{Label(r)}] {r.Name}: {r.Summary}");
                 }
