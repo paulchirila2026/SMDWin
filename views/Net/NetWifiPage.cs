@@ -148,8 +148,9 @@ namespace SMDWin.Views.Net
         {
             var b = new Wpf.Ui.Controls.Button
             {
-                Content = text, Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(0, 0, 2, 0),
-                Height = 28, Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+                // no fixed height: "Channel analysis" lost the bottom of its letters (S170)
+                Content = text, Padding = new Thickness(10, 4, 10, 6), Margin = new Thickness(0, 0, 2, 0),
+                MinHeight = 28, Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
             };
             SetTabActive(b, active);
             return b;
@@ -436,10 +437,10 @@ namespace SMDWin.Views.Net
                 }
                 _liveSsid.Text = info.Ssid;
                 _routerPicture.Drawing = NetworkArt.BuildWifi(info.SignalPct, true);
-                _routerCaption.Text = $"{info.Ssid} · {NetworkArt.SignalBars(info.SignalPct)}/4";
+                _routerCaption.Text = $"{info.Ssid} · " + SMDWin.Views.MainWindow.PT("signal {0} of 4 bars", NetworkArt.SignalBars(info.SignalPct));
                 _liveSignalPct.Text = $"{info.SignalPct}%  ({info.Rssi} dBm, {info.RssiLabel})";
                 _liveBand.Text = string.IsNullOrEmpty(info.Band) ? "—" : info.Band;
-                _liveSpeed.Text = info.LinkSpeedMbps > 0 ? $"{info.LinkSpeedMbps} Mbps" : "—";
+                _liveSpeed.Text = info.LinkMbps > 0 ? $"{info.LinkMbps} Mbps" : "—";
                 _liveSecurity.Text = string.IsNullOrEmpty(info.Security) ? "—" : info.Security;
 
                 _signalHistory.Add((DateTime.Now, info.Rssi, info.SignalPct));
@@ -449,8 +450,11 @@ namespace SMDWin.Views.Net
                 {
                     _bestRssiSeen = info.Rssi;
                     _bestRssiTimeUtc = DateTime.Now;
-                    _liveBestPoint.Text = SMDWin.Views.MainWindow.PT("Best signal seen this session: {0} dBm at {1:HH:mm:ss} — you were closest to the router around then", _bestRssiSeen, _bestRssiTimeUtc);
                 }
+                // the best point says something only when it is clearly better than now (S170: it repeated the current value)
+                _liveBestPoint.Text = _bestRssiSeen >= info.Rssi + 4
+                    ? SMDWin.Views.MainWindow.PT("Best signal seen this session: {0} dBm at {1:HH:mm:ss} — you were closest to the router around then", _bestRssiSeen, _bestRssiTimeUtc)
+                    : SMDWin.Views.MainWindow.PT("Signal now {0} dBm — walk around with the laptop: the best point is kept here", info.Rssi);
 
                 if (!SMDWin.Services.WifiReader.LocationDenied) ReadNearbyIfDue(info.Ssid);   // netsh's list needs location too
                 RedrawSignalChart();

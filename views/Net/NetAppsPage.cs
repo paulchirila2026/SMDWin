@@ -33,8 +33,8 @@ namespace SMDWin.Views.Net
         private TextBlock _txtStatus     = null!;
         private Button    _btnRefresh    = null!;
         private TextBox   _txtSearch     = null!;
-        private Button    _btnListenOnly = null!;
-        private Button    _btnGroup      = null!;
+        private System.Windows.Controls.CheckBox _swListenOnly = null!;
+        private System.Windows.Controls.CheckBox _swGroup      = null!;
 
         private List<SMDWin.Models.NetAppEntry> _allEntries = new();
         private bool _listenOnly = false;
@@ -79,29 +79,22 @@ namespace SMDWin.Views.Net
             _txtSearch.TextChanged += (_, _) => ApplyFilter();
             actions.Children.Add(_txtSearch);
 
-            _btnListenOnly = NetWindowHelper.SecondaryButton("Listening Only",
-                "Show only processes listening for incoming connections (LISTEN)");
-            _btnListenOnly.Click += (_, _) =>
+            // S170: switches (the state shows), not buttons whose text changed
+            System.Windows.Controls.CheckBox Switch(string text, string tip, Action<bool> changed)
             {
-                _listenOnly = !_listenOnly;
-                _btnListenOnly.Content = _listenOnly ? "Listening only · on" : "Listening only";
-                _btnListenOnly.Foreground = _listenOnly
-                    ? NetWindowHelper.Res("AccentBrush") : NetWindowHelper.Res("TextPrimaryBrush");
-                ApplyFilter();
-            };
-            actions.Children.Add(_btnListenOnly);
-
-            _btnGroup = NetWindowHelper.SecondaryButton(MainWindow.PT("Group by program"),
-                MainWindow.PT("One row per program: all its processes (for example several ffmpeg) are added together"));
-            _btnGroup.Click += (_, _) =>
-            {
-                _grouped = !_grouped;
-                _btnGroup.Content = _grouped ? MainWindow.PT("Grouped · on") : MainWindow.PT("Group by program");
-                _btnGroup.Foreground = _grouped
-                    ? NetWindowHelper.Res("AccentBrush") : NetWindowHelper.Res("TextPrimaryBrush");
-                ApplyFilter();
-            };
-            actions.Children.Add(_btnGroup);
+                var c = new System.Windows.Controls.CheckBox { VerticalAlignment = VerticalAlignment.Center };
+                if (Application.Current.TryFindResource("ToggleSwitchStyle") is Style st) c.Style = st;
+                c.Checked += (_, _) => changed(true); c.Unchecked += (_, _) => changed(false);
+                var label = new TextBlock { Text = text, FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
+                label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+                label.MouseLeftButtonUp += (_, _) => c.IsChecked = c.IsChecked != true;
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0), ToolTip = tip, VerticalAlignment = VerticalAlignment.Center };
+                sp.Children.Add(c); sp.Children.Add(label);
+                actions.Children.Add(sp);
+                return c;
+            }
+            _swListenOnly = Switch(MainWindow.PT("Listening only"), MainWindow.PT("Show only processes listening for incoming connections"), on => { _listenOnly = on; ApplyFilter(); });
+            _swGroup = Switch(MainWindow.PT("Group by program"), MainWindow.PT("One row per program: all its processes (for example several ffmpeg) are added together"), on => { _grouped = on; ApplyFilter(); });
 
             _txtStatus = new TextBlock { FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,12,0) };
@@ -192,11 +185,11 @@ namespace SMDWin.Views.Net
             }
             _grid.Columns.Add(TextCol("Now ↓ ↑", "NowDisplay", new DataGridLength(134)));   // "↓184 KB/s ↑0.0 KB/s" was cut
             _grid.Columns.Add(TextCol("Total", "TotalDisplay", new DataGridLength(104)));
-            _grid.Columns.Add(TextCol("Proto", "Protocol", new DataGridLength(56)));
+            _grid.Columns.Add(TextCol(MainWindow.PT("Protocol"), "ProtocolDisplay", new DataGridLength(76)));
             _grid.Columns.Add(TextCol("Conns", "ConnectionCount", new DataGridLength(52)));
-            _grid.Columns.Add(TextCol("Remote", "RemoteEndpoint", new DataGridLength(130), tipPath: "EndpointsTip"));
+            _grid.Columns.Add(TextCol("Remote", "RemoteDisplay", new DataGridLength(130), tipPath: "EndpointsTip"));
             _grid.Columns.Add(TextCol("Site / service", "SiteDisplay", new DataGridLength(1, DataGridLengthUnitType.Star), 170));
-            _grid.Columns.Add(TextCol("State", "StateDisplay", new DataGridLength(86), tipPath: "State"));
+            _grid.Columns.Add(TextCol("State", "StateDisplay", new DataGridLength(96), tipPath: "State"));
             _grid.Columns.Add(TextCol("Location", "GeoShort", new DataGridLength(0.6, DataGridLengthUnitType.Star), 90, tipPath: "GeoDisplay"));
 
             var actionCol = new DataGridTemplateColumn { Header = "Firewall", Width = new DataGridLength(90) };
@@ -212,7 +205,20 @@ namespace SMDWin.Views.Net
             btnFef.SetValue(FrameworkElement.CursorProperty, System.Windows.Input.Cursors.Hand);
             btnFef.AddHandler(Button.ClickEvent, new RoutedEventHandler(QuickBlock_Click));
             btnFef.SetBinding(ContentControl.ContentProperty, new System.Windows.Data.Binding("IsBlocked") { Converter = new BlockLabelConverter() });
-            actionTpl.VisualTree = btnFef;
+            // S170: Windows processes (lsass, services, System, svchost…) get no Block button: blocking them cuts the PC off
+            // the network or breaks Windows
+            btnFef.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("IsWindowsCritical") { Converter = new NotVisibleConverter() });
+            var cell = new FrameworkElementFactory(typeof(Grid));
+            cell.AppendChild(btnFef);
+            var sysTxt = new FrameworkElementFactory(typeof(TextBlock));
+            sysTxt.SetValue(TextBlock.TextProperty, MainWindow.PT("Windows"));
+            sysTxt.SetValue(TextBlock.FontSizeProperty, 11.5);
+            sysTxt.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            sysTxt.SetValue(FrameworkElement.ToolTipProperty, MainWindow.PT("A Windows process: it is not blocked here, the PC needs it"));
+            sysTxt.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            sysTxt.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("IsWindowsCritical") { Converter = new VisibleConverter() });
+            cell.AppendChild(sysTxt);
+            actionTpl.VisualTree = cell;
             actionCol.CellTemplate = actionTpl;
             _grid.Columns.Add(actionCol);
 
@@ -226,10 +232,21 @@ namespace SMDWin.Views.Net
             return root;
         }
 
+        private sealed class NotVisibleConverter : System.Windows.Data.IValueConverter
+        {
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => value is true ? Visibility.Collapsed : Visibility.Visible;
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
+        }
+        private sealed class VisibleConverter : System.Windows.Data.IValueConverter
+        {
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => value is true ? Visibility.Visible : Visibility.Collapsed;
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
+        }
+
         private class BlockLabelConverter : System.Windows.Data.IValueConverter
         {
             public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-                => (value is bool b && b) ? "Unblock" : "Block";
+                => (value is bool b && b) ? MainWindow.PT("Unblock") : MainWindow.PT("Block");
             public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
                 => throw new NotSupportedException();
         }
@@ -282,7 +299,8 @@ namespace SMDWin.Views.Net
                 _riskCol.Visibility = list.Any(x => !string.IsNullOrWhiteSpace(x.RiskIcon)) ? Visibility.Visible : Visibility.Collapsed;
             if (selPid != null) _grid.SelectedItem = list.FirstOrDefault(x => x.Pid == selPid);
             var mon = EtwNetMonitor.Instance;
-            _txtStatus.Text = $"{list.Count} / {_allEntries.Count} programs";
+            int programs = _allEntries.Select(e => e.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            _txtStatus.Text = MainWindow.PT("{0} programs · {1} processes", programs, _allEntries.Count) + (list.Count < _allEntries.Count && !_grouped ? " · " + MainWindow.PT("{0} shown", list.Count) : "");
             // the event session runs but Windows sends nothing (seen on some PCs): say so, the numbers come from the TCP counters
             if (mon.Running && mon.RawEvents == 0 && DateTime.UtcNow - mon.StartedUtc > TimeSpan.FromSeconds(30))
                 _txtStatus.Text += " · " + MainWindow.PT("Windows sends no network events here — traffic per program comes from the TCP counters only");

@@ -69,9 +69,9 @@ namespace SMDWin.Views.Net
 
             // three tiles: name, resolve time, average ping
             var tiles = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 0, 0, 10) };
-            tiles.Children.Add(Tile(T("DnsTileName", "NAME"), out _tileName));
-            tiles.Children.Add(Tile(T("DnsTileResolve", "RESOLVED IN"), out _tileResolve));
-            tiles.Children.Add(Tile(T("DnsTilePing", "PING (avg)"), out _tilePing));
+            tiles.Children.Add(Tile(MainWindow.PT("Name"), out _tileName));
+            tiles.Children.Add(Tile(MainWindow.PT("Resolved in"), out _tileResolve));
+            tiles.Children.Add(Tile(MainWindow.PT("Average ping"), out _tilePing));
             Grid.SetRow(tiles, 1); root.Children.Add(tiles);
 
             var body = new Grid();
@@ -91,27 +91,35 @@ namespace SMDWin.Views.Net
                 new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = addrBody },
                 "M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20 M2 12h20 M12 2c3 3 3 17 0 20 M12 2c-3 3-3 17 0 20", _btnOnline);
             left.Children.Add(addressCard);
-            _map = new WorldMapView { ConnectPoints = false, EmptyText = MainWindow.PT("The servers' places appear here after Lookup (approximate).") };
+            _map = new WorldMapView { ConnectPoints = false, WholeWorld = true, EmptyText = MainWindow.PT("The servers' places appear here after Lookup (approximate).") };
             var mapCard = NetWindowHelper.CardWithHead("Map", MainWindow.PT("Where the servers are (approximate)"), _map, "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20");
             mapCard.MinHeight = 200;
             Grid.SetColumn(left, 0); body.Children.Add(left);
 
+            // S170: the replies and the DNS servers side by side (narrower), the map below at a fixed share of the height —
+            // the left card no longer pushes them around, and the map is always the whole world
+            body.ColumnDefinitions[0].Width = new GridLength(0.9, GridUnitType.Star);
+            body.ColumnDefinitions[2].Width = new GridLength(1.1, GridUnitType.Star);
             var right = new Grid();
             right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10) });
-            right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(10) });
-            right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 200 });
+            var pair = new Grid();
+            pair.ColumnDefinitions.Add(new ColumnDefinition());
+            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+            pair.ColumnDefinitions.Add(new ColumnDefinition());
             _pings = new StackPanel();
             _pings.Children.Add(NetWindowHelper.Hint(T("DnsPingHint", "After Lookup, each reply appears here with its time.")));
             var pingCard = NetWindowHelper.CardWithHead(T("DnsPingCaption", "Ping test"), string.Format(T("DnsPingNameFmt", "{0} replies, one after another"), PingCount),
                 _pings, "M3 12h4l3-8 4 16 3-8h4");
-            Grid.SetRow(pingCard, 0); right.Children.Add(pingCard);
+            Grid.SetColumn(pingCard, 0); pair.Children.Add(pingCard);
             _resolvers = new StackPanel();
             var resolverCard = NetWindowHelper.CardWithHead(T("DnsResolverCaption", "Your DNS servers"), MainWindow.PT("DNS servers compared"),
                 new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _resolvers }, "M4 6h16 M4 12h16 M4 18h10");
-            Grid.SetRow(resolverCard, 2); right.Children.Add(resolverCard);
-            Grid.SetRow(mapCard, 4); right.Children.Add(mapCard);
+            Grid.SetColumn(resolverCard, 2); pair.Children.Add(resolverCard);
+            pingCard.VerticalAlignment = VerticalAlignment.Stretch; resolverCard.VerticalAlignment = VerticalAlignment.Stretch;
+            Grid.SetRow(pair, 0); right.Children.Add(pair);
+            Grid.SetRow(mapCard, 2); right.Children.Add(mapCard);
             Grid.SetColumn(right, 2); body.Children.Add(right);
             Grid.SetRow(body, 2); root.Children.Add(body);
 
@@ -124,7 +132,7 @@ namespace SMDWin.Views.Net
         private static Border Tile(string caption, out TextBlock value)
         {
             var sp = new StackPanel();
-            var cap = new TextBlock { Text = caption, FontSize = 10, FontWeight = FontWeights.SemiBold };
+            var cap = new TextBlock { Text = caption, FontSize = Ui.FontXS };
             cap.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             value = new TextBlock { Text = "—", FontSize = Ui.FontXXL, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) };
             value.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");

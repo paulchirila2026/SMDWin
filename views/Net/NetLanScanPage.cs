@@ -98,7 +98,9 @@ namespace SMDWin.Views.Net
                 Background = NetWindowHelper.Res("CardSurfaceBrush"),
                 Foreground = NetWindowHelper.Res("TextPrimaryBrush"),
                 BorderThickness = new Thickness(0), GridLinesVisibility = DataGridGridLinesVisibility.None,
-                RowHeight = 34, ColumnHeaderHeight = 38, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow
+                // S170: rows size to their text (at least 38 px): at a fixed 34 px "ping" and "Technology" lost the bottom
+                // of their letters, which read as blurred text
+                MinRowHeight = 38, ColumnHeaderHeight = 38, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow
             };
             var rowStyle = NetWindowHelper.DefaultRowStyle();
             var routerTrigger = new DataTrigger { Binding = new System.Windows.Data.Binding("IsRouter"), Value = true };
@@ -141,8 +143,15 @@ namespace SMDWin.Views.Net
             vendorStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Vendor")));
             vendorCol.ElementStyle = vendorStyle;
             _grid.Columns.Add(vendorCol);
-            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Ping (ms)"), Binding = new System.Windows.Data.Binding("PingDisplay"),Width = new DataGridLength(1, DataGridLengthUnitType.SizeToHeader), MinWidth = 110 });
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Status",    Binding = new System.Windows.Data.Binding("Status"),     Width = new DataGridLength(1, DataGridLengthUnitType.SizeToHeader), MinWidth = 80 });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Ping"), Binding = new System.Windows.Data.Binding("PingDisplay"),Width = new DataGridLength(1, DataGridLengthUnitType.SizeToHeader), MinWidth = 120 });
+            _grid.Columns.Add(new DataGridTextColumn { Header = "Status",    Binding = new System.Windows.Data.Binding("StatusDisplay"),     Width = new DataGridLength(1, DataGridLengthUnitType.SizeToHeader), MinWidth = 90 });
+            foreach (var col in _grid.Columns.OfType<DataGridTextColumn>())
+            {
+                var st = new System.Windows.Style(typeof(TextBlock), col.ElementStyle);
+                st.Setters.Add(new Setter(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center));
+                st.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, System.Windows.TextTrimming.CharacterEllipsis));
+                col.ElementStyle = st;
+            }
             _grid.MouseDoubleClick += LanDeviceGrid_DoubleClick;
 
             NetWindowHelper.EnableRightClickSelect(_grid);
@@ -184,9 +193,10 @@ namespace SMDWin.Views.Net
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(20,16,20,16), Margin = new Thickness(16, 10, 16, 16),
                 Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 32, ShadowDepth = 8, Direction = 270, Opacity = 0.45, Color = System.Windows.Media.Colors.Black },
+                // S170: at the right edge, so the IP / type / name columns stay visible
                 VerticalAlignment = VerticalAlignment.Top,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                MinWidth = 340, MaxWidth = 500,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                MinWidth = 340, MaxWidth = 440,
                 Visibility = Visibility.Collapsed
             };
             var detailRoot = new StackPanel();

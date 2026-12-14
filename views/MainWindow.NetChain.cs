@@ -76,7 +76,9 @@ namespace SMDWin.Views
                 string gw = active.HasGateway ? active.Gateway.Split(',')[0].Trim() : "";
                 string dnsSrv = active.Dns.Split(',', ' ').FirstOrDefault(x => x.Length > 0 && x != "—") ?? "";
                 var tRouter = gw.Length > 0 ? PingMedianMsAsync(gw, 1500) : Task.FromResult<long?>(null);
-                var tDns    = ResolveMsAsync("www.msftconnecttest.com", 3000);
+                // S170: the DNS server itself, asked directly (best of 2): the system lookup also timed the Windows cache and
+                // the first, cold resolution — 375 ms here while the same router answered in 3 ms on the DNS page
+                var tDns    = DnsServerMsAsync(dnsSrv);
                 var tNet    = PingMedianMsAsync("1.1.1.1", 2000);
                 string netHost = "1.1.1.1";
                 await Task.WhenAll(tRouter, tDns, tNet);
@@ -143,6 +145,16 @@ namespace SMDWin.Views
                 return r.Status == System.Net.NetworkInformation.IPStatus.Success ? Math.Max(1, r.RoundtripTime) : null;
             }
             catch (Exception ex) { AppLogger.Debug($"PingMsAsync {host}: {ex.Message}"); return null; }
+        }
+
+        private static async Task<long?> DnsServerMsAsync(string server)
+        {
+            if (System.Net.IPAddress.TryParse(server, out _))
+            {
+                int ms = await SMDWin.Services.NetConfigService.MeasureDnsAsync(server, 1500);
+                if (ms > 0) return ms;
+            }
+            return await ResolveMsAsync("www.msftconnecttest.com", 3000);   // no plain IPv4 server: the system lookup
         }
 
         private static async Task<long?> ResolveMsAsync(string host, int timeoutMs)
@@ -214,7 +226,7 @@ namespace SMDWin.Views
             if (_netTrafficChartReady) return;
             _netTrafficChartReady = true;
             // rounded upper limit + its label on the chart: shows how much a peak means
-            NetTrafficChart.NiceMax = peak => SMDWin.Services.ChartScale.NiceRateMaxKBs(peak, 500);   // at least 500 KB/s (4 Mbit/s): a few hundred KB/s of background traffic does not fill half the chart
+            NetTrafficChart.NiceMax = peak => SMDWin.Services.ChartScale.NiceRateMaxKBs(peak, 50);   // S170: at least 50 KB/s — with 500 the usual 1–30 KB/s lay flat on the bottom
             NetTrafficChart.ScaleText = SMDWin.Services.ChartScale.FormatRateKBs;
             ChartRangeMenu.Attach(NetTrafficChart, NetTrafficWindows, NetTrafficWindowSec, sec =>
             {

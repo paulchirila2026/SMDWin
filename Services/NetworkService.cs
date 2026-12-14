@@ -303,6 +303,31 @@ namespace SMDWin.Services
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "NetworkService.ArpMerge"); }
 
+                // S170: the devices found only in the ARP table had no name ("—" everywhere): reverse DNS, then NetBIOS, all at
+                // once, at most ~2 s together
+                try
+                {
+                    var nameless = found.Where(d => d.Hostname == "—").ToList();
+                    var lookups = nameless.Select(async d =>
+                    {
+                        try
+                        {
+                            var he = await System.Net.Dns.GetHostEntryAsync(d.IpAddress).WaitAsync(TimeSpan.FromSeconds(1.2), ct).ConfigureAwait(false);
+                            if (!string.IsNullOrEmpty(he?.HostName) && he.HostName != d.IpAddress) { d.Hostname = he.HostName; return; }
+                        }
+                        catch { /* no reverse name */ }
+                        try
+                        {
+                            string? nb = await TryGetNetBiosNameAsync(d.IpAddress, ct).ConfigureAwait(false);
+                            if (!string.IsNullOrEmpty(nb)) d.Hostname = nb;
+                        }
+                        catch { /* keep "—" */ }
+                    }).ToList();
+                    await Task.WhenAny(Task.WhenAll(lookups), Task.Delay(2500, ct)).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { AppLogger.Debug($"LAN names: {ex.Message}"); }
+
                 try { progress?.Report($"Scan complete — {found.Count} device(s) found."); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                 try
                 {
@@ -511,11 +536,7 @@ namespace SMDWin.Services
                 var wifi = WifiReader.Read(forceRefresh: true);
                 if (!wifi.IsConnected) return null;
                 // a single number (link speed); "1300/144 Mbps" did not say which is which
-                if (wifi.LinkSpeedMbps > 0 && wifi.TxLinkSpeedMbps > 0)
-                    return $"{Math.Max(wifi.LinkSpeedMbps, wifi.TxLinkSpeedMbps)} Mbps";
-                if (wifi.LinkSpeedMbps > 0)
-                    return $"{wifi.LinkSpeedMbps} Mbps";
-                return null;
+                return wifi.LinkMbps > 0 ? $"{wifi.LinkMbps} Mbps" : null;
             }
             catch (Exception ex) { AppLogger.Debug("NetworkService.GetWifiActualSpeedMbps: " + ex.Message); return null; }
         }

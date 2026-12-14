@@ -23,6 +23,9 @@ namespace SMDWin.Services
         // read directly from the WLAN API (ulTxRate), independent of the Windows language.
         public int    TxLinkSpeedMbps { get; set; }    // Tx link speed (Mbps)
         public string AdapterName   { get; set; } = "";
+        /// <summary>The one link speed shown everywhere (S170: Overview showed the higher of send / receive, the Wi-Fi tab only
+        /// the receive one, the report a third value): the higher of the two, as Windows' own Wi-Fi status does.</summary>
+        public int    LinkMbps => Math.Max(LinkSpeedMbps, TxLinkSpeedMbps);
         public string RssiBar       => Rssi >= -50 ? "▂▄▆█"
                                      : Rssi >= -65 ? "▂▄▆░"
                                      : Rssi >= -75 ? "▂▄░░"
@@ -57,6 +60,7 @@ namespace SMDWin.Services
 
         private enum WLAN_INTF_OPCODE : uint
         {
+            wlan_intf_opcode_channel_number     = 8,
             wlan_intf_opcode_current_connection = 7,
             wlan_intf_opcode_rssi               = 0x10000102,   // LONG, dBm — not on Microsoft's list of location-gated calls
         }
@@ -227,16 +231,39 @@ namespace SMDWin.Services
                                 _ => $"Auth{sec.dot11AuthAlgorithm}"
                             };
 
-                            // Channel from RSSI + PHY type heuristic
-                            // Real channel needs WlanGetNetworkBssList — aproximam
-                            result.Band = assoc.dot11PhyType switch
+                            // S170: the band from the real channel (the PHY type said "2.4 GHz" for 802.11ac — 8 is VHT, a 5 GHz
+                            // standard; 802.11ax works on every band). Only when the channel cannot be read: the PHY type.
+                            IntPtr pCh = IntPtr.Zero;
+                            try
                             {
-                                7 => "5 GHz",   // 802.11n/5GHz
-                                8 => "2.4 GHz", // 802.11n/2.4GHz
-                                9 => "5 GHz",   // 802.11ac
-                                10 => "6 GHz",  // 802.11ax/6GHz
-                                _ => assoc.dot11PhyType >= 9 ? "5 GHz" : "2.4 GHz"
-                            };
+                                if (WlanQueryInterface(hClient, ref guid, WLAN_INTF_OPCODE.wlan_intf_opcode_channel_number,
+                                        IntPtr.Zero, out _, out pCh, IntPtr.Zero) == 0 && pCh != IntPtr.Zero)
+                                    result.Channel = Marshal.ReadInt32(pCh);
+                            }
+                            catch (Exception chEx) { AppLogger.Debug($"WifiReader channel: {chEx.Message}"); }
+                            finally { if (pCh != IntPtr.Zero) WlanFreeMemory(pCh); }
+                            result.Band = result.Channel is >= 1 and <= 14 ? "2.4 GHz"
+                                        : result.Channel >= 32 ? "5 GHz"
+                                        : assoc.dot11PhyType switch
+                                        {
+                                            4 or 8 => "5 GHz",          // 802.11a, 802.11ac
+                                            5 or 6 => "2.4 GHz",        // 802.11b, 802.11g
+                                            _ => "",                    // 802.11n / ax: either band, unknown without the channel
+                                        };
+                            // the signal as dBm measured by the adapter, and the percentage from it — the same formula as the light
+                            // read (26 % on Overview and 40 % on the Wi-Fi tab came from two different formulas)
+                            IntPtr pR = IntPtr.Zero;
+                            try
+                            {
+                                if (WlanQueryInterface(hClient, ref guid, WLAN_INTF_OPCODE.wlan_intf_opcode_rssi,
+                                        IntPtr.Zero, out _, out pR, IntPtr.Zero) == 0 && pR != IntPtr.Zero)
+                                {
+                                    int rssi = Marshal.ReadInt32(pR);
+                                    if (rssi < 0 && rssi > -120) { result.Rssi = rssi; result.SignalPct = Math.Clamp((rssi + 100) * 2, 0, 100); }
+                                }
+                            }
+                            catch (Exception rEx) { AppLogger.Debug($"WifiReader rssi: {rEx.Message}"); }
+                            finally { if (pR != IntPtr.Zero) WlanFreeMemory(pR); }
                         }
                         finally { WlanFreeMemory(pConnData); }
                     }

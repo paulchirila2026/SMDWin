@@ -1410,11 +1410,19 @@ namespace SMDWin.Models
         public string NowDisplay => SendKBs + RecvKBs < 0.05 ? "—" : $"↓{Rate(RecvKBs)} ↑{Rate(SendKBs)}";
         private static string Rate(double kbs) => kbs >= 1024 ? $"{kbs / 1024:F1} MB/s" : kbs >= 10 ? $"{kbs:F0} KB/s" : $"{kbs:F1} KB/s";
         // TCP states in plain words, short enough for the column
-        public string StateDisplay => State switch
+        // S170: UDP has no state — it showed "UDP" in the State column; it is "Open" (a UDP port receives without a connection)
+        public string StateDisplay => SMDWin.Views.MainWindow.PT(State switch
         {
-            "ESTABLISHED" => "Connected", "LISTEN" => "Listening", "ACTIVE" => "Active", "UDP" => "UDP",
+            "ESTABLISHED" => "Connected", "LISTEN" => "Listening", "ACTIVE" => "Active", "UDP" => "Open (UDP)",
             "TIME_WAIT" => "Closing", "CLOSE_WAIT" => "Closing", "SYN_SENT" => "Connecting", "" => "—", _ => State,
-        };
+        });
+        /// <summary>"TCP+UDP" written so it fits: "TCP, UDP".</summary>
+        public string ProtocolDisplay => Protocol.Replace("+", ", ");
+        /// <summary>"*:*" (listening on every address) in words.</summary>
+        public string RemoteDisplay => RemoteEndpoint is "*:*" or "0.0.0.0:0" or "[::]:0" or "" ? SMDWin.Views.MainWindow.PT("listening on all") : RemoteEndpoint;
+        /// <summary>A Windows process that must never be blocked (it would cut the PC off the network or break Windows).</summary>
+        public bool IsWindowsCritical => ProcessName.ToLowerInvariant() is "system" or "svchost" or "lsass" or "services" or "wininit"
+            or "csrss" or "smss" or "winlogon" or "spoolsv" or "system idle process" or "idle" or "registry" or "dwm" or "lsaiso";
         public string EndpointsTip => $"Remote: {RemoteEndpoint}\nLocal: {LocalEndpoint}";
         public string GeoDisplay => string.IsNullOrEmpty(GeoCountry) ? "—"
             : string.IsNullOrEmpty(GeoCity) ? GeoCountry
@@ -1442,7 +1450,7 @@ namespace SMDWin.Models
 
         // e.g. "↑12 KB ↓3.4 MB" — each side in its own unit (small amounts read 0.0 MB before)
         public string TotalDisplay => (TotalSentMB + TotalRecvMB) > 0
-            ? $"↑{Amount(TotalSentMB)} ↓{Amount(TotalRecvMB)}" : "";
+            ? $"↑{Amount(TotalSentMB)} ↓{Amount(TotalRecvMB)}" : "—";
         private static string Amount(double mb) => mb >= 1024 ? $"{mb / 1024:F2} GB" : mb >= 1 ? $"{mb:F1} MB"
                                                  : mb * 1024 >= 1 ? $"{mb * 1024:F0} KB" : mb > 0 ? "<1 KB" : "0";
 
@@ -1835,7 +1843,12 @@ namespace SMDWin.Models
         public string TypeDisplay { get; set; } = "";
 
         // "ms" is added only to a number; "—" and "no ping" stay as they are
-        public string PingDisplay => int.TryParse(PingMs.Trim(), out _) ? $"{PingMs.Trim()} ms" : PingMs;
+        public string PingDisplay => int.TryParse(PingMs.Trim(), out _) ? $"{PingMs.Trim()} ms"
+            : PingMs.Trim() is "" or "—" ? "—" : SMDWin.Views.MainWindow.PT("no reply");
+        /// <summary>S170: "no ping" next to "Online" read as a contradiction — a device that does not answer ping but is in the
+        /// network table (ARP) is "seen", one that answers is "online".</summary>
+        public string StatusDisplay => Status != "Online" ? SMDWin.Views.MainWindow.PT(Status)
+            : int.TryParse(PingMs.Trim(), out _) ? SMDWin.Views.MainWindow.PT("Online") : SMDWin.Views.MainWindow.PT("Seen (ARP)");
         public string StatusColor  => Status == "Online" ? "#22C55E" : "#94A3B8";
     }
 

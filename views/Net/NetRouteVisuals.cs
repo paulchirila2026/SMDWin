@@ -31,6 +31,8 @@ namespace SMDWin.Views.Net
         private List<MapPoint> _points = new();
         public bool ConnectPoints { get; set; } = true;
         public string EmptyText { get; set; } = "";
+        /// <summary>Always the whole world, no zoom to the points (DNS page, S170: the zoom made the map jump and shrink).</summary>
+        public bool WholeWorld { get; set; }
 
         public void SetPoints(IEnumerable<MapPoint> pts) { _points = pts.ToList(); InvalidateVisual(); }
 
@@ -44,7 +46,7 @@ namespace SMDWin.Views.Net
 
             // the area to show: the points with a margin, at least 36° × 22°; the whole world without points
             double minLon = -170, maxLon = 190, minLat = -56, maxLat = 80;
-            if (_points.Count > 0)
+            if (_points.Count > 0 && !WholeWorld)
             {
                 minLon = _points.Min(p => p.Lon); maxLon = _points.Max(p => p.Lon);
                 minLat = _points.Min(p => p.Lat); maxLat = _points.Max(p => p.Lat);
