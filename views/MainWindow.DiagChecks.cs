@@ -38,6 +38,11 @@ namespace SMDWin.Views
         private DateTime _diagLastClockLogUtc = DateTime.MinValue;
 
         private ThrottleReason _diagLastReason = ThrottleReason.None;
+        private DateTime _diagLimitSinceUtc = DateTime.UtcNow;
+        private bool _diagLimitAlerted;
+        private readonly Queue<DateTime> _diagPowerSwitches = new();
+        /// <summary>The charger connection switched charger ↔ battery 6+ times in 2 minutes this session (Health shows it).</summary>
+        internal bool _diagPowerUnstable;
         private bool? _diagLastOnAc;
         private readonly Dictionary<ThrottleReason, double> _diagThrottleSecStress = new();
         private DateTime _diagLastThrottleUtc = DateTime.MinValue;
@@ -48,6 +53,8 @@ namespace SMDWin.Views
         private DateTime _diagBatteryLastUtc = DateTime.MinValue;
         private readonly List<string> _diagBatteryJumps = new();
         private bool _diagBatteryChecked;
+        private DateTime? _diagBusySinceUtc;
+        private DateTime _diagTopLoggedUtc = DateTime.MinValue;
 
         [DllImport("kernel32.dll")] private static extern bool GetSystemPowerStatus(out DiagPowerStatus sps);
         [StructLayout(LayoutKind.Sequential)]
@@ -78,6 +85,18 @@ namespace SMDWin.Views
             {
                 if (_diagLastOnAc != t.IsPluggedIn)
                 {
+                    // a connection that flickers: 6+ switches in 2 minutes = charger, power jack or battery contact
+                    if (_diagLastOnAc != null)
+                    {
+                        var nowU = DateTime.UtcNow;
+                        _diagPowerSwitches.Enqueue(nowU);
+                        while (_diagPowerSwitches.Count > 0 && (nowU - _diagPowerSwitches.Peek()).TotalSeconds > 120) _diagPowerSwitches.Dequeue();
+                        if (_diagPowerSwitches.Count >= 6 && !_diagPowerUnstable)
+                        {
+                            _diagPowerUnstable = true;
+                            LogAlert("Power unstable", $"{_diagPowerSwitches.Count} switches charger ↔ battery in 2 minutes — charger, power jack or battery");
+                        }
+                    }
                     AppLogger.Info("POWER: {0} (CPU clock {1} MHz, load {2:F0}%)", t.IsPluggedIn ? "on the charger" : "on battery",
                         t.FreqMHz > 0 ? t.FreqMHz.ToString("F0") : "—", float.IsFinite(load) ? load : 0);
                     _diagLastOnAc = t.IsPluggedIn;
@@ -88,9 +107,19 @@ namespace SMDWin.Views
                         _diagLastReason, t.Reason, t.FreqMHz > 0 ? t.FreqMHz.ToString("F0") : "—", t.MaxFreqMHz,
                         float.IsFinite(load) ? load : 0, float.IsFinite(temp) ? $"{temp:F0} °C" : "—",
                         t.IsPluggedIn ? "on the charger" : "on battery", t.OnlyOnCharger ? " (only on the charger)" : "");
-                    if (t.Reason == ThrottleReason.BdProchot || t.Reason == ThrottleReason.Thermal)
-                        LogAlert("CPU limited", $"{t.ReasonLabel} · {t.FreqMHz:F0} MHz · {(float.IsFinite(temp) ? $"{temp:F0} °C" : "—")} · {(t.IsPluggedIn ? "charger" : "battery")}");
                     _diagLastReason = t.Reason;
+                    _diagLimitSinceUtc = DateTime.UtcNow;
+                    _diagLimitAlerted = false;
+                }
+                // a limit counts (alert, report, Health) only after 10 s in a row: one reading at 800 MHz while the charger
+                // flickers is not a diagnosis (Acer of 14.12)
+                if ((t.Reason == ThrottleReason.BdProchot || t.Reason == ThrottleReason.Thermal) && !_diagLimitAlerted
+                    && (DateTime.UtcNow - _diagLimitSinceUtc).TotalSeconds >= 10)
+                {
+                    _diagLimitAlerted = true;
+                    if (t.Reason == ThrottleReason.BdProchot) { _boardLimitSnap = t; _boardLimitSeenUtc = DateTime.UtcNow; }
+                    LogAlert("CPU limited", $"{t.ReasonLabel} · {t.FreqMHz:F0} MHz · {(float.IsFinite(temp) ? $"{temp:F0} °C" : "—")} · {(t.IsPluggedIn ? "charger" : "battery")} · 10 s+"
+                        + (ThrottleDetector.BatteryUnresponsive ? " · the battery does not respond — likely the cause" : ""));
                 }
             }
             catch (Exception ex) { AppLogger.Debug($"NoteThrottleForLog: {ex.Message}"); }
@@ -151,17 +180,25 @@ namespace SMDWin.Views
                     }
                     else
                     {
+                        // busy for 30 s outside a test: which programs (Lenovo ideapad of 14.12: 100 % the whole session, cause unknown)
+                        if (load > 60) _diagBusySinceUtc ??= now; else _diagBusySinceUtc = null;
+                        if (_diagBusySinceUtc is DateTime bs && (now - bs).TotalSeconds >= 30 && (now - _diagTopLoggedUtc).TotalMinutes >= 5)
+                        {
+                            _diagTopLoggedUtc = now;
+                            _ = Task.Run(() => LogTopProcesses(load));
+                        }
                         _diagLastThrottleUtc = DateTime.MinValue;
                         _diagIdle.Add(p);
                         _diagIdle.RemoveAll(x => (now - x.T).TotalSeconds > 120);
+                        if (_diagCoolingPending && StressTestRunning) _diagCoolingPending = false;   // another test started: no cooling to measure
                         if (_diagCoolingPending && (now - _diagStressEndUtc).TotalSeconds >= 60)
                         {
                             _diagCoolingPending = false;
                             if (float.IsFinite(_diagTempAtStop) && cpuTemp > 0)
                             {
                                 float drop = _diagTempAtStop - cpuTemp;
-                                AppLogger.Info("CHECK cooling: {0:F0} °C at the end of the test → {1:F0} °C after 60 s (−{2:F0} °C){3}",
-                                    _diagTempAtStop, cpuTemp, drop,
+                                AppLogger.Info("CHECK cooling: {0:F0} °C at the end of the test → {1:F0} °C after 60 s ({2}{3:F0} °C){4}",
+                                    _diagTempAtStop, cpuTemp, drop >= 0 ? "−" : "+", Math.Abs(drop),
                                     drop < 8 && _diagTempAtStop >= 70 ? " — slow: the heatsink or the fan may not be moving the heat out" : "");
                             }
                         }
@@ -192,6 +229,61 @@ namespace SMDWin.Views
 
         private static string F0(float v) => float.IsFinite(v) && v > 0 ? v.ToString("F0") : "—";
 
+        /// <summary>The 5 programs using the most processor time over 2 s, plus memory in use — for a computer that is busy
+        /// without a test running.</summary>
+        private static void LogTopProcesses(float load)
+        {
+            try
+            {
+                var first = new Dictionary<int, (string name, TimeSpan cpu)>();
+                foreach (var p in System.Diagnostics.Process.GetProcesses())
+                {
+                    try { first[p.Id] = (p.ProcessName, p.TotalProcessorTime); } catch { /* protected process */ }
+                    finally { p.Dispose(); }
+                }
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                System.Threading.Thread.Sleep(2000);
+                double ms = sw.Elapsed.TotalMilliseconds * Environment.ProcessorCount;
+                var used = new List<(string name, double pct)>();
+                foreach (var p in System.Diagnostics.Process.GetProcesses())
+                {
+                    try
+                    {
+                        if (first.TryGetValue(p.Id, out var f))
+                            used.Add((f.name, (p.TotalProcessorTime - f.cpu).TotalMilliseconds / ms * 100));
+                    }
+                    catch { /* protected or gone */ }
+                    finally { p.Dispose(); }
+                }
+                var top = used.GroupBy(u => u.name).Select(g => (name: g.Key, pct: g.Sum(x => x.pct), n: g.Count()))
+                              .OrderByDescending(x => x.pct).Take(5);
+                double totalGb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0, usedPct = double.NaN;
+                try { using var av = new System.Diagnostics.PerformanceCounter("Memory", "Available MBytes"); usedPct = 100 - av.NextValue() / 1024.0 / Math.Max(0.1, totalGb) * 100; }
+                catch (Exception mex) { AppLogger.Debug(mex.Message); }
+                AppLogger.Info("CHECK busy without a test: load {0:F0}% for 30 s+ · memory {1:F0}% of {2:F1} GB · top: {3}",
+                    load, usedPct, totalGb,
+                    string.Join(", ", top.Select(t => $"{t.name}{(t.n > 1 ? $" ×{t.n}" : "")} {t.pct:F0}%")));
+            }
+            catch (Exception ex) { AppLogger.Debug($"LogTopProcesses: {ex.Message}"); }
+        }
+
+        private static bool? _isLaptopChassis;
+        /// <summary>Portable / laptop / notebook / convertible enclosure (SMBIOS chassis types), read once.</summary>
+        internal static bool IsLaptopChassis()
+        {
+            if (_isLaptopChassis.HasValue) return _isLaptopChassis.Value;
+            bool r = false;
+            try
+            {
+                using var q = WmiHelper.Searcher("SELECT ChassisTypes FROM Win32_SystemEnclosure", TimeSpan.FromSeconds(6));
+                foreach (System.Management.ManagementObject o in q.Get())
+                    if (o["ChassisTypes"] is ushort[] t && t.Any(x => x is 8 or 9 or 10 or 14 or 30 or 31 or 32)) r = true;
+            }
+            catch (Exception ex) { AppLogger.Debug($"IsLaptopChassis: {ex.Message}"); }
+            _isLaptopChassis = r;
+            return r;
+        }
+
         /// <summary>The summary at the end of a stress test.</summary>
         private void LogStressChecks(List<DiagPoint> stress, List<DiagPoint> idle, Dictionary<ThrottleReason, double> thrSec)
         {
@@ -214,19 +306,23 @@ namespace SMDWin.Views
                     lines.Add($"before the test (idle): CPU {Rng(idle.Select(x => x.Temp))} °C · load {Rng(idle.Select(x => x.Load))}% · clock {Rng(idle.Select(x => x.Clock))} MHz · fan {Rng(idle.Select(x => x.Fan))} rpm");
 
                 // 1. sensors that do not move between idle and full load
-                void Frozen(string name, Func<DiagPoint, float> sel, float tol)
+                float idleLoad = idle.Select(x => x.Load).Where(float.IsFinite).DefaultIfEmpty(100).Average();
+                bool reallyIdle = idle.Count >= 5 && idleLoad < 40;   // the "idle" window was often 100 % busy (start-up, self-test)
+                void Frozen(string name, Func<DiagPoint, float> sel, float tol, bool isClock = false)
                 {
-                    var a = idle.Select(sel).Where(float.IsFinite).Where(x => x > 0).ToList();
+                    var a = reallyIdle ? idle.Select(sel).Where(float.IsFinite).Where(x => x > 0).ToList() : new List<float>();
                     var b = underLoad.Select(sel).Where(float.IsFinite).Where(x => x > 0).ToList();
                     if (b.Count < 5) return;
                     bool flatLoad = b.Max() - b.Min() <= tol;
                     bool sameAsIdle = a.Count >= 5 && Math.Abs(a.Average() - b.Average()) <= tol && a.Max() - a.Min() <= tol;
                     if (flatLoad && (sameAsIdle || dur >= 120))
-                        lines.Add($"⚠ {name} does not move: {b.Average():F0} under load{(a.Count >= 5 ? $", {a.Average():F0} at idle" : "")} — a frozen sensor or a fixed (nominal) value");
+                        lines.Add(isClock
+                            ? $"ℹ {name} constant at {b.Average():F0} MHz under load{(a.Count >= 5 ? " and at idle" : "")} — a processor without Turbo (fixed clock) or a nominal-only reading"
+                            : $"⚠ {name} does not move: {b.Average():F0} under load{(a.Count >= 5 ? $", {a.Average():F0} at idle" : "")} — a frozen sensor or a fixed value");
                 }
                 Frozen("CPU temperature", x => x.Temp, 0.5f);
-                Frozen("CPU clock (sensors)", x => x.Clock, 1f);
-                Frozen("CPU clock (Windows)", x => x.KernelClock, 1f);
+                Frozen("CPU clock (sensors)", x => x.Clock, 1f, true);
+                Frozen("CPU clock (Windows)", x => x.KernelClock, 1f, true);
                 Frozen("fan", x => x.Fan, 1f);
 
                 // 2. values that do not fit together
@@ -264,7 +360,8 @@ namespace SMDWin.Views
                         (rise >= 35 ? " — very fast heating: dry thermal paste or a clogged heatsink are likely" : ""));
                 }
                 float maxT = stress.Select(x => x.Temp).Where(x => x > 0).DefaultIfEmpty(0).Max();
-                lines.Add($"maximum {maxT:F0} °C (alert limit during a test {CpuAlertThresholdC():F0} °C)");
+                lines.Add(maxT > 0 ? $"maximum {maxT:F0} °C (alert limit during a test {CpuAlertThresholdC():F0} °C)"
+                                   : "⚠ no processor temperature during the test — the sensor cannot be read on this computer");
 
                 AppLogger.Info("CHECK-SUMMARY stress test #{0}:\n  {1}", _diagStressCount, string.Join("\n  ", lines));
             }
@@ -278,7 +375,17 @@ namespace SMDWin.Views
             try
             {
                 var b = await _batterySvc.GetBatteryInfoAsync();
-                if (b == null || !b.Present) { AppLogger.Info("CHECK battery: no battery"); return; }
+                if (b == null || !b.Present)
+                {
+                    bool laptop = IsLaptopChassis();
+                    AppLogger.Info(laptop ? "CHECK battery: ⚠ a laptop without a detected battery — dead or disconnected; it will switch off if the charger moves"
+                                          : "CHECK battery: no battery (desktop)");
+                    return;
+                }
+                _lastBatteryInfo ??= b;
+                ThrottleDetector.BatteryUnresponsive = b.ReadIssue == "dead";
+                if (b.ReadIssue == "dead") LogAlert("Battery", "does not respond: 0 % and no capacity on the charger — probably dead; the laptop will switch off when unplugged");
+                if (b.ReadIssue == "misread") AppLogger.Warning("CHECK battery: ⚠ the charge reads {0} % — a wrong reading from the battery", b.ChargePercent);
                 var parts = new List<string> { $"{b.ChargePercent}%", b.IsAC ? "on the charger" : "on battery" };
                 if (b.DesignCapacityMWh > 0 && b.FullCapacityMWh > 0)
                     parts.Add($"capacity {b.FullCapacityMWh} of {b.DesignCapacityMWh} mWh ({100.0 * b.FullCapacityMWh / b.DesignCapacityMWh:F0}%)");

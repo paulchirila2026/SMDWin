@@ -841,11 +841,17 @@ namespace SMDWin.Services
 
                     var pohAttr = target.SmartAttributes.FirstOrDefault(a => a.Id == 0x09);
                     long powerOnHours = pohAttr?.RawValue ?? 0;
+                    foreach (var at in target.SmartAttributes)
+                    {
+                        at.DiskPowerOnHours = powerOnHours & 0xFFFFFFFF;
+                        if (at.Id == 0xF1 && at.Description.StartsWith("Total written", StringComparison.Ordinal))
+                            at.Description = $"Total written: {LifetimeData.Format(SsdLifeDetector.AttributeToBytes(at), CultureInfo.InvariantCulture)}";
+                    }
 
                     int[] backblazeTop5 = { 0x05, 0xBB, 0xBC, 0xC5, 0xC6 };
                     foreach (var attr in target.SmartAttributes)
                     {
-                        if (!backblazeTop5.Contains(attr.Id) || attr.RawValue <= 0) continue;
+                        if (!backblazeTop5.Contains(attr.Id) || attr.RawValue <= 0 || attr.RawImplausible) continue;
                         if (attr.ThresholdValue > 0) continue; // already handled above with the real threshold — no double penalty
 
                         int penalty;
@@ -889,7 +895,7 @@ namespace SMDWin.Services
                     foreach (var attr in target.SmartAttributes)
                     {
                         bool badBlockKind = attr.Id is 0x05 or 0xC5 or 0xC6 or 0xBB || attr.IsRuntimeBadBlock;
-                        if (!badBlockKind || attr.RawValue <= 0) continue;
+                        if (!badBlockKind || attr.RawValue <= 0 || attr.RawImplausible) continue;
                         bool alreadyScored = attr.ThresholdValue == 0 && attr.Id is 0x05 or 0xBB or 0xC5 or 0xC6;
                         if (alreadyScored) continue;
                         if (attr.IsRuntimeBadBlock && target.SmartAttributes.Any(a => a.Id == 0x05 && a.RawValue == attr.RawValue))
@@ -899,7 +905,7 @@ namespace SMDWin.Services
                         rawNotes.Add($"0x{attr.Id:X2} raw={attr.RawValue} -{penalty}");
                     }
                     // data the drive could not recover: never "healthy"
-                    bool lostData = target.SmartAttributes.Any(a => a.Id is 0xBB or 0xC6 && a.RawValue > 0);
+                    bool lostData = target.SmartAttributes.Any(a => a.Id is 0xBB or 0xC6 && a.RawValue > 0 && !a.RawImplausible);
                     if (lostData && score > 79) { score = 79; rawNotes.Add("uncorrectable errors → at most 79 %"); }
                     if (rawNotes.Count > 0) scoreSource += "; raw counts: " + string.Join(", ", rawNotes);
                 }
@@ -1752,11 +1758,11 @@ namespace SMDWin.Services
 
             if (predictFail)
                 return LiteralTexts.Translate("The disk itself reported that it may fail soon (SMART failure prediction).");
-            if (uncorrectable != null && uncorrectable.RawValue > 0)
+            if (uncorrectable != null && uncorrectable.RawValue > 0 && !uncorrectable.RawImplausible)
                 return string.Format(LiteralTexts.Translate("{0} sector(s) with uncorrectable errors (SMART 0xC6)."), uncorrectable.RawValue);
-            if (realloc != null && realloc.RawValue > 0)
+            if (realloc != null && realloc.RawValue > 0 && !realloc.RawImplausible)
                 return string.Format(LiteralTexts.Translate("{0} reallocated sector(s) — they were bad and the disk replaced them internally (SMART 0x05)."), realloc.RawValue);
-            if (pending != null && pending.RawValue > 0)
+            if (pending != null && pending.RawValue > 0 && !pending.RawImplausible)
                 return string.Format(LiteralTexts.Translate("{0} sector(s) waiting to be reallocated (SMART 0xC5) — possibly bad, not confirmed yet."), pending.RawValue);
             return LiteralTexts.Translate("One or more SMART attributes are below the normal threshold.");
         }

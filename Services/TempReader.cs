@@ -434,6 +434,7 @@ namespace SMDWin.Services
                     _lhmFreqStaleCount = 0;
                 }
 
+                bool closedCleanly = false;
                 bool closeDone = RunWithHardTimeout($"ReinitLhm #{attemptId} Close()", 3000, () =>
                 {
                     bool gotLock = false;
@@ -442,15 +443,26 @@ namespace SMDWin.Services
                         System.Threading.Monitor.TryEnter(_globalNativeAccessLock, 2500, ref gotLock);
                         if (!gotLock)
                         {
-                            AppLogger.Warning($"ReinitLhm #{attemptId} Close(): could not take the global LHM lock within 2.5s — skipping the explicit Close() (oldComputer will eventually be collected by the GC).");
+                            AppLogger.Warning($"ReinitLhm #{attemptId} Close(): could not take the global LHM lock within 2.5s — the re-init is put off.");
                             return;
                         }
                         try { oldComputer?.Close(); } catch (Exception ex) { AppLogger.Debug($"ReinitLhm #{attemptId} Close() exception: {ex.Message}"); }
+                        closedCleanly = true;
                     }
                     finally { if (gotLock) System.Threading.Monitor.Exit(_globalNativeAccessLock); }
                 });
-                if (!closeDone)
-                    AppLogger.Warning($"ReinitLhm #{attemptId}: Close() did not return within 3s — ABANDONED (orphan thread), continuing with the re-init anyway.");
+                if (!closeDone || !closedCleanly)
+                {
+                    // S166: opening a second sensor library while the first one is still inside a native read is what ended the
+                    // program without a trace on the Acer of 14.12 ("_readLock busy" then nothing). Keep the old one and try later.
+                    if (oldComputer != null && !closeDone)
+                        AppLogger.Warning($"ReinitLhm #{attemptId}: Close() did not return within 3s — the old sensor library is still busy; re-init put off.");
+                    // lock not free: the old library is intact, keep using it; Close() stuck: it is half-closed, use none for now
+                    _computer = closeDone ? oldComputer : null;
+                    _lhmWarmedUp = _computer != null;
+                    sw.Stop();
+                    return;
+                }
 
                 var mode = _currentMode;
                 bool initDone = RunWithHardTimeout($"ReinitLhm #{attemptId} TryInitLhm()", 5000, () =>

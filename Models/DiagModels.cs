@@ -190,6 +190,8 @@ namespace SMDWin.Models
         public bool?  Prefail      { get; set; }
         /// <summary>Capacity of the disk the attribute belongs to (bytes): bounds what "data written" can plausibly be.</summary>
         public ulong  DiskCapacityBytes { get; set; }
+        /// <summary>Power-on hours of the disk (0x09), to tell a "data written" value that is far too small for its age.</summary>
+        public long   DiskPowerOnHours { get; set; }
         /// <summary>true for an NVMe SSD whose written / read data (0xF1 / 0xF2) come in NVMe data units (512,000 bytes), not
         /// sectors — e.g. NVMe seen through a RAID controller.</summary>
         public bool   NvmeDataUnits { get; set; }
@@ -206,10 +208,31 @@ namespace SMDWin.Models
         //          (e.g. Power Cycles) but is worth watching
         // Red    = confirmed problem — non-zero ReallocatedSectors, Pending, Uncorrectable
         //          OR CurrentValue ≤ ThresholdValue (the disk will fail soon)
+        /// <summary>A sector counter (0x05, 0xC5, 0xC6, 0xBB) whose raw value cannot be a count: the same byte repeated
+        /// (Kingston SNS4151S332G, Phison S9: 0xC5 = 0x64646464 = 1,684,300,900) or more sectors than the disk has. smartctl and
+        /// CrystalDiskInfo show such values as they are; SMDWin ignores them instead of calling a good disk critical.</summary>
+        public bool RawImplausible
+        {
+            get
+            {
+                if (Id is not (0x05 or 0xC5 or 0xC6 or 0xBB) || RawValue <= 0) return false;
+                ulong r = (ulong)RawValue & 0xFFFF_FFFF_FFFF;
+                if (r > 0xFFFF)
+                {
+                    byte b0 = (byte)r; int n = 0; bool same = true;
+                    for (ulong v = r; v != 0; v >>= 8, n++) if ((byte)v != b0) { same = false; break; }
+                    if (same && n >= 3) return true;
+                }
+                ulong sectors = DiskCapacityBytes / (ulong)Math.Max(512, SectorBytes);
+                return sectors > 0 && r > sectors;
+            }
+        }
+
         public string TrafficLightColor
         {
             get
             {
+                if (RawImplausible) return "#22C55E";
                 // If Current ≤ Threshold (and the threshold is a valid > 0) = pre-fail
                 if (ThresholdValue > 0 && CurrentValue <= ThresholdValue)
                     return Prefail == false ? "#F59E0B" : "#EF4444"; // an old-age attribute at its limit is wear, not a failure
@@ -257,6 +280,7 @@ namespace SMDWin.Models
         /// <summary>Friendly explanation for an ordinary user, shown in the "What it means" column.</summary>
         public string FriendlyDescription => Id switch
         {
+            0x05 or 0xC5 or 0xC6 or 0xBB when RawImplausible => P("The raw value {0} cannot be a sector count — a reading error of the disk, ignored", N(RawValue)),
             0x01 => RawValue == 0 ? P("No read errors — OK") : P("Raw counter {0} — judge by the normalized value vs. threshold (large raw values are normal on many drives)", N(RawValue)),
             0x05 => RawValue == 0 ? P("No bad sectors — OK") : P("⚠ {0} bad sector(s) remapped — disk may be failing", RawValue),
             0x09 => P("{0} hours powered on ({1} days)", N(RawValue), N(RawValue / 24)),
@@ -1216,6 +1240,15 @@ namespace SMDWin.Models
         public double DischargePowerW   { get; set; }
         public int?   WearPct           { get; set; }
         public bool   IsFull            { get; set; }
+
+        /// <summary>What is wrong with the reading itself (laptops of 14.12): "misread" — a charge above 100 % (Lenovo V110 138 %,
+        /// Dell 160 %); "dead" — on the charger the battery reports 0 % and no capacity (ASUS X712: Windows shows 100 %, the laptop
+        /// shuts off when unplugged; ThinkPad T570). Empty when the reading looks sane.</summary>
+        public string ReadIssue =>
+            !Present ? ""
+            : ChargePercent > 100 ? "misread"
+            : ChargePercent <= 0 && IsAC && FullCapacityMWh <= 0 ? "dead"
+            : "";
 
         public string ChargeColor   => ChargePercent >= 60 ? "#22C55E" : ChargePercent >= 20 ? "#F59E0B" : "#EF4444";
         public string WearColor     => !WearPct.HasValue ? "#6B7280" : WearPct <= 15 ? "#22C55E" : WearPct <= 35 ? "#F59E0B" : "#EF4444";

@@ -48,6 +48,45 @@ namespace SMDWin.Services
             return false;
         }
 
+        /// <summary>Why the processor temperature cannot be read, in plain words (ThinkPad T570 of 14.12: PawnIO installed, zero
+        /// temperature sensors). Checks, in order: the processor maker, the sensor driver installed / running, Windows Memory
+        /// Integrity, Windows' list of blocked drivers.</summary>
+        public static string NoCpuTempReason(string? cpuName)
+        {
+            static string PT(string en, params object?[] a) { string t = LiteralTexts.Translate(en); return a.Length > 0 ? string.Format(t, a) : t; }
+            try
+            {
+                string cpu = cpuName ?? "";
+                // AMD A-series / E-series of family 15h–16h (A6-7310, A8-7410, E1/E2): the sensor library has no reader for them
+                if (System.Text.RegularExpressions.Regex.IsMatch(cpu, @"AMD\s+(A\d+|E\d+|E-\d+|GX-|Athlon\s+\d{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                    return PT("this older AMD processor does not report its temperature to Windows");
+                if (!IsInstalled())
+                    return PT("the sensor driver (PawnIO) is not installed");
+                string state = "";
+                try
+                {
+                    using var sc = new System.ServiceProcess.ServiceController("PawnIO");
+                    state = sc.Status.ToString();
+                }
+                catch { state = "missing"; }
+                bool hvci = false, blocklist = false;
+                try
+                {
+                    using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity");
+                    hvci = k?.GetValue("Enabled") is int e && e == 1;
+                    using var c = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Config");
+                    blocklist = c?.GetValue("VulnerableDriverBlocklistEnable") is int b && b == 1;
+                }
+                catch { /* not readable */ }
+                AppLogger.Info("CHECK cpu temperature: none — PawnIO service {0} · Memory Integrity {1} · driver blocklist {2} · {3}", state, hvci ? "on" : "off", blocklist ? "on" : "off/default", cpu);
+                if (state != "Running")
+                    return hvci ? PT("the sensor driver is installed but does not run — Windows Memory Integrity may block it")
+                                : PT("the sensor driver is installed but does not run — a restart of Windows usually starts it");
+                return PT("the sensor driver runs, but it does not know this processor or motherboard");
+            }
+            catch (Exception ex) { AppLogger.Debug("NoCpuTempReason: " + ex.Message); return ""; }
+        }
+
         /// <summary>
         /// Runs the PawnIO installer silently, with UAC (bundled copy first, download as a fallback).
         /// Returns true if the installer ran successfully (exit code 0).

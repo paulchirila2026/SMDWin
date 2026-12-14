@@ -96,6 +96,7 @@ namespace SMDWin.Views
                 TxtBatDeviceName.Text = string.IsNullOrWhiteSpace(info.Name) ? "" : $"{info.Name}";
 
             _lastBatteryInfo = info;
+            ThrottleDetector.BatteryUnresponsive = info.ReadIssue == "dead";
             TxtBatCharge.Text  = $"{info.ChargePercent}%";
             TxtBatCharge.SetResourceReference(TextBlock.ForegroundProperty, BatteryBlocks.ZoneOf(info.ChargePercent) switch
             {

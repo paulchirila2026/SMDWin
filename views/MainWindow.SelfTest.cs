@@ -256,6 +256,8 @@ namespace SMDWin.Views
                     {
                         var snap = await Task.Run(() => _tempReader?.Read(), ct);
                         float? load = snap?.CpuLoadPct;
+                        // the busy time from Windows too: the sensor load can stay low on a laptop held at a low clock
+                        if (CheckLoadPct > 0 && (!load.HasValue || CheckLoadPct > load.Value)) load = CheckLoadPct;
                         if (load.HasValue && load.Value > 0)
                         {
                             maxLoad = Math.Max(maxLoad, load.Value);
@@ -283,9 +285,12 @@ namespace SMDWin.Views
             else
             {
                 double avg = sumLoad / samples;
-                string verdict = maxLoad >= 90 ? "✔" : "⚠";
-                log($"  {verdict} CPU load — max {maxLoad:F0}%, avg {avg:F0}%" +
-                    (maxLoad < 90 ? "  (below 90% — check whether CpuStressor uses all cores on this laptop)" : ""));
+                // the stress test leaves one thread free for the interface: with 8 threads the ceiling is ~88 %, with 4 ~75 %
+                int thr = Math.Max(1, Environment.ProcessorCount);
+                double expected = Math.Min(90, 100.0 * (thr - 1) / thr - 5);
+                string verdict = maxLoad >= expected ? "✔" : "⚠";
+                log($"  {verdict} CPU load — max {maxLoad:F0}%, avg {avg:F0}% (expected ≥ {expected:F0}% with one of {thr} threads left free)" +
+                    (maxLoad < expected ? "  (low — check whether CpuStressor uses all cores on this laptop)" : ""));
             }
 
             if (uiSamples > 0)

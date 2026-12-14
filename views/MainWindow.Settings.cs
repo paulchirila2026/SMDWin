@@ -631,10 +631,19 @@ namespace SMDWin.Views
                                         : PT("Stress test finished — {0} errors", totalErr), problems: totalErr > 0);
         }
 
+        private System.Windows.Threading.DispatcherTimer? _updateSpeedDebounce;
         private void OnSystemPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
         {
             // power plugged in / unplugged: "Slower on battery" changes the read rate
-            if (e.Mode == Microsoft.Win32.PowerModes.StatusChange) { _ = Dispatcher.BeginInvoke(new Action(ApplyUpdateSpeed)); return; }
+            if (e.Mode == Microsoft.Win32.PowerModes.StatusChange)
+            {
+                // a charger that flickers sends a change every few seconds (Acer of 14.12: 68 switches): wait for 10 quiet seconds
+                _updateSpeedDebounce?.Stop();
+                _updateSpeedDebounce ??= new System.Windows.Threading.DispatcherTimer(TimeSpan.FromSeconds(10), System.Windows.Threading.DispatcherPriority.Background,
+                    (_, _) => { _updateSpeedDebounce?.Stop(); ApplyUpdateSpeed(); }, Dispatcher);
+                _ = Dispatcher.BeginInvoke(new Action(() => _updateSpeedDebounce?.Start()));
+                return;
+            }
             if (e.Mode != Microsoft.Win32.PowerModes.Suspend && e.Mode != Microsoft.Win32.PowerModes.Resume) return;
             bool suspend = e.Mode == Microsoft.Win32.PowerModes.Suspend;
             // The event comes on another thread; the stop goes through the UI (the same handlers as the buttons).

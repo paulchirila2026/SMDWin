@@ -289,7 +289,11 @@ namespace SMDWin.Services
             // The real frequency from the sensors, when available, replaces the Windows counter. Without it, a counter stuck at a
             // fixed value under variable load (learned fixed clock) says nothing about throttling: it is treated as "no frequency",
             // and the verdict rests on temperature only.
-            if (float.IsFinite(sensorClockMHz) && sensorClockMHz > 100f)
+            // Exception: the Windows effective clock (nominal × % Processor Performance, an average over the interval) far below the
+            // sensor value — the sensors read an instant per core and can jump 400 ↔ 3800 MHz while the processor really runs at
+            // ~600 MHz (ASUS X712 of 14.12, held back by a dead battery). The lower, averaged value is the honest one then.
+            bool windowsMuchLower = freqMHz > 0f && perfPct > 1f && float.IsFinite(sensorClockMHz) && sensorClockMHz > freqMHz * 1.6f && freqMHz < 1500f;
+            if (float.IsFinite(sensorClockMHz) && sensorClockMHz > 100f && !windowsMuchLower)
             {
                 freqMHz = sensorClockMHz;
                 freqPct = 0f;
@@ -553,12 +557,18 @@ namespace SMDWin.Services
 
         /// <summary>The explanation for a board limit: what is happening, the likely causes for the current situation (only on
         /// the charger / on the charger / on battery / a desktop), and the checks in order, cheapest first.</summary>
+        /// <summary>The battery reports 0 % and no capacity on the charger (set by the battery page / checks). Many laptops then
+        /// keep the processor slow even on the charger (ASUS X712, ThinkPad T570 of 14.12).</summary>
+        public static bool BatteryUnresponsive { get; set; }
+
         private string BoardLimitDetail(float freqMHz, float temp, bool pluggedIn, bool hasBattery)
         {
             string t = float.IsNaN(temp) ? "—" : $"{temp:F0} °C";
             string what = PT("The processor runs at {0} MHz under load while it stays cool ({1}). The limit comes from the motherboard, not from the temperature (BD PROCHOT).", freqMHz.ToString("F0"), t);
             string causes;
-            if (!hasBattery)
+            if (BatteryUnresponsive)
+                causes = PT("The battery does not respond (probably dead). Many laptops keep the processor slow when the battery cannot help the charger — a new battery usually brings back the normal speed.");
+            else if (!hasBattery)
                 causes = PT("Possible causes: the power circuit on the motherboard or the BIOS settings.");
             else if (pluggedIn && _fullSpeedSeenOnBattery && !_boardLimitSeenOnBattery)
                 causes = PT("It happens only on the charger: on battery the processor reached its normal speed. Possible causes: the charger is not recognised (not original, too little power, damaged cable or centre pin), the power jack or the charging circuit on the motherboard.");

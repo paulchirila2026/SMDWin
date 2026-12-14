@@ -280,6 +280,17 @@ namespace SMDWin.Views
                     st.SetResourceReference(TextBlock.ForegroundProperty,
                         charging || (plugged && p >= 99) ? "StatusOkBrush" : !plugged && p >= 0 && p < 20 ? "StatusCritBrush"
                         : "TextSecondaryBrush");   // running on battery is not a warning by itself
+                    // Windows can show 100 % for a battery that is dead (ASUS X712 of 14.12): the battery's own reading wins
+                    if (_lastBatteryInfo?.ReadIssue == "dead")
+                    {
+                        st.Text = PT("Does not respond — probably dead");
+                        st.SetResourceReference(TextBlock.ForegroundProperty, "StatusCritBrush");
+                    }
+                    else if (_lastBatteryInfo?.ReadIssue == "misread")
+                    {
+                        st.Text = PT("Charge misread by the battery");
+                        st.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush");
+                    }
                 }
                 if (FindName("DashGaugeBat") is PercentGauge g)
                 {

@@ -268,10 +268,10 @@ namespace SMDWin.Views
         private void SampleThrottleAndStressRuns(float cpuTempRaw, float gpuTemp)
         {
             SampleStressRuns(cpuTempRaw, gpuTemp, _lastThrottle);
-            DiagSample(cpuTempRaw, _cachedCpuPct);   // the read / interpretation checks (MainWindow.DiagChecks)
+            DiagSample(cpuTempRaw, CheckLoadPct);   // the read / interpretation checks (MainWindow.DiagChecks)
             CheckStressThermalStop(cpuTempRaw, gpuTemp);
             if (_tempReader != null) _throttleDetector.TjMaxC = _tempReader.EstimatedTjMaxC;
-            float load = _cachedCpuPct;
+            float load = CheckLoadPct;   // busy time: the clock-weighted value hides a processor held at 600 MHz
             float temp = cpuTempRaw;   // the raw value, not the average: the detector wants the current temperature
             // the real core frequency (sensors): on many processors the Windows counter shows only the base frequency
             float clock = _lastTempSnap?.CpuFreqMHz is float f && f > 0 ? f : float.NaN;
@@ -284,7 +284,6 @@ namespace SMDWin.Views
                     if (tsnap != null)
                     {
                         _lastThrottle = tsnap;
-                        if (tsnap.Reason == SMDWin.Services.ThrottleReason.BdProchot) { _boardLimitSnap = tsnap; _boardLimitSeenUtc = DateTime.UtcNow; }
                         NoteThrottleForLog(tsnap, load, temp);
                     }
                 }
@@ -528,6 +527,19 @@ namespace SMDWin.Views
                 _penDashCpuTemp = IsMonoChartMode
                     ? GetSparkPen(MakeChartPen(56, 138, 221, 1.5), cpuTemp, ChartValKind.Temp)
                     : MakeChartPen((byte)rgb.Item1, (byte)rgb.Item2, (byte)rgb.Item3, 2.0);
+            }
+            // no processor temperature after a minute (old AMD A-series / E-series, family 16h, of 14.12): say so instead of an empty dial
+            if (!float.IsNaN(cpuTemp) && cpuTemp > 0) _cpuTempEverSeen = true;
+            else if (!_cpuTempEverSeen && (DateTime.Now - _appStartedAt).TotalSeconds > 60)
+            {
+                if (FindName("CpuTempPillText") is TextBlock noT) SetStateLabel(noT, PT("no sensor"), (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"));
+                _noCpuTempReason ??= PawnIOService.NoCpuTempReason(_summary?.Cpu);
+                if (FindName("TxtDashCpuMinMax") is TextBlock noMM)
+                {
+                    noMM.Text = PT("No temperature");
+                    noMM.ToolTip = string.IsNullOrEmpty(_noCpuTempReason) ? null : PT("The processor temperature cannot be read: {0}.", _noCpuTempReason);
+                }
+                if (FindName("TxtDashHwCpuTemp") is TextBlock noHw) noHw.Text = "—";
             }
             if (!float.IsNaN(gpuTemp) && FindName("GpuTempPill") is Border gtp && FindName("GpuTempPillText") is TextBlock gtpt)
             {

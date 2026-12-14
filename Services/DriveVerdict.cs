@@ -80,6 +80,7 @@ namespace SMDWin.Services
                 bool atThreshold = a.ThresholdValue > 0 && a.CurrentValue <= a.ThresholdValue;
                 if (atThreshold && a.Prefail != false) { red.Add(a.Name); continue; }
                 if (atThreshold) { amber.Add(a.Name); continue; }
+                if (a.RawImplausible) { notes.Add(a.Name); continue; }   // 0x64646464: not a count
                 if (a.Id is 0x05 or 0xC5 or 0xC6 or 0xBB || a.IsRuntimeBadBlock)
                 {
                     if (a.RawValue >= SmartAttributeEntry.ManyBadThreshold(a.Id)) red.Add(a.Name);
@@ -154,17 +155,40 @@ namespace SMDWin.Services
             if (d.SmartctlEnduranceUsed is int eu && eu >= 0) return Math.Max(0, 100 - eu);
 
             var named = d.SmartAttributes.FirstOrDefault(x => x.NameSaysLife && (x.SmartctlName ?? "").Length > 0 && x.CurrentValue is > 0 and <= 100);
-            if (named != null) return named.CurrentValue;
+            if (named != null) return Plausible(named, d);
 
             string model = d.Model ?? "";
             SmartAttributeEntry? A(byte id) => d.SmartAttributes.FirstOrDefault(x => x.Id == id);
             bool skHynix = model.Contains("hynix", StringComparison.OrdinalIgnoreCase) || model.StartsWith("HFS", StringComparison.OrdinalIgnoreCase);
             if (skHynix && A(0xE9) is { } h && (h.RawValue & 0xFF) is > 0 and <= 100) return (int)(h.RawValue & 0xFF);
-            if (A(0xE7) is { } e7 && e7.CurrentValue is > 0 and <= 100) return e7.CurrentValue;
+            if (A(0xE7) is { } e7 && e7.CurrentValue is > 0 and <= 100) return Plausible(e7, d);
             if (model.Contains("Samsung", StringComparison.OrdinalIgnoreCase) && A(0xB1) is { } b1 && b1.CurrentValue is > 0 and <= 100) return b1.CurrentValue;
             if ((model.Contains("INTEL", StringComparison.OrdinalIgnoreCase) || model.Contains("Solidigm", StringComparison.OrdinalIgnoreCase))
                 && A(0xE9) is { } e9 && e9.CurrentValue is > 0 and <= 100) return e9.CurrentValue;
             return null;
+        }
+
+        /// <summary>The life an attribute reports, checked against how much the disk was really used. Kingston A400 (Phison S11)
+        /// keeps the WEAR in the normalized value of 0xE7 and the life left in the raw one (Dell of 14.12: normalized 3, raw 97,
+        /// 2.1 TB written on 224 GB = 9 full writes). When the two add up to 100 and the disk was written fewer than 150 times
+        /// its size, a life of 20 % or less cannot be real: the other value is the life left.</summary>
+        internal static int Plausible(SmartAttributeEntry a, DiskHealthEntry d)
+        {
+            int norm = a.CurrentValue;
+            long raw = a.RawValue & 0xFF;
+            if (norm > 20 || raw is < 1 or > 100 || Math.Abs(norm + raw - 100) > 1) return norm;
+            double writes = -1;
+            var w = d.SmartAttributes.FirstOrDefault(x => x.Id == 0xF1);
+            if (w != null && d.SizeBytes > 0)
+            {
+                double b = SsdLifeDetector.AttributeToBytes(w);
+                if (b > 0) writes = b / d.SizeBytes;
+            }
+            // the average erase count says the same where the written data is not known (rated: a few hundred to 3,000)
+            var erase = d.SmartAttributes.FirstOrDefault(x => x.Id is 0xAD or 0xA7 || (x.SmartctlName ?? "").Contains("Avg", StringComparison.OrdinalIgnoreCase) && (x.SmartctlName ?? "").Contains("Erase", StringComparison.OrdinalIgnoreCase));
+            long avgErase = erase != null ? erase.RawValue & 0xFFFF : -1;
+            bool lightlyUsed = (writes >= 0 && writes < 150) || (writes < 0 && avgErase is >= 0 and < 150);
+            return lightlyUsed ? (int)raw : norm;
         }
 
         /// <summary>The NVMe critical warning is only the temperature bit (0x02): heat, not a failing drive.</summary>

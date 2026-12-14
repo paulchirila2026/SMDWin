@@ -18,12 +18,21 @@ namespace SMDWin.Services
     public static class SelfTestArchive
     {
         /// <summary>The log lines written since this SMDWin started (the daily log on a USB stick also holds other PCs).</summary>
-        public static string SessionLog(string logPath)
+        public static string SessionLog(string logPath, DateTime? from = null)
         {
             if (string.IsNullOrEmpty(logPath) || !File.Exists(logPath)) return "";
-            DateTime since;
-            try { since = Process.GetCurrentProcess().StartTime.AddSeconds(-5); }
-            catch (Exception ex) { AppLogger.Debug($"SessionLog start time: {ex.Message}"); return ReadShared(logPath); }
+            DateTime since, until = DateTime.MaxValue;
+            if (from is DateTime f)
+            {
+                // a past session: from its start to the start of this one
+                since = f.AddSeconds(-5);
+                try { until = Process.GetCurrentProcess().StartTime.AddSeconds(-1); } catch { /* whole file after since */ }
+            }
+            else
+            {
+                try { since = Process.GetCurrentProcess().StartTime.AddSeconds(-5); }
+                catch (Exception ex) { AppLogger.Debug($"SessionLog start time: {ex.Message}"); return ReadShared(logPath); }
+            }
 
             var sb = new StringBuilder();
             bool keep = false;
@@ -32,7 +41,7 @@ namespace SMDWin.Services
                 // a new entry starts with "2026-12-08 18:27:22.123"; lines without a time belong to the entry above
                 if (line.Length >= 19 && DateTime.TryParseExact(line.AsSpan(0, 19), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture,
                         DateTimeStyles.AssumeLocal, out var t))
-                    keep = t >= since;
+                    keep = t >= since && t <= until;
                 if (keep) sb.Append(line).Append('\n');
             }
             return sb.ToString();

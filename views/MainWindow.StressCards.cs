@@ -287,6 +287,15 @@ namespace SMDWin.Views
                 else if (FindName("StGpuChartLoad") is MiniLineChart gl2 && double.IsFinite(gl2.Peak)) { StSetText("TxtStGpuHotKey", "Max load"); StSetText("TxtStGpuHot", $"{gl2.Peak:F0}%"); }
                 else { StSetText("TxtStGpuHotKey", "Hot spot"); StSetText("TxtStGpuHot", "—"); }
                 StSetStatus("TxtStGpuStatus", gt, warnG, false, gl, _gpuStress.IsRunning);
+                // the test was started but the card never ran a single batch (Toshiba C55D AMD R5 of 14.12): say so
+                if (_gpuStress.StartedUtc is DateTime gs && (DateTime.UtcNow - gs).TotalSeconds > 10 && _gpuStress.DispatchHz == 0
+                    && FindName("TxtStGpuStatus") is TextBlock gst)
+                {
+                    gst.Text = PT("Does not run on this card");
+                    gst.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush");
+                    if (!_gpuStressNoRunLogged) { _gpuStressNoRunLogged = true; AppLogger.Warning("CHECK graphics stress: ⚠ started but the card ran no work in 10 s — driver missing or too old"); }
+                }
+                else if (_gpuStress.StartedUtc == null) _gpuStressNoRunLogged = false;
             }
             catch (Exception ex) { AppLogger.Debug($"UpdateStressCards: {ex.Message}"); }
         }
@@ -358,6 +367,7 @@ namespace SMDWin.Views
             if (name.EndsWith("Note", StringComparison.Ordinal)) t.ToolTip = string.IsNullOrEmpty(text) ? null : text;
         }
 
+        private bool _gpuStressNoRunLogged;
         private void StSetStatus(string name, float? temp, float warn, bool throttled, float? load, bool underTest = false)
         {
             if (FindName(name) is not TextBlock t) return;

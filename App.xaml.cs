@@ -274,6 +274,7 @@ namespace SMDWin
         protected override void OnExit(System.Windows.ExitEventArgs e)
         {
             try { AppLogger.Info("SMDWin exiting (code {Code})", e.ApplicationExitCode); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+            SMDWin.Services.AppLogger.MarkCleanExit();
             // an ETW session outlives the process that started it: stop it, or it keeps collecting until the next start of SMD Win
             try { SMDWin.Services.EtwNetMonitor.Instance.Stop(); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
             try { AppLogger.Shutdown(); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }

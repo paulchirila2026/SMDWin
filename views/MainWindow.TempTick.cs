@@ -1034,10 +1034,19 @@ namespace SMDWin.Views
                 }
                 else
                 {
-                    if (FindName("FanRowsContainer") is System.Windows.Controls.StackPanel fanContainerHide && fanContainerHide.Children.Count > 0)
+                    // no fan reported (all 12 laptops of 14.12): one clear line instead of an empty space
+                    if (FindName("FanRowsContainer") is System.Windows.Controls.StackPanel fanContainerHide && !(fanContainerHide.Children.Count == 1 && fanContainerHide.Children[0] is TextBlock { Tag: "NoFans" }))
                     {
                         fanContainerHide.Children.Clear();
                         _lastFanNames.Clear();
+                        var none = new TextBlock
+                        {
+                            Tag = "NoFans", Margin = new Thickness(12, 6, 12, 6), TextWrapping = TextWrapping.Wrap,
+                            FontSize = (double)FindResource("FontSizeS"),
+                            Text = PT("Fans: speed cannot be read on this computer — the board does not report it to Windows. Listen to them or watch the temperature."),
+                        };
+                        none.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                        fanContainerHide.Children.Add(none);
                     }
                 }
 

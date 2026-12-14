@@ -160,6 +160,9 @@ namespace SMDWin.Views
                     AddText(zip, Path.GetFileName(reportPath), R(ReadSharedText(reportPath)));
                     // only this session: the daily log on a USB stick also holds the other PCs it ran on
                     AddText(zip, "smdwin-log.txt", R(SelfTestArchive.SessionLog(Path.Combine(AppLogger.LogDirectory, $"smdwin-{DateTime.Now:yyyyMMdd}.log"))));
+                    // the session before ended without closing: its log goes along (it is the one that shows what happened)
+                    if (AppLogger.PreviousSessionCrashedStart is DateTime crashed)
+                        AddText(zip, "smdwin-log-previous-session.txt", R(SelfTestArchive.SessionLog(Path.Combine(AppLogger.LogDirectory, $"smdwin-{crashed:yyyyMMdd}.log"), crashed)));
                     AddShared(zip, SettingsService.SettingsFilePath, "settings.json");
                     AddText(zip, "lhm-report.txt", R(ReadSharedText(AppPaths.Data("lhm-report.txt"))));   // fan / Super I/O diagnosis
                     if (extras != null)

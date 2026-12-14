@@ -384,7 +384,13 @@ namespace SMDWin.Services
         }
 
         public static double AttributeToBytes(SmartAttributeEntry e)
-            => LifetimeData.Bytes(e.RawValue, e.SmartctlName, e.SectorBytes, e.NvmeDataUnits, e.DiskCapacityBytes);
+        {
+            double b = LifetimeData.Bytes(e.RawValue, e.SmartctlName, e.SectorBytes, e.NvmeDataUnits, e.DiskCapacityBytes);
+            // "2 GB written" in 2,549 hours (Kingston SNS4151S332G of 14.12): Windows alone writes more — the unit is unknown, so
+            // the value is not shown rather than shown wrong
+            if (b > 0 && e.Id == 0xF1 && e.DiskPowerOnHours > 500 && b < e.DiskPowerOnHours * 5e6) return -1;
+            return b;
+        }
 
         public static double LbasToGB(long rawLbas)
         {

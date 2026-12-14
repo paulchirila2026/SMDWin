@@ -1714,6 +1714,12 @@ namespace SMDWin.Views
                     gpu.Mark = BenchmarkScore.Mean(gpu.Marks);
                 }
                 if (!string.IsNullOrWhiteSpace(gr.AdapterName)) gpu.Device = gr.AdapterName;
+                if (GpuPackage.IsBasicDriver(gpu.Device))
+                {
+                    // the Windows fallback display adapter draws in software: its numbers say nothing about the card
+                    gpu.Values = new string?[3]; gpu.Marks = new double?[3]; gpu.Mark = null;
+                    AppLogger.Warning("CHECK graphics: ⚠ no video card driver (Microsoft Basic Display Adapter) — graphics marks not given");
+                }
                 string[] gNames = { "3D render", "Compute", "Texture / memory" }, gUnits = { "frames/s", "GFLOPS", "GB/s" };
                 var gScales = new[] { BenchmarkScore.GpuRender, BenchmarkScore.GpuCompute, BenchmarkScore.GpuMemory };
                 for (int gi = 0; gi < 3; gi++)
@@ -1802,7 +1808,10 @@ namespace SMDWin.Views
                 if (pre.Count > 0) _benchDoneChips.Add(("⚠ " + PT("Tested in conditions that lower the marks"), "StatusCheckBrush"));
                 if (errors > 0) _benchDoneChips.Add(("⚠ " + PT("{0} calculation errors — possible hardware instability", errors), "StatusProblemBrush"));
                 if (_benchDiskSkipReason != null && !cancelled) _benchDoneChips.Add(("⚠ " + PT("Storage test skipped"), "StatusCheckBrush"));
-                if (_benchComps[3].Mark == null && !cancelled) _benchDoneChips.Add((PT("the graphics test could not run"), "StatusCheckBrush"));
+                // no video driver (HP AMD of 14.12: Microsoft Basic Display Adapter, 0 GFLOPS): the cause, not a weak card
+                if (!cancelled && GpuPackage.IsBasicDriver(_benchComps[3].Device))
+                    _benchDoneChips.Add(("⚠ " + PT("The video card driver is not installed — the graphics test cannot measure it"), "StatusProblemBrush"));
+                else if (_benchComps[3].Mark == null && !cancelled) _benchDoneChips.Add((PT("the graphics test could not run"), "StatusCheckBrush"));
                 if (_benchRec != null)
                 {
                     _benchRec.General = BenchmarkScore.Mean(_benchComps.Select(c => c.Mark));

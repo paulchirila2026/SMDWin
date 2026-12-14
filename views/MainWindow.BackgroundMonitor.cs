@@ -281,6 +281,10 @@ namespace SMDWin.Views
                     catch { _cpuPerfCounter = null; _cpuPerfCounterName = "none"; }
                 }
                 try { _cpuPerfCounter?.NextValue(); } catch (Exception logEx) { AppLogger.Warning(logEx, "_cpuPerfCounter?.NextValue();"); }
+                // the time the processor is busy, NOT weighted by the clock: "% Processor Utility" shows 35 % for a processor that is
+                // busy all the time at 600 MHz (ASUS X712, ThinkPad T570 of 14.12) — the checks (limiting, stress, summaries) need this one
+                try { _cpuBusyCounter = new System.Diagnostics.PerformanceCounter("Processor", "% Processor Time", "_Total"); _cpuBusyCounter.NextValue(); }
+                catch (Exception exB) { _cpuBusyCounter = null; AppLogger.Debug($"% Processor Time unavailable: {exB.Message}"); }
                 System.Threading.Thread.Sleep(500);
                 _cpuCounterPrimed = true;
 
@@ -378,6 +382,11 @@ namespace SMDWin.Views
                             {
                                 _cachedCpuPct = Math.Max(0f, Math.Min(100f, rawCpu));
                             }
+                        }
+                        if (_cpuBusyCounter != null && _cpuCounterPrimed)
+                        {
+                            try { _cachedCpuBusyPct = Math.Max(0f, Math.Min(100f, _cpuBusyCounter.NextValue())); }
+                            catch (Exception exB) { AppLogger.Debug($"% Processor Time: {exB.Message}"); }
                         }
 
                         // GPU — lazy-init on background thread

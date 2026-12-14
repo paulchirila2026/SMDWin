@@ -199,6 +199,7 @@ namespace SMDWin.Views
 
         // ── PerformanceCounters — polled on background thread, never on UI thread ──
         private System.Diagnostics.PerformanceCounter? _cpuPerfCounter;
+        private System.Diagnostics.PerformanceCounter? _cpuBusyCounter;   // "% Processor Time": busy time, not weighted by the clock
         private List<System.Diagnostics.PerformanceCounter>? _gpuCounters;
         private List<System.Diagnostics.PerformanceCounter>? _gpuEncodeCounters;
         private List<System.Diagnostics.PerformanceCounter>? _gpuDecodeCounters;
@@ -234,6 +235,12 @@ namespace SMDWin.Views
 
         // Cached results written by background thread, read by UI thread (volatile = no lock needed)
         private volatile float _cachedCpuPct    = -1f;
+        private volatile float _cachedCpuBusyPct = -1f;
+        private bool _cpuTempEverSeen;
+        private string? _noCpuTempReason;
+        private readonly DateTime _appStartedAt = DateTime.Now;   // for the checks; the display keeps _cachedCpuPct (as Task Manager)
+        /// <summary>The load for the checks: busy time when known, else the displayed value.</summary>
+        private float CheckLoadPct => _cachedCpuBusyPct >= 0 ? _cachedCpuBusyPct : _cachedCpuPct;
         private int _loadDivCount; private double _loadDivSumPc, _loadDivSumLhm; private float _loadDivMaxAbs;
         private DateTime _loadDivLastLogUtc = DateTime.UtcNow;
         private volatile float _cachedGpuPct    = -1f;

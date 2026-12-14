@@ -68,6 +68,63 @@ namespace SMDWin.Services
                 System.Reflection.Assembly.GetExecutingAssembly()
                     .GetName().Version?.ToString() ?? "?",
                 logDir);
+            CheckPreviousSession(logDir);
+        }
+
+        // ── a session that ended without closing (Acer of 14.12: the program vanished during the self-test, nothing in the log) ──
+        private static string? _sessionMarker;
+        /// <summary>When the previous session ended without closing: its start time (the self-test adds its log).</summary>
+        public static DateTime? PreviousSessionCrashedStart { get; private set; }
+
+        private static void CheckPreviousSession(string logDir)
+        {
+            try
+            {
+                _sessionMarker = Path.Combine(logDir, "session.running");
+                if (File.Exists(_sessionMarker) && DateTime.TryParse(File.ReadAllText(_sessionMarker).Trim(), System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.RoundtripKind, out var prev))
+                {
+                    PreviousSessionCrashedStart = prev;
+                    _log?.Warning("PREVIOUS SESSION: started {Start:dd.MM HH:mm:ss} and ended without closing — looking for the cause in the Windows log", prev);
+                    _ = System.Threading.Tasks.Task.Run(() => LogWindowsCrashRecords(prev));
+                }
+                File.WriteAllText(_sessionMarker, DateTime.Now.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            catch (Exception ex) { _log?.Debug("CheckPreviousSession: {Msg}", ex.Message); }
+        }
+
+        /// <summary>A clean close: the marker goes away (App exit).</summary>
+        public static void MarkCleanExit()
+        {
+            try { if (_sessionMarker != null && File.Exists(_sessionMarker)) File.Delete(_sessionMarker); } catch { /* best effort */ }
+        }
+
+        /// <summary>Application Error (1000), .NET Runtime (1026) and Windows Error Reporting (1001) records for SMDWin.exe since the
+        /// previous start: the faulting module and exception code tell a sensor-driver crash from one in the program.</summary>
+        private static void LogWindowsCrashRecords(DateTime since)
+        {
+            try
+            {
+                string t = since.ToUniversalTime().AddSeconds(-5).ToString("o");
+                var q = new System.Diagnostics.Eventing.Reader.EventLogQuery("Application", System.Diagnostics.Eventing.Reader.PathType.LogName,
+                    $"*[System[(EventID=1000 or EventID=1026 or EventID=1001) and TimeCreated[@SystemTime>='{t}']]]");
+                int n = 0;
+                using var r = new System.Diagnostics.Eventing.Reader.EventLogReader(q);
+                for (var e = r.ReadEvent(); e != null && n < 6; e = r.ReadEvent())
+                {
+                    using (e)
+                    {
+                        string msg = "";
+                        try { msg = e.FormatDescription() ?? ""; } catch { }
+                        if (msg.IndexOf("SMDWin", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        n++;
+                        msg = System.Text.RegularExpressions.Regex.Replace(msg, @"\s+", " ");
+                        _log?.Warning("PREVIOUS SESSION crash record ({Id}, {Time:dd.MM HH:mm:ss}): {Msg}", e.Id, e.TimeCreated, msg.Length > 600 ? msg[..600] : msg);
+                    }
+                }
+                if (n == 0) _log?.Information("PREVIOUS SESSION: no crash record for SMDWin.exe in the Windows log (power loss, forced close or the PC restarted)");
+            }
+            catch (Exception ex) { _log?.Debug("LogWindowsCrashRecords: {Msg}", ex.Message); }
         }
 
         public static void Shutdown()

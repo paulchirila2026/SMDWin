@@ -19,7 +19,8 @@ namespace SMDWin.Views
         // the alert state is asked from several places (raw and smoothed temperature): one journal line a minute at most
         private DateTime _cpuAlertLoggedUtc = DateTime.MinValue, _gpuAlertLoggedUtc = DateTime.MinValue;
 
-        private bool StressTestRunning => _cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning;
+        // the benchmark loads the processor and the graphics card just as hard: same thresholds (Lenovo / ProBook of 14.12)
+        private bool StressTestRunning => _cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning || _benchRunning;
 
         /// <summary>The processor alert threshold now (°C): the setting, or TjMax − 5 during a stress test.</summary>
         private float CpuAlertThresholdC()
@@ -48,6 +49,8 @@ namespace SMDWin.Views
         /// <summary>True when the graphics card temperature should be shown as an alert now.</summary>
         private bool IsGpuTempAlert(float tempC)
         {
+            // an integrated graphics card without its own sensor shows the processor temperature: one alert is enough
+            if (_lastTempSnap?.GpuSensorName?.Contains("≈ CPU", StringComparison.Ordinal) == true) return false;
             bool on = EvalTempAlert(tempC, GpuAlertThresholdC(), ref _gpuHotSinceUtc, false);
             if (on != _gpuAlertWasOn)
             {
