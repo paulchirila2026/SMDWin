@@ -149,8 +149,8 @@ namespace SMDWin.Views
         public DeviceSketch()
         {
             IsVisibleChanged += (_, _) => UpdateTimer();
-            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdateTimer(); };
-            Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; Unhook(); };
+            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UiActivity.Changed -= UpdateTimer; UiActivity.Changed += UpdateTimer; UpdateTimer(); };
+            Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; UiActivity.Changed -= UpdateTimer; Unhook(); };
         }
 
         private void OnTheme() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
@@ -174,7 +174,7 @@ namespace SMDWin.Views
 
         private void UpdateTimer()
         {
-            bool animate = Animate && IsVisible && IsLoaded && Animations;
+            bool animate = Animate && IsVisible && IsLoaded && Animations && !UiActivity.Paused;
             if (animate && !_hooked) { _last = _clock.Elapsed.TotalSeconds; CompositionTarget.Rendering += OnFrame; _hooked = true; }
             else if (!animate) Unhook();
         }
@@ -872,7 +872,7 @@ namespace SMDWin.Views
             if (_busyUntil == double.MaxValue) _busyUntil = now + 3;
             if (hot.Any(h => h) || justFinished) _busyUntil = now + 4;
             if (_finaleAt > 0) _busyUntil = Math.Max(_busyUntil, _finaleAt + 4);
-            if (now < _busyUntil && !_hooked && Animate && IsVisible && IsLoaded && Animations)
+            if (now < _busyUntil && !_hooked && Animate && IsVisible && IsLoaded && Animations && !UiActivity.Paused)
             { _last = now; CompositionTarget.Rendering += OnFrame; _hooked = true; }
             double Blend(int i) => anim ? Math.Clamp((now - _doneAt[i]) / 0.6, 0, 1) : 1;
             double RingFill(int i) => anim ? Ease((now - _doneAt[i] - 0.3) / 0.8) : 1;

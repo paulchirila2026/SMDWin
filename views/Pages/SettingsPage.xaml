@@ -38,7 +38,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <StackPanel x:Name="SetColLeft" Grid.Column="0">
-              <StackPanel x:Name="SetPanelGeneral" HorizontalAlignment="Stretch">
+              <Grid x:Name="SetPanelGeneral" HorizontalAlignment="Stretch">
                 <Border x:Name="SetCardGeneral" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -110,8 +110,8 @@
                   </Border>
                   </StackPanel>
                 </Border>
-              </StackPanel>
-              <StackPanel x:Name="SetPanelAppearance" HorizontalAlignment="Stretch">
+              </Grid>
+              <Grid x:Name="SetPanelAppearance" HorizontalAlignment="Stretch">
                 <Border x:Name="SetCardAppearance" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -274,10 +274,10 @@
                   </Border>
                   </StackPanel>
                 </Border>
-              </StackPanel>
+              </Grid>
               </StackPanel>
               <StackPanel x:Name="SetColRight" Grid.Column="2">
-              <StackPanel x:Name="SetPanelAlerts" HorizontalAlignment="Stretch">
+              <Grid x:Name="SetPanelAlerts" HorizontalAlignment="Stretch">
                 <Border x:Name="SetCardAlerts" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -332,19 +332,10 @@
                       </StackPanel>
                     </DockPanel>
                   </Border>
-                  <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
-                    <DockPanel>
-                      <Border Style="{StaticResource SetRowControl}"><Border/></Border>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource SetRowTitle}" Text="Other alerts"/>
-                        <TextBlock Style="{StaticResource SetRowDesc}" Text="Disk errors, low disk space, thermal throttling, internet connection loss"/>
-                      </StackPanel>
-                    </DockPanel>
-                  </Border>
                   </StackPanel>
                 </Border>
-              </StackPanel>
-              <StackPanel x:Name="SetPanelWidget" HorizontalAlignment="Stretch">
+              </Grid>
+              <Grid x:Name="SetPanelWidget" HorizontalAlignment="Stretch">
                 <Border x:Name="SetCardWidget" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -399,9 +390,10 @@
                   </Border>
                   </StackPanel>
                 </Border>
-              </StackPanel>
+              </Grid>
               <!-- Advanced: the few technician options, here with the rest (there is no second page any more) -->
-              <StackPanel x:Name="SetPanelAdvanced" HorizontalAlignment="Stretch">
+              <Grid x:Name="SetPanelAdvanced" HorizontalAlignment="Stretch">
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Border x:Name="SetCardAdvanced" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -474,7 +466,7 @@
             <!-- Cards that are not part of Settings for now: the developer window shows them (Settings > Moved here). They stay in the
                  tree, collapsed, so that the code that reads and writes their controls keeps working. -->
             <StackPanel x:Name="SetMovedHolder" Visibility="Collapsed">
-              <StackPanel x:Name="SetPanelSensors" HorizontalAlignment="Stretch">
+              <Grid x:Name="SetPanelSensors" HorizontalAlignment="Stretch">
                 <Border x:Name="SetCardSensors" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -505,8 +497,8 @@
                   </Border>
                   </StackPanel>
                 </Border>
-              </StackPanel>
-              <StackPanel x:Name="SetPanelData" HorizontalAlignment="Stretch">
+              </Grid>
+              <Grid x:Name="SetPanelData" HorizontalAlignment="Stretch">
                 <Border x:Name="SetCardData" Style="{StaticResource SetCard}">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
@@ -536,7 +528,7 @@
                   </Border>
                   </StackPanel>
                 </Border>
-              </StackPanel>
+              </Grid>
             </StackPanel>
                         <StackPanel><TextBlock Style="{StaticResource SetRowDesc}" Text="Address or website" Margin="0,0,0,4"/><TextBox x:Name="TxtWorkshopContact" Style="{StaticResource VanillaTextBoxStyle}" Height="32" Padding="9,0" VerticalContentAlignment="Center" MaxLength="120" LostFocus="WorkshopField_LostFocus" KeyDown="WorkshopField_KeyDown" ToolTip="Shown under the name on HTML reports and in the diagnostic package. Press Enter to save."/></StackPanel>
                         <TextBlock x:Name="TxtWorkshopSaved" Margin="0,8,0,0" Style="{StaticResource SetRowDesc}" TextTrimming="CharacterEllipsis" Text="Shown on: Hardware report PDF · Stress test PDF · diagnostic package · Health report" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
@@ -544,7 +536,7 @@
                     </Border>
                   </StackPanel>
                 </Border>
-              <Border x:Name="BdrRestartAdmin" Visibility="Collapsed" Style="{StaticResource SetCard}">
+              <Border Grid.Row="1" x:Name="BdrRestartAdmin" Visibility="Collapsed" Style="{StaticResource SetCard}">
                 <DockPanel Margin="0,12">
                   <Viewbox Style="{StaticResource SetRowIcon}"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M3,5.75 C3,5.34 3.34,5 3.75,5 Q7.74,5 11.55,2.15 C11.82,1.95 12.18,1.95 12.45,2.15 Q16.26,5 20.25,5 C20.66,5 21,5.34 21,5.75 L21,11 C21,16 18.04,19.68 12.27,21.95 A0.8,0.8 0 0 1 11.73,21.95 C5.96,19.68 3,16 3,11 Z M4.5,6.48 L4.5,11 C4.5,15.26 6.95,18.38 12,20.44 C17.05,18.38 19.5,15.26 19.5,11 L19.5,6.48 A14.4,14.4 0 0 1 12,3.68 A14.4,14.4 0 0 1 4.5,6.48"/></Viewbox>
                   <Border Style="{StaticResource SetRowControl}"><ui:Button Appearance="Secondary" Padding="14,5" Click="AdminModeBadge_Click" Content="Restart as Administrator" ToolTip="Re-launch SMD Win with Administrator privileges"/></Border>
@@ -554,7 +546,7 @@
                   </StackPanel>
                 </DockPanel>
               </Border>
-              </StackPanel>
+              </Grid>
               </StackPanel>
             </Grid>
 

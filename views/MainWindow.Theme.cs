@@ -494,9 +494,35 @@ namespace SMDWin.Views
                     // S170: Metal never uses Mica — the wallpaper colour coming through made the metal look tinted
                     bool useMica = ThemeManager.IsWindows11() && ThemeManager.StyleName != "Graphite";
                     bool isDark  = ThemeManager.IsDark(SettingsService.Current.ThemeName);
-                    ApplyMicaWindowBackground(useMica);
+                    // S173: the order avoids a black window (seen choosing Metal on Light): turning Mica ON, the backdrop is
+                    // switched on before the window turns transparent; turning it OFF, the opaque background is drawn first and
+                    // the backdrop is removed only after that frame is on screen
                     ThemeManager.ApplyTitleBarColor(helper.Handle, SettingsService.Current.ThemeName);
-                    ThemeManager.ApplyMica(helper.Handle, useMica, isDark);
+                    if (useMica)
+                    {
+                        ThemeManager.ApplyMica(helper.Handle, true, isDark);
+                        try
+                        {
+                            if (System.Windows.Interop.HwndSource.FromHwnd(helper.Handle)?.CompositionTarget is { } ct0
+                                && ct0.BackgroundColor != System.Windows.Media.Colors.Transparent)
+                                ct0.BackgroundColor = System.Windows.Media.Colors.Transparent;
+                        }
+                        catch (Exception ex) { AppLogger.Debug($"Mica on background: {ex.Message}"); }
+                        ApplyMicaWindowBackground(true);
+                    }
+                    else
+                    {
+                        ApplyMicaWindowBackground(false);
+                        try
+                        {
+                            if (System.Windows.Interop.HwndSource.FromHwnd(helper.Handle)?.CompositionTarget is { } ct
+                                && Background is System.Windows.Media.SolidColorBrush sb)
+                                ct.BackgroundColor = sb.Color;
+                        }
+                        catch (Exception ex) { AppLogger.Debug($"Mica off background: {ex.Message}"); }
+                        var h = helper.Handle;
+                        Dispatcher.InvokeAsync(() => ThemeManager.ApplyMica(h, false, isDark), System.Windows.Threading.DispatcherPriority.ContextIdle);
+                    }
                 }
             }
             catch (Exception ex) { AppLogger.Debug(ex.Message); }

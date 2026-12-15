@@ -73,9 +73,10 @@ namespace SMDWin.Services
         public static void Load()
         {
             AppPaths.MigrateLegacyData();
+            bool existed = File.Exists(SettingsPath);
             try
             {
-                if (File.Exists(SettingsPath))
+                if (existed)
                 {
                     var json = File.ReadAllText(SettingsPath);
                     Current = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
@@ -190,7 +191,7 @@ namespace SMDWin.Services
             {
                 // v10 → v11: reset CloseToTray to false — previous migration had forced it true
                 // for all existing users. Now we respect the user's choice (default: off).
-                Current.CloseToTray = false;
+                if (existed) Current.CloseToTray = false;   // S173: a new install keeps the new default (to the notification area)
                 Current.SettingsVersion = 11;
                 Save();
             }

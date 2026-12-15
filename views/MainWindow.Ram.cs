@@ -104,7 +104,7 @@ namespace SMDWin.Views
                             };
                             TxtRamChannel.ToolTip = PT(channelInfo.Description);
                             TxtRamChannel.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
-                                channelInfo.Status == SMDWin.Services.DualChannelStatus.SingleChannel ? "StatusWarnBrush" : "TextPrimaryBrush");
+                                "TextPrimaryBrush");   // S173: information, not a warning
                         }
                         if (FindName("TxtRamChannelAdvice") is System.Windows.Controls.TextBlock chAdv)
                         {

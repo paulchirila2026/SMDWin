@@ -618,8 +618,10 @@ namespace SMDWin.Views
             r.Status = SI("StatusOk", "OK");
             try
             {
-                if (RamDiagnosticsService.DetectChannelMode(_tileRams).Status == DualChannelStatus.SingleChannel)
-                { r.Status = SI("StatusSingleChannel", "Single channel"); r.StatusBrush = "StatusCheckBrush"; }
+                // S173: one slot (most thin laptops) — nothing to add, no note; a free slot — information, not a warning
+                if (slots.Count > 1 && slots.Any(m => m.IsEmpty)
+                    && RamDiagnosticsService.DetectChannelMode(_tileRams).Status == DualChannelStatus.SingleChannel)
+                { r.Status = SI("StatusSingleChannel", "Single channel"); r.StatusBrush = "TextSecondaryBrush"; }
             }
             catch (Exception ex) { AppLogger.Debug($"SystemInfo table memory status: {ex.Message}"); }
             return r;

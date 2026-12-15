@@ -179,11 +179,11 @@ namespace SMDWin.Views
         }
 
         /// <summary>One device on one line: icon, name and category (or the problem in words), driver version, date and age,
-        /// wake, state. Click: the details; right click or ⋯: every action.</summary>
+        /// wake, state. Click: the details; right click: every action.</summary>
         private FrameworkElement DeviceRow(DeviceManagerEntry d, bool problem)
         {
             var g = new Grid { MinHeight = 30 };
-            foreach (var w in new[] { 26.0, -1, 170, 150, 120, 36 })
+            foreach (var w in new[] { 26.0, -1, 170, 150, 120 })   // S173: no "⋯" column (the right-click menu has every action)
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
 
             string cat = GetSimplifiedCategory(d);
@@ -242,14 +242,11 @@ namespace SMDWin.Views
                 wake.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                 state.Children.Add(wake);
             }
+            state.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;   // S173: the state at the right edge
             Grid.SetColumn(state, 4); g.Children.Add(state);
 
-            var more = new Button { Content = "⋯", Padding = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = PT("More actions") };
-            more.Style = TryFindResource("GhostButtonStyle") as Style;
-            System.Windows.Automation.AutomationProperties.SetName(more, PT("More actions"));
-            Grid.SetColumn(more, 5); g.Children.Add(more);
 
-            var row = new Border { Padding = new Thickness(14, 5, 8, 5), BorderThickness = new Thickness(0, 1, 0, 0), Child = g, Cursor = System.Windows.Input.Cursors.Hand, Background = Brushes.Transparent, Tag = d };
+            var row = new Border { Padding = new Thickness(14, 5, 16, 5), BorderThickness = new Thickness(0, 1, 0, 0), Child = g, Cursor = System.Windows.Input.Cursors.Hand, Background = Brushes.Transparent, Tag = d };
             row.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             // the details open right under the row as a tinted panel with an accent edge, joined to the row, which stays
             // marked while open — so it is clear which device they belong to (no panel on the side that stays on screen)
@@ -271,12 +268,11 @@ namespace SMDWin.Views
                 if (open) row.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
                 else row.Background = Brushes.Transparent;
                 row.Margin = open ? new Thickness(10, 4, 10, 0) : new Thickness(0);
-                row.Padding = open ? new Thickness(4, 5, 0, 5) : new Thickness(14, 5, 8, 5);   // the content stays where it was
+                row.Padding = open ? new Thickness(4, 5, 6, 5) : new Thickness(14, 5, 16, 5);   // the content stays where it was
                 row.CornerRadius = open ? new CornerRadius(8, 8, 0, 0) : new CornerRadius(0);
             }
-            row.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is DependencyObject o && IsInside(o, more)) return; Toggle(); };
+            row.MouseLeftButtonUp += (_, _) => Toggle();
             row.ContextMenu = DriverContextMenu(d, problem, Toggle);
-            more.Click += (_, _) => { row.ContextMenu.PlacementTarget = more; row.ContextMenu.IsOpen = true; };
             var wrap = new StackPanel();
             wrap.Children.Add(row); wrap.Children.Add(details);
             return wrap;

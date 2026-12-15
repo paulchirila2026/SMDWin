@@ -111,7 +111,9 @@ namespace SMDWin.Views
         {
             ProcSideHost.Children.Clear();
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var close = new Button { Content = "", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11, Padding = new Thickness(6, 3, 6, 3), ToolTip = PT("Close") };
+            // S173: the glyph in its own TextBlock — the button style's font replaced the icon font (a square showed instead of ✕)
+            var closeGlyph = new TextBlock { Text = "\uE711", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11 };
+            var close = new Button { Content = closeGlyph, Padding = new Thickness(6, 3, 6, 3), ToolTip = PT("Close"), VerticalAlignment = VerticalAlignment.Top };
             close.Style = TryFindResource("GhostButtonStyle") as Style;
             close.Click += (_, _) => { ProcessesGrid.SelectedItem = null; RenderProcConfig(); _procSideShown = null; };
             DockPanel.SetDock(close, Dock.Right); head.Children.Add(close);

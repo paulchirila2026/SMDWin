@@ -494,7 +494,7 @@ namespace SMDWin.Views
                     Put(r1, 2, _prUseCard);
                 }
 
-                if (_prDial != null) { _prDial.Height = huge ? 200 : _prShort ? 118 : 150; _prDial.Width = huge ? 340 : _prShort ? 200 : 255; }
+                if (_prDial != null) { _prDial.Height = huge ? 200 : _prShort ? 118 : 132; _prDial.Width = huge ? 340 : _prShort ? 200 : 225; }
                 if (_prUsePcLine != null) _prUsePcLine.Visibility = !laptop && !big ? Visibility.Visible : Visibility.Collapsed;
                 PlaceAdvancedPanel(huge);
                 RenderPowerCards();
@@ -1155,7 +1155,7 @@ namespace SMDWin.Views
             _prEventsBody.Children.Clear();
             if (_prEvents == null) { _prEventsBody.Children.Add(PrText(PSim("EventsReading", "Reading the Windows log…"), "TextSecondaryBrush")); return; }
             if (_prEvents.Count == 0) { _prEventsBody.Children.Add(PrText(PSim("EventsNone", "No starts or stops in the Windows log for the last two weeks."), "TextSecondaryBrush", wrap: true)); return; }
-            foreach (var e in _prEvents.Take(_prShort ? 6 : 8))
+            foreach (var e in _prEvents.Take(_prShort ? 5 : 7))   // S173: 7 rows, the page fits without scrolling
             {
                 var (icon, text, warn) = e.Kind switch
                 {
@@ -1247,7 +1247,7 @@ namespace SMDWin.Views
                 if (total.HasValue)
                 {
                     _prUseHist.Add((DateTime.Now, total.Value));
-                    _prUseHist.RemoveAll(p => p.T < DateTime.Now.AddMinutes(-10));
+                    _prUseHist.RemoveAll(p => p.T < DateTime.Now.AddMinutes(-30));   // S173: 30 min, 10 min was a flat line
                     _prUseSum += total.Value;
                     _prUseCount++;
                 }
@@ -1352,7 +1352,7 @@ namespace SMDWin.Views
                 _prUseBody.Children.Add(bars);
                 // the chart takes the height that is left in the card
                 var spark = PrSparkline(_prUseHist.Select(p => p.W).ToList(), 0, "DataBrush");
-                if (spark is FrameworkElement sf) { sf.MaxHeight = 110; sf.VerticalAlignment = VAlign.Top; }
+                if (spark is FrameworkElement sf) { sf.VerticalAlignment = VAlign.Stretch; sf.Margin = new Thickness(0, 10, 0, 4); }   // S173: fills the card
                 _prUseBody.Children.Add(spark);
             }
             catch (Exception ex) { AppLogger.Debug($"RenderPowerUse: {ex.Message}"); }
@@ -1456,7 +1456,7 @@ namespace SMDWin.Views
 
             // the charge ring with the state under it
             var left = new StackPanel { Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VAlign.Top };
-            double ringSize = _prBig ? 148 : 124;
+            double ringSize = _prBig ? 104 : 88;   // S173: the same size as the health ring next to it
             _prChargeRing ??= new SegmentRing();
             Detach(_prChargeRing);
             _prChargeRing.Width = _prChargeRing.Height = ringSize;
@@ -1540,7 +1540,7 @@ namespace SMDWin.Views
                 DockPanel.SetDock(stats, Dock.Right);
                 head.Children.Add(stats);
             }
-            head.Children.Add(PrText(_lastBatteryInfo?.IsCharging == true ? PSim("DrawTitleCharge", "Charging power · last 10 min") : PSim("DrawTitle", "Power draw · last 10 min"), "TextPrimaryBrush", Ui.FontS, bold: true));
+            head.Children.Add(PrText(_lastBatteryInfo?.IsCharging == true ? PSim("DrawTitleCharge", "Charging power · last 30 min") : PSim("DrawTitle", "Power draw · last 30 min"), "TextPrimaryBrush", Ui.FontS, bold: true));
             _prBatChartHost.Children.Add(head);
             _prBatChartHost.Children.Add(PrSparkline(_batDrawHist.Select(p => p.W).ToList(), 54, "DataBrush"));
         }

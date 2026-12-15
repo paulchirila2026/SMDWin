@@ -31,22 +31,39 @@ namespace SMDWin.Services
         private static double _lastTickMs = 0;
         private static readonly List<ActiveAnim> EmptySnapshot = new();
 
+        private static bool _activityHooked;
+
         private static void EnsureDriver()
         {
-            if (_renderingHooked) return;
+            if (!_activityHooked)
+            {
+                // S173: stops with the window minimized / hidden and starts again when it comes back
+                _activityHooked = true;
+                SMDWin.Views.UiActivity.Changed += () => { if (!SMDWin.Views.UiActivity.Paused) { lock (_lock) if (_active.Count == 0) return; EnsureDriver(); } };
+            }
+            if (_renderingHooked || SMDWin.Views.UiActivity.Paused) return;
             CompositionTarget.Rendering += OnRendering;
             _renderingHooked = true;
         }
 
+        /// <summary>S173: the per-frame hook is removed when nothing runs — kept for ever, it made WPF draw every frame.</summary>
+        private static void DropDriver()
+        {
+            if (!_renderingHooked) return;
+            CompositionTarget.Rendering -= OnRendering;
+            _renderingHooked = false;
+        }
+
         private static void OnRendering(object? sender, EventArgs e)
         {
+            if (SMDWin.Views.UiActivity.Paused) { DropDriver(); return; }
             double nowMs = _throttleSw.Elapsed.TotalMilliseconds;
             if (nowMs - _lastTickMs < 33.0) return; // throttle to ~30fps
             _lastTickMs = nowMs;
 
             List<ActiveAnim> snapshot;
             lock (_lock) snapshot = _active.Count == 0 ? EmptySnapshot : new List<ActiveAnim>(_active);
-            if (snapshot.Count == 0) return;
+            if (snapshot.Count == 0) { DropDriver(); return; }
             var now = DateTime.UtcNow;
             foreach (var a in snapshot)
             {

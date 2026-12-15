@@ -836,6 +836,24 @@ namespace SMDWin.Views
                         System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             };   // the power history is collected even when the Battery page is not open
             Loaded += (_, _) => StartPlanPerSource();
+            // S173: nothing moves while nobody can see the window (minimized or in the notification area): the per-frame
+            // drawings stop through UiActivity, and the page content is hidden (Visibility.Hidden keeps the layout, so it
+            // comes back at once, without measuring the page again)
+            void UpdateUiActivity()
+            {
+                bool paused = WindowState == WindowState.Minimized || !IsVisible;
+                UiActivity.Set(paused);
+                if (Content is UIElement root) root.Visibility = paused ? Visibility.Hidden : Visibility.Visible;
+            }
+            StateChanged += (_, _) => UpdateUiActivity();
+            IsVisibleChanged += (_, _) => UpdateUiActivity();
+            // S173: every search box with the sidebar's look (the magnifier, 32 px, the hint inside)
+            Loaded += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                foreach (var n in new[] { "TxtDriverSearch", "TxtAppSearch", "TxtSvcSearch", "TxtStartupSearch", "TxtSearch" })
+                    SearchFieldKit.Wrap(FindName(n) as System.Windows.Controls.TextBox,
+                        FindName(n == "TxtDriverSearch" ? "TxtDriverSearchPlaceholder" : n == "TxtAppSearch" ? "TxtAppSearchPlaceholder" : "__none") as System.Windows.Controls.TextBlock);
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
             Loaded += (_, _) => _betaNoticeTask = ShowStartNoticesAsync();   // beta notice (first start only), then the safe-sensor notice (MainWindow.SensorSafeNotice.cs)         // laptop: the plan chosen for plugged in / on battery (MainWindow.PowerRedesign.cs)
 
             Loaded += (_, _) =>

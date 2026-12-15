@@ -90,7 +90,7 @@ namespace SMDWin.Services
             ["No disks detected"] = "Nu s-au detectat discuri", ["Could not read disk health (SMART)"] = "Starea discurilor (SMART) nu a putut fi citită",
             ["No partitions detected"] = "Nu s-au detectat partiții", ["Could not read free disk space"] = "Spațiul liber nu a putut fi citit",
             ["Windows Time service is disabled — clock will not auto-sync"] = "Serviciul Windows Time este dezactivat — ceasul nu se sincronizează singur",
-            ["Windows Time service not active right now (normal — starts on demand)"] = "Serviciul Windows Time nu este activ acum (normal — pornește la cerere)",
+            ["Clock service starts on demand (normal)"] = "Serviciul de ceas pornește la cerere (normal)",
             ["Clock has never synced successfully"] = "Ceasul nu s-a sincronizat niciodată cu succes", ["Could not check clock synchronization"] = "Sincronizarea ceasului nu a putut fi verificată",
             ["No critical events in the last 7 days"] = "Niciun eveniment critic în ultimele 7 zile", ["Could not read Event Log"] = "Jurnalul de evenimente nu a putut fi citit",
             ["No network driver errors in the last 7 days"] = "Nicio eroare de driver de rețea în ultimele 7 zile", ["Could not check network driver errors"] = "Erorile driverului de rețea nu au putut fi verificate",

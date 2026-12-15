@@ -164,14 +164,14 @@ namespace SMDWin.Views
         {
             _count = new CountUp(this);
             IsVisibleChanged += (_, _) => UpdateTimer();
-            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdateTimer(); };
-            Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; Unhook(); };
+            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UiActivity.Changed -= UpdateTimer; UiActivity.Changed += UpdateTimer; UpdateTimer(); };
+            Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; UiActivity.Changed -= UpdateTimer; Unhook(); };
         }
         private void OnTheme() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
 
         private void UpdateTimer()
         {
-            bool animate = _active && IsVisible && IsLoaded && SettingsService.Current?.EnableAnimations != false;
+            bool animate = _active && IsVisible && IsLoaded && SettingsService.Current?.EnableAnimations != false && !UiActivity.Paused;
             if (animate && !_hooked) { CompositionTarget.Rendering += OnFrame; _hooked = true; }
             else if (!animate) Unhook();
         }

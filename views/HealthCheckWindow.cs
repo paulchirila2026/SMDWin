@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using SMDWin.Services;
 
+using Color       = System.Windows.Media.Color;
 using Brush       = System.Windows.Media.Brush;
 using Brushes     = System.Windows.Media.Brushes;
 using Button      = System.Windows.Controls.Button;
@@ -274,6 +275,28 @@ namespace SMDWin.Views
         private readonly ColumnDefinition _scoreFillCol = new() { Width = new GridLength(0, GridUnitType.Star) };
         private readonly ColumnDefinition _scoreRestCol = new() { Width = new GridLength(1, GridUnitType.Star) };
         private Border _scoreFill = null!;
+        private double _scoreShown, _scoreTarget;
+        private System.Windows.Threading.DispatcherTimer? _scoreTimer;
+
+        /// <summary>S173: the bar glides to the new value (it jumped in steps as each category finished).</summary>
+        private void AnimateScoreTo(double pct)
+        {
+            _scoreTarget = Math.Clamp(pct, 0, 100);
+            if (_scoreTimer == null)
+            {
+                _scoreTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render, Dispatcher) { Interval = TimeSpan.FromMilliseconds(16) };
+                _scoreTimer.Tick += (_, _) =>
+                {
+                    double d = _scoreTarget - _scoreShown;
+                    if (Math.Abs(d) < 0.3) { _scoreShown = _scoreTarget; _scoreTimer!.Stop(); }
+                    else _scoreShown += d * 0.12;   // ease out: fast at first, slowing down near the value
+                    _scoreFillCol.Width = new GridLength(Math.Max(0.5, _scoreShown), GridUnitType.Star);
+                    _scoreRestCol.Width = new GridLength(Math.Max(0, 100 - _scoreShown), GridUnitType.Star);
+                };
+                Closed += (_, _) => _scoreTimer?.Stop();
+            }
+            if (!_scoreTimer.IsEnabled) _scoreTimer.Start();
+        }
         private TextBlock _scoreText = null!;
 
         /// <summary>
@@ -300,14 +323,27 @@ namespace SMDWin.Views
                 int ok = rows.Count(r => r.Severity == Sev.Ok), warn = rows.Count(r => r.Severity == Sev.Warning), bad = rows.Count(r => r.Severity == Sev.Critical);
                 pct = Math.Round(100.0 * (ok + 0.5 * warn) / rows.Count);
                 if (bad > 0) pct = Math.Min(pct, 49);
-                brush = bad > 0 ? "StatusCritBrush" : warn > 0 ? "StatusWarnBrush" : "StatusOkBrush";
+                // S173: the colour follows the score, not the worst row — 97 % with one pending update is green, not orange
+                brush = bad > 0 || pct < 50 ? "StatusCritBrush" : pct < 75 ? "StatusWarnBrush" : pct < 90 ? "*lime" : "StatusOkBrush";
                 text = P("Health {0}%", pct) + "  ·  " + P("{0} of {1} fine", ok, rows.Count)
                      + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + (bad > 0 ? "  ·  " + P("{0} problems", bad) : "");
             }
-            _scoreFillCol.Width = new GridLength(Math.Max(0.5, pct), GridUnitType.Star);
-            _scoreRestCol.Width = new GridLength(Math.Max(0, 100 - pct), GridUnitType.Star);
-            _scoreFill.SetResourceReference(Border.BackgroundProperty, brush);
-            _scoreText.SetResourceReference(TextBlock.ForegroundProperty, brush == "AccentBrush" ? "TextPrimaryBrush" : brush);
+            AnimateScoreTo(pct);
+            if (brush == "*lime")
+            {
+                // between green and amber: a yellow-green made from the theme's two colours
+                var a = (TryFindResource("StatusOkBrush") as SolidColorBrush)?.Color ?? Color.FromRgb(0x22, 0xC5, 0x5E);
+                var b = (TryFindResource("StatusWarnBrush") as SolidColorBrush)?.Color ?? Color.FromRgb(0xF5, 0x9E, 0x0B);
+                var lime = new SolidColorBrush(Color.FromRgb((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2), (byte)((a.B + b.B) / 2)));
+                lime.Freeze();
+                _scoreFill.Background = lime;
+                _scoreText.Foreground = lime;
+            }
+            else
+            {
+                _scoreFill.SetResourceReference(Border.BackgroundProperty, brush);
+                _scoreText.SetResourceReference(TextBlock.ForegroundProperty, brush == "AccentBrush" ? "TextPrimaryBrush" : brush);
+            }
             _scoreText.Text = text;
         }
 
@@ -382,7 +418,7 @@ namespace SMDWin.Views
             cc.Lines = new StackPanel { Margin = new Thickness(0, 3, 0, 0) };
             mid.Children.Add(cc.Lines);
             Grid.SetColumn(mid, 1); g.Children.Add(mid);
-            cc.IconTile.VerticalAlignment = VAlign.Top;
+            cc.IconTile.VerticalAlignment = VAlign.Center;   // S173: centred on the card height
 
             var right = new StackPanel { VerticalAlignment = VAlign.Center, HorizontalAlignment = HAlign.Right };
             cc.Value = Txt("…", "TextPrimaryBrush", Ui.FontL, FontWeights.SemiBold);

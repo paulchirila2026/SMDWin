@@ -207,7 +207,7 @@ namespace SMDWin.Views
                 SetProcHeader(ColProcIo, Rate(diskKBs), PT("I/O"));
                 SetProcHeader(ColProcNet, Rate(netKBs), PT("Network"));
                 SetProcHeader(ColProcGpu, GpuLoadNow is float g2 ? $"{g2:F0}%" : "—", "GPU");
-                SetProcHeader(ColProcName, PT("{0} processes", snap.ProcessCount), PT("Name"), left: true);
+                SetProcHeader(ColProcName, ProcNameHeader(snap.ProcessCount), PT("Name"), left: true);
                 long threads = all.Sum(p => (long)p.Threads), handles = all.Sum(p => (long)p.Handles);
                 var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
                 TxtProcStatusBar.Text = string.Join("   ·   ", new[]
@@ -227,7 +227,7 @@ namespace SMDWin.Views
                     {
                         "RamMB" => "Sorted by memory", "DiskTotalKBs" => "Sorted by I/O", "NetTotalKBs" => "Sorted by network",
                         "Name" => "Sorted by name", "Pid" => "Sorted by PID", _ => "Sorted by CPU"
-                    }) + " · " + PT("right-click for actions");
+                    }) + " · " + PT("right-click for actions") + " · " + PT("double-click: analyze");
             }
             catch (Exception ex) { AppLogger.Warning(ex, "UpdateProcSummaryCards"); }
         }
@@ -357,6 +357,10 @@ namespace SMDWin.Views
         private void ProcSearch_TextChanged(object s, System.Windows.Controls.TextChangedEventArgs e)
             => ApplyProcFilter();
 
+        private int _procShownCount = -1;
+        private string ProcNameHeader(int total)
+            => _procShownCount >= 0 && _procShownCount != total ? PT("{0} of {1}", _procShownCount, total) : PT("{0} processes", total);
+
         private void ApplyProcFilter()
         {
             if (_lastProcSnap == null || ProcessesGrid == null) return;
@@ -418,6 +422,11 @@ namespace SMDWin.Views
             {
                 ProcessesGrid.ItemsSource = source;
             }
+
+            // S173: the Name header counts the rows shown (Apps showed "205 processes" over 4 rows)
+            _procShownCount = source.Count;
+            int totalNow = _lastProcSnap?.ProcessCount ?? source.Count;
+            try { SetProcHeader(ColProcName, ProcNameHeader(totalNow), PT("Name"), left: true); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
 
             if (TxtProcCountLabel != null)
             {

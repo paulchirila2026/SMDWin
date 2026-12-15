@@ -1366,7 +1366,8 @@ namespace SMDWin.Views
                             if (f > 0)
                             {
                                 var fill = new System.Windows.Controls.Border { CornerRadius = new System.Windows.CornerRadius(3), MinWidth = 6 };
-                                if (usedPct >= SMDWin.Services.StatusRules.DiskWarnPct || primary) fill.Background = BarBrush(usedPct);
+                                if (usedPct >= SMDWin.Services.StatusRules.DiskWarnPct) fill.Background = BarBrush(usedPct);
+                                else if (primary) fill.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "DataBrush");   // S173: follows a theme change at once
                                 else { fill.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "TextSecondaryBrush"); fill.Opacity = 0.55; }
                                 bar.Children.Add(fill);
                             }

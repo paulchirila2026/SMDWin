@@ -1018,7 +1018,7 @@ namespace SMDWin.Services
                     {
                         result.Severity = DiagnosticSeverity.Ok;
                         result.Success = true;
-                        result.Summary = Tx("Windows Time service not active right now (normal — starts on demand)");
+                        result.Summary = Tx("Clock service starts on demand (normal)");
                     }
                     return result;
                 }

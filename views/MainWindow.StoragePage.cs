@@ -288,8 +288,8 @@ namespace SMDWin.Views
                     var chip = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 4, 14, 0),
                                                 Background = System.Windows.Media.Brushes.Transparent, ToolTip = f.Detail, Cursor = System.Windows.Input.Cursors.Help };
                     ToolTipService.SetInitialShowDelay(chip, 150);
-                    var mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
-                    mark.SetResourceReference(StatusMark.FillProperty, f.Severity == DiskFinding.Level.Info ? "AccentBrush" : key);
+                    var mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center, IsInfo = f.Severity == DiskFinding.Level.Info };
+                    mark.SetResourceReference(StatusMark.FillProperty, f.Severity == DiskFinding.Level.Info ? "TextSecondaryBrush" : key);
                     var t = new TextBlock { Text = f.Short, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
                     t.SetResourceReference(TextBlock.ForegroundProperty, f.Severity == DiskFinding.Level.Info ? "TextPrimaryBrush" : key);
                     chip.Children.Add(mark); chip.Children.Add(t);

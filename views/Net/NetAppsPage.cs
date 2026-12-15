@@ -78,11 +78,13 @@ namespace SMDWin.Views.Net
             _txtSearch = NetWindowHelper.HeaderBox("", 150, SMDWin.Services.LanguageService.S("NetApps", "SearchTooltip"));
             _txtSearch.TextChanged += (_, _) => ApplyFilter();
             actions.Children.Add(_txtSearch);
+            SMDWin.Views.SearchFieldKit.Wrap(_txtSearch);   // S173: the common search look
 
             // S170: switches (the state shows), not buttons whose text changed
-            System.Windows.Controls.CheckBox Switch(string text, string tip, Action<bool> changed)
+            System.Windows.Controls.CheckBox Switch(string text, string tip, Action<bool> changed, bool initial = false)
             {
-                var c = new System.Windows.Controls.CheckBox { VerticalAlignment = VerticalAlignment.Center };
+                // S173: the start value is set before the handlers (the grid does not exist yet while the bar is built)
+                var c = new System.Windows.Controls.CheckBox { VerticalAlignment = VerticalAlignment.Center, IsChecked = initial };
                 if (Application.Current.TryFindResource("ToggleSwitchStyle") is Style st) c.Style = st;
                 c.Checked += (_, _) => changed(true); c.Unchecked += (_, _) => changed(false);
                 var label = new TextBlock { Text = text, FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
@@ -94,8 +96,7 @@ namespace SMDWin.Views.Net
                 return c;
             }
             _swListenOnly = Switch(MainWindow.PT("Listening only"), MainWindow.PT("Show only processes listening for incoming connections"), on => { _listenOnly = on; ApplyFilter(); });
-            _swGroup = Switch(MainWindow.PT("Group by program"), MainWindow.PT("One row per program: all its processes (for example several ffmpeg) are added together"), on => { _grouped = on; SMDWin.Services.SettingsService.Current.NetAppsGroupByProgram = on; try { SMDWin.Services.SettingsService.Save(); } catch (Exception ex) { AppLogger.Swallowed(ex); } ApplyFilter(); });
-            _swGroup.IsChecked = _grouped;
+            _swGroup = Switch(MainWindow.PT("Group by program"), MainWindow.PT("One row per program: all its processes (for example several ffmpeg) are added together"), on => { _grouped = on; SMDWin.Services.SettingsService.Current.NetAppsGroupByProgram = on; try { SMDWin.Services.SettingsService.Save(); } catch (Exception ex) { AppLogger.Swallowed(ex); } ApplyFilter(); }, _grouped);
 
             _txtStatus = new TextBlock { FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,12,0) };
@@ -285,6 +286,7 @@ namespace SMDWin.Views.Net
 
         private void ApplyFilter()
         {
+            if (_grid == null) return;   // S173: called while the page is still being built
             IEnumerable<SMDWin.Models.NetAppEntry> filtered = _allEntries;
             string search = _txtSearch?.Text?.Trim() ?? "";
             if (!string.IsNullOrEmpty(search))

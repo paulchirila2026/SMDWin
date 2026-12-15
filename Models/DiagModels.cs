@@ -1731,8 +1731,8 @@ namespace SMDWin.Models
         /// <summary>Writes the sensors to HKCU\Software\SMDWin\Sensors every 5 s (for other programs). Off by default.</summary>
         public bool ExportSensorsToRegistry { get; set; } = false;
         /// <summary>Chart recording while the charts are not on screen (window minimized, in the tray or on another page):
-        /// "Full" (default), "Reduced" (one reading every 5 s) or "Off" (paused).</summary>
-        public string BackgroundRecording { get; set; } = "Full";
+        /// "Full", "Reduced" (default, one reading every 5 s) or "Off" (paused).</summary>
+        public string BackgroundRecording { get; set; } = "Reduced";   // S173: the default (a new install)
         /// <summary>Time window of the traffic chart on the Network page, in seconds (300 / 600 / 1800 / 3600).</summary>
         public int NetTrafficWindowSec { get; set; } = 300;
         /// <summary>Time window of the charts in a process's details, in seconds (60 / 300 / 900 / 3600).</summary>
@@ -1768,7 +1768,7 @@ namespace SMDWin.Models
         public bool WidgetEnabled { get; set; } = false;
 
         /// <summary>When true, closing main window sends it to tray instead of exiting.</summary>
-        public bool CloseToTray { get; set; } = false;
+        public bool CloseToTray { get; set; } = true;   // S173: the default (a new install)
         public bool StartupShowAllServices { get; set; } = false;
         public bool SelfTestSavePortable { get; set; } = false;
     }

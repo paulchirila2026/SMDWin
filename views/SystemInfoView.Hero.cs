@@ -278,7 +278,7 @@ namespace SMDWin.Views
                 };
                 if (mode.Length > 0)
                     facts.Children.Add(HeroFact("Channels", hue, mode, "",
-                        channel.Status == DualChannelStatus.SingleChannel ? "StatusWarningBrush" : "TextPrimaryBrush",
+                        "TextPrimaryBrush",   // S173: single channel is information (often the only slot), not a warning
                         MainWindow.PT(channel.Description) + (string.IsNullOrWhiteSpace(channel.Advice) ? "" : "\n" + MainWindow.PT(channel.Advice))));
             }
             catch (Exception ex) { AppLogger.Debug($"Memory hero channel mode: {ex.Message}"); }

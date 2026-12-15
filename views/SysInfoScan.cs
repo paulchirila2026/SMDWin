@@ -41,8 +41,8 @@ namespace SMDWin.Views
         public SysInfoScan()
         {
             IsVisibleChanged += (_, _) => UpdateHook();
-            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdateHook(); };
-            Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; Unhook(); };
+            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UiActivity.Changed -= UpdateHook; UiActivity.Changed += UpdateHook; UpdateHook(); };
+            Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; UiActivity.Changed -= UpdateHook; Unhook(); };
         }
 
         private void OnTheme() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
@@ -75,7 +75,7 @@ namespace SMDWin.Views
 
         private void UpdateHook()
         {
-            bool on = IsVisible && IsLoaded && Animations;
+            bool on = IsVisible && IsLoaded && Animations && !UiActivity.Paused;
             if (on && !_hooked) { CompositionTarget.Rendering += OnFrame; _hooked = true; }
             else if (!on) Unhook();
         }

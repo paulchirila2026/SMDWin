@@ -23,6 +23,10 @@ namespace SMDWin.Views
 
         public Brush? Fill { get => (Brush?)GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
+        /// <summary>S173: always the "i" mark, whatever the colour — the accent of a theme can be copper or green (Metal: an
+        /// information line on an NVMe drive showed "!").</summary>
+        public bool IsInfo { get; set; }
+
         public StatusMark() { Width = 14; Height = 14; SnapsToDevicePixels = true; }
 
         private enum Glyph { Tick, Bang, Info }
@@ -55,7 +59,7 @@ namespace SMDWin.Views
             var under = TryFindResource("CardSolidBrush") as Brush
                      ?? (IsLight() ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x1A, 0x22, 0x38)));
             var pen = new Pen(under, Math.Max(1.4, d * 0.115)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
-            switch (GlyphFor(fill.Color))
+            switch (IsInfo ? Glyph.Info : GlyphFor(fill.Color))
             {
                 case Glyph.Tick:
                 {

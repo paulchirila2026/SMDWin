@@ -47,7 +47,7 @@ namespace SMDWin.Views
                     if (w > 0.05)
                     {
                         _batDrawHist.Add((DateTime.Now, w));
-                        var cut = DateTime.Now.AddMinutes(-10);
+                        var cut = DateTime.Now.AddMinutes(-30);   // S173: the chart shows 30 min
                         _batDrawHist.RemoveAll(p => p.T < cut);
                     }
                 }
@@ -243,7 +243,7 @@ namespace SMDWin.Views
                 if (liveW.HasValue && Math.Abs(liveW.Value) > 0.05)
                 {
                     _batDrawHist.Add((DateTime.Now, Math.Abs(liveW.Value)));
-                    var cut = DateTime.Now.AddMinutes(-10);
+                    var cut = DateTime.Now.AddMinutes(-30);   // S173: the chart shows 30 min
                     _batDrawHist.RemoveAll(p => p.T < cut);
                 }
                 if (FindName("TxtBatDrawTitle") is TextBlock title)

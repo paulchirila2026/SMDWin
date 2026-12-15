@@ -1139,7 +1139,7 @@ namespace SMDWin.Views
         internal System.Windows.Controls.TextBox TxtWorkshopContact => PageSettings?.TxtWorkshopContact!;
         internal Wpf.Ui.Controls.Button BtnResetReportFolder => PageSettings?.BtnResetReportFolder!;
         internal System.Windows.Controls.TextBlock TxtReportFolderPath => PageSettings?.TxtReportFolderPath!;
-        internal System.Windows.Controls.StackPanel SetPanelAdvanced => PageSettings?.SetPanelAdvanced!;
+        internal System.Windows.Controls.Grid SetPanelAdvanced => PageSettings?.SetPanelAdvanced!;
         internal System.Windows.Controls.RadioButton RbSpeedSaver => PageSettings?.RbSpeedSaver!;
         internal System.Windows.Controls.RadioButton RbSpeedNormal => PageSettings?.RbSpeedNormal!;
         internal System.Windows.Controls.RadioButton RbSpeedFast => PageSettings?.RbSpeedFast!;

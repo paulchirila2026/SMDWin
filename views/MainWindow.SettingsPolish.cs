@@ -40,7 +40,7 @@ namespace SMDWin.Views
         private static readonly SetDefault[] SettingsDefaults =
         {
             new("ChkStartWithWindows", Toggle: false),
-            new("RbCloseQuit", Radio: "RbCloseQuit", Others: new[] { "RbCloseTray" }),
+            new("RbCloseQuit", Radio: "RbCloseTray", Others: new[] { "RbCloseQuit" }),   // S173: default = to the notification area
             new("RbTempUnitC", Radio: "RbTempUnitC", Others: new[] { "RbTempUnitF" }),
             new("ChkEnableNotifications", Toggle: true),
             new("RbCpuLimAuto", Radio: "RbCpuLimAuto", Others: new[] { "RbCpuLim85", "RbCpuLim90", "RbCpuLim95", "RbCpuLim100" }),
@@ -50,7 +50,7 @@ namespace SMDWin.Views
             new("RbDensityAuto", Radio: "RbDensityAuto", Others: new[] { "RbDensityCompact", "RbDensityNormal" }),
             new("ChkAnimations", Toggle: true),
             new("ChkAuroraAlert", Toggle: true),
-            new("RbBgRecFull", Radio: "RbBgRecFull", Others: new[] { "RbBgRecReduced", "RbBgRecOff" }),
+            new("RbBgRecFull", Radio: "RbBgRecReduced", Others: new[] { "RbBgRecFull", "RbBgRecOff" }),   // S173: default = Reduced
             new("ChkAutoSnapshotStress", Toggle: true),
             new("ChkWidgetEnabled", Toggle: false),
             new("ChkTraySensors", Toggle: true),
