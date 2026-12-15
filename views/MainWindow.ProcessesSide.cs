@@ -6,6 +6,7 @@ using System.Windows.Media;
 using SMDWin.Models;
 using SMDWin.Services;
 using Button = System.Windows.Controls.Button;
+using ColorConverter = System.Windows.Media.ColorConverter;
 using Orientation = System.Windows.Controls.Orientation;
 using HAlign = System.Windows.HorizontalAlignment;
 using VAlign = System.Windows.VerticalAlignment;

@@ -1427,7 +1427,7 @@ namespace SMDWin.Services
                 r["StyleSidebarBrush"] = Grad(180, ("#F4F5F7", 0), ("#E9EBEE", 0.5), ("#E0E3E7", 1));
                 var pill = B("#1A3C4652");   // rgba(60,70,82,.10)
                 r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = Brushes.Transparent;
+                r["SbItemActiveEdge"] = System.Windows.Media.Brushes.Transparent;
                 r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F5F6F8", 1));
                 r["CardEdgeBrush"] = B("#D6DBE0");
                 r["AccentButtonBackground"] = Grad(180, ("#C78457", 0), ("#94512A", 1));
@@ -1441,7 +1441,7 @@ namespace SMDWin.Services
                 r["StyleSidebarBrush"] = Grad(180, ("#2E3137", 0), ("#1D1F23", 1));
                 var pill = B("#14FFFFFF");   // rgba(255,255,255,.08)
                 r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = Brushes.Transparent;
+                r["SbItemActiveEdge"] = System.Windows.Media.Brushes.Transparent;
                 r["CardSurfaceBrush"] = Grad(180, ("#26292E", 0), ("#1F2125", 1));
                 r["CardEdgeBrush"] = B("#33373D");
                 r["AccentButtonBackground"] = Grad(180, ("#C98552", 0), ("#9A5A2E", 1));
