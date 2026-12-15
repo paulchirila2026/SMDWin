@@ -5,6 +5,33 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+## [0.4.7 Beta] — 15.12.2026
+
+### Added
+- Drive readings: the drive's own device statistics (SATA) give the exact data written and read and the wear when the usual attributes do not; a library of 17 real drives checks every SMART rule automatically.
+- Health window: two halves (Hardware / Software) with one card per category, a score bar that fills while checking, new checks (two antivirus programs, battery misread or dead, tiny page file) and a one-page client report.
+- Drivers: power switches in the details — wake the PC, Windows may turn it off, only a magic packet wakes it (network cards).
+- Power: "Keep awake" Off / 30 min / 1 h / 2 h / Always; processor step "No Turbo".
+- Process Monitor: five live cards (processor, memory, disk, network, graphics card), usage shading in the columns, a side panel with this PC or the chosen process.
+- Firewall: rules grouped by program, with Block / Allow per rule and for the whole program.
+- Light mode once on weak PCs; a log note when the previous session ended abruptly.
+
+### Changed
+- Themes: Metal (aluminium menu) and a brighter Duotone; Spectrum page colours in the titles.
+- Power & sleep and Battery tabs reorganised to fit one screen; charts over 30 minutes with a scale.
+- Settings: cards in rows of two; defaults for new installs — background monitoring "Reduced", the close button sends SMD Win to the notification area.
+- One search box style everywhere.
+- Single channel memory is information, not a warning (and is not mentioned on one-slot laptops).
+- Health score colour follows the score (97 % with one pending update is green).
+- Nothing animates while the window is minimized or in the notification area.
+
+### Fixed
+- Network › Apps did not open.
+- A black flash when choosing Metal on Light; the Dashboard disk bar kept the old colour after a theme change.
+- LAN details window blurred; DNS lookups that failed in the background; DNS and Firewall layouts.
+- Samsung OEM SSDs: command timeouts and maker counters no longer lower the health; attribute 243 named as a copy of "written".
+- Memory size shown as 12 GB on 2 × 8 GB laptops; processor sensor missing at the start of a self-test.
+
 ## [0.4.6.1 Beta] — 13.12.2026
 
 ### Added
