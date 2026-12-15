@@ -4,6 +4,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using SMDWin.Services;
+using TextBox = System.Windows.Controls.TextBox;
+using Control = System.Windows.Controls.Control;
+using Panel = System.Windows.Controls.Panel;
+using Border = System.Windows.Controls.Border;
+using HorizontalAlignment = System.Windows.HorizontalAlignment;
+using Brushes = System.Windows.Media.Brushes;
+using DockPanel = System.Windows.Controls.DockPanel;
 
 namespace SMDWin.Views
 {
