@@ -44,6 +44,8 @@ namespace SMDWin.Views.Net
         private int       _actionFilter;   // 0 all · 1 allowed · 2 blocked · 3 only the rules that are on
         private bool      _grouped   = true;   // one row per program by default (dozens of identical rules for one program)
         private List<FirewallRule> _dupesToRemove = new();
+        private StackPanel   _groupsHost = null!;
+        private ScrollViewer _groupsScroll = null!;
 
         public NetFirewallPage()
         {
@@ -187,6 +189,11 @@ namespace SMDWin.Views.Net
             var _phFw = NetWindowHelper.MakePlaceholder("No firewall rules found", "🛡");
             var _fwWrap = new Grid();
             _fwWrap.Children.Add(_grid);
+            // S171: the grouped view is a list of program cards of its own (the DataGrid groups showed no rows when
+            // opened and had no Block / Allow buttons)
+            _groupsHost = new StackPanel();
+            _groupsScroll = new ScrollViewer { Content = _groupsHost, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed };
+            _fwWrap.Children.Add(_groupsScroll);
             _fwWrap.Children.Add(_phFw);
             Grid.SetRow(_fwWrap, 2); root.Children.Add(_fwWrap);
             return root;
@@ -234,15 +241,18 @@ namespace SMDWin.Views.Net
                 3 => filtered.Where(r => r.Enabled).ToList(),
                 _ => filtered,
             };
-            var view = new System.Windows.Data.ListCollectionView(filtered);
             if (_grouped)
             {
-                // the user's programs first, then Windows programs, then Windows rules without a program
-                view.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(FirewallRule.GroupOrder), System.ComponentModel.ListSortDirection.Ascending));
-                view.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(FirewallRule.GroupTitle), System.ComponentModel.ListSortDirection.Ascending));
-                view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(FirewallRule.GroupKey)));
+                _grid.Visibility = Visibility.Collapsed;
+                _groupsScroll.Visibility = Visibility.Visible;
+                BuildGroupCards(filtered);
             }
-            _grid.ItemsSource = view;
+            else
+            {
+                _groupsScroll.Visibility = Visibility.Collapsed;
+                _grid.Visibility = Visibility.Visible;
+                _grid.ItemsSource = new System.Windows.Data.ListCollectionView(filtered);
+            }
             if (_btnGroup.Content is not null) _btnGroup.Content = _grouped ? MainWindow.PT("All rules") : MainWindow.PT("Group by program");
             int programs = filtered.Select(r => r.GroupKey).Distinct().Count();
             _dupesToRemove = FindDuplicates(_allRules);
@@ -295,11 +305,12 @@ namespace SMDWin.Views.Net
             {
                 var first = g.First();
                 bool hasApp = !g.Key.StartsWith("~");
+                int versions = hasApp ? g.Select(r => r.AppPath.ToLowerInvariant()).Distinct().Count() : 1;
                 string title, sub; int order;
                 if (hasApp)
                 {
                     title = FriendlyProgram(first.AppPath, out var full);
-                    sub = full;
+                    sub = versions > 1 ? MainWindow.PT("{0} · {1} versions", System.Text.RegularExpressions.Regex.Replace(full, @"\\\d+(\.\d+)+\\", @"\…\"), versions) : full;
                     order = full.StartsWith(_winDir, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
                 }
                 else
@@ -422,6 +433,118 @@ namespace SMDWin.Views.Net
             var style = new Style(typeof(GroupItem));
             style.Setters.Add(new Setter(Control.TemplateProperty, tpl));
             return style;
+        }
+
+        private readonly HashSet<string> _openGroups = new(StringComparer.OrdinalIgnoreCase);
+
+        private void BuildGroupCards(List<FirewallRule> rules)
+        {
+            _groupsHost.Children.Clear();
+            foreach (var g in rules.GroupBy(r => r.GroupKey).OrderBy(g => g.First().GroupOrder).ThenBy(g => g.First().GroupTitle, StringComparer.OrdinalIgnoreCase))
+                _groupsHost.Children.Add(GroupCard(g.Key, g.ToList()));
+        }
+
+        private static TextBlock T(string text, double size, string brush, FontWeight? w = null)
+        {
+            var t = new TextBlock { Text = text, FontSize = size, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            if (w is FontWeight fw) t.FontWeight = fw;
+            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return t;
+        }
+
+        private static Border Pill(string text, string brush)
+        {
+            var b = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            b.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
+            b.Child = T(text, Ui.FontXS, brush);
+            return b;
+        }
+
+        private FrameworkElement GroupCard(string key, List<FirewallRule> rules)
+        {
+            var first = rules[0];
+            var card = new Border { CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 0, 4), BorderThickness = new Thickness(1) };
+            card.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
+            card.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
+            var dock = new DockPanel();
+            card.Child = dock;
+
+            var head = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            foreach (var w in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto })
+                head.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+            var titles = new StackPanel { Margin = new Thickness(12, 8, 12, 8), ToolTip = first.GroupTip };
+            titles.Children.Add(T(first.GroupTitle, Ui.FontM, "TextPrimaryBrush", FontWeights.SemiBold));
+            titles.Children.Add(T(first.GroupSub, Ui.FontXS, "TextSecondaryBrush"));
+            head.Children.Add(titles);
+            var sum = T(first.GroupSummary, Ui.FontXS, "TextSecondaryBrush"); sum.Margin = new Thickness(8, 0, 0, 0);
+            Grid.SetColumn(sum, 1); head.Children.Add(sum);
+            if (first.GroupAllowText.Length > 0) { var p = Pill(first.GroupAllowText, "StatusOkBrush"); Grid.SetColumn(p, 2); head.Children.Add(p); }
+            if (first.GroupBlockText.Length > 0) { var p = Pill(first.GroupBlockText, "StatusCritBrush"); Grid.SetColumn(p, 3); head.Children.Add(p); }
+            // one click for the whole program: block it (or allow it again when everything is blocked)
+            bool allBlocked = rules.All(r => r.Action != "Allow");
+            var all = NetWindowHelper.SecondaryButton(allBlocked ? MainWindow.PT("Allow all") : MainWindow.PT("Block all"), "");
+            all.Padding = new Thickness(10, 2, 10, 3); all.Margin = new Thickness(10, 0, 0, 0); all.VerticalAlignment = VerticalAlignment.Center;
+            all.Click += async (_, e) =>
+            {
+                e.Handled = true;
+                all.IsEnabled = false;
+                int ok = 0;
+                foreach (var r in rules)
+                    if ((r.Action == "Allow") == allBlocked) continue;
+                    else if (await _firewallSvc.SetRuleActionAsync(r.Name, allow: allBlocked)) { r.Action = allBlocked ? "Allow" : "Block"; ok++; }
+                if (ok == 0) NetWindowHelper.ShowInfo(MainWindow.PT("The rules could not be changed — administrator rights are needed."), "Firewall", this);
+                ApplyFilter();
+            };
+            Grid.SetColumn(all, 4); head.Children.Add(all);
+            var chev = new TextBlock { Text = "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+            chev.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            Grid.SetColumn(chev, 5); head.Children.Add(chev);
+            DockPanel.SetDock(head, Dock.Top);
+            dock.Children.Add(head);
+
+            var body = new StackPanel { Margin = new Thickness(12, 0, 12, 8), Visibility = Visibility.Collapsed };
+            dock.Children.Add(body);
+            void Open(bool open)
+            {
+                body.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                chev.Text = open ? "\uE70E" : "\uE70D";
+                if (open && body.Children.Count == 0) foreach (var r in rules) body.Children.Add(RuleRow(r));
+                if (open) _openGroups.Add(key); else _openGroups.Remove(key);
+            }
+            head.MouseLeftButtonUp += (_, _) => Open(body.Visibility != Visibility.Visible);
+            if (_openGroups.Contains(key)) Open(true);
+            return card;
+        }
+
+        private FrameworkElement RuleRow(FirewallRule r)
+        {
+            var g = new Grid { Height = 32, Opacity = r.Enabled ? 1 : 0.55 };
+            foreach (var w in new[] { 28.0, -1, 90, 110, 150, 110 })
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
+            var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0) };
+            line.SetResourceReference(Border.BorderBrushProperty, "CardEdgeBrush");
+            Grid.SetColumnSpan(line, 6); g.Children.Add(line);
+            void Add(UIElement e, int c) { Grid.SetColumn(e, c); g.Children.Add(e); }
+            Add(T(r.Direction == "Inbound" ? "↓" : "↑", Ui.FontM, "TextSecondaryBrush"), 0);
+            var name = T(r.DisplayName + (r.Enabled ? "" : "  · " + MainWindow.PT("off")), Ui.FontS, "TextPrimaryBrush"); name.ToolTip = r.Name;
+            Add(name, 1);
+            Add(T(string.IsNullOrEmpty(r.Protocol) || r.Protocol == "Any" ? MainWindow.PT("any") : r.Protocol, Ui.FontXS, "TextSecondaryBrush"), 2);
+            Add(T(string.IsNullOrEmpty(r.LocalPorts) || r.LocalPorts == "Any" ? "—" : MainWindow.PT("port {0}", r.LocalPorts), Ui.FontXS, "TextSecondaryBrush"), 3);
+            Add(T(r.Profile, Ui.FontXS, "TextSecondaryBrush"), 4);
+            bool allow = r.Action == "Allow";
+            var act = new Button { Content = allow ? MainWindow.PT("Allowed · block") : MainWindow.PT("Blocked · allow"), FontSize = Ui.FontXS, Padding = new Thickness(8, 1, 8, 2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand,
+                ToolTip = allow ? MainWindow.PT("Allowed now — click to block this rule") : MainWindow.PT("Blocked now — click to allow this rule") };
+            act.Style = TryFindResource("SecondaryButtonStyle") as Style;
+            act.SetResourceReference(Control.ForegroundProperty, allow ? "StatusOkBrush" : "StatusCritBrush");
+            act.Click += async (_, _) =>
+            {
+                act.IsEnabled = false;
+                bool ok = await _firewallSvc.SetRuleActionAsync(r.Name, allow: !allow);
+                if (ok) { r.Action = allow ? "Block" : "Allow"; ApplyFilter(); }
+                else { act.IsEnabled = true; NetWindowHelper.ShowInfo(MainWindow.PT("The rules could not be changed — administrator rights are needed."), "Firewall", this); }
+            };
+            Add(act, 5);
+            return g;
         }
 
         private async void DeleteDuplicates_Click(object sender, RoutedEventArgs e)

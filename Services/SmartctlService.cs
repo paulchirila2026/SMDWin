@@ -89,6 +89,18 @@ namespace SMDWin.Services
         // ATA-specific
         public List<SmartctlAttribute> AtaAttributes { get; set; } = new();
 
+        // S171 — ATA "Device Statistics" (GP log 0x04, smartctl -l devstat): fixed units for every maker, so the bytes written /
+        // read and the wear need no per-model guess. null = the disk has no such log.
+        public long? DevStatSectorsWritten { get; set; }
+        public long? DevStatSectorsRead { get; set; }
+        public int?  DevStatPercentUsed { get; set; }
+        public long? DevStatCmdResets { get; set; }
+        public long? DevStatUncorrectable { get; set; }
+        public int   LogicalSectorSize { get; set; } = 512;
+        /// <summary>Bytes written, from the device statistics (null = not available).</summary>
+        public long? DevStatBytesWritten => DevStatSectorsWritten * LogicalSectorSize;
+        public long? DevStatBytesRead => DevStatSectorsRead * LogicalSectorSize;
+
         public bool OverallHealthPassed { get; set; } = true;
         public List<SmartctlSelfTestEntry> SelfTestLog { get; set; } = new();
         public bool SelfTestInProgress { get; set; }
@@ -457,7 +469,57 @@ namespace SMDWin.Services
             report.Success = hasData;
             if (!hasData) report.ErrorMessage = BuildErrorMessage(report, stderr);
             else if (report.IsNvme) gate.KnownNvme = true;
+            else if (report.AtaAttributes.Count > 0) await AddDeviceStatisticsAsync(exe, gate, devicePath, report).ConfigureAwait(false);
             return report;
+        }
+
+        private static readonly ConcurrentDictionary<string, (DateTime At, string Json)> _devStatCache = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>S171 — "smartctl -l devstat -j" for an ATA disk (cached 10 min: the totals move slowly). Fills the
+        /// DevStat* fields; nothing when the disk has no device statistics log.</summary>
+        private static async Task AddDeviceStatisticsAsync(string exe, DeviceGate gate, string devicePath, SmartctlReport report)
+        {
+            try
+            {
+                string json;
+                if (_devStatCache.TryGetValue(devicePath, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(10)) json = c.Json;
+                else
+                {
+                    var (o, _, _) = await RunProcessAsync(exe, $"-l devstat -j {TargetArgs(gate)}", 8000).ConfigureAwait(false);
+                    json = o ?? "";
+                    _devStatCache[devicePath] = (DateTime.UtcNow, json);
+                }
+                ParseDeviceStatistics(json, report);
+            }
+            catch (Exception ex) { AppLogger.Debug($"smartctl devstat {devicePath}: {ex.Message}"); }
+        }
+
+        /// <summary>Reads ata_device_statistics.pages[].table[] by name (the offsets are the same, the names are clearer).</summary>
+        public static void ParseDeviceStatistics(string json, SmartctlReport report)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return;
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("logical_block_size", out var lbs) && lbs.TryGetInt32(out int size) && size is 512 or 4096) report.LogicalSectorSize = size;
+            if (!root.TryGetProperty("ata_device_statistics", out var ds) || !ds.TryGetProperty("pages", out var pages) || pages.ValueKind != JsonValueKind.Array) return;
+            foreach (var page in pages.EnumerateArray())
+            {
+                if (!page.TryGetProperty("table", out var table) || table.ValueKind != JsonValueKind.Array) continue;
+                foreach (var row in table.EnumerateArray())
+                {
+                    if (!row.TryGetProperty("name", out var nm) || !row.TryGetProperty("value", out var v) || !v.TryGetInt64(out long val)) continue;
+                    // a value the disk marks as not valid is skipped
+                    if (row.TryGetProperty("flags", out var fl) && fl.TryGetProperty("valid", out var ok) && ok.ValueKind == JsonValueKind.False) continue;
+                    switch (nm.GetString())
+                    {
+                        case "Logical Sectors Written": report.DevStatSectorsWritten = val; break;
+                        case "Logical Sectors Read": report.DevStatSectorsRead = val; break;
+                        case "Percentage Used Endurance Indicator": if (val is >= 0 and <= 255) report.DevStatPercentUsed = (int)val; break;
+                        case "Resets Between Cmd Acceptance and Completion": report.DevStatCmdResets = val; break;
+                        case "Number of Reported Uncorrectable Errors": report.DevStatUncorrectable = val; break;
+                    }
+                }
+            }
         }
 
         private static string BuildErrorMessage(SmartctlReport report, string stderr)
@@ -835,6 +897,20 @@ namespace SMDWin.Services
         {
             try { parse(); }
             catch (Exception ex) { AppLogger.Debug("smartctl parse [{Section}]: {Msg}", name, ex.Message); }
+        }
+
+        /// <summary>S171 — a saved "smartctl -x -j" (self-test archive, drive sample library in the tests) read the same way as a
+        /// live one: the attributes, the NVMe log and the device statistics.</summary>
+        internal static SmartctlReport ParseSaved(string json)
+        {
+            int cut = json.IndexOf("\n--- exit status", StringComparison.Ordinal);
+            if (cut > 0) json = json[..cut];
+            json = json.TrimStart('\uFEFF', ' ', '\r', '\n');
+            var r = new SmartctlReport { RawJson = json };
+            ParseJson(json, r);
+            ParseDeviceStatistics(json, r);
+            r.Success = !string.IsNullOrEmpty(r.ModelName) || r.AtaAttributes.Count > 0 || r.NvmePercentageUsed.HasValue;
+            return r;
         }
 
         private static void ParseJson(string json, SmartctlReport report)

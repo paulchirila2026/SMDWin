@@ -38,7 +38,7 @@ namespace SMDWin.Views.Net
 
         private List<SMDWin.Models.NetAppEntry> _allEntries = new();
         private bool _listenOnly = false;
-        private bool _grouped = false;     // one row per program instead of one per process
+        private bool _grouped = SMDWin.Services.SettingsService.Current.NetAppsGroupByProgram;     // one row per program instead of one per process
         private System.Windows.Threading.DispatcherTimer? _liveTimer;
 
         public NetAppsPage(MainWindow owner)
@@ -94,7 +94,8 @@ namespace SMDWin.Views.Net
                 return c;
             }
             _swListenOnly = Switch(MainWindow.PT("Listening only"), MainWindow.PT("Show only processes listening for incoming connections"), on => { _listenOnly = on; ApplyFilter(); });
-            _swGroup = Switch(MainWindow.PT("Group by program"), MainWindow.PT("One row per program: all its processes (for example several ffmpeg) are added together"), on => { _grouped = on; ApplyFilter(); });
+            _swGroup = Switch(MainWindow.PT("Group by program"), MainWindow.PT("One row per program: all its processes (for example several ffmpeg) are added together"), on => { _grouped = on; SMDWin.Services.SettingsService.Current.NetAppsGroupByProgram = on; try { SMDWin.Services.SettingsService.Save(); } catch (Exception ex) { AppLogger.Swallowed(ex); } ApplyFilter(); });
+            _swGroup.IsChecked = _grouped;
 
             _txtStatus = new TextBlock { FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,12,0) };

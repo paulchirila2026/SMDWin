@@ -183,7 +183,7 @@ namespace SMDWin.Views
                         string name = "";
                         try
                         {
-                            var task = System.Net.Dns.GetHostEntryAsync(ip);
+                            var task = SMDWin.Services.NetworkService.GetHostEntryObserved(ip.ToString());
                             if (await Task.WhenAny(task, Task.Delay(2000)) == task && task.Result.HostName != ip.ToString())
                                 name = $"({task.Result.HostName})";
                         }

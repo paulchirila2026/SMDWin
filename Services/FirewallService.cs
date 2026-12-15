@@ -38,8 +38,13 @@ namespace SMDWin.Services
 
         // ── grouping by program (Firewall page) ──
         /// <summary>The program's full path, or the rule name for rules without a program (services, ports).</summary>
-        public string GroupKey => !string.IsNullOrEmpty(AppPath) && !AppPath.Equals("System", StringComparison.OrdinalIgnoreCase)
-            ? AppPath.ToLowerInvariant() : "~" + DisplayName;
+        // S171: a version folder in the path (…\Application\158.0.4370.61\msedgewebview2.exe) is merged — one group for
+        // the program, not one per version (msedgewebview2 was there 8 times); "Any" / "System" = a rule without a program.
+        public string GroupKey => HasProgram
+            ? System.Text.RegularExpressions.Regex.Replace(AppPath.ToLowerInvariant(), @"\\\d+(\.\d+)+\\", @"\*\")
+            : "~" + DisplayName;
+        public bool HasProgram => !string.IsNullOrEmpty(AppPath)
+            && !AppPath.Equals("System", StringComparison.OrdinalIgnoreCase) && !AppPath.Equals("Any", StringComparison.OrdinalIgnoreCase);
         public string GroupTitle { get; set; } = "";
         public string GroupSummary { get; set; } = "";
         public string GroupTip { get; set; } = "";

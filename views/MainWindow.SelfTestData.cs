@@ -161,7 +161,7 @@ namespace SMDWin.Views
             var limits = new Dictionary<string, (float Lo, float Hi)>
             {
                 ["CPU temperature °C"] = (5, 115), ["GPU temperature °C"] = (5, 115), ["CPU clock MHz"] = (200, 6800),
-                ["CPU load %"] = (0, 100), ["GPU load %"] = (0, 100), ["CPU power W"] = (0.1f, 400), ["GPU power W"] = (0.1f, 600),
+                ["CPU load %"] = (0, 100), ["GPU load %"] = (0, 100), ["CPU power W"] = (0.1f, 400), ["GPU power W"] = (0f, 600),
                 ["CPU voltage V"] = (0.3f, 1.8f), ["Fan RPM (fastest)"] = (0, 9000),
             };
             var loadVals = series.TryGetValue("CPU load %", out var lv) ? lv.Where(v => v.HasValue).Select(v => v!.Value).ToList() : new List<float>();

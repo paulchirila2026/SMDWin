@@ -591,8 +591,10 @@ namespace SMDWin.Views
                         fill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
                         g.Children.Add(fill);
                         string cap = m.CapacityBytes > 0 ? $"{m.CapacityBytes / 1_073_741_824.0:0.#} GB" : m.Capacity;
-                        g.Children.Add(new TextBlock { Text = cap, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Foreground = System.Windows.Media.Brushes.White,
-                                                       HorizontalAlignment = WpfHAlign.Center, VerticalAlignment = WpfVAlign.Center });
+                        // the text inside the coloured block (its parent's background is the block itself — the contrast check read
+                        // the card behind it: "white on white")
+                        fill.Child = new TextBlock { Text = cap, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Foreground = System.Windows.Media.Brushes.White,
+                                                       HorizontalAlignment = WpfHAlign.Center, VerticalAlignment = WpfVAlign.Center };
                     }
                     else
                     {

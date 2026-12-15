@@ -340,7 +340,7 @@
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtStGpuTemp" Text="—"/>
                         <TextBlock Style="{StaticResource CompDialUnit}" Text="{DynamicResource TempUnitSymbol}" Foreground="{Binding Foreground, ElementName=TxtStGpuTemp}"/>
                       </StackPanel>
-                      <TextBlock Style="{StaticResource CompDialSub}" Text="core"/>
+                      <TextBlock Style="{StaticResource CompDialSub}" x:Name="TxtStGpuDialSub" Text="core"/>
                       <TextBlock x:Name="TxtStGpuMinMax" Style="{StaticResource CompDialRange}" FontWeight="SemiBold"/>
                     </Grid>
                   </Viewbox>

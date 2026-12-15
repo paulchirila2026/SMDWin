@@ -266,6 +266,7 @@ namespace SMDWin.Views
                 StSetText("TxtStGpuTempHead", gt.HasValue ? $"{TempUnit.Fmt(gt, 0, true)}" : "—");
                 StSetText("TxtStGpuLoadHead", gl.HasValue ? $"{gl:F0}%" : "—");
                 StSetText("TxtStGpuClockHead", gf.HasValue ? $"{gf / 1000f:F2} GHz" : "—");
+                StSetText("TxtStGpuDialSub", snap.GpuTempIsCpu ? PT("≈ processor") : "core");
                 if (snap.GpuTempIsCpu) StSetText("TxtStGpuTempNote", PT("≈ the processor (integrated, no sensor of its own)"));
                 else if (FindName("StGpuChartTemp") is MiniLineChart gtc && double.IsFinite(gtc.Peak)) StSetText("TxtStGpuTempNote", $"{HighestWord()} {TempUnit.Fmt(gtc.Peak, 0, true)}{ChartWindowLabel()}");
                 if (FindName("StGpuChartLoad") is MiniLineChart glc && double.IsFinite(glc.Peak)) StSetText("TxtStGpuLoadNote", $"{HighestWord()} {glc.Peak:F0}%{ChartWindowLabel()}");

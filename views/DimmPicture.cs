@@ -170,7 +170,7 @@ namespace SMDWin.Views
         }
 
         // the materials (the same in both themes): board, chips, sticker
-        private static readonly Brush PcbBrush   = Gradient("#21403A", "#16292A", false);
+        private static readonly Brush PcbBrush   = Gradient("#2E9E5B", "#1F7A44", false);   // S171: a lighter, saturated PCB green (the dark #21403A read almost black)
         private static readonly Brush ChipFace   = Gradient("#2D333D", "#14181E", true);
         private static readonly Brush TopEdge    = Frozen(Color.FromArgb(0x29, 0xFF, 0xFF, 0xFF));
         private static readonly Brush TraceBrush = Frozen(Color.FromArgb(0x24, 0x3F, 0xD0, 0xA0));

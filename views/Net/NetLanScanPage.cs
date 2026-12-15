@@ -183,16 +183,30 @@ namespace SMDWin.Views.Net
             gridHost.Children.Add(_intro);
 
             // Detail overlay
-            _detailPanel = new Border
+            // S171: the shadow sits on a separate border behind the panel. A DropShadowEffect on the panel itself makes WPF draw
+            // the whole panel (text included) as a soft bitmap — the text was blurred, and redrawing it every 2 s (ping
+            // refresh) cost 0.6–0.9 s of UI time on the E14.
+            var detailCard = new Border
             {
-                // S132: a Windows flyout over the table — overlay corners (8 px), a visible edge and a soft shadow, so it
-                // reads as a separate panel and not as part of the list behind it
                 Background = NetWindowHelper.Res("BgCardBrush"),
                 CornerRadius = new CornerRadius(8),
                 BorderBrush = NetWindowHelper.Res("ControlStrokeBrush"),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(20,16,20,16), Margin = new Thickness(16, 10, 16, 16),
-                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 32, ShadowDepth = 8, Direction = 270, Opacity = 0.45, Color = System.Windows.Media.Colors.Black },
+                Padding = new Thickness(20,16,20,16),
+            };
+            var detailShadow = new Border
+            {
+                Background = NetWindowHelper.Res("BgCardBrush"),
+                CornerRadius = new CornerRadius(8),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.30, Color = System.Windows.Media.Colors.Black, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance },
+            };
+            var detailStack = new Grid();
+            detailStack.Children.Add(detailShadow);
+            detailStack.Children.Add(detailCard);
+            _detailPanel = new Border
+            {
+                Child = detailStack,
+                Margin = new Thickness(16, 10, 16, 16),
                 // S170: at the right edge, so the IP / type / name columns stay visible
                 VerticalAlignment = VerticalAlignment.Top,
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -263,7 +277,7 @@ namespace SMDWin.Views.Net
             actionRow.Children.Add(btnPing);
             actionRow.Children.Add(btnPS);
             detailRoot.Children.Add(actionRow);
-            _detailPanel.Child = detailRoot;
+            detailCard.Child = detailRoot;
             gridHost.Children.Add(_detailPanel);
             System.Windows.Controls.Panel.SetZIndex(_detailPanel, 10);
 
@@ -496,7 +510,7 @@ namespace SMDWin.Views.Net
                 string hostname = dev.Hostname;
                 if (hostname == "—")
                 {
-                    try { hostname = (await System.Net.Dns.GetHostEntryAsync(dev.IpAddress).WaitAsync(TimeSpan.FromSeconds(2))).HostName; dev.Hostname = hostname; }
+                    try { hostname = (await SMDWin.Services.NetworkService.GetHostEntryObserved(dev.IpAddress).WaitAsync(TimeSpan.FromSeconds(2))).HostName; dev.Hostname = hostname; }
                     catch { hostname = "—"; }
                 }
 

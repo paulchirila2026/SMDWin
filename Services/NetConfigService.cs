@@ -283,6 +283,7 @@ namespace SMDWin.Services
             try
             {
                 var t = Dns.GetHostAddressesAsync("www.microsoft.com");
+                _ = t.ContinueWith(x => { _ = x.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
                 names = await Task.WhenAny(t, Task.Delay(4000)) == t && t.Result.Length > 0;
             }
             catch { names = false; }

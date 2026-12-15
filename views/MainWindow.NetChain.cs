@@ -163,6 +163,7 @@ namespace SMDWin.Views
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 var t = System.Net.Dns.GetHostAddressesAsync(host);
+                _ = t.ContinueWith(x => { _ = x.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
                 if (await Task.WhenAny(t, Task.Delay(timeoutMs)) != t) return null;
                 var addrs = await t;
                 return addrs.Length > 0 ? Math.Max(1, sw.ElapsedMilliseconds) : null;

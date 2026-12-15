@@ -184,7 +184,10 @@ namespace SMDWin.Services
             {
                 var idleTemps = await hw.GetTemperaturesAsync().WaitAsync(TimeSpan.FromSeconds(15), ct);
                 // the sensors may be restarting (a frozen reading makes LibreHardwareMonitor reinitialize): try again a few times
-                for (int retry = 0; retry < 3 && (idleTemps.Count == 0 || (idleTemps.Count == 1 && idleTemps[0].Temperature < 0)); retry++)
+                // S171: also when the processor is missing from the list (only the GPU came back while the sensors restarted —
+                // Lenovo IdeaPad 1, 14.12: "1 sensor" with the CPU at 53–60 °C)
+                static bool NoCpu(List<SMDWin.Models.TemperatureEntry> l) => !l.Any(t => t.Temperature > 0 && (t.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase)));
+                for (int retry = 0; retry < 3 && (idleTemps.Count == 0 || (idleTemps.Count == 1 && idleTemps[0].Temperature < 0) || NoCpu(idleTemps)); retry++)
                 {
                     Log($"      (no temperature yet, retry {retry + 1}/3 in 4 s)");
                     await Task.Delay(4000, ct);
@@ -322,7 +325,7 @@ namespace SMDWin.Services
                             new System.Management.ObjectQuery($"SELECT * FROM MSFT_StorageReliabilityCounter WHERE DeviceId='{devId}'"), System.TimeSpan.FromSeconds(10));
                         using var __wmiRel = relSearcher.Get();
                         var rel = __wmiRel.Cast<System.Management.ManagementObject>().FirstOrDefault();
-                        if (rel == null) { Log($"  · {friendly} ({busLabel}) — no reliability counters exposed by this device/driver"); continue; }
+                        if (rel == null) { Log($"  · {friendly} ({busLabel}) — Windows has no reliability counters for it (normal on many drives; the SMART data comes from smartctl — see storage/verdict-disk*.txt)"); continue; }
 
                         object? wearObj = rel["Wear"];
                         object? rdUncObj = rel["ReadErrorsUncorrected"];

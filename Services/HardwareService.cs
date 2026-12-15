@@ -613,6 +613,13 @@ namespace SMDWin.Services
             if (report == null || !report.Success) return false;
             if (!string.IsNullOrWhiteSpace(report.FirmwareVersion)) disk.Firmware = report.FirmwareVersion.Trim();
             if (report.EnduranceUsedPercent >= 0) disk.SmartctlEnduranceUsed = report.EnduranceUsedPercent;
+            else if (report.DevStatPercentUsed is int pu && pu is >= 0 and <= 255)
+            {
+                // S171: the standard ATA statistic ("Percentage Used Endurance Indicator"). Checked against how much the disk was
+                // written: a high wear after only a few full writes is not real (SPCC 128 GB: 84 % "used" after 9 full writes).
+                double fullWrites = report.DevStatBytesWritten is long bw && disk.SizeBytes > 0 ? bw / (double)disk.SizeBytes : -1;
+                if (!(pu > 50 && fullWrites is >= 0 and < 50)) disk.SmartctlEnduranceUsed = Math.Min(100, pu);
+            }
             disk.SmartctlExitStatus = report.ExitStatus;
             disk.SelfTestFailed = report.LastSelfTestPassed == false;
             if (report.SataLinkMaxTenths > 0)
@@ -657,7 +664,13 @@ namespace SMDWin.Services
                     SectorBytes    = report.LogicalBlockSize > 0 ? report.LogicalBlockSize : 512
                 };
 
-                if ((id == 0xF1 || id == 0xF2) && !string.IsNullOrWhiteSpace(a.Name)
+                // S171: the disk's own device statistics (fixed units) — Samsung PM871b: 0xF1 = 1,003,431 → the statistics say
+                // 32,880,445,838 sectors = 16.8 TB, so the attribute counts 16 MiB blocks; no table needed
+                if (id == 0xF1 && report.DevStatBytesWritten is long dw && dw > 0) entry.KnownBytes = dw;
+                if (id == 0xF2 && report.DevStatBytesRead is long dr && dr > 0) entry.KnownBytes = dr;
+                if ((id == 0xF1 || id == 0xF2) && entry.KnownBytes is double kb0)
+                    entry.Description = $"{(id == 0xF1 ? "Total written" : "Total read")}: {LifetimeData.Format(kb0, CultureInfo.InvariantCulture)}";
+                else if ((id == 0xF1 || id == 0xF2) && !string.IsNullOrWhiteSpace(a.Name)
                     && !a.Name.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase))
                 {
                     entry.Name = a.Name.Replace('_', ' ');
@@ -815,7 +828,7 @@ namespace SMDWin.Services
             }
         }
 
-        private static void ComputeSmartHealthScores(List<DiskHealthEntry> disks)
+        internal static void ComputeSmartHealthScores(List<DiskHealthEntry> disks)
         {
             foreach (var target in disks)
             {
@@ -832,6 +845,10 @@ namespace SMDWin.Services
                     {
                         if (!attr.IsCritical && attr.Prefail != true) continue;
                         if (attr.ThresholdValue == 0) continue;
+                        // S171: a value that never dropped (current = worst = 100 or more) is perfect, whatever the threshold —
+                        // Samsung sets End-to-End Error to 100 with a threshold of 97 by design; "3 above the threshold" took 20 %
+                        // off a healthy disk (73 % "Warning")
+                        if (attr.CurrentValue >= 100 && attr.WorstValue >= 100 && attr.CurrentValue > attr.ThresholdValue) continue;
                         // Safety margin: penalize progressively as CurrentValue approaches Threshold, not only when it reaches it.
                         int margin = attr.CurrentValue - attr.ThresholdValue;
                         if (margin <= 0) { score -= 40; penalized.Add($"0x{attr.Id:X2} FAILED (cur={attr.CurrentValue} <= thr={attr.ThresholdValue})"); }
@@ -856,6 +873,12 @@ namespace SMDWin.Services
 
                         int penalty;
                         string basis;
+                        if (attr.Id == 0xBC && attr.RawValue < 100)
+                        {
+                            // S171: a few dozen command timeouts (sudden power cuts, a loose cable) are a note, not a lower health
+                            penalized.Add($"0xBC ({attr.Name}) raw={attr.RawValue} — noted, below 100 it does not lower the health");
+                            continue;
+                        }
                         if (attr.Id == 0xBC && powerOnHours > 0)
                         {
                             double ratePer1000h = attr.RawValue / (double)powerOnHours * 1000.0;
@@ -1426,14 +1449,14 @@ namespace SMDWin.Services
                         var chosenGpu = realGpus.FirstOrDefault(g => !g.Name.Contains("Intel", StringComparison.OrdinalIgnoreCase))
                             ?? realGpus.FirstOrDefault()
                             ?? hw.Gpus[0];
-                        s.GpuName = chosenGpu.Name;
+                        s.GpuName = UnitFormat.CleanDeviceName(chosenGpu.Name);
                         s.GpuVram = chosenGpu.VramGB > 0 ? $"{chosenGpu.VramGB.ToString("F1", CultureInfo.InvariantCulture)} GB" : "—";
                         s.GpuDriverVersion = chosenGpu.Driver ?? "";
                     }
                     else if (!string.IsNullOrEmpty(WmiCache.Instance.GpuName))
                     {
                         // Fallback: use WMI Win32_VideoController when DXGI finds nothing
-                        s.GpuName = WmiCache.Instance.GpuName;
+                        s.GpuName = UnitFormat.CleanDeviceName(WmiCache.Instance.GpuName);
                         s.GpuVram = "—";
                     }
 

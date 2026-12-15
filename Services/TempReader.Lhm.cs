@@ -497,7 +497,7 @@ namespace SMDWin.Services
                 NoteCpuTempResolution(bestCpu.Value);
 
             bool tempUnchanged = bestCpu.HasValue && _lhmLastCpuTemp.HasValue
-                && Math.Abs(bestCpu.Value - _lhmLastCpuTemp.Value) < 0.25f;
+                && Math.Abs(bestCpu.Value - _lhmLastCpuTemp.Value) < 0.06f;   // S171: was 0.25 — a Ryzen Tctl moving in 0.125 °C steps counted as "frozen" (75 force-updates in 2 min)
             if (!tempUnchanged || _lhmLastValueChangeUtc == System.DateTime.MinValue)
                 _lhmLastValueChangeUtc = System.DateTime.UtcNow;
 

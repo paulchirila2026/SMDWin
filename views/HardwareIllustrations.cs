@@ -132,7 +132,7 @@ namespace SMDWin.Views
         private static readonly LinearGradientBrush InnerBr = Lin("#4A5262", "#3A414F", true);
         private static readonly LinearGradientBrush ShellBr = Lin("#3F4756", "#262C37");
         private static readonly LinearGradientBrush ArmBr   = Lin("#D8DEE7", "#8F99A8", true);
-        private static readonly LinearGradientBrush PcbBr   = Lin("#21403A", "#16292A");
+        private static readonly LinearGradientBrush PcbBr   = Lin("#2E9E5B", "#1F7A44");   // S171: same green as the RAM page module
         private static readonly LinearGradientBrush ChipGr  = Lin("#2D333D", "#14181E", true);
         private static readonly LinearGradientBrush AluBr   = Lin("#B9C1CC", "#7D8796");
         private static readonly LinearGradientBrush Alu2Br  = Lin("#C7CED8", "#97A1AF", true);

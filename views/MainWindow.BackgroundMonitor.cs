@@ -95,7 +95,7 @@ namespace SMDWin.Views
                             if (snap.IsFresh(TimeSpan.FromSeconds(10)))
                             {
                                 cpuTemp = snap.CpuTemp ?? 0;
-                                gpuTemp = snap.GpuTemp ?? 0;
+                                gpuTemp = snap.GpuTempIsCpu ? 0 : snap.GpuTemp ?? 0;   // S171: no own sensor → empty, not a copy of the CPU
                             }
                         }
                         // CPU % via perf counter cached value
@@ -131,7 +131,7 @@ namespace SMDWin.Views
                 // Append to the CSV log (skipped if the app is closing — avoids corrupting the file)
                 if (!_appExiting)
                 {
-                    var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss},{cpuTemp:F1},{gpuTemp:F1},{cpuPct:F1},{ramMB:F0}\n";
+                    var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss},{cpuTemp:F1},{(gpuTemp > 0 ? gpuTemp.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) : "")},{cpuPct:F1},{ramMB:F0}\n";
                     try { System.IO.File.AppendAllText(BgMonitorLogPath, line); } catch (Exception logEx) { AppLogger.Warning(logEx, "System.IO.File.AppendAllText(BgMonitorLogPath, line);"); }
                 }
 

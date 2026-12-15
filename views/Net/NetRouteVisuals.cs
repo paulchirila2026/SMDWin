@@ -45,7 +45,7 @@ namespace SMDWin.Views.Net
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
 
             // the area to show: the points with a margin, at least 36° × 22°; the whole world without points
-            double minLon = -170, maxLon = 190, minLat = -56, maxLat = 80;
+            double minLon = -170, maxLon = 190, minLat = -50, maxLat = 76;
             if (_points.Count > 0 && !WholeWorld)
             {
                 minLon = _points.Min(p => p.Lon); maxLon = _points.Max(p => p.Lon);
@@ -64,7 +64,9 @@ namespace SMDWin.Views.Net
             Point P(double lon, double lat) => new(ox + (lon - minLon) * kx * s, oy + (maxLat - lat) * s);
 
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), 4, 4));
-            var landFill = Res("ControlFillBrush", new SolidColorBrush(Color.FromArgb(40, 128, 128, 128)));
+            // S171: the land a little stronger (ControlFillBrush was almost invisible on a light card — the map looked pale and small)
+            var landBase = (Res("TextSecondaryBrush", Brushes.Gray) as SolidColorBrush)?.Color ?? Colors.Gray;
+            var landFill = new SolidColorBrush(Color.FromArgb(46, landBase.R, landBase.G, landBase.B)); landFill.Freeze();
             var landEdge = new Pen(Res("CardFootLineBrush", Brushes.Gray), 0.8); landEdge.Freeze();
             var geo = new StreamGeometry();
             using (var g = geo.Open())

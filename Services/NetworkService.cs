@@ -11,6 +11,16 @@ namespace SMDWin.Services
 {
     public class NetworkService
     {
+        /// <summary>S171 — a reverse-DNS lookup whose failure is always observed. With WaitAsync(timeout) the lookup that
+        /// finished later with "No such host" was never looked at, and .NET logged it as an unobserved task exception
+        /// (12 times after one LAN scan on the E14).</summary>
+        public static Task<System.Net.IPHostEntry> GetHostEntryObserved(string host)
+        {
+            var t = System.Net.Dns.GetHostEntryAsync(host);
+            _ = t.ContinueWith(x => { _ = x.Exception; }, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+            return t;
+        }
+
         private List<NetworkAdapterEntry>? _adapterCache;
         private DateTime _adapterCacheTime = DateTime.MinValue;
         private static readonly TimeSpan _adapterTtl = TimeSpan.FromSeconds(30);
@@ -312,7 +322,7 @@ namespace SMDWin.Services
                     {
                         try
                         {
-                            var he = await System.Net.Dns.GetHostEntryAsync(d.IpAddress).WaitAsync(TimeSpan.FromSeconds(1.2), ct).ConfigureAwait(false);
+                            var he = await GetHostEntryObserved(d.IpAddress).WaitAsync(TimeSpan.FromSeconds(1.2), ct).ConfigureAwait(false);
                             if (!string.IsNullOrEmpty(he?.HostName) && he.HostName != d.IpAddress) { d.Hostname = he.HostName; return; }
                         }
                         catch { /* no reverse name */ }

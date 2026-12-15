@@ -176,6 +176,9 @@ namespace SMDWin.Models
 
     public class SmartAttributeEntry
     {
+        /// <summary>S171: the bytes this attribute stands for, measured by the disk's own "Device Statistics" (fixed units) —
+        /// when set, it wins over every guess of the raw value's unit (0xF1 / 0xF2).</summary>
+        public double? KnownBytes { get; set; }
         public byte   Id           { get; set; }
         public string IdHex        => $"0x{Id:X2}";
         public string Name         { get; set; } = "";
@@ -244,8 +247,10 @@ namespace SMDWin.Models
 
                 // Command timeouts: a few over the years are normal (a loose cable, a sudden power cut); yellow only above 5, or
                 // when the drive itself lowers the value (CrystalDiskInfo shows these as fine too)
+                // S171: on an SSD a few dozen are normal with many sudden power cuts (Samsung PM871b: 15 timeouts with 57 power
+                // losses in 1,198 starts) — yellow from 100, or when the drive itself lowers the value
                 if (Id is 0xBC)
-                    return RawValue > 5 || (CurrentValue is > 0 and < 100) ? "#F59E0B" : "#22C55E";
+                    return RawValue >= 100 || (CurrentValue is > 0 and < 100) ? "#F59E0B" : "#22C55E";
 
                 // Temperatura
                 if (Id is 0xC2 or 0xBE)
@@ -302,6 +307,9 @@ namespace SMDWin.Models
             0xAA or 0xE8 => ThresholdValue > 0
                 ? (CurrentValue <= ThresholdValue ? P("Spare blocks: normalized {0}/100 (limit {1}) — ⚠ reserve used up", CurrentValue, ThresholdValue) : P("Spare blocks: normalized {0}/100 (limit {1}) — OK", CurrentValue, ThresholdValue))
                 : P("Spare blocks: normalized {0}/100 — OK", CurrentValue),
+            // S171: Samsung OEM (PM871b): 181 grows by dozens a minute with the chip counters (171/172) at 0 — a maker's counter
+            // (most likely non-aligned accesses), not failures; real write failures would lower the normalized value
+            0xB5 when RawValue > 10_000 && CurrentValue >= 90 => P("Maker's counter: {0} — not write errors (the normalized value is still {1})", N(RawValue), CurrentValue),
             0xAB or 0xB5 => RawValue == 0 ? P("No write (program) failures — OK") : P("{0} write failure(s) — the drive replaced the blocks", N(RawValue)),
             0xAC or 0xB6 => RawValue == 0 ? P("No erase failures — OK") : P("{0} erase failure(s) — the drive replaced the blocks", N(RawValue)),
             0xAE or 0xC0 => RawValue == 0 ? P("No unsafe shutdowns") : P("{0} unsafe shutdown(s) — power lost while running (not an error by itself)", N(RawValue)),
@@ -1484,6 +1492,8 @@ namespace SMDWin.Models
     {
         public int    SettingsVersion { get; set; } = 0;   // used for incremental migration
         public bool   PingBackgroundTrackingEnabled { get; set; } = true;
+        /// <summary>S171: Network › Apps groups by program by default; the choice is remembered.</summary>
+        public bool   NetAppsGroupByProgram { get; set; } = true;
         public string PingBackgroundHost { get; set; } = "8.8.8.8";
         public bool   PingUptimeSustainedOnly { get; set; } = false;
         /// <summary>Network tools: the user agreed to look up the owner and city of public addresses online (ipinfo.io).</summary>

@@ -374,11 +374,14 @@ namespace SMDWin.Views.Net
             {
                 var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 110 });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58) });
+                row.ColumnDefinitions[0].MinWidth = 120;
                 var who = new StackPanel();
-                who.Children.Add(Line(name + (mine ? "  ·  " + MainWindow.PT("used now") : ""), "TextPrimaryBrush", Ui.FontS, semibold: mine));
-                who.Children.Add(Line(ip.ToString(), "TextSecondaryBrush", Ui.FontXS, mono: true));
+                // S171: "used now" on the second line, next to the address ("Your router / network · used…" was cut)
+                var nm = Line(name, "TextPrimaryBrush", Ui.FontS, semibold: mine); nm.ToolTip = name;
+                who.Children.Add(nm);
+                who.Children.Add(Line(ip.ToString() + (mine ? "  ·  " + MainWindow.PT("used now") : ""), "TextSecondaryBrush", Ui.FontXS, mono: true));
                 row.Children.Add(who);
                 var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 track.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
