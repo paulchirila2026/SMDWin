@@ -76,6 +76,7 @@ namespace SMDWin.Views
 
                 if (FindName("BtnPowerCheck") is Button check) check.Click += async (_, _) => await RunPowerCheckAsync();
                 if (FindName("BtnKeepAwakeFor") is Button kf) { kf.Content = KeepLabel(_keepFor); kf.Click += (_, _) => ShowKeepAwakeMenu(kf); }
+                BuildKeepAwakeSeg();
                 if (FindName("ChkKeepAwake") is CheckBox kc) kc.Click += (_, _) => SetKeepAwake(kc.IsChecked == true);
                 BuildCpuModeButtons();
                 InitPowerRedesign();   // the new cards (MainWindow.PowerRedesign.cs)
@@ -225,9 +226,13 @@ namespace SMDWin.Views
             foreach (var (key, title, sub) in CpuModes)
             {
                 var sp = new StackPanel { HorizontalAlignment = HAlign.Center };
-                var t = new TextBlock { Text = PSim("Cpu_" + key, title), FontWeight = FontWeights.SemiBold, HorizontalAlignment = HAlign.Center };
+                // S171: the first step is named for what it does — "No Turbo" (Paul: simpler and direct; "Cool & quiet" stayed
+                // on by mistake on the E14 and the PC crawled at 1.6 GHz)
+                bool hasTurbo = CpuTurbo.ThisPcHas();
+                string titleText = key == "cool" && hasTurbo ? PSim("Cpu_cool_noturbo", "No Turbo") : PSim("Cpu_" + key, title);
+                var t = new TextBlock { Text = titleText, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HAlign.Center };
                 // a processor without Turbo (i3 up to the 7th generation, Celeron, Pentium): the steps differ only in speed
-                string subText = CpuTurbo.ThisPcHas() ? PSim("CpuSub_" + key, sub)
+                string subText = hasTurbo ? (key == "cool" ? PSim("CpuSub_cool2", "cooler, quieter, slower") : PSim("CpuSub_" + key, sub))
                     : key switch { "cool" => PT("slower, cooler"), "normal" => PT("as needed"), _ => PT("always at top speed") };
                 var s = new TextBlock { Text = subText, FontSize = Ui.FontXS, HorizontalAlignment = HAlign.Center, Opacity = 0.8 };
                 sp.Children.Add(t); sp.Children.Add(s);
@@ -550,8 +555,43 @@ namespace SMDWin.Views
             UpdateKeepAwakeUi();
         }
 
+        /// <summary>S171: Off / 30 min / 1 h / 2 h / Always — one click, the choice shows.</summary>
+        private void BuildKeepAwakeSeg()
+        {
+            if (FindName("KeepAwakeSeg") is not StackPanel seg) return;
+            seg.Children.Clear();
+            string current = !_keepOn ? "none" : _keepFor;
+            foreach (var (key, label) in new[] { ("none", PSim("KeepSegOff", "Off")), ("30", "30 min"), ("60", "1 h"), ("120", "2 h"), ("forever", PSim("KeepSegAlways", "Always")) })
+            {
+                bool sel = key == current || (key == "forever" && _keepOn && _keepFor is "off" or "test");
+                var b = new Wpf.Ui.Controls.Button
+                {
+                    Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary, Content = label, Height = 22,
+                    Padding = new Thickness(8, 0, 8, 1), Margin = new Thickness(0, 0, 1, 0), FontSize = Ui.FontXS,
+                    BorderThickness = new Thickness(1), FontWeight = sel ? FontWeights.SemiBold : FontWeights.Normal,
+                };
+                if (sel)
+                {
+                    b.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "SelBtnBg");
+                    b.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "SelBtnBorderBrush");
+                }
+                else { b.Background = System.Windows.Media.Brushes.Transparent; b.BorderBrush = System.Windows.Media.Brushes.Transparent; }
+                b.Click += (_, _) =>
+                {
+                    if (key == "none") SetKeepAwake(false);
+                    else { _keepFor = key; SetKeepAwake(true); }
+                };
+                seg.Children.Add(b);
+            }
+        }
+
         private void UpdateKeepAwakeUi()
         {
+            BuildKeepAwakeSeg();
+            if (FindName("PowerKeepAwakeBox") is Border kb)
+                kb.ToolTip = !_keepOn ? PSim("KeepTipOff", "The PC sleeps and turns the screen off as the plan says")
+                           : _keepUntil == DateTime.MaxValue ? PSim("KeepStateOn", "on")
+                           : string.Format(PSim("KeepStateUntil", "until {0:HH:mm}"), _keepUntil);
             if (FindName("ChkKeepAwake") is CheckBox c && c.IsChecked != _keepOn) c.IsChecked = _keepOn;
             if (FindName("TxtKeepAwakeState") is TextBlock t)
                 t.Text = !_keepOn ? PSim("KeepStateOff", "off")

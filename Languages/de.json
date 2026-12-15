@@ -4923,6 +4923,11 @@
     "FullLicense": "Vollständiger Lizenztext (gnu.org)"
   },
   "PowerSimple": {
+    "KeepSegOff": "Aus",
+    "KeepSegAlways": "Immer",
+    "KeepTipOff": "Der PC geht nach Plan in den Ruhezustand und schaltet den Bildschirm aus",
+    "Cpu_cool_noturbo": "Ohne Turbo",
+    "CpuSub_cool2": "kühler, leiser, langsamer",
     "Subtitle": "Wie der PC Energie spart und was den Energiesparmodus verhindert",
     "IdleTitle": "Wenn der PC nicht benutzt wird",
     "SleepTitle": "Energiesparmodus",

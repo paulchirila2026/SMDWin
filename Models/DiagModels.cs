@@ -898,12 +898,40 @@ namespace SMDWin.Models
             get
             {
                 var parts = new System.Collections.Generic.List<string>();
-                if (FriendlyName.Length > 0) parts.Add(FriendlyName);
                 if (SignDisplay.Length > 0) parts.Add(SignDisplay);
                 if (GroupCount > 1) parts.Add($"{GroupCount} processes");
                 return string.Join(" · ", parts);
             }
         }
+        // ── S171 (Process Monitor redesign): the friendly name first, the file after it in grey; the cells with a high use
+        //    tinted (stronger with more use), the zeros faded ──
+        public string DisplayTitle => FriendlyName.Length > 0 ? FriendlyName : Name;
+        public string ExeLabel => FriendlyName.Length > 0 ? (Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Name : Name + ".exe") : "";
+        /// <summary>The installed memory, for the memory tint (set by the page on every reading).</summary>
+        public static double HeatTotalRamMB = 8192;
+        private static readonly System.Windows.Media.Brush?[] _heat = new System.Windows.Media.Brush?[11];
+        public static System.Windows.Media.Brush? Heat(double frac)
+        {
+            if (!(frac >= 0.04)) return null;
+            int i = (int)Math.Round(Math.Min(1, frac) * 10);
+            if (i < 1) i = 1;
+            if (_heat[i] == null)
+            {
+                var b = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(22 + i * 6.5), 0xF5, 0x9E, 0x0B));
+                b.Freeze(); _heat[i] = b;
+            }
+            return _heat[i];
+        }
+        public System.Windows.Media.Brush? CpuHeat => Heat(CpuPct / 25.0);
+        public System.Windows.Media.Brush? RamHeat => Heat(RamMB / Math.Max(512, HeatTotalRamMB * 0.12));
+        public System.Windows.Media.Brush? IoHeat  => Heat(DiskTotalKBs / 5000.0);
+        public System.Windows.Media.Brush? NetHeat => Heat(NetTotalKBs / 2000.0);
+        public System.Windows.Media.Brush? GpuHeat => Heat(GpuPct / 20.0);
+        public double CpuDim => CpuPct > 0.05f ? 1 : 0.45;
+        public double IoDim  => DiskTotalKBs >= 0.5f ? 1 : 0.45;
+        public double NetDim => NetTotalKBs >= 0.5f ? 1 : 0.45;
+        public double GpuDim => GpuPct > 0.05f ? 1 : 0.45;
+        public string GpuCell => GpuPct > 0.05f ? $"{GpuPct:F1}%" : "0%";
         public double CpuBarW      => Math.Max(CpuPct > 0.05f ? 2 : 0, Math.Min(56, CpuPct / 25.0 * 56.0));
         public System.Windows.Media.Brush? CpuBarBrush =>
             System.Windows.Application.Current?.TryFindResource(CpuPct >= 10 ? "StatusWarningBrush" : "AccentBrush") as System.Windows.Media.Brush;

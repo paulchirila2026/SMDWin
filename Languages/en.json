@@ -4738,6 +4738,11 @@
     "FullLicense": "Read the full license (gnu.org)"
   },
   "PowerSimple": {
+    "KeepSegOff": "Off",
+    "KeepSegAlways": "Always",
+    "KeepTipOff": "The PC sleeps and turns the screen off as the plan says",
+    "Cpu_cool_noturbo": "No Turbo",
+    "CpuSub_cool2": "cooler, quieter, slower",
     "Subtitle": "How the PC saves energy, and what stops it from sleeping",
     "IdleTitle": "When the PC is not used",
     "SleepTitle": "Sleep",

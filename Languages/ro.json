@@ -4738,6 +4738,11 @@
     "FullLicense": "Textul complet al licenței (gnu.org)"
   },
   "PowerSimple": {
+    "KeepSegOff": "Oprit",
+    "KeepSegAlways": "Mereu",
+    "KeepTipOff": "PC-ul intră în repaus și oprește ecranul după plan",
+    "Cpu_cool_noturbo": "Fără Turbo",
+    "CpuSub_cool2": "mai rece, mai silențios, mai lent",
     "Subtitle": "Cum economisește PC-ul energie și ce îl împiedică să intre în repaus",
     "IdleTitle": "Când PC-ul nu e folosit",
     "SleepTitle": "Repaus",

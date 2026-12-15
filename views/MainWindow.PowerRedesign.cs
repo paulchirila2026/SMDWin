@@ -466,32 +466,22 @@ namespace SMDWin.Views
                     return g;
                 }
                 static void Put(Grid g, int col, FrameworkElement? e) { if (e == null) return; Grid.SetColumn(e, col * 2); g.Children.Add(e); }
-                FrameworkElement IdleWithEvents()
-                {
-                    var s = new Grid();
-                    _prRightStack = s;
-                    s.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    s.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                    s.Children.Add(_prIdleCard!);
-                    _prEventsCard!.Margin = new Thickness(0, 12, 0, 0);
-                    Grid.SetRow(_prEventsCard, 1);
-                    s.Children.Add(_prEventsCard);
-                    return s;
-                }
-
                 if (_prEventsCard != null) _prEventsCard.Margin = new Thickness(0);
                 _prRightStack = null;
                 bool sleepPage = !laptop || _prTab == "sleep";
                 if (sleepPage)
                 {
-                    var r0 = Row(0, 1, 1.4);
+                    // S171 (mockup "Power — reorganized"): the plan and the idle times on top; below, three equal cards —
+                    // what keeps the PC awake · recent starts and stops (8 rows, it showed 2 squeezed under the idle card) ·
+                    // start-up and shut-down. A desktop on a big screen also gets the power-use card.
+                    var r0 = Row(0, 1, 1.35);
                     Put(r0, 0, _prPlanCard);
-                    Put(r0, 1, big ? IdleWithEvents() : _prIdleCard);
-                    // the start-up rows are only title + control now: the awake list gets the width
-                    var r1 = !laptop && big ? Row(1, 2.3, 0.85, 1) : Row(1, laptop && big ? 2.0 : 2.2, 1);
+                    Put(r0, 1, _prIdleCard);
+                    var r1 = !laptop && big ? Row(1, 1, 1, 1, 1) : Row(1, 1, 1, 1);
                     Put(r1, 0, _prAwakeCard);
-                    Put(r1, 1, _prStartupCard);
-                    if (!laptop && big) Put(r1, 2, _prUseCard);
+                    Put(r1, 1, _prEventsCard);
+                    Put(r1, 2, _prStartupCard);
+                    if (!laptop && big) Put(r1, 3, _prUseCard);
                 }
                 else
                 {
@@ -1165,7 +1155,7 @@ namespace SMDWin.Views
             _prEventsBody.Children.Clear();
             if (_prEvents == null) { _prEventsBody.Children.Add(PrText(PSim("EventsReading", "Reading the Windows log…"), "TextSecondaryBrush")); return; }
             if (_prEvents.Count == 0) { _prEventsBody.Children.Add(PrText(PSim("EventsNone", "No starts or stops in the Windows log for the last two weeks."), "TextSecondaryBrush", wrap: true)); return; }
-            foreach (var e in _prEvents.Take(_prBig ? 9 : 6))
+            foreach (var e in _prEvents.Take(_prShort ? 6 : 8))
             {
                 var (icon, text, warn) = e.Kind switch
                 {
@@ -1361,7 +1351,9 @@ namespace SMDWin.Views
                 DockPanel.SetDock(bars, Dock.Bottom);
                 _prUseBody.Children.Add(bars);
                 // the chart takes the height that is left in the card
-                _prUseBody.Children.Add(PrSparkline(_prUseHist.Select(p => p.W).ToList(), 0, "DataBrush"));
+                var spark = PrSparkline(_prUseHist.Select(p => p.W).ToList(), 0, "DataBrush");
+                if (spark is FrameworkElement sf) { sf.MaxHeight = 110; sf.VerticalAlignment = VAlign.Top; }
+                _prUseBody.Children.Add(spark);
             }
             catch (Exception ex) { AppLogger.Debug($"RenderPowerUse: {ex.Message}"); }
         }
@@ -1379,7 +1371,10 @@ namespace SMDWin.Views
                 canvas.Children.Clear();
                 double w = canvas.ActualWidth, height = canvas.ActualHeight;
                 if (w <= 0 || height <= 0 || values.Count < 2) return;
-                double max = Math.Max(1, values.Max()) * 1.15, min = 0;
+                // S171: the scale around the values (a steady 10 W from 0 to 11.5 W filled the whole card — a big block);
+                // the scale is written at the right
+                double vMin = values.Min(), vMax = values.Max(), pad = Math.Max(2, (vMax - vMin) * 0.6);
+                double min = Math.Max(0, Math.Floor((vMin - pad) / 5) * 5), max = Math.Max(min + 5, Math.Ceiling((vMax + pad) / 5) * 5);
                 var pts = new PointCollection();
                 for (int i = 0; i < values.Count; i++)
                     pts.Add(new WpfPoint(i * w / (values.Count - 1), height - (values[i] - min) / (max - min) * (height - 2) - 1));
@@ -1397,6 +1392,16 @@ namespace SMDWin.Views
                 else { fill.Opacity = 0.18; fill.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey); }
                 canvas.Children.Add(fill);
                 canvas.Children.Add(line);
+                foreach (var (val, y) in new[] { (max, 0.0), (min, height - 12) })
+                {
+                    var lb = new TextBlock { Text = $"{val:0} W", FontSize = Ui.FontXS - 1, Opacity = 0.75 };
+                    lb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    Canvas.SetRight(lb, 0); Canvas.SetTop(lb, y);
+                    canvas.Children.Add(lb);
+                    var gl = new System.Windows.Shapes.Line { X1 = 0, X2 = w, Y1 = y == 0 ? 0.5 : height - 0.5, Y2 = y == 0 ? 0.5 : height - 0.5, StrokeThickness = 1, Opacity = 0.35 };
+                    gl.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "CardFootLineBrush");
+                    canvas.Children.Add(gl);
+                }
             }
             canvas.SizeChanged += (_, _) => Draw();
             canvas.Loaded += (_, _) => Draw();

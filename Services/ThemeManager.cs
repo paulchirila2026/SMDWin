@@ -1416,18 +1416,18 @@ namespace SMDWin.Services
         private static void ApplyMetal(bool isLight, ResourceDictionary r)
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
-            // S170, variant A: the selected item is a graphite bar across the whole menu, square, white text, a light top line
-            // (like the Finder sidebar of older macOS); no left mark
-            r["SbItemActiveMargin"] = new Thickness(0, 2, 0, 2);
-            r["SbItemActiveRadius"] = new CornerRadius(0);
-            r["SbItemActiveMarkOpacity"] = 0.0;
-            r["SbItemActivePillFg"] = B("#FFFFFF");
+            // S171, variant M2 (Paul: the closest to the standard style): a soft rounded background, a thin graphite bar on the
+            // left, the text in its normal colour, semibold — no coloured or square bar
+            r["SbItemActiveMargin"] = new Thickness(6, 2, 6, 2);
+            r["SbItemActiveRadius"] = new CornerRadius(6);
+            r["SbItemActiveMarkOpacity"] = 1.0;
+            r["SbItemActivePillFg"] = B(isLight ? "#15191E" : "#F3F4F6");
             if (isLight)
             {
                 r["StyleSidebarBrush"] = Grad(180, ("#F4F5F7", 0), ("#E9EBEE", 0.5), ("#E0E3E7", 1));
-                var pill = Grad(180, ("#9AA5B4", 0), ("#6F7C8E", 1));
+                var pill = B("#1A3C4652");   // rgba(60,70,82,.10)
                 r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = Grad(180, ("#B4BDC9", 0), ("#5E6A7B", 1));
+                r["SbItemActiveEdge"] = Brushes.Transparent;
                 r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F5F6F8", 1));
                 r["CardEdgeBrush"] = B("#D6DBE0");
                 r["AccentButtonBackground"] = Grad(180, ("#C78457", 0), ("#94512A", 1));
@@ -1439,9 +1439,9 @@ namespace SMDWin.Services
             else
             {
                 r["StyleSidebarBrush"] = Grad(180, ("#2E3137", 0), ("#1D1F23", 1));
-                var pill = Grad(180, ("#5D6573", 0), ("#434A56", 1));
+                var pill = B("#14FFFFFF");   // rgba(255,255,255,.08)
                 r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = Grad(180, ("#727B89", 0), ("#363C45", 1));
+                r["SbItemActiveEdge"] = Brushes.Transparent;
                 r["CardSurfaceBrush"] = Grad(180, ("#26292E", 0), ("#1F2125", 1));
                 r["CardEdgeBrush"] = B("#33373D");
                 r["AccentButtonBackground"] = Grad(180, ("#C98552", 0), ("#9A5A2E", 1));
@@ -1452,10 +1452,11 @@ namespace SMDWin.Services
             }
             r["AccentButtonForeground"] = B("#FFFFFF");
             var copper = ParseHex(isLight ? "#B0683A" : "#E3A173");
-            r["SbItemActiveIconBrush"] = B("#FFFFFF");
-            r["SbRailBrush"] = B(isLight ? "#B0683A" : "#E3A173");
-            r["NavAccentBarColor"] = copper;
-            r["NavAccentBarBrush"] = B(isLight ? "#B0683A" : "#E3A173");
+            r["SbItemActiveIconBrush"] = B(isLight ? "#15191E" : "#F3F4F6");
+            // the thin bar on the left: graphite (M2), not copper
+            r["SbRailBrush"] = B(isLight ? "#4B5563" : "#CFD5DC");
+            r["NavAccentBarColor"] = ParseHex(isLight ? "#4B5563" : "#CFD5DC");
+            r["NavAccentBarBrush"] = B(isLight ? "#4B5563" : "#CFD5DC");
         }
 
         private static void TintActivePill(Color c, bool isLight, ResourceDictionary r)

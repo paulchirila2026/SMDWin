@@ -124,7 +124,7 @@ namespace SMDWin.Views
 
         // The history of the top cards (CPU %, memory %, disk KB/s, network KB/s): one point per second while the page is open.
         // The time window is chosen with a right click on any chart and is the same as in a process's details.
-        private readonly SMDWin.Services.SecondHistory _procSumHist = new(4);
+        private readonly SMDWin.Services.SecondHistory _procSumHist = new(5);
         private static readonly int[] ProcSummaryWindows = { 60, 300, 900, 3600 };
         private bool _procSumChartsReady;
 
@@ -138,11 +138,16 @@ namespace SMDWin.Views
         {
             if (_procSumChartsReady) return;
             _procSumChartsReady = true;
-            ProcCpuChart.Max = 100; ProcRamChart.Max = 100;
-            ProcCpuChart.ScaleText = ProcRamChart.ScaleText = v => $"{v:0}%";
+            ProcCpuChart.Max = 100; ProcRamChart.Max = 100; ProcGpuChart.Max = 100;
+            ProcCpuChart.ScaleText = ProcRamChart.ScaleText = ProcGpuChart.ScaleText = v => $"{v:0}%";
+            ProcessesGrid.SelectionChanged += (_, _) => RenderProcSide();
+            // the side panel only where there is room for it (a 1366-wide screen keeps the whole table)
+            void FitSide() { bool room = PanelProcesses.ActualWidth >= 1150; ColProcSide.Width = new GridLength(room ? 270 : 0); ProcSidePanel.Visibility = room ? Visibility.Visible : Visibility.Collapsed; }
+            PanelProcesses.SizeChanged += (_, _) => FitSide();
+            FitSide();
             ProcDiskChart.NiceMax = ProcNetChart.NiceMax = peak => SMDWin.Services.ChartScale.NiceRateMaxKBs(peak);
             ProcDiskChart.ScaleText = ProcNetChart.ScaleText = SMDWin.Services.ChartScale.FormatRateKBs;
-            foreach (var chart in new[] { ProcCpuChart, ProcRamChart, ProcDiskChart, ProcNetChart })
+            foreach (var chart in new[] { ProcCpuChart, ProcRamChart, ProcDiskChart, ProcNetChart, ProcGpuChart })
                 ChartRangeMenu.Attach(chart, ProcSummaryWindows, ProcSummaryWindowSec, sec =>
                 {
                     SettingsService.Current.ProcessChartWindowSec = sec;
@@ -152,6 +157,7 @@ namespace SMDWin.Views
                     ProcRamChart.ShowHistory(_procSumHist, w, 1);
                     ProcDiskChart.ShowHistory(_procSumHist, w, 2);
                     ProcNetChart.ShowHistory(_procSumHist, w, 3);
+                    ProcGpuChart.ShowHistory(_procSumHist, w, 4);
                 });
         }
 
@@ -165,9 +171,10 @@ namespace SMDWin.Views
                 {
                     (float)snap.TotalCpuPct,
                     snap.TotalRamMB > 0 ? (float)(snap.UsedRamMB * 100.0 / snap.TotalRamMB) : 0f,
-                    diskKBs, netKBs,
+                    diskKBs, netKBs, GpuLoadNow ?? float.NaN,
                 });
                 int sumWindow = ProcSummaryWindowSec();
+                ProcGpuChart.ShowHistory(_procSumHist, sumWindow, 4);
                 ProcCpuChart.ShowHistory(_procSumHist, sumWindow, 0);
                 ProcRamChart.ShowHistory(_procSumHist, sumWindow, 1);
                 ProcDiskChart.ShowHistory(_procSumHist, sumWindow, 2);
@@ -189,6 +196,30 @@ namespace SMDWin.Views
                 // the biggest I/O (files + network + pipes) — not necessarily disk, so it is named that way
                 Top(TxtProcDiskTop, TxtProcDiskTopVal, disk, disk == null ? "" : Rate(disk.DiskTotalKBs), PT("Most I/O:"));
                 Top(TxtProcNetTop,  TxtProcNetTopVal,  net,  net == null ? "" : Rate(net.NetTotalKBs));
+                var gpuTop = all.OrderByDescending(p => p.GpuPct).FirstOrDefault(p => p.GpuPct >= 1);
+                TxtProcGpuTotal.Text = GpuLoadNow is float gl ? $"{gl:F0}%" : "—";
+                Top(TxtProcGpuTop, TxtProcGpuTopVal, gpuTop, gpuTop == null ? "" : gpuTop.GpuCell);
+                if (gpuTop == null) TxtProcGpuTop.Text = _lastTempSnap?.GpuTemp is float gt && gt > 0 ? (_lastTempSnap.GpuTempIsCpu ? "" : $"{TempUnit.Fmt(gt, 0, true)}") : "";
+                // S171: the totals in the column headers, the memory tint relative to this PC's memory, the status line, the side panel
+                ProcessEntry.HeatTotalRamMB = snap.TotalRamMB > 0 ? snap.TotalRamMB : 8192;
+                SetProcHeader(ColProcCpu, $"{snap.TotalCpuPct:F0}%", "CPU");
+                SetProcHeader(ColProcRam, snap.UsedRamMB > 0 ? $"{snap.UsedRamMB / 1024.0:F1} GB" : "—", PT("Memory"));
+                SetProcHeader(ColProcIo, Rate(diskKBs), PT("I/O"));
+                SetProcHeader(ColProcNet, Rate(netKBs), PT("Network"));
+                SetProcHeader(ColProcGpu, GpuLoadNow is float g2 ? $"{g2:F0}%" : "—", "GPU");
+                SetProcHeader(ColProcName, PT("{0} processes", snap.ProcessCount), PT("Name"), left: true);
+                long threads = all.Sum(p => (long)p.Threads), handles = all.Sum(p => (long)p.Handles);
+                var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
+                TxtProcStatusBar.Text = string.Join("   ·   ", new[]
+                {
+                    PT("{0} processes", snap.ProcessCount),
+                    PT("{0} threads", threads.ToString("N0")),
+                    PT("{0} handles", handles.ToString("N0")),
+                    snap.TotalRamMB > 0 ? PT("memory {0} of {1} GB", (snap.UsedRamMB / 1024.0).ToString("0.0"), (snap.TotalRamMB / 1024.0).ToString("0.0")) : "",
+                    up.TotalDays >= 1 ? PT("on for {0} days {1} h", (int)up.TotalDays, up.Hours) : PT("on for {0} h {1} min", up.Hours, up.Minutes),
+                }.Where(x => x.Length > 0));
+                if (ProcessesGrid.SelectedItem is ProcessEntry) RenderProcSide();
+                else if (ProcSideHost.Children.Count == 0) RenderProcSide();
                 if (disk == null) TxtProcDiskTop.Text = T4("Idle", "Inactiv", "Leerlauf", "Inactif");
                 if (net == null)  TxtProcNetTop.Text  = T4("Idle", "Inactiv", "Leerlauf", "Inactif");
                 if (TxtProcTableSub != null)

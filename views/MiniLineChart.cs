@@ -34,6 +34,9 @@ namespace SMDWin.Views
         /// <summary>The text of the scale's upper limit, drawn in the top-left corner (e.g. "10 MB/s"), to show how much a peak
         /// means. null = no label.</summary>
         public Func<double, string>? ScaleText { get; set; }
+        /// <summary>S171: a fixed line colour ("#38BDF8") instead of the theme's data colour — the Process Monitor cards give each
+        /// measurement its own colour.</summary>
+        public string? LineColorHex { get; set; }
         /// <summary>For the automatic scale (<see cref="Max"/> = NaN): the upper limit computed from the data peak, usually
         /// rounded to a "nice" value (<see cref="SMDWin.Services.ChartScale"/>). null = the peak + 10 %.</summary>
         public Func<double, double>? NiceMax { get; set; }
@@ -159,7 +162,11 @@ namespace SMDWin.Views
         private Res R()
         {
             if (_res != null) return _res;
-            var accent = TryFindResource("DataBrush") as SolidColorBrush ?? TryFindResource("AccentBrush") as SolidColorBrush ?? new SolidColorBrush(Colors.DodgerBlue);
+            SolidColorBrush? fixedLine = null;
+            if (!string.IsNullOrEmpty(LineColorHex))
+                try { fixedLine = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(LineColorHex)); fixedLine.Freeze(); }
+                catch (Exception ex) { SMDWin.Services.AppLogger.Swallowed(ex); }
+            var accent = fixedLine ?? TryFindResource("DataBrush") as SolidColorBrush ?? TryFindResource("AccentBrush") as SolidColorBrush ?? new SolidColorBrush(Colors.DodgerBlue);
             var grid = TryFindResource("BorderBrush2") as Brush ?? Brushes.LightGray;
             var sec = TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray;
             var warn = TryFindResource("StatusWarnBrush") as Brush ?? Brushes.Orange;

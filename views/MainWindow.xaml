@@ -3017,6 +3017,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
           <!-- Titlu + Task Manager -->
           <Grid Grid.Row="0" Margin="0,0,0,12">
@@ -3030,72 +3031,119 @@
             </ui:Button>
           </Grid>
 
-          <!-- 4 summary cards: value + chart + the biggest consumer -->
-          <Grid Grid.Row="1" Margin="0,0,0,12">
+          <!-- S171: five low cards in one strip (mockup "Process Monitor"): the figure, one line under it, the last minute's
+               chart beside it, fading to the left; each measurement has its own colour -->
+          <Grid Grid.Row="1" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
-              <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
-              <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="16,12,16,10">
-              <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel LastChildFill="False">
-                  <Viewbox DockPanel.Dock="Left" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,9,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M15.25,2 C15.63,2 15.95,2.28 15.99,2.65 L16,2.75 L16,5.08 A3.8,3.8 0 0 1 18.93,8 L21.25,8 A0.75,0.75 0 0 1 21.35,9.5 L19,9.5 L19,11.25 L21.25,11.25 C21.63,11.25 21.95,11.53 21.99,11.9 L22,12 C22,12.38 21.72,12.7 21.35,12.74 L21.25,12.75 L19,12.75 L19,14.5 L21.25,14.5 C21.63,14.5 21.95,14.78 21.99,15.15 L22,15.25 C22,15.63 21.72,15.95 21.35,15.99 L21.25,16 L18.92,16 A3.8,3.8 0 0 1 16,18.92 L16,21.25 A0.75,0.75 0 0 1 14.5,21.35 L14.5,19 L12.75,19 L12.75,21.25 C12.75,21.63 12.47,21.95 12.1,21.99 L12,22 A0.75,0.75 0 0 1 11.26,21.35 L11.25,21.25 L11.25,19 L9.5,19 L9.5,21.25 C9.5,21.63 9.22,21.95 8.85,21.99 L8.75,22 A0.75,0.75 0 0 1 8.01,21.35 L8,21.25 L8,18.93 A3.8,3.8 0 0 1 5.08,16 L2.75,16 A0.75,0.75 0 0 1 2.65,14.5 L5,14.5 L5,12.75 L2.75,12.75 A0.75,0.75 0 0 1 2.01,12.1 L2,12 C2,11.62 2.28,11.3 2.65,11.26 L2.75,11.25 L5,11.25 L5,9.5 L2.75,9.5 A0.75,0.75 0 0 1 2.01,8.85 L2,8.75 C2,8.37 2.28,8.05 2.65,8.01 L2.75,8 L5.08,8 A3.8,3.8 0 0 1 8,5.07 L8,2.75 A0.75,0.75 0 0 1 9.5,2.65 L9.5,5 L11.25,5 L11.25,2.75 C11.25,2.37 11.53,2.05 11.9,2.01 L12,2 C12.38,2 12.7,2.28 12.74,2.65 L12.75,2.75 L12.75,5 L14.5,5 L14.5,2.75 C14.5,2.4 14.73,2.11 15.05,2.03 L15.15,2.01 Z M15.25,6.5 L8.75,6.5 C7.51,6.5 6.5,7.5 6.5,8.75 L6.5,15.25 C6.5,16.49 7.5,17.5 8.75,17.5 L15.25,17.5 C16.49,17.5 17.5,16.5 17.5,15.25 L17.5,8.75 C17.5,7.51 16.5,6.5 15.25,6.5 M12,9 A3,3 0 0 1 12,15 A3,3 0 0 1 12,9 M12,10.5 A1.5,1.5 0 0 0 12,13.5 A1.5,1.5 0 0 0 12,10.5"/></Viewbox>
-                  <TextBlock DockPanel.Dock="Left" Text="CPU" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="TxtProcCpuTotal" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
-                </DockPanel>
-                <local:MiniLineChart x:Name="ProcCpuChart" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
-                <DockPanel Grid.Row="2" LastChildFill="True">
-                  <TextBlock x:Name="TxtProcCpuTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                  <TextBlock x:Name="TxtProcCpuTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                </DockPanel>
+            <Border Grid.Column="0" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="12,7,6,6" ClipToBounds="True">
+              <Grid Height="56">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <local:MiniLineChart x:Name="ProcCpuChart" Grid.Column="1" Capacity="30" LineColorHex="#38BDF8" Margin="4,2,0,0" MinHeight="40">
+                  <local:MiniLineChart.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.3"/></LinearGradientBrush>
+                  </local:MiniLineChart.OpacityMask>
+                </local:MiniLineChart>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="CPU" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="TxtProcCpuTotal" Text="—" FontFamily="{StaticResource NumFont}" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                  <StackPanel Orientation="Horizontal" MaxWidth="170" HorizontalAlignment="Left">
+                    <TextBlock x:Name="TxtProcCpuTop" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                    <TextBlock x:Name="TxtProcCpuTopVal" Text="" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Margin="4,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                </StackPanel>
               </Grid>
             </Border>
-            <Border Grid.Column="2" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="16,12,16,10">
-              <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel LastChildFill="False">
-                  <Viewbox DockPanel.Dock="Left" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,9,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M21.62,6.88 A3,3 0 0 0 19.5,6 L19.5,3.75 A0.75,0.75 0 0 0 18,3.75 L18,6 L15,6 L15,3.75 A0.75,0.75 0 0 0 13.5,3.75 L13.5,6 L10.5,6 L10.5,3.75 A0.75,0.75 0 0 0 9,3.75 L9,6 L6,6 L6,3.75 A0.75,0.75 0 0 0 4.5,3.75 L4.5,6 A3,3 0 0 0 1.5,9 L1.5,15 A3,3 0 0 0 4.5,18 L4.5,20.25 A0.75,0.75 0 0 0 6,20.25 L6,18 L9,18 L9,20.25 A0.75,0.75 0 0 0 10.5,20.25 L10.5,18 L13.5,18 L13.5,20.25 A0.75,0.75 0 0 0 15,20.25 L15,18 L18,18 L18,20.25 A0.75,0.75 0 0 0 19.5,20.25 L19.5,18 A3,3 0 0 0 22.5,15 L22.5,9 A3,3 0 0 0 21.62,6.88 M21,15 A1.5,1.5 0 0 1 19.5,16.5 L4.5,16.5 A1.5,1.5 0 0 1 3,15 L3,9 A1.5,1.5 0 0 1 4.5,7.5 L19.5,7.5 A1.5,1.5 0 0 1 21,9 Z M18.75,9 L5.25,9 A0.75,0.75 0 0 0 4.5,9.75 L4.5,14.25 A0.75,0.75 0 0 0 5.25,15 L18.75,15 A0.75,0.75 0 0 0 19.5,14.25 L19.5,9.75 A0.75,0.75 0 0 0 18.75,9 M18,13.5 L6,13.5 L6,10.5 L18,10.5 Z"/></Viewbox>
-                  <TextBlock DockPanel.Dock="Left" Text="Memory" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="TxtProcRamUsed" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
-                </DockPanel>
-                <local:MiniLineChart x:Name="ProcRamChart" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
-                <DockPanel Grid.Row="2" LastChildFill="True">
-                  <TextBlock x:Name="TxtProcRamTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                  <TextBlock x:Name="TxtProcRamTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                </DockPanel>
+            <Border Grid.Column="2" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="12,7,6,6" ClipToBounds="True">
+              <Grid Height="56">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <local:MiniLineChart x:Name="ProcRamChart" Grid.Column="1" Capacity="30" LineColorHex="#A78BFA" Margin="4,2,0,0" MinHeight="40">
+                  <local:MiniLineChart.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.3"/></LinearGradientBrush>
+                  </local:MiniLineChart.OpacityMask>
+                </local:MiniLineChart>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#A78BFA" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Memory" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="TxtProcRamUsed" Text="—" FontFamily="{StaticResource NumFont}" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                  <StackPanel Orientation="Horizontal" MaxWidth="170" HorizontalAlignment="Left">
+                    <TextBlock x:Name="TxtProcRamTop" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                    <TextBlock x:Name="TxtProcRamTopVal" Text="" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Margin="4,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                </StackPanel>
               </Grid>
             </Border>
-            <Border Grid.Column="4" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="16,12,16,10">
-              <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel LastChildFill="False">
-                  <Viewbox DockPanel.Dock="Left" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,9,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M4,6 C4,5.3 4.32,4.7 4.77,4.22 A6,6 0 0 1 6.57,3.02 A14,14 0 0 1 12,2 C14.08,2 16,2.38 17.43,3.02 Q18.53,3.5 19.23,4.22 C19.68,4.71 20,5.31 20,6 L20,18 C20,18.7 19.68,19.3 19.23,19.78 Q18.53,20.5 17.43,20.98 A14,14 0 0 1 12,22 C9.92,22 8,21.62 6.57,20.98 A6,6 0 0 1 4.77,19.78 A2.6,2.6 0 0 1 4,18 Z M5.5,6 C5.5,6.2 5.59,6.46 5.87,6.75 Q6.27,7.21 7.18,7.61 C8.38,8.15 10.08,8.5 12,8.5 C13.92,8.5 15.62,8.15 16.82,7.61 Q17.72,7.21 18.13,6.75 C18.41,6.45 18.5,6.21 18.5,6 C18.5,5.79 18.41,5.54 18.13,5.25 Q17.73,4.79 16.82,4.39 C15.62,3.85 13.92,3.5 12,3.5 C10.08,3.5 8.38,3.85 7.18,4.39 Q6.28,4.79 5.87,5.25 C5.59,5.55 5.5,5.79 5.5,6 M18.5,8.4 A7,7 0 0 1 17.43,8.98 A14,14 0 0 1 12,10 C9.92,10 8,9.62 6.57,8.98 A7,7 0 0 1 5.5,8.4 L5.5,18 C5.5,18.2 5.59,18.46 5.87,18.75 Q6.27,19.21 7.18,19.61 C8.38,20.15 10.08,20.5 12,20.5 C13.92,20.5 15.62,20.15 16.82,19.61 Q17.72,19.21 18.13,18.75 C18.41,18.45 18.5,18.21 18.5,18 Z"/></Viewbox>
-                  <TextBlock DockPanel.Dock="Left" Text="Disk" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="TxtProcDiskTotal" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
-                </DockPanel>
-                <local:MiniLineChart x:Name="ProcDiskChart" MinSpan="64" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
-                <DockPanel Grid.Row="2" LastChildFill="True">
-                  <TextBlock x:Name="TxtProcDiskTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                  <TextBlock x:Name="TxtProcDiskTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                </DockPanel>
+            <Border Grid.Column="4" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="12,7,6,6" ClipToBounds="True">
+              <Grid Height="56">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <local:MiniLineChart x:Name="ProcDiskChart" Grid.Column="1" Capacity="30" LineColorHex="#FACC15" Margin="4,2,0,0" MinHeight="40" MinSpan="64">
+                  <local:MiniLineChart.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.3"/></LinearGradientBrush>
+                  </local:MiniLineChart.OpacityMask>
+                </local:MiniLineChart>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#FACC15" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Disk" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="TxtProcDiskTotal" Text="—" FontFamily="{StaticResource NumFont}" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                  <StackPanel Orientation="Horizontal" MaxWidth="170" HorizontalAlignment="Left">
+                    <TextBlock x:Name="TxtProcDiskTop" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                    <TextBlock x:Name="TxtProcDiskTopVal" Text="" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Margin="4,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                </StackPanel>
               </Grid>
             </Border>
-            <Border Grid.Column="6" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="16,12,16,10">
-              <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel LastChildFill="False">
-                  <Viewbox DockPanel.Dock="Left" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,9,0"><Path Width="24" Height="24" Style="{StaticResource CompIcon}" Data="F1 M17.74,10.75 Q18.64,11.65 19.24,12.82 A0.75,0.75 0 1 1 17.9,13.5 A6.56,6.56 0 0 0 6.19,13.48 A0.75,0.75 0 1 1 4.85,12.81 Q5.42,11.67 6.35,10.75 A8.06,8.06 0 0 1 17.75,10.75 M15.65,13.82 Q16.33,14.52 16.73,15.4 A0.75,0.75 0 1 1 15.35,16 A3.6,3.6 0 0 0 8.75,16 A0.75,0.75 0 1 1 7.38,15.4 Q7.78,14.51 8.44,13.83 A5.1,5.1 0 0 1 15.64,13.83 M20.44,8.29 Q21.23,9.06 21.86,9.99 A0.75,0.75 0 0 1 20.62,10.84 Q20.06,10.02 19.39,9.34 A10.45,10.45 0 0 0 3.39,10.84 A0.75,0.75 0 0 1 2.16,9.98 Q2.81,9.04 3.56,8.28 A11.95,11.95 0 0 1 20.45,8.28 M13.07,16.44 A1.5,1.5 0 1 1 10.95,18.56 A1.5,1.5 0 0 1 13.07,16.44"/></Viewbox>
-                  <TextBlock DockPanel.Dock="Left" Text="Network" Style="{StaticResource DashRowCaption}" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="TxtProcNetTotal" DockPanel.Dock="Right" Text="—" Style="{StaticResource CompChartValue}" FontSize="22"/>
-                </DockPanel>
-                <local:MiniLineChart x:Name="ProcNetChart" MinSpan="64" Grid.Row="1" MinHeight="92" Capacity="30" Margin="0,4,0,4"/>
-                <DockPanel Grid.Row="2" LastChildFill="True">
-                  <TextBlock x:Name="TxtProcNetTopVal" DockPanel.Dock="Right" Text="" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                  <TextBlock x:Name="TxtProcNetTop" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                </DockPanel>
+            <Border Grid.Column="6" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="12,7,6,6" ClipToBounds="True">
+              <Grid Height="56">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <local:MiniLineChart x:Name="ProcNetChart" Grid.Column="1" Capacity="30" LineColorHex="#4ADE80" Margin="4,2,0,0" MinHeight="40" MinSpan="64">
+                  <local:MiniLineChart.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.3"/></LinearGradientBrush>
+                  </local:MiniLineChart.OpacityMask>
+                </local:MiniLineChart>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#4ADE80" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Network" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="TxtProcNetTotal" Text="—" FontFamily="{StaticResource NumFont}" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                  <StackPanel Orientation="Horizontal" MaxWidth="170" HorizontalAlignment="Left">
+                    <TextBlock x:Name="TxtProcNetTop" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                    <TextBlock x:Name="TxtProcNetTopVal" Text="" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Margin="4,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Grid.Column="8" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="12,7,6,6" ClipToBounds="True">
+              <Grid Height="56">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="96"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <local:MiniLineChart x:Name="ProcGpuChart" Grid.Column="1" Capacity="30" LineColorHex="#F472B6" Margin="4,2,0,0" MinHeight="40">
+                  <local:MiniLineChart.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.3"/></LinearGradientBrush>
+                  </local:MiniLineChart.OpacityMask>
+                </local:MiniLineChart>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#F472B6" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="Graphics card" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="TxtProcGpuTotal" Text="—" FontFamily="{StaticResource NumFont}" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                  <StackPanel Orientation="Horizontal" MaxWidth="170" HorizontalAlignment="Left">
+                    <TextBlock x:Name="TxtProcGpuTop" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                    <TextBlock x:Name="TxtProcGpuTopVal" Text="" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Margin="4,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                  </StackPanel>
+                </StackPanel>
               </Grid>
             </Border>
           </Grid>
@@ -3139,8 +3187,13 @@
             </Border>
           </Grid>
 
-          <!-- The process table -->
-          <Border Grid.Row="3" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="0,14,0,0">
+          <!-- The process table · S171: beside it the PC's configuration, or the chosen process -->
+          <Grid Grid.Row="3">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition x:Name="ColProcSide" Width="270"/></Grid.ColumnDefinitions>
+          <Border Grid.Column="2" x:Name="ProcSidePanel" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="14,12,14,12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ProcSideHost"/></ScrollViewer>
+          </Border>
+          <Border Grid.Column="0" Style="{StaticResource CompCardStyle}" Cursor="Arrow" Padding="0,14,0,0">
             <Grid>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
               <DockPanel Margin="18,0,18,8">
@@ -3223,14 +3276,16 @@
                   </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
-                  <DataGridTemplateColumn Header="Process" Width="*" MinWidth="240" SortMemberPath="Name">
+                  <DataGridTemplateColumn x:Name="ColProcName" Header="Process" Width="*" MinWidth="240" SortMemberPath="Name">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <StackPanel Margin="6,3" VerticalAlignment="Center" ToolTip="{Binding SignTooltip}">
                           <StackPanel Orientation="Horizontal">
                             <Border Width="{Binding TreeIndentPx}"/>
                             <TextBlock Text="{Binding TreeGlyph}" Foreground="{DynamicResource TextSecondaryBrush}" MouseLeftButtonUp="ProcTreeGlyph_Click" Cursor="Hand"/>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding ExeLabel}" Margin="7,0,0,0" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="NEW" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource AccentBrush}" ToolTip="First time seen on this computer"
                                        Visibility="{Binding IsNew, Converter={StaticResource BoolToVisConv}}"/>
@@ -3243,22 +3298,57 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTemplateColumn Header="CPU" Width="150" SortMemberPath="CpuPct">
+                  <!-- S171: the cells with a high use tinted, the zeros faded; the column totals in the headers (set from code) -->
+                  <DataGridTemplateColumn x:Name="ColProcCpu" Header="CPU" Width="90" SortMemberPath="CpuPct">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
-                          <Grid Width="56" Height="5" VerticalAlignment="Center" Margin="0,0,8,0">
-                            <Border CornerRadius="2.5" Background="{DynamicResource BorderBrush2}"/>
-                            <Border CornerRadius="2.5" HorizontalAlignment="Left" Width="{Binding CpuBarW}" Background="{Binding CpuBarBrush}"/>
-                          </Grid>
-                          <TextBlock Text="{Binding CpuDisplay}" FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Border Background="{Binding CpuHeat}" CornerRadius="3" Margin="2,3" Padding="0,0,10,0">
+                          <TextBlock Text="{Binding CpuDisplay}" Opacity="{Binding CpuDim}" FontFamily="{StaticResource NumFont}" FontWeight="SemiBold"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Memory" Binding="{Binding RamDisplay}" Width="100" SortMemberPath="RamMB" ElementStyle="{StaticResource TableNumCell}"/>
-                  <DataGridTextColumn Header="I/O" Binding="{Binding DiskTotalDisplay}" Width="100" SortMemberPath="DiskTotalKBs" ElementStyle="{StaticResource TableNumCell}"/>
-                  <DataGridTextColumn Header="Network" Binding="{Binding NetTotalDisplay}" Width="100" SortMemberPath="NetTotalKBs" ElementStyle="{StaticResource TableNumCell}"/>
+                  <DataGridTemplateColumn x:Name="ColProcRam" Header="Memory" Width="100" SortMemberPath="RamMB">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Background="{Binding RamHeat}" CornerRadius="3" Margin="2,3" Padding="0,0,10,0">
+                          <TextBlock Text="{Binding RamDisplay}"  FontFamily="{StaticResource NumFont}" FontWeight="SemiBold"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn x:Name="ColProcIo" Header="I/O" Width="100" SortMemberPath="DiskTotalKBs">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Background="{Binding IoHeat}" CornerRadius="3" Margin="2,3" Padding="0,0,10,0">
+                          <TextBlock Text="{Binding DiskTotalDisplay}" Opacity="{Binding IoDim}" FontFamily="{StaticResource NumFont}" FontWeight="SemiBold"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn x:Name="ColProcNet" Header="Network" Width="100" SortMemberPath="NetTotalKBs">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Background="{Binding NetHeat}" CornerRadius="3" Margin="2,3" Padding="0,0,10,0">
+                          <TextBlock Text="{Binding NetTotalDisplay}" Opacity="{Binding NetDim}" FontFamily="{StaticResource NumFont}" FontWeight="SemiBold"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn x:Name="ColProcGpu" Header="GPU" Width="80" SortMemberPath="GpuPct">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Background="{Binding GpuHeat}" CornerRadius="3" Margin="2,3" Padding="0,0,10,0">
+                          <TextBlock Text="{Binding GpuCell}" Opacity="{Binding GpuDim}" FontFamily="{StaticResource NumFont}" FontWeight="SemiBold"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
                   <DataGridTextColumn x:Name="ColProcThreads" Header="Threads" Binding="{Binding Threads}" Width="80" SortMemberPath="Threads" ElementStyle="{StaticResource TableNumCell}" Visibility="Collapsed"/>
                   <DataGridTextColumn x:Name="ColProcHandles" Header="Handles" Binding="{Binding Handles, StringFormat={}{0:N0}}" Width="90" SortMemberPath="Handles" ElementStyle="{StaticResource TableNumCell}" Visibility="Collapsed"/>
                   <DataGridTextColumn x:Name="ColProcParent" Header="Started by" Binding="{Binding ParentDisplay}" Width="160" SortMemberPath="ParentName" Visibility="Collapsed"/>
@@ -3277,6 +3367,9 @@
               </DataGrid>
             </Grid>
           </Border>
+          </Grid>
+          <!-- S171: the status line -->
+          <TextBlock Grid.Row="4" x:Name="TxtProcStatusBar" Margin="4,8,4,0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
         </Grid>
 
         <!-- ── STARTUP MANAGER ── -->

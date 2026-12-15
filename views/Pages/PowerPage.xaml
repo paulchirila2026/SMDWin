@@ -36,13 +36,17 @@
                   </Style>
                 </WrapPanel.Resources>
                 <!-- Keep awake (MainWindow.PowerSimple.cs): stops sleep and the screen turning off for a while, the plan stays as it is -->
-                <Border x:Name="PowerKeepAwakeBox" CornerRadius="4" BorderThickness="1" Padding="10,0,6,0" Height="30" Margin="0,0,8,0"
+                <!-- S171: one control, the same height and line as the buttons — Off / 30 min / 1 h / 2 h / Always -->
+                <Border x:Name="PowerKeepAwakeBox" CornerRadius="4" BorderThickness="1" Padding="10,0,3,0" Height="30" Margin="0,0,0,4"
                         BorderBrush="{DynamicResource CardBorderBrush}" Background="{DynamicResource BgCardBrush}" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtKeepAwakeTitle" Text="Keep awake" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock x:Name="TxtKeepAwakeState" Text="off" Margin="6,0,8,0" FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <ui:Button x:Name="BtnKeepAwakeFor" Appearance="Secondary" Padding="8,1" Height="24" Content="1 hour" VerticalAlignment="Center"/>
-                    <CheckBox x:Name="ChkKeepAwake" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtKeepAwakeTitle" Text="Keep awake" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <Border x:Name="KeepAwakeTrack" Tag="SegTrack" Style="{StaticResource SegmentTrackStyle}" VerticalAlignment="Center" Padding="2">
+                      <StackPanel x:Name="KeepAwakeSeg" Orientation="Horizontal"/>
+                    </Border>
+                    <TextBlock x:Name="TxtKeepAwakeState" Text="off" Visibility="Collapsed"/>
+                    <ui:Button x:Name="BtnKeepAwakeFor" Visibility="Collapsed" Content="1 hour"/>
+                    <CheckBox x:Name="ChkKeepAwake" Visibility="Collapsed"/>
                   </StackPanel>
                 </Border>
                 <!-- Reset to defaults: Balanced, processor Normal, the recommended times (asks first) — MainWindow.PowerRedesign.cs -->

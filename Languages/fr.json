@@ -4923,6 +4923,11 @@
     "FullLicense": "Texte complet de la licence (gnu.org)"
   },
   "PowerSimple": {
+    "KeepSegOff": "Désactivé",
+    "KeepSegAlways": "Toujours",
+    "KeepTipOff": "Le PC se met en veille et éteint l'écran selon le mode",
+    "Cpu_cool_noturbo": "Sans Turbo",
+    "CpuSub_cool2": "plus frais, plus silencieux, plus lent",
     "Subtitle": "Comment le PC économise l'énergie et ce qui l'empêche de se mettre en veille",
     "IdleTitle": "Quand le PC n'est pas utilisé",
     "SleepTitle": "Veille",

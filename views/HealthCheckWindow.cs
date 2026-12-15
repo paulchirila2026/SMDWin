@@ -194,6 +194,7 @@ namespace SMDWin.Views
         {
             var root = new Grid { Margin = new Thickness(22, 16, 22, 18) };
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
             // ── header: title + state · Run missing tests · Copy report · Re-run · close ──
@@ -229,25 +230,90 @@ namespace SMDWin.Views
             Net.NetWindowHelper.MakeDraggable(hdr, this);
             root.Children.Add(hdr);
 
-            // ── the two halves ──
+            // ── S171: the score bar — fills as the checks finish, then stays at the PC's score ──
+            var score = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+            score.ColumnDefinitions.Add(new ColumnDefinition());
+            score.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var track = new Border { Height = 10, CornerRadius = new CornerRadius(5), VerticalAlignment = VAlign.Center };
+            track.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
+            var trackGrid = new Grid();
+            trackGrid.ColumnDefinitions.Add(_scoreFillCol); trackGrid.ColumnDefinitions.Add(_scoreRestCol);
+            _scoreFill = new Border { CornerRadius = new CornerRadius(5) };
+            _scoreFill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            trackGrid.Children.Add(_scoreFill);
+            track.Child = trackGrid;
+            score.Children.Add(track);
+            _scoreText = Txt(P("Checking…"), "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold);
+            _scoreText.Margin = new Thickness(14, 0, 0, 0); _scoreText.TextTrimming = TextTrimming.None;
+            Grid.SetColumn(_scoreText, 1); score.Children.Add(_scoreText);
+            Grid.SetRow(score, 1); root.Children.Add(score);
+
+            // ── the two halves, card by card in shared rows (S171: a card on the left and its neighbour on the right have the
+            //    same height — they were out of line, one higher, one lower) ──
             var halves = new Grid();
             halves.ColumnDefinitions.Add(new ColumnDefinition());
             halves.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
             halves.ColumnDefinitions.Add(new ColumnDefinition());
             for (int i = 0; i < 2; i++)
             {
-                var col = BuildHalf(_halves[i]);
-                Grid.SetColumn(col, i * 2);
-                halves.Children.Add(col);
+                var items = BuildHalf(_halves[i]);
+                for (int k = 0; k < items.Count; k++)
+                {
+                    while (halves.RowDefinitions.Count <= k) halves.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    var el = items[k];
+                    el.VerticalAlignment = VAlign.Stretch;
+                    Grid.SetRow(el, k); Grid.SetColumn(el, i * 2);
+                    halves.Children.Add(el);
+                }
             }
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = halves };
-            Grid.SetRow(sv, 1); root.Children.Add(sv);
+            Grid.SetRow(sv, 2); root.Children.Add(sv);
             return root;
         }
 
-        private StackPanel BuildHalf(Half half)
+        private readonly ColumnDefinition _scoreFillCol = new() { Width = new GridLength(0, GridUnitType.Star) };
+        private readonly ColumnDefinition _scoreRestCol = new() { Width = new GridLength(1, GridUnitType.Star) };
+        private Border _scoreFill = null!;
+        private TextBlock _scoreText = null!;
+
+        /// <summary>
+        /// S171 — while checking: the share of categories done. At the end: the score — every check in order counts 1, a warning
+        /// ½, a problem 0 (what was not tested does not count); one serious problem keeps it at 49 % at most, in red, so a dying
+        /// disk never reads as "95 %, almost fine". The colour is the worst thing found.
+        /// </summary>
+        private void PaintScore()
         {
-            var col = new StackPanel();
+            var cards = _cards.Where(c => StateOf(c) != "skip").ToList();
+            if (cards.Count == 0) return;
+            int busy = cards.Count(c => StateOf(c) == "busy");
+            double pct; string text; string brush;
+            if (_running || busy > 0)
+            {
+                pct = 100.0 * (cards.Count - busy) / cards.Count;
+                text = P("Checking… {0} of {1}", cards.Count - busy, cards.Count);
+                brush = "AccentBrush";
+            }
+            else
+            {
+                var rows = cards.SelectMany(c => c.Rows).Where(r => !r.Skip && r.Severity != null && !r.NotTested && !r.Info).ToList();
+                if (rows.Count == 0) { _scoreText.Text = P("Nothing could be checked"); return; }
+                int ok = rows.Count(r => r.Severity == Sev.Ok), warn = rows.Count(r => r.Severity == Sev.Warning), bad = rows.Count(r => r.Severity == Sev.Critical);
+                pct = Math.Round(100.0 * (ok + 0.5 * warn) / rows.Count);
+                if (bad > 0) pct = Math.Min(pct, 49);
+                brush = bad > 0 ? "StatusCritBrush" : warn > 0 ? "StatusWarnBrush" : "StatusOkBrush";
+                text = P("Health {0}%", pct) + "  ·  " + P("{0} of {1} fine", ok, rows.Count)
+                     + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + (bad > 0 ? "  ·  " + P("{0} problems", bad) : "");
+            }
+            _scoreFillCol.Width = new GridLength(Math.Max(0.5, pct), GridUnitType.Star);
+            _scoreRestCol.Width = new GridLength(Math.Max(0, 100 - pct), GridUnitType.Star);
+            _scoreFill.SetResourceReference(Border.BackgroundProperty, brush);
+            _scoreText.SetResourceReference(TextBlock.ForegroundProperty, brush == "AccentBrush" ? "TextPrimaryBrush" : brush);
+            _scoreText.Text = text;
+        }
+
+        private List<FrameworkElement> BuildHalf(Half half)
+        {
+            var col = new List<FrameworkElement>();
             // ── the head (S170: no dial — two dials read as two things still loading): title, "6 of 6 categories fine",
             //    the conclusion and a strip with the name of each category under its colour ──
             var right = new StackPanel();
@@ -272,7 +338,7 @@ namespace SMDWin.Views
             right.Children.Add(half.Verdict);
             half.Strip = new UGrid { Rows = 1, Margin = new Thickness(0, 10, 0, 0) };
             right.Children.Add(half.Strip);
-            col.Children.Add(Card(right, new Thickness(16, 12, 18, 12)));
+            col.Add(Card(right, new Thickness(16, 12, 18, 12)));
 
             // ── one card per category ──
             foreach (var cat in Categories.Where(c => c.Hardware == half.Hardware))
@@ -280,7 +346,7 @@ namespace SMDWin.Views
                 var cc = BuildCatCard(cat);
                 cc.Card.Margin = new Thickness(0, 8, 0, 0);
                 half.Cards.Add(cc); _cards.Add(cc);
-                col.Children.Add(cc.Card);
+                col.Add(cc.Card);
             }
             return col;
         }
@@ -627,6 +693,7 @@ namespace SMDWin.Views
         {
             foreach (var cc in _cards) PaintCard(cc);
             foreach (var h in _halves) PaintHalf(h);
+            PaintScore();
 
             var done = _rows.Values.Where(r => r.Severity != null && !r.Skip).ToList();
             var judged = done.Where(r => !r.NotTested && !r.Info).ToList();

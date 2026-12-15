@@ -257,7 +257,7 @@ namespace SMDWin.Views
                 Visibility = Visibility.Collapsed, Padding = new Thickness(40, 10, 14, 12), Margin = new Thickness(10, 0, 10, 8),
                 BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(0, 0, 8, 8),
             };
-            details.SetResourceReference(Border.BackgroundProperty, "DataSoftBrush");
+            details.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");   // S171: neutral (the copper tint of Metal read as an error)
             details.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
             bool open = false;
             row.MouseEnter += (_, _) => { if (!open) row.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush"); };
@@ -267,7 +267,7 @@ namespace SMDWin.Views
                 if (details.Child == null) details.Child = DriverDetails(d, problem);
                 open = details.Visibility != Visibility.Visible;
                 details.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-                if (open) row.SetResourceReference(Border.BackgroundProperty, "RowSelectBrush");
+                if (open) row.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush");
                 else row.Background = Brushes.Transparent;
                 row.Margin = open ? new Thickness(10, 4, 10, 0) : new Thickness(0);
                 row.Padding = open ? new Thickness(4, 5, 0, 5) : new Thickness(14, 5, 8, 5);   // the content stays where it was
@@ -284,10 +284,13 @@ namespace SMDWin.Views
         /// <summary>S170: the details in three columns — the driver facts · Power (switches that apply at once) · Actions.</summary>
         private FrameworkElement DriverDetails(DeviceManagerEntry d, bool problem)
         {
+            // S171: two columns (the driver · Power) and the actions on one row below — the six buttons one under the other took
+            // a lot of height for nothing
             var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 220 });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             TextBlock Head(string t)
             {
                 var h = new TextBlock { Text = t.ToUpperInvariant(), FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
@@ -301,7 +304,6 @@ namespace SMDWin.Views
             var facts = new Grid();
             facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
             facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            facts.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             int r = 0;
             void Fact(string label, string? value, bool mono = false, bool copy = false)
             {
@@ -312,15 +314,21 @@ namespace SMDWin.Views
                 var v = new TextBlock { Text = value, FontSize = Ui.FontXS, Margin = new Thickness(0, 2, 0, 2), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = value };
                 v.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                 if (mono) v.SetResourceReference(TextBlock.FontFamilyProperty, "MonoFont");
-                Grid.SetRow(l, r); Grid.SetRow(v, r); Grid.SetColumn(v, 1);
-                facts.Children.Add(l); facts.Children.Add(v);
+                Grid.SetRow(l, r); facts.Children.Add(l);
+                // the copy icon right after the value (it was at the far right of the panel)
+                var vline = new DockPanel { LastChildFill = true };
                 if (copy)
                 {
-                    var c = new Button { Content = PT("Copy"), Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(6, 0, 0, 0), FontSize = Ui.FontXS, VerticalAlignment = VerticalAlignment.Center };
+                    var c = new Button { Content = new TextBlock { Text = "\uE8C8", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 12 },
+                                         Padding = new Thickness(5, 2, 5, 2), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = PT("Copy") };
                     c.Style = TryFindResource("GhostButtonStyle") as Style;
                     c.Click += (_, _) => { try { System.Windows.Clipboard.SetText(value); ShowToastSuccess(_LS("Drivers", "DeviceIdCopied")); } catch (Exception ex) { AppLogger.Swallowed(ex); } };
-                    Grid.SetRow(c, r); Grid.SetColumn(c, 2); facts.Children.Add(c);
+                    DockPanel.SetDock(c, Dock.Right); vline.Children.Add(c);
+                    v.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
                 }
+                vline.Children.Add(v);
+                if (copy) { vline.LastChildFill = false; DockPanel.SetDock(v, Dock.Left); }
+                Grid.SetRow(vline, r); Grid.SetColumn(vline, 1); facts.Children.Add(vline);
                 r++;
             }
             if (problem) Fact(PT("Problem"), DriverProblemText(d));
@@ -334,7 +342,7 @@ namespace SMDWin.Views
             g.Children.Add(left);
 
             // ── 2 · Power: the same switches as in Device Manager → Power Management, applied at once ──
-            var power = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
+            var power = new StackPanel { Margin = new Thickness(0, 0, 0, 0) };
             power.Children.Add(Head(PT("Power")));
             CheckBox Switch(string text, bool on, Func<bool, Task<bool>> apply)
             {
@@ -381,12 +389,11 @@ namespace SMDWin.Views
             }
             Grid.SetColumn(power, 1); g.Children.Add(power);
 
-            // ── 3 · Actions ──
-            var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Top, MinWidth = 190 };
-            actions.Children.Add(Head(PT("Actions")));
+            // ── 3 · Actions, on one row ──
+            var actions = new WrapPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
             Button Act(string text, Action a)
             {
-                var b = new Button { Content = text, Margin = new Thickness(0, 0, 0, 6), HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch, HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left };
+                var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 4, 12, 5) };
                 b.Style = TryFindResource("SecondaryButtonStyle") as Style;
                 b.Click += (_, _) => { try { a(); } catch (Exception ex) { AppLogger.Warning(ex, $"Drivers details: {text}"); } };
                 actions.Children.Add(b);
@@ -415,7 +422,7 @@ namespace SMDWin.Views
                 else ShowToastWarning(PT("Windows did not allow the change (administrator rights are needed)."));
             });
             Act(PT("Open in Device Manager"), () => _driverService.OpenDeviceManager());
-            Grid.SetColumn(actions, 2); g.Children.Add(actions);
+            Grid.SetRow(actions, 1); Grid.SetColumnSpan(actions, 2); g.Children.Add(actions);
             return g;
         }
 
