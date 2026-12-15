@@ -634,7 +634,7 @@ namespace SMDWin.Views
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var dot = new StatusMark { Width = 13, Height = 13, VerticalAlignment = VAlign.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsInfo = f.Level == "info" };
+            var dot = new StatusMark { Width = 13, Height = 13, VerticalAlignment = VAlign.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, IsInfo = dotKey == "AccentBrush" };
             dot.SetResourceReference(StatusMark.FillProperty, dotKey);
             g.Children.Add(dot);
             var t = new TextBlock { FontSize = Ui.FontS, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VAlign.Center, ToolTip = $"{name}\n{detail}".Trim() };

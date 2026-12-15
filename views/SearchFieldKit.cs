@@ -11,6 +11,7 @@ using Border = System.Windows.Controls.Border;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
 using Brushes = System.Windows.Media.Brushes;
 using DockPanel = System.Windows.Controls.DockPanel;
+using Application = System.Windows.Application;
 
 namespace SMDWin.Views
 {

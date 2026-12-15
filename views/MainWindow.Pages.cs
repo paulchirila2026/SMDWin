@@ -1118,7 +1118,7 @@ namespace SMDWin.Views
         internal System.Windows.Controls.TextBox TxtSettingsSearch => PageSettings?.TxtSettingsSearch!;
         internal System.Windows.Controls.RadioButton RbSetTabGeneral => PageSettings?.RbSetTabGeneral!;
         internal System.Windows.Controls.RadioButton RbSetTabAdvanced => PageSettings?.RbSetTabAdvanced!;
-        internal System.Windows.Controls.StackPanel SetPanelGeneral => PageSettings?.SetPanelGeneral!;
+        internal System.Windows.Controls.Grid SetPanelGeneral => PageSettings?.SetPanelGeneral!;
         internal System.Windows.Controls.RadioButton RbCloseTray => PageSettings?.RbCloseTray!;
         internal System.Windows.Controls.RadioButton RbCloseQuit => PageSettings?.RbCloseQuit!;
         internal System.Windows.Controls.TextBlock TxtAccentNote => PageSettings?.TxtAccentNote!;
