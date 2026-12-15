@@ -97,6 +97,60 @@ namespace SMDWin.Services
             return ok;
         }
 
+        // ── "Only allow a magic packet to wake the computer" (network adapters, Device Manager → Power Management) ──
+        private static Dictionary<string, bool>? _magicOnly;
+
+        /// <summary>S172: reads, for every network adapter that has the option, whether only a magic packet may wake the PC.</summary>
+        public static Task RefreshMagicPacketAsync() => Task.Run(() =>
+        {
+            var map = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var s = WmiHelper.Searcher(@"root\WMI", "SELECT InstanceName, EnableWakeOnMagicPacketOnly FROM MSNdis_DeviceWakeOnMagicPacketOnly", TimeSpan.FromSeconds(5));
+                using var res = s.Get();
+                foreach (System.Management.ManagementObject o in res)
+                    using (o)
+                    {
+                        string inst = o["InstanceName"] as string ?? "";
+                        int cut = inst.LastIndexOf('_');
+                        if (cut > 0) inst = inst[..cut];
+                        if (o["EnableWakeOnMagicPacketOnly"] is bool en) map[inst] = en;
+                    }
+            }
+            catch (Exception ex) { AppLogger.Debug($"DeviceWake magic packet: {ex.Message}"); }
+            _magicOnly = map;
+        });
+
+        /// <summary>null = the adapter has no such option (or it could not be read).</summary>
+        public static bool? MagicPacketOnly(string deviceId)
+            => _magicOnly != null && !string.IsNullOrEmpty(deviceId) && _magicOnly.TryGetValue(deviceId, out bool v) ? v : null;
+
+        public static async Task<bool> SetMagicPacketOnlyAsync(string deviceId, bool only)
+        {
+            bool ok = await Task.Run(() =>
+            {
+                try
+                {
+                    using var s = WmiHelper.Searcher(@"root\WMI", "SELECT * FROM MSNdis_DeviceWakeOnMagicPacketOnly", TimeSpan.FromSeconds(5));
+                    using var res = s.Get();
+                    foreach (System.Management.ManagementObject o in res)
+                        using (o)
+                        {
+                            string inst = o["InstanceName"] as string ?? "";
+                            if (!inst.StartsWith(deviceId + "_", StringComparison.OrdinalIgnoreCase)) continue;
+                            o["EnableWakeOnMagicPacketOnly"] = only;
+                            o.Put();
+                            return true;
+                        }
+                }
+                catch (Exception ex) { AppLogger.Warning(ex, "DeviceWake.SetMagicPacketOnly"); }
+                return false;
+            }).ConfigureAwait(false);
+            ToolActivityLog.Add("Drivers", $"{(only ? "Only a magic packet wakes the PC" : "Any network activity may wake the PC")}: {deviceId}", ok ? "ok" : "warn");
+            await RefreshMagicPacketAsync().ConfigureAwait(false);
+            return ok;
+        }
+
         private static async Task<HashSet<string>> QueryAsync(string what)
         {
             var (exit, output) = await RunAsync($"-devicequery {what}").ConfigureAwait(false);

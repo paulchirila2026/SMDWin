@@ -1648,39 +1648,29 @@ namespace SMDWin.Views
                 Sentence(thr);
                 _prSaverBody.Children.Add(sentence);
 
-                var slider = new Slider { Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true, SmallChange = 5, LargeChange = 10, Value = thr, Margin = new Thickness(0, 0, 0, 8) };
-                _prSaverBody.Children.Add(slider);
+                // S172: the threshold as buttons only (the slider was a second control for the same thing)
                 var presets = new StackPanel { Orientation = Orientation.Horizontal };
                 foreach (int p in new[] { 10, 20, 30, 50, 0 })
                 {
                     int val = p;
-                    presets.Children.Add(PrSeg(p == 0 ? PSim("Never", "Never") : $"{p} %", thr == p, () => slider.Value = val));
+                    presets.Children.Add(PrSeg(p == 0 ? PSim("Never", "Never") : $"{p} %", thr == p, async () =>
+                    {
+                        if (_prSync || val == _bsThreshold) return;
+                        Sentence(val);
+                        try
+                        {
+                            await Task.Run(() => PowerAdvancedService.SetBatterySaverThreshold(val));
+                            _bsThreshold = val;
+                            ToolActivityLog.Add("Power", $"Battery saver turns on at {val} %", "info");
+                            ShowToastSuccess(val == 0 ? PSim("SaverSavedNever", "Battery saver: never by itself") : string.Format(PSim("SaverSaved", "Battery saver turns on at {0} %"), val));
+                        }
+                        catch (Exception ex) { AppDialog.Show(string.Format(LanguageService.S("Msg", "AdminRequiredFmt"), ex.Message), "SMD Win"); }
+                        RenderSaverCard();
+                    }));
                 }
                 var track = PrTrack(presets);
                 track.Margin = new Thickness(0, 0, 0, 12);
                 _prSaverBody.Children.Add(track);
-
-                var debounce = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
-                debounce.Tick += async (_, _) =>
-                {
-                    debounce.Stop();
-                    int v = (int)Math.Round(slider.Value);
-                    try
-                    {
-                        await Task.Run(() => PowerAdvancedService.SetBatterySaverThreshold(v));
-                        _bsThreshold = v;
-                        ToolActivityLog.Add("Power", $"Battery saver turns on at {v} %", "info");
-                        ShowToastSuccess(v == 0 ? PSim("SaverSavedNever", "Battery saver: never by itself") : string.Format(PSim("SaverSaved", "Battery saver turns on at {0} %"), v));
-                    }
-                    catch (Exception ex) { AppDialog.Show(string.Format(LanguageService.S("Msg", "AdminRequiredFmt"), ex.Message), "SMD Win"); }
-                    RenderSaverCard();
-                };
-                slider.ValueChanged += (_, _) =>
-                {
-                    Sentence((int)Math.Round(slider.Value));
-                    if (_prSync) return;
-                    debounce.Stop(); debounce.Start();
-                };
 
                 if (_bsDims is bool dims)
                 {
@@ -1697,27 +1687,11 @@ namespace SMDWin.Views
                     _prSaverBody.Children.Add(row);
                 }
 
-                // what battery saver does, in short
-                var what = PrText(PSim("SaverWhatTitle", "When battery saver is on"), "TextPrimaryBrush", Ui.FontS, bold: true);
-                what.Margin = new Thickness(0, 16, 0, 6);
+                // what battery saver does, in one short line (S172: the five-row list left a tall card)
+                var what = PrText(PSim("SaverWhatLine", "When it is on: background apps are slowed down · sync happens less often · some updates wait · it turns off by itself on the charger."),
+                                  "TextSecondaryBrush", Ui.FontXS, wrap: true);
+                what.Margin = new Thickness(0, 12, 0, 0);
                 _prSaverBody.Children.Add(what);
-                void Point(string icon, string text, bool muted = false)
-                {
-                    var d = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-                    var ic = FluentIcons.Box(icon, 14, muted ? "TextSecondaryBrush" : "DataBrush");
-                    ic.Margin = new Thickness(0, 0, 10, 0);
-                    ic.VerticalAlignment = VAlign.Top;
-                    DockPanel.SetDock(ic, Dock.Left);
-                    d.Children.Add(ic);
-                    d.Children.Add(PrText(text, muted ? "TextSecondaryBrush" : "TextPrimaryBrush", Ui.FontS, wrap: true));
-                    _prSaverBody.Children.Add(d);
-                }
-                Point("apps_list", PSim("SaverWhatApps", "Apps in the background are paused or slowed down"));
-                Point("arrow_sync", PSim("SaverWhatSync", "Mail, calendar and other sync happen less often"));
-                Point("arrow_download", PSim("SaverWhatUpdates", "Some Windows updates wait until it turns off"));
-                Point("desktop", _bsDims == true ? PSim("SaverWhatDim", "The screen gets a little darker")
-                                                 : PSim("SaverWhatNoDim", "The screen brightness stays as it is (switch above)"), muted: _bsDims != true);
-                Point("plug_connected", PSim("SaverWhatOff", "It turns off by itself when the charger is plugged in"), muted: true);
             }
             catch (Exception ex) { AppLogger.Debug($"RenderSaverCard: {ex.Message}"); }
             finally { _prSync = false; }

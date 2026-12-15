@@ -29,7 +29,7 @@ namespace SMDWin.Views
         public BatteryHealthBar()
         {
             Height = 10;
-            Loaded   += (_, _) => ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => ThemeManager.ThemeChanged -= OnTheme;
         }
 

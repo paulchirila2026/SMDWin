@@ -68,6 +68,9 @@ namespace SMDWin.Tests
             Assert.InRange(written / 1e12, 16.0, 17.5);
             double read = SsdLifeDetector.AttributeToBytes(d.SmartAttributes.First(a => a.Id == 0xF2));
             Assert.InRange(read / 1e12, 40.0, 43.0);
+            // S172: 0xF3 "SATA_Downshift_Ct" repeats 0xF1 on this model — shown as a copy of the written counter
+            var f3 = d.SmartAttributes.FirstOrDefault(a => a.Id == 0xF3);
+            if (f3 != null) Assert.DoesNotContain("Downshift", f3.Name ?? "");
         }
 
         [Fact]

@@ -41,7 +41,7 @@ namespace SMDWin.Views
         public SysInfoScan()
         {
             IsVisibleChanged += (_, _) => UpdateHook();
-            Loaded += (_, _) => { ThemeManager.ThemeChanged += OnTheme; UpdateHook(); };
+            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdateHook(); };
             Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; Unhook(); };
         }
 

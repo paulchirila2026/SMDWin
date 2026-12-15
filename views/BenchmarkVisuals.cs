@@ -68,7 +68,7 @@ namespace SMDWin.Views
         public ScoreDial()
         {
             _count = new CountUp(this);
-            Loaded   += (_, _) => { ThemeManager.ThemeChanged += OnTheme; if (_busy) _busyTimer?.Start(); };
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; if (_busy) _busyTimer?.Start(); };
             Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; _busyTimer?.Stop(); };
         }
         private void OnTheme() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
@@ -164,7 +164,7 @@ namespace SMDWin.Views
         {
             _count = new CountUp(this);
             IsVisibleChanged += (_, _) => UpdateTimer();
-            Loaded += (_, _) => { ThemeManager.ThemeChanged += OnTheme; UpdateTimer(); };
+            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdateTimer(); };
             Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; Unhook(); };
         }
         private void OnTheme() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));

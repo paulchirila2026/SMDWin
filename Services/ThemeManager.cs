@@ -15,6 +15,30 @@ namespace SMDWin.Services
     {
         public static event Action? ThemeChanged;
 
+        /// <summary>S172: calls every listener on its own (one that throws no longer stops the rest) and times them: when a
+        /// theme change takes long, the log names the listener count and the slowest ones — the 1.8–2.7 s stalls of the
+        /// 15.12 log could not be placed; a count that keeps growing would mean listeners that are never removed.</summary>
+        private static void RaiseThemeChanged(string why)
+        {
+            var list = ThemeChanged?.GetInvocationList();
+            if (list == null) return;
+            var total = System.Diagnostics.Stopwatch.StartNew();
+            var slow = new List<(string Who, long Ms)>();
+            foreach (var d in list)
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                try { ((Action)d)(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                long ms = sw.ElapsedMilliseconds;
+                if (ms >= 40) slow.Add(($"{d.Method.DeclaringType?.Name}.{d.Method.Name}", ms));
+            }
+            long all = total.ElapsedMilliseconds;
+            if (all >= 250 || list.Length > _maxListeners + 40)
+                AppLogger.Info("ThemeChanged ({0}): {1} listeners, {2} ms{3}", why, list.Length, all,
+                    slow.Count == 0 ? "" : " · slowest: " + string.Join(", ", slow.OrderByDescending(x => x.Ms).Take(5).Select(x => $"{x.Who} {x.Ms} ms")));
+            if (list.Length > _maxListeners) _maxListeners = list.Length;
+        }
+        private static int _maxListeners;
+
         /// <summary>Old names of the same state — all get the same colour. New code: StatusGood / StatusCheck / StatusProblem.</summary>
         internal static readonly string[] StatusGoodNames    = { "StatusGood", "StatusOk", "StatusSuccess", "Ok" };
         internal static readonly string[] StatusCheckNames   = { "StatusCheck", "StatusWarn", "StatusWarning", "Warn" };
@@ -993,7 +1017,7 @@ namespace SMDWin.Services
 
             if (isAppDict)
             {
-                try { ThemeChanged?.Invoke(); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+                RaiseThemeChanged("theme");
             }
 
             if (isAppDict) _lastAppliedSignature = signature;
@@ -1510,7 +1534,7 @@ namespace SMDWin.Services
                 // (walking the whole window to re-tie status colours, the themed icons, the background) is skipped — it made
                 // every page change take ~0.5 s with Spectrum (log of 12.12)
                 AccentOnlyChange = true;
-                try { ThemeChanged?.Invoke(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                try { RaiseThemeChanged("accent"); }
                 finally { AccentOnlyChange = false; }
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.ApplySectionAccent"); }

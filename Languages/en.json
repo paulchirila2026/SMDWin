@@ -1585,6 +1585,12 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "action": "Action",
+    "dir": "Dir.",
+    "only_a_magic_packet_can_wake_the_pc": "Only a magic packet can wake the PC",
+    "port": "Port",
+    "show_windows_devices_too": "Show Windows devices too",
+    "0_shown_1_windows_devices_hidden": "{0} shown · {1} Windows devices hidden",
     "allow_all": "Allow all",
     "allowed_now_click_to_block_this_rule": "Allowed now — click to block this rule",
     "allowed_block": "Allowed · block",
@@ -5029,6 +5035,7 @@
     "ActScreenOffShort": "Screen off",
     "SaverWhatTitle": "When battery saver is on",
     "SaverWhatApps": "Apps in the background are paused or slowed down",
+    "SaverWhatLine": "When it is on: background apps are slowed down · sync happens less often · some updates wait · it turns off by itself on the charger.",
     "SaverWhatSync": "Mail, calendar and other sync happen less often",
     "SaverWhatUpdates": "Some Windows updates wait until it turns off",
     "SaverWhatDim": "The screen gets a little darker",

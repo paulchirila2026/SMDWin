@@ -242,7 +242,7 @@ namespace SMDWin.Views
             if (_allDevices.Count > 0) return;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var list = await _driverService.GetDeviceManagerDevicesAsync();
-            try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+            try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); await DeviceWake.RefreshMagicPacketAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
             if (_allDevices.Count == 0 && list.Count > 0)
             {
                 _allDevices = list;
@@ -413,7 +413,7 @@ namespace SMDWin.Views
                 if (_allDevices.Count == 0)
                 {
                     _allDevices = await _driverService.GetDeviceManagerDevicesAsync();
-                    try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+                    try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); await DeviceWake.RefreshMagicPacketAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
                 }
                 PopulateDriversBasicList(filter);
                 int problemCount = _allDevices.Count(d => d.IsMissing);

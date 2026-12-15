@@ -1777,6 +1777,12 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "action": "Aktion",
+    "dir": "Richt.",
+    "only_a_magic_packet_can_wake_the_pc": "Nur ein Magic Packet kann den PC aufwecken",
+    "port": "Port",
+    "show_windows_devices_too": "Auch Windows-Geräte anzeigen",
+    "0_shown_1_windows_devices_hidden": "{0} angezeigt · {1} Windows-Geräte ausgeblendet",
     "allow_all": "Alle erlauben",
     "allowed_now_click_to_block_this_rule": "Jetzt erlaubt — klicken, um die Regel zu blockieren",
     "allowed_block": "Erlaubt · blockieren",
@@ -5214,6 +5220,7 @@
     "ActScreenOffShort": "Bildschirm aus",
     "SaverWhatTitle": "Wenn der Stromsparmodus an ist",
     "SaverWhatApps": "Hintergrund-Apps werden angehalten oder gebremst",
+    "SaverWhatLine": "Wenn aktiv: Hintergrund-Apps werden gebremst · seltener synchronisiert · manche Updates warten · schaltet sich am Ladegerät selbst ab.",
     "SaverWhatSync": "Mail, Kalender und andere Synchronisierung laufen seltener",
     "SaverWhatUpdates": "Manche Windows-Updates warten, bis er aus ist",
     "SaverWhatDim": "Der Bildschirm wird etwas dunkler",

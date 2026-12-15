@@ -34,7 +34,7 @@ namespace SMDWin.Views
         public PlanDial()
         {
             MinWidth = 120; MinHeight = 70;
-            Loaded   += (_, _) => SMDWin.Services.ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { SMDWin.Services.ThemeManager.ThemeChanged -= OnTheme; SMDWin.Services.ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => SMDWin.Services.ThemeManager.ThemeChanged -= OnTheme;
         }
 
@@ -146,7 +146,7 @@ namespace SMDWin.Views
         public SegmentRing()
         {
             MinWidth = 60; MinHeight = 60;
-            Loaded   += (_, _) => SMDWin.Services.ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { SMDWin.Services.ThemeManager.ThemeChanged -= OnTheme; SMDWin.Services.ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => SMDWin.Services.ThemeManager.ThemeChanged -= OnTheme;
         }
 

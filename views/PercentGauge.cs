@@ -50,7 +50,7 @@ namespace SMDWin.Views
             MinWidth = 36; MinHeight = 32;
             IsVisibleChanged += (_, _) => { if (IsVisible && TryIntro()) InvalidateVisual(); };
             // the colours come from the theme → redraw on a theme change (only while loaded)
-            Loaded   += (_, _) => SMDWin.Services.ThemeManager.ThemeChanged += OnThemeChanged;
+            Loaded   += (_, _) => { SMDWin.Services.ThemeManager.ThemeChanged -= OnThemeChanged; SMDWin.Services.ThemeManager.ThemeChanged += OnThemeChanged; };
             Unloaded += (_, _) => { SMDWin.Services.ThemeManager.ThemeChanged -= OnThemeChanged; _busyTimer?.Stop(); StopGlide(); _shown = _value; };
         }
 

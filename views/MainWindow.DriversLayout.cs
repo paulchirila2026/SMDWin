@@ -103,7 +103,7 @@ namespace SMDWin.Views
             var head = (Grid)oc.Header;
             var sub = new TextBlock
             {
-                Text = _driversHideVirtual && virtualCount > 0 ? PT("{0} shown · {1} virtual hidden", others.Count, virtualCount) : PT("{0} devices", others.Count),
+                Text = _driversHideVirtual && virtualCount > 0 ? PT("{0} shown · {1} Windows devices hidden", others.Count, virtualCount) : PT("{0} devices", others.Count),
                 FontSize = Ui.FontXS, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
             };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -112,12 +112,13 @@ namespace SMDWin.Views
             else { Grid.SetColumn(sub, 2); head.Children.Add(sub); }
             var hide = new CheckBox
             {
-                Content = PT("Hide virtual devices"), IsChecked = _driversHideVirtual, VerticalAlignment = VerticalAlignment.Center,
+                // S172: one plain choice — the devices Windows makes by itself are hidden unless asked for
+                Content = PT("Show Windows devices too"), IsChecked = !_driversHideVirtual, VerticalAlignment = VerticalAlignment.Center,
                 FontSize = Ui.FontXS, Margin = new Thickness(0, 0, 8, 0),
             };
             hide.SetResourceReference(Control.ForegroundProperty, "TextSecondaryBrush");
             hide.Style = TryFindResource(typeof(CheckBox)) as Style;   // a local style: nothing changes when the list is cleared
-            hide.Click += (_, _) => { _driversHideVirtual = hide.IsChecked == true; _driversOthersOpen = true; PopulateDriversBasicList(_driverBasicFilter); };
+            hide.Click += (_, _) => { _driversHideVirtual = hide.IsChecked != true; _driversOthersOpen = true; PopulateDriversBasicList(_driverBasicFilter); };
             Grid.SetColumn(hide, 3); head.Children.Add(hide);
             var chevron = new TextBlock { Text = _driversOthersOpen ? "⌄" : "›", FontSize = Ui.FontL, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             chevron.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -380,6 +381,11 @@ namespace SMDWin.Views
             {
                 any = true;
                 Switch(PT("Windows may turn it off to save power"), psv, on => DeviceWake.SetPowerSaveAsync(d.DeviceId, on));
+            }
+            if (!problem && DeviceWake.MagicPacketOnly(d.DeviceId) is bool mpo)
+            {
+                any = true;
+                Switch(PT("Only a magic packet can wake the PC"), mpo, on => DeviceWake.SetMagicPacketOnlyAsync(d.DeviceId, on));
             }
             if (!any)
             {

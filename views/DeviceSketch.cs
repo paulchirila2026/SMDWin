@@ -149,7 +149,7 @@ namespace SMDWin.Views
         public DeviceSketch()
         {
             IsVisibleChanged += (_, _) => UpdateTimer();
-            Loaded += (_, _) => { ThemeManager.ThemeChanged += OnTheme; UpdateTimer(); };
+            Loaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdateTimer(); };
             Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; Unhook(); };
         }
 

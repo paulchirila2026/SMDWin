@@ -26,7 +26,7 @@ namespace SMDWin.Views
         public BlockBar()
         {
             Height = 8;
-            Loaded   += (_, _) => ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => ThemeManager.ThemeChanged -= OnTheme;
         }
 

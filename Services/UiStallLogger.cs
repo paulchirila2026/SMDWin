@@ -83,6 +83,20 @@ namespace SMDWin.Services
                 };
             }
             catch (Exception ex) { AppLogger.Debug($"UiStallLogger.Install: {ex.Message}"); }
+
+            // S172: the 15.12 log had 0.7–1.4 s stalls showing a tooltip, with no clue whose — the stall line now names it
+            try
+            {
+                System.Windows.EventManager.RegisterClassHandler(typeof(System.Windows.FrameworkElement), System.Windows.Controls.ToolTipService.ToolTipOpeningEvent,
+                    new System.Windows.Controls.ToolTipEventHandler((o, _) =>
+                    {
+                        if (o is System.Windows.FrameworkElement fe)
+                            Mark($"tooltip {fe.GetType().Name}{(string.IsNullOrEmpty(fe.Name) ? "" : "#" + fe.Name)}");
+                    }), true);
+                System.Windows.EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ToolTip), System.Windows.Controls.ToolTip.OpenedEvent,
+                    new System.Windows.RoutedEventHandler((_, _) => Mark("tooltip shown")), true);
+            }
+            catch (Exception ex) { AppLogger.Debug($"UiStallLogger tooltips: {ex.Message}"); }
         }
 
         /// <summary>Marker in the current UI thread operation (ignored on other threads). Costs a few tens of nanoseconds.</summary>

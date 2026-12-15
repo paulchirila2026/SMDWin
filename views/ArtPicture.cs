@@ -39,7 +39,7 @@ namespace SMDWin.Views
 
         public ArtPicture()
         {
-            Loaded   += (_, _) => ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => ThemeManager.ThemeChanged -= OnTheme;
         }
 

@@ -2791,7 +2791,7 @@
                   <!-- the shadow on its own empty layer: an Effect on the element with text would blur the text -->
                   <Border CornerRadius="8" Background="{DynamicResource BgCardBrush}" IsHitTestVisible="False">
                     <Border.Effect>
-                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.14" RenderingBias="Quality"/>
+                    <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.14" RenderingBias="Performance"/>
                   </Border.Effect>
                   </Border>
                   <Border x:Name="DropDownBorder" Background="{DynamicResource BgCardBrush}"
@@ -3600,7 +3600,7 @@
               <Border CornerRadius="8" Background="{TemplateBinding Background}" IsHitTestVisible="False">
                 <Border.Effect>
                 <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="270"
-                                  Color="#000000" Opacity="0.14" RenderingBias="Quality"/>
+                                  Color="#000000" Opacity="0.14" RenderingBias="Performance"/>
               </Border.Effect>
               </Border>
               <Border Background="{TemplateBinding Background}"

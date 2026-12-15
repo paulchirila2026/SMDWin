@@ -1777,6 +1777,12 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "action": "Action",
+    "dir": "Sens",
+    "only_a_magic_packet_can_wake_the_pc": "Seul un paquet magique peut réveiller le PC",
+    "port": "Port",
+    "show_windows_devices_too": "Afficher aussi les périphériques Windows",
+    "0_shown_1_windows_devices_hidden": "{0} affichés · {1} périphériques Windows masqués",
     "allow_all": "Tout autoriser",
     "allowed_now_click_to_block_this_rule": "Autorisée — cliquer pour bloquer la règle",
     "allowed_block": "Autorisée · bloquer",
@@ -5214,6 +5220,7 @@
     "ActScreenOffShort": "Écran éteint",
     "SaverWhatTitle": "Quand l'économiseur est activé",
     "SaverWhatApps": "Les applis en arrière-plan sont suspendues ou ralenties",
+    "SaverWhatLine": "Quand il est actif : applis en arrière-plan ralenties · synchronisation moins fréquente · certaines mises à jour attendent · s’arrête seul sur le chargeur.",
     "SaverWhatSync": "Le courrier, le calendrier et les autres synchronisations sont moins fréquents",
     "SaverWhatUpdates": "Certaines mises à jour Windows attendent qu'il soit désactivé",
     "SaverWhatDim": "L'écran devient un peu plus sombre",

@@ -137,7 +137,7 @@ namespace SMDWin.Views.Net
             _grid.ContextMenu = ctxMenu;
 
             // Direction col
-            var dirCol = new DataGridTemplateColumn { Header = "Dir", Width = new DataGridLength(56) };
+            var dirCol = new DataGridTemplateColumn { Header = MainWindow.PT("Dir."), Width = new DataGridLength(56) };
             var dirTpl = new DataTemplate();
             var dirFef = new FrameworkElementFactory(typeof(TextBlock));
             dirFef.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("DirectionIcon"));
@@ -153,16 +153,16 @@ namespace SMDWin.Views.Net
             nameCol.ElementStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Name")));
             _grid.Columns.Add(nameCol);
 
-            var appCol = new DataGridTextColumn { Header = "App", Binding = new System.Windows.Data.Binding("AppDisplayName"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) };
+            var appCol = new DataGridTextColumn { Header = MainWindow.PT("Program"), Binding = new System.Windows.Data.Binding("AppDisplayName"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) };
             appCol.ElementStyle = new Style(typeof(TextBlock));
             appCol.ElementStyle.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
             appCol.ElementStyle.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("AppDisplayName")));
             _grid.Columns.Add(appCol);
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Protocol",  Binding = new System.Windows.Data.Binding("Protocol"), Width = new DataGridLength(90) });
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Port", Binding = new System.Windows.Data.Binding("LocalPorts"), Width = new DataGridLength(90) });
-            _grid.Columns.Add(new DataGridTextColumn { Header = "Profile",   Binding = new System.Windows.Data.Binding("Profile"), Width = new DataGridLength(150) });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Protocol"), Binding = new System.Windows.Data.Binding("Protocol"), Width = new DataGridLength(90) });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Port"), Binding = new System.Windows.Data.Binding("LocalPorts"), Width = new DataGridLength(90) });
+            _grid.Columns.Add(new DataGridTextColumn { Header = MainWindow.PT("Profile"), Binding = new System.Windows.Data.Binding("Profile"), Width = new DataGridLength(150) });
 
-            var statusCol = new DataGridTemplateColumn { Header = "Action", Width = new DataGridLength(120) };
+            var statusCol = new DataGridTemplateColumn { Header = MainWindow.PT("Action"), Width = new DataGridLength(120) };
             var statusTpl = new DataTemplate();
             var statusFef = new FrameworkElementFactory(typeof(Button));
             // a flat status chip (rounded, tinted, a coloured dot and the word) instead of the stock button with a coloured

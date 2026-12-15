@@ -681,6 +681,18 @@ namespace SMDWin.Services
             }
             if (list.Count == 0) return false;
 
+            // S172: Samsung OEM (PM871b): smartctl calls 0xF3 "SATA_Downshift_Ct", but its raw value is exactly that of 0xF1 —
+            // a second copy of the written counter, not SATA speed drops
+            var f1 = list.FirstOrDefault(x => x.Id == 0xF1);
+            var f3 = list.FirstOrDefault(x => x.Id == 0xF3);
+            if (f1 != null && f3 != null && f1.RawValue > 0 && f3.RawValue == f1.RawValue)
+            {
+                f3.Name = "Total LBAs Written (copy of 0xF1)";
+                f3.SmartctlName = "Total_LBAs_Written_Copy";
+                f3.KnownBytes = f1.KnownBytes;
+                f3.Description = f1.Description;
+            }
+
             disk.SmartAttributes = list; // new list, not Clear()+Add(): whoever reads the old list never sees a half-built state
             MarkNvmeDataUnits(disk);
             return true;

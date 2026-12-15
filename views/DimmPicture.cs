@@ -31,7 +31,7 @@ namespace SMDWin.Views
         public DimmPicture()
         {
             ClipToBounds = true;   // the side cut-outs are drawn slightly outside the board
-            Loaded   += (_, _) => ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => ThemeManager.ThemeChanged -= OnTheme;
         }
 
@@ -216,7 +216,7 @@ namespace SMDWin.Views
 
         public DimmSocketPicture()
         {
-            Loaded   += (_, _) => ThemeManager.ThemeChanged += OnTheme;
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => ThemeManager.ThemeChanged -= OnTheme;
         }
 

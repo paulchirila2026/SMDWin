@@ -68,7 +68,7 @@ namespace SMDWin.Views
         {
             _pulse = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(80) };
             _pulse.Tick += (_, _) => InvalidateVisual();
-            Loaded   += (_, _) => { ThemeManager.ThemeChanged += OnTheme; UpdatePulse(); };
+            Loaded   += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; ThemeManager.ThemeChanged += OnTheme; UpdatePulse(); };
             Unloaded += (_, _) => { ThemeManager.ThemeChanged -= OnTheme; _pulse.Stop(); };
             IsVisibleChanged += (_, _) => UpdatePulse();
         }

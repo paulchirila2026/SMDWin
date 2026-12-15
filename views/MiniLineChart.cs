@@ -127,7 +127,7 @@ namespace SMDWin.Views
         {
             MinHeight = 30;
             SnapsToDevicePixels = true;
-            Loaded   += (_, _) => { _res = null; SMDWin.Services.ThemeManager.ThemeChanged += OnTheme; };
+            Loaded   += (_, _) => { _res = null; SMDWin.Services.ThemeManager.ThemeChanged -= OnTheme; SMDWin.Services.ThemeManager.ThemeChanged += OnTheme; };
             Unloaded += (_, _) => SMDWin.Services.ThemeManager.ThemeChanged -= OnTheme;
         }
 
