@@ -99,7 +99,9 @@ namespace SMDWin.Tests
 
                 // Files that do not touch ThemeChanged at all (most of them) are automatically balanced (0 == 0) — only those that DO
                 // subscribe matter.
-                if (!counts.IsBalanced)
+                // S172: "-= X; += X" in Loaded (subscribe at most once even when Loaded fires twice) has more removals than
+                // additions on purpose — only fewer removals than additions is a leak
+                if (counts.UnsubscribeCount < counts.SubscribeCount)
                     unbalancedFiles.Add($"{fileName}: += {counts.SubscribeCount}, -= {counts.UnsubscribeCount}");
             }
 
