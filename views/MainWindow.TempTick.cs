@@ -392,6 +392,8 @@ namespace SMDWin.Views
             // Session history — one sample every 5s from app start, for the PDF full-session charts
             var histNow = DateTime.Now;
             TrackStressSpan(histNow);
+            if (_cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning)   // the report's peaks: only while a test runs, never reset by the chart range
+                _stressPeaks.Note(snap, _cachedCpuPct >= 0 ? _cachedCpuPct : (snap.CpuLoadPct ?? float.NaN), GpuLoadNow ?? float.NaN);
             if ((histNow - _sessHistLastSample).TotalSeconds >= 5)
             {
                 _sessHistLastSample = histNow;

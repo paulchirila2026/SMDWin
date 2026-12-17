@@ -501,6 +501,7 @@ namespace SMDWin.Views
         private readonly List<StressSpan> _stressSpans = new();
         private sealed class StressSpan { public DateTime Start; public DateTime? End; public bool Cpu, Gpu, RamDisk; }
         private DateTime _sessHistLastSample = DateTime.MinValue;
+        private readonly SMDWin.Services.StressPeaks _stressPeaks = new();
         private float? _gpuVramMin, _gpuVramMax;
         // ── Smooth chart interpolation ────────────────────────────────────────
         // Instead of redrawing only on tick, we keep a "display copy" that

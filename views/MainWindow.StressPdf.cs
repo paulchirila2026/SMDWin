@@ -49,6 +49,7 @@ namespace SMDWin.Views
             // ── the data ──
             List<(DateTime t, float cpuT, float gpuT, float cpuL, float gpuL)> hist;
             lock (_sessHist) hist = new(_sessHist);
+            var pk = _stressPeaks.Copy();   // peaks over every test of the session — independent of the on-screen Min/Max
             List<StressSpan> spans;
             lock (_stressSpans) spans = _stressSpans.Select(s => new StressSpan { Start = s.Start, End = s.End ?? DateTime.Now, Cpu = s.Cpu, Gpu = s.Gpu, RamDisk = s.RamDisk }).ToList();
 
@@ -72,7 +73,7 @@ namespace SMDWin.Views
             var board = _boardLimitSnap != null && _boardLimitSeenUtc.ToLocalTime() >= _stressSessionStart ? _boardLimitSnap : null;
             float gpuWarn = SettingsService.Current.GpuTempAlertThreshold > 0 ? SettingsService.Current.GpuTempAlertThreshold : 90f;
             int errors = CpuStressor.IntegrityErrorCount + GpuStressService.IntegrityErrorCount + PsuStressService.IntegrityErrorCount;
-            bool hot = (_cpuMax.HasValue && _cpuMax.Value >= cpuWarn) || (_gpuMax.HasValue && _gpuMax.Value >= gpuWarn);
+            bool hot = (pk.CpuMax.HasValue && pk.CpuMax.Value >= cpuWarn) || (pk.GpuMax.HasValue && pk.GpuMax.Value >= gpuWarn);
             int thrSec = _stThrottledSec;
 
             string Temp(float? v) => v.HasValue && v.Value > 0 ? TempUnit.Fmt(v.Value, 0, true) : "—";
@@ -178,13 +179,13 @@ namespace SMDWin.Views
             }
             string tU = TempUnit.Symbol;
             string TNum(float? v) => v.HasValue && v.Value > 0 ? $"{TempUnit.Convert(v.Value):F0}" : "—";
-            Kpi(0, "CPU max temperature", TNum(_cpuMax), tU, null, _cpuMax.HasValue ? _cpuMax.Value / 100.0 : null, _cpuMax >= cpuWarn ? PdfKit.Problem : PdfKit.Accent);
+            Kpi(0, "CPU max temperature", TNum(pk.CpuMax), tU, null, pk.CpuMax.HasValue ? pk.CpuMax.Value / 100.0 : null, pk.CpuMax >= cpuWarn ? PdfKit.Problem : PdfKit.Accent);
             bool gpuIsCpu = _lastTempSnap?.GpuTempIsCpu == true;
             if (gpuIsCpu)   // an integrated GPU with no sensor of its own: its "temperature" is the processor's — not shown as a GPU reading
                 Kpi(1, "GPU max temperature", "≈ CPU", "", "integrated, no own sensor", null, PdfKit.Orange);
             else
-                Kpi(1, "GPU max temperature", TNum(_gpuMax), tU, null, _gpuMax.HasValue ? _gpuMax.Value / 100.0 : null, _gpuMax >= gpuWarn ? PdfKit.Problem : PdfKit.Orange);
-            Kpi(2, "CPU power (peak)", _cpuPowerMax > 0 ? $"{_cpuPowerMax:F1}" : "—", "W", "package power", null, PdfKit.Accent);
+                Kpi(1, "GPU max temperature", TNum(pk.GpuMax), tU, null, pk.GpuMax.HasValue ? pk.GpuMax.Value / 100.0 : null, pk.GpuMax >= gpuWarn ? PdfKit.Problem : PdfKit.Orange);
+            Kpi(2, "CPU power (peak)", pk.CpuPowerMax > 0 ? $"{pk.CpuPowerMax:F1}" : "—", "W", "package power", null, PdfKit.Accent);
             if (IsLaptopChassisPublic())
             {
                 // a laptop: what the battery measured during the test (on battery); on the charger nothing is measured, so the
@@ -205,19 +206,19 @@ namespace SMDWin.Views
             string cpuBase = CpuPackage.BaseTurboText(_summary?.Cpu, _summary?.CpuMaxMHz);
             var cpuRows = new List<(string, string)>
             {
-                ("Temperature", _cpuMin.HasValue && _cpuMax.HasValue ? $"{TNum(_cpuMin)} – {Temp(_cpuMax)}" : Temp(_cpuMax)),
-                ("Load (peak)", _cpuLoadMax > 0 ? $"{_cpuLoadMax:F0} %" : "—"),
+                ("Temperature", pk.CpuMin.HasValue && pk.CpuMax.HasValue ? $"{TNum(pk.CpuMin)} – {Temp(pk.CpuMax)}" : Temp(pk.CpuMax)),
+                ("Load (peak)", pk.CpuLoadMax > 0 ? $"{pk.CpuLoadMax:F0} %" : "—"),
                 ("Clock min · avg · max", _cpuFreqMax > 0 ? $"{Ghz(_cpuFreqMin)} · {Ghz(cpuFreqAvg)} · {Ghz(_cpuFreqMax)} GHz" : "—"),
                 ("Base · turbo clock", cpuBase),
-                ("Power (peak)", _cpuPowerMax > 0 ? $"{_cpuPowerMax:F1} W" : "not reported"),
+                ("Power (peak)", pk.CpuPowerMax > 0 ? $"{pk.CpuPowerMax:F1} W" : "not reported"),
             };
             var gpuRows = new List<(string, string)>
             {
-                ("Temperature", _lastTempSnap?.GpuTempIsCpu == true ? "≈ CPU (integrated, no own sensor)" : _gpuMin.HasValue && _gpuMax.HasValue ? $"{TNum(_gpuMin)} – {Temp(_gpuMax)}" : Temp(_gpuMax)),
-                ("Load (peak)", _gpuLoadMax > 0 ? $"{_gpuLoadMax:F0} %" : "not reported by the driver"),
-                ("Clock (max)", _gpuFreqMax > 0 ? (_gpuFreqMax >= 1000 ? $"{_gpuFreqMax / 1000f:F2} GHz" : $"{_gpuFreqMax:F0} MHz") : "not reported by the driver"),
-                ("Video memory (peak)", _gpuVramMax.HasValue ? $"{_gpuVramMax:F0} MB" : "not reported by the driver"),
-                ("Power (peak)", _gpuPowerMax > 0 ? $"{_gpuPowerMax:F1} W" : "not reported"),
+                ("Temperature", _lastTempSnap?.GpuTempIsCpu == true ? "≈ CPU (integrated, no own sensor)" : pk.GpuMin.HasValue && pk.GpuMax.HasValue ? $"{TNum(pk.GpuMin)} – {Temp(pk.GpuMax)}" : Temp(pk.GpuMax)),
+                ("Load (peak)", pk.GpuLoadMax > 0 ? $"{pk.GpuLoadMax:F0} %" : "not reported by the driver"),
+                ("Clock (max)", pk.GpuFreqMax > 0 ? (pk.GpuFreqMax >= 1000 ? $"{pk.GpuFreqMax / 1000f:F2} GHz" : $"{pk.GpuFreqMax:F0} MHz") : "not reported by the driver"),
+                ("Video memory (peak)", pk.GpuVramMax.HasValue ? $"{pk.GpuVramMax:F0} MB" : "not reported by the driver"),
+                ("Power (peak)", pk.GpuPowerMax > 0 ? $"{pk.GpuPowerMax:F1} W" : "not reported"),
             };
             double tH = 28 + cpuRows.Count * 17 + 4;
             void Table(double x, string title, XColor mark, List<(string, string)> rows)
@@ -270,7 +271,7 @@ namespace SMDWin.Views
                 double span = Math.Max(1, (t1 - t0).TotalSeconds);
                 float tMax = Math.Max(100f, Math.Max(cpuWarn, gpuWarn) + 10f);
                 StressChart(g, M, y, W - 2 * M, chH, "Temperature", hist, spans, t0, span,
-                    h => h.cpuT, h => h.gpuT, 20f, tMax, Math.Min(cpuWarn, gpuWarn), TempUnit.Symbol, true, _cpuMax, _gpuMax);
+                    h => h.cpuT, h => h.gpuT, 20f, tMax, Math.Min(cpuWarn, gpuWarn), TempUnit.Symbol, true, pk.CpuMax, pk.GpuMax);
                 StressChart(g, M, y + chH + 10, W - 2 * M, chH, "Load", hist, spans, t0, span,
                     h => h.cpuL, h => h.gpuL, 0f, 100f, null, "%", false);
             }
