@@ -205,6 +205,7 @@ namespace SMDWin.Views
                 UpdateCrashEmptyState();
                 if (BtnWinDbg != null) BtnWinDbg.Visibility = Visibility.Visible;
                 RefreshWinDbgButton();
+                await LoadCrashOverviewAsync(crashes);   // S174: the new page (conclusion, incidents, timeline)
             }
             catch (Exception ex)
             {

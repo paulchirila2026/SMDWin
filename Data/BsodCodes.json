@@ -1,0 +1,743 @@
+{
+  "version": 2,
+  "date": "2026-12-18",
+  "source": "Microsoft Learn — bug check code reference (each entry has its link). 'category' and 'confidence' say how sure the source is.",
+  "entries": [
+    {
+      "code": "0x0A",
+      "value": 10,
+      "name": "IRQL_NOT_LESS_OR_EQUAL",
+      "category": "driver",
+      "title_en": "Driver accessed memory it should not",
+      "title_ro": "Acces interzis la memorie",
+      "cause_en": "A driver or Windows accessed memory at too high an execution level. Microsoft attributes it to drivers using wrong addresses; it often follows a new driver, service or a faulty BIOS. Memory is only a possibility (flipped bits).",
+      "cause_ro": "Un driver sau Windows a accesat memorie la un nivel de execuție prea ridicat. Microsoft îl pune pe seama driverelor cu adrese greșite; apare des după instalarea unui driver, serviciu sau BIOS defect. Memoria apare doar ca posibilitate (biți inversați).",
+      "steps_en": [
+        "Update or remove the recently installed driver",
+        "Check Event Viewer › System",
+        "Update the BIOS",
+        "If several different codes appear without the same driver, test the memory"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverul recent instalat",
+        "Verifică Event Viewer → System",
+        "Actualizează BIOS-ul",
+        "Dacă apar mai multe coduri diferite fără același driver, testează memoria"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa--irql-not-less-or-equal",
+      "note": "NU este cod de memorie după Microsoft. Corectează regula de la punctul 137."
+    },
+    {
+      "code": "0x19",
+      "value": 25,
+      "name": "BAD_POOL_HEADER",
+      "category": "mixed",
+      "title_en": "Corrupted system memory pool",
+      "title_ro": "Memorie de sistem coruptă",
+      "cause_en": "The system memory area (pool) was already corrupted. The guilty driver is rarely found; if it appears irregularly, it can be faulty physical memory.",
+      "cause_ro": "Zona de memorie a sistemului (pool) era deja coruptă. Driverul vinovat este rar găsit; dacă apare neregulat, poate fi memorie fizică defectă.",
+      "steps_en": [
+        "Run Windows Memory Diagnostic",
+        "Check the MemoryDiagnostics-Results entry in Event Viewer",
+        "Driver Verifier only for advanced users"
+      ],
+      "steps_ro": [
+        "Rulează Windows Memory Diagnostic",
+        "Verifică în Event Viewer rezultatul MemoryDiagnostics-Results",
+        "Driver Verifier doar dacă ești avansat"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x19--bad-pool-header",
+      "note": ""
+    },
+    {
+      "code": "0x1A",
+      "value": 26,
+      "name": "MEMORY_MANAGEMENT",
+      "category": "mixed",
+      "title_en": "Memory management error",
+      "title_ro": "Eroare la gestionarea memoriei",
+      "cause_en": "A serious error in memory management. Parameter 1 values 0x31, 0x403, 0x5003 probably mean hardware, especially if parameters 3 and 4 differ by a single bit. Many other values are driver errors or corrupted internal structures.",
+      "cause_ro": "Eroare gravă în gestionarea memoriei. Parametrul 1 (0x31, 0x403, 0x5003) înseamnă probabil hardware, mai ales dacă parametrii 3 și 4 diferă printr-un singur bit. Multe alte valori sunt erori de driver sau structuri interne corupte.",
+      "steps_en": [
+        "Run Windows Memory Diagnostic",
+        "Note Parameter 1 from the dump",
+        "Test with one memory module at a time"
+      ],
+      "steps_ro": [
+        "Rulează Windows Memory Diagnostic",
+        "Notează Parametrul 1 din dump",
+        "Testează cu un singur modul de memorie pe rând"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1a--memory-management",
+      "note": "Aplicația trebuie să citească Parametrul 1 din minidump."
+    },
+    {
+      "code": "0x1E",
+      "value": 30,
+      "name": "KMODE_EXCEPTION_NOT_HANDLED",
+      "category": "driver",
+      "title_en": "Kernel exception not handled",
+      "title_ro": "Excepție netratată în nucleu",
+      "cause_en": "Kernel code raised an exception that was not handled. Microsoft mentions a faulty driver or service, but also BIOS incompatibilities, memory or IRQ conflicts.",
+      "cause_ro": "Un program din nucleu a generat o excepție netratată. Microsoft menționează driver sau serviciu defect, dar și incompatibilități BIOS, conflicte de memorie sau IRQ.",
+      "steps_en": [
+        "Disable the driver named on screen or recently added",
+        "Update the BIOS",
+        "Check Event Viewer",
+        "Run the manufacturer's diagnostics"
+      ],
+      "steps_ro": [
+        "Dezactivează driverul numit pe ecran sau recent adăugat",
+        "Actualizează BIOS-ul",
+        "Verifică Event Viewer",
+        "Rulează diagnosticul producătorului"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1e--kmode-exception-not-handled",
+      "note": "Parametrul 1: 0xC0000005 = acces invalid; 0x80000003 = breakpoint."
+    },
+    {
+      "code": "0x24",
+      "value": 36,
+      "name": "NTFS_FILE_SYSTEM",
+      "category": "storage",
+      "title_en": "File system (NTFS) error",
+      "title_ro": "Eroare a sistemului de fișiere (NTFS)",
+      "cause_en": "A problem in ntfs.sys. Possible causes: NTFS corruption, bad sectors or corrupted SATA/IDE drivers.",
+      "cause_ro": "Problemă în ntfs.sys. Cauze posibile: corupere NTFS, sectoare defecte sau drivere SATA/IDE corupte.",
+      "steps_en": [
+        "Run chkdsk and the drive maker's diagnostics",
+        "Check Event Viewer for disk errors",
+        "SFC /scannow",
+        "Keep 10–15 % free space"
+      ],
+      "steps_ro": [
+        "Rulează chkdsk și diagnosticul producătorului discului",
+        "Verifică Event Viewer pentru erori de disc",
+        "SFC /scannow",
+        "Păstrează 10–15 % spațiu liber"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x24--ntfs-file-system",
+      "note": ""
+    },
+    {
+      "code": "0x3B",
+      "value": 59,
+      "name": "SYSTEM_SERVICE_EXCEPTION",
+      "category": "driver",
+      "title_en": "System service exception",
+      "title_ro": "Excepție într-un serviciu de sistem",
+      "cause_en": "An exception while switching from normal to privileged code; often a null pointer, a wrong address or memory freed too early. Microsoft does not mention hardware.",
+      "cause_ro": "Excepție la trecerea din cod obișnuit în cod privilegiat; adesea pointer nul, adresă greșită sau memorie eliberată prea devreme. Microsoft nu menționează hardware.",
+      "steps_en": [
+        "Remove or update recent drivers (graphics especially)",
+        "Check Device Manager for devices with an exclamation mark",
+        "Check Event Viewer"
+      ],
+      "steps_ro": [
+        "Elimină sau actualizează drivere recente (mai ales grafice)",
+        "Verifică dispozitive cu semn de exclamare în Device Manager",
+        "Verifică Event Viewer"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3b--system-service-exception",
+      "note": ""
+    },
+    {
+      "code": "0x3F",
+      "value": 63,
+      "name": "NO_MORE_SYSTEM_PTES",
+      "category": "driver",
+      "title_en": "Out of system memory blocks",
+      "title_ro": "Blocuri de memorie de sistem epuizate",
+      "cause_en": "A driver asked for a large block of contiguous memory that was no longer available. Common with video drivers or backup programs.",
+      "cause_ro": "Un driver a cerut un bloc mare de memorie contiguă care nu mai exista. Des la drivere video sau programe de backup.",
+      "steps_en": [
+        "Remove recent backup or disk-heavy programs",
+        "Update the video driver"
+      ],
+      "steps_ro": [
+        "Elimină programe recente de backup sau cu acces intens la disc",
+        "Actualizează driverul video"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x3f--no-more-system-ptes",
+      "note": ""
+    },
+    {
+      "code": "0x4E",
+      "value": 78,
+      "name": "PFN_LIST_CORRUPT",
+      "category": "driver",
+      "title_en": "Memory page list corrupted",
+      "title_ro": "Lista paginilor de memorie coruptă",
+      "cause_en": "Usually a driver passing a wrong memory list. If Parameter 1 is 0x8D, Microsoft says it is probably hardware; 0x06 can come from single-bit errors or faulty DMA transfers.",
+      "cause_ro": "De obicei un driver care transmite o listă de memorie greșită. Dacă Parametrul 1 este 0x8D, Microsoft spune că probabil e hardware; 0x06 poate veni din erori de un bit sau transferuri DMA defecte.",
+      "steps_en": [
+        "Update recent drivers",
+        "Test the memory if Parameter 1 is 0x06 or 0x8D"
+      ],
+      "steps_ro": [
+        "Actualizează driverele recente",
+        "Testează memoria dacă Parametrul 1 este 0x06 sau 0x8D"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x4e--pfn-list-corrupt",
+      "note": ""
+    },
+    {
+      "code": "0x50",
+      "value": 80,
+      "name": "PAGE_FAULT_IN_NONPAGED_AREA",
+      "category": "mixed",
+      "title_en": "Invalid system memory accessed",
+      "title_ro": "Acces la memorie de sistem invalidă",
+      "cause_en": "Invalid system memory was accessed. Microsoft lists: a faulty driver or service, antivirus, corrupted NTFS or faulty hardware, RAM included.",
+      "cause_ro": "S-a accesat memorie de sistem invalidă. Microsoft enumeră: driver sau serviciu defect, antivirus, NTFS corupt sau hardware defect, inclusiv RAM.",
+      "steps_en": [
+        "Check the named driver and Event Viewer",
+        "Update or disable the antivirus",
+        "chkdsk /f /r",
+        "Windows Memory Diagnostic",
+        "Remove recently added hardware"
+      ],
+      "steps_ro": [
+        "Verifică driverul numit (KiBugCheckDriver) și Event Viewer",
+        "Actualizează sau dezactivează antivirusul",
+        "chkdsk /f /r",
+        "Windows Memory Diagnostic",
+        "Scoate hardware adăugat recent"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x50--page-fault-in-nonpaged-area",
+      "note": "Parametrul 4: 0=FREED_PTE, 2=NOT_PRESENT_PAGE_TABLE, 4=VA_NOT_CANONICAL."
+    },
+    {
+      "code": "0x5A",
+      "value": 90,
+      "name": "CRITICAL_SERVICE_FAILED",
+      "category": "system_files",
+      "title_en": "Critical service failed",
+      "title_ro": "Un serviciu critic a căzut",
+      "cause_en": "A critical Windows service failed. Microsoft gives no cause; it is rare.",
+      "cause_ro": "Un serviciu critic al Windows a căzut. Microsoft nu indică o cauză; apare rar.",
+      "steps_en": [
+        "SFC /scannow and DISM",
+        "System Restore or repair Windows"
+      ],
+      "steps_ro": [
+        "SFC /scannow și DISM",
+        "Restaurare sistem sau reparare Windows"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x5a--critical-service-failed",
+      "note": ""
+    },
+    {
+      "code": "0x77",
+      "value": 119,
+      "name": "KERNEL_STACK_INPAGE_ERROR",
+      "category": "storage",
+      "title_en": "Could not read the page file (stack)",
+      "title_ro": "Nu s-a putut citi din fișierul de paginare (stivă)",
+      "cause_en": "Windows could not read a stack page from the page file. Microsoft: probably faulty hardware such as RAM, or a virus. Status codes point to bad sectors (0xC000009C / 0xC000016A) or a cable/controller (0xC000009D).",
+      "cause_ro": "Windows nu a putut citi o pagină de stivă din fișierul de paginare. Microsoft: probabil hardware defect, de exemplu RAM, sau virus. Codurile de stare indică sectoare defecte (0xC000009C / 0xC000016A) sau cablu/controler (0xC000009D).",
+      "steps_en": [
+        "chkdsk /f /r",
+        "Memory diagnostic",
+        "Reseat cables and cards",
+        "Antivirus scan"
+      ],
+      "steps_ro": [
+        "chkdsk /f /r",
+        "Diagnostic memorie",
+        "Reașază cablurile și plăcile",
+        "Scanare antivirus"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x77--kernel-stack-inpage-error",
+      "note": ""
+    },
+    {
+      "code": "0x7A",
+      "value": 122,
+      "name": "KERNEL_DATA_INPAGE_ERROR",
+      "category": "storage",
+      "title_en": "Could not read the page file",
+      "title_ro": "Nu s-a putut citi din fișierul de paginare",
+      "cause_en": "A page could not be read from the page file. Status 0xC000009C/0xC000016A = bad sectors; 0xC000009D = a bad cable or the controller cannot see the drive; 0xC000000E = hardware failure.",
+      "cause_ro": "Nu s-a putut citi o pagină din fișierul de paginare. Stare 0xC000009C/0xC000016A = sectoare defecte; 0xC000009D = cablu defect sau controlerul nu vede discul; 0xC000000E = defecțiune hardware.",
+      "steps_en": [
+        "chkdsk /f /r",
+        "Check the drive's SMART",
+        "Reseat the cables",
+        "Memory test"
+      ],
+      "steps_ro": [
+        "chkdsk /f /r",
+        "Verifică SMART al discului",
+        "Reașază cablurile",
+        "Test memorie"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7a--kernel-data-inpage-error",
+      "note": ""
+    },
+    {
+      "code": "0x7B",
+      "value": 123,
+      "name": "INACCESSIBLE_BOOT_DEVICE",
+      "category": "storage",
+      "title_en": "Boot drive not accessible",
+      "title_ro": "Discul de pornire nu e accesibil",
+      "cause_en": "Windows lost access to the system partition while starting. Causes: drive or controller driver, file system, AHCI/RAID mode changed in the BIOS, faulty storage hardware.",
+      "cause_ro": "Windows a pierdut accesul la partiția de sistem la pornire. Cauze: driver de disc sau controler, sistem de fișiere, schimbarea modului AHCI/RAID în BIOS, hardware de stocare defect.",
+      "steps_en": [
+        "Go back to the last BIOS setting",
+        "Update the BIOS and the SSD firmware",
+        "Safe mode, chkdsk, SFC"
+      ],
+      "steps_ro": [
+        "Revino la ultima setare BIOS",
+        "Actualizează BIOS și firmware-ul SSD",
+        "Mod sigur, chkdsk, SFC"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7b--inaccessible-boot-device",
+      "note": ""
+    },
+    {
+      "code": "0x7E",
+      "value": 126,
+      "name": "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED",
+      "category": "driver",
+      "title_en": "System thread exception",
+      "title_ro": "Excepție într-un fir de sistem",
+      "cause_en": "A system thread raised an unhandled exception. If a driver is named, disable it. Hardware and memory conflicts are possible.",
+      "cause_ro": "Un fir de sistem a generat o excepție netratată. Dacă e numit un driver, dezactivează-l. Hardware și conflicte de memorie apar ca posibilități.",
+      "steps_en": [
+        "Disable the named driver",
+        "ACPI / firmware updates",
+        "Manufacturer's diagnostics"
+      ],
+      "steps_ro": [
+        "Dezactivează driverul numit",
+        "Actualizări ACPI/firmware",
+        "Diagnostic producător"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7e--system-thread-exception-not-handled",
+      "note": ""
+    },
+    {
+      "code": "0x7F",
+      "value": 127,
+      "name": "UNEXPECTED_KERNEL_MODE_TRAP",
+      "category": "hardware",
+      "title_en": "Processor trap (usually hardware)",
+      "title_ro": "Capcană a procesorului (de obicei hardware)",
+      "cause_en": "The processor raised a trap the kernel did not catch. Microsoft: usually faulty or mismatched hardware, especially memory. Trap 0x06 = most often corrupted memory; 0x08 (double fault) = stack overflow or hardware.",
+      "cause_ro": "Procesorul a ridicat o capcană pe care nucleul nu a prins-o. Microsoft: de obicei hardware defect sau nepotrivit, mai ales memorie. Capcana 0x06 = cel mai des memorie coruptă; 0x08 (dublă eroare) = depășire de stivă sau hardware.",
+      "steps_en": [
+        "Test the memory",
+        "Check the power supply and motherboard",
+        "If the processor is overclocked, go back to the standard values"
+      ],
+      "steps_ro": [
+        "Testează memoria",
+        "Verifică sursa și placa de bază",
+        "Dacă procesorul e overclockat, revino la valorile standard"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x7f--unexpected-kernel-mode-trap",
+      "note": "Microsoft nu menționează supraîncălzirea."
+    },
+    {
+      "code": "0x80",
+      "value": 128,
+      "name": "NMI_HARDWARE_FAILURE",
+      "category": "hardware",
+      "title_en": "Hardware failure (NMI)",
+      "title_ro": "Defecțiune hardware (NMI)",
+      "cause_en": "An unspecified hardware failure. Microsoft recommends removing recent hardware and using memory modules of the same type.",
+      "cause_ro": "O defecțiune hardware nespecificată. Microsoft recomandă scoaterea hardware-ului recent și module de memorie de același tip.",
+      "steps_en": [
+        "Remove recently added hardware",
+        "Use identical memory modules"
+      ],
+      "steps_ro": [
+        "Scoate hardware adăugat recent",
+        "Folosește module de memorie identice"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x80--nmi-hardware-failure",
+      "note": ""
+    },
+    {
+      "code": "0x9C",
+      "value": 156,
+      "name": "MACHINE_CHECK_EXCEPTION",
+      "category": "hardware",
+      "title_en": "Processor reported a hardware error",
+      "title_ro": "Procesorul a raportat o eroare hardware",
+      "cause_en": "The processor reported a fatal hardware error (MCA registers). The page gives no steps and names no cause (heat, overclock, RAM).",
+      "cause_ro": "Procesorul a raportat o eroare hardware fatală (registre MCA). Pagina nu dă pași de rezolvare și nu numește cauza (căldură, overclock, RAM).",
+      "steps_en": [
+        "Manufacturer's hardware diagnostics",
+        "Go back to standard clocks",
+        "Check temperatures and the power supply"
+      ],
+      "steps_ro": [
+        "Diagnostic hardware producător",
+        "Revino la frecvențe standard",
+        "Verifică temperaturi și alimentare"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9c--machine-check-exception",
+      "note": "Pașii sunt generali, nu din pagina Microsoft."
+    },
+    {
+      "code": "0x9F",
+      "value": 159,
+      "name": "DRIVER_POWER_STATE_FAILURE",
+      "category": "driver",
+      "title_en": "Driver did not finish a power change",
+      "title_ro": "Un driver nu a terminat schimbarea de energie",
+      "cause_en": "A driver did not finish a power transition (sleep, hibernate, shutdown) in time. Parameter 3 = the device holding a request too long.",
+      "cause_ro": "Un driver nu a terminat o tranziție de energie (somn, hibernare, oprire) la timp. Parametrul 3 = dispozitiv care blochează o cerere prea mult.",
+      "steps_en": [
+        "Update recent drivers",
+        "Update the BIOS / firmware",
+        "Turn off Fast startup as a test"
+      ],
+      "steps_ro": [
+        "Actualizează driverele recente",
+        "Actualizează BIOS/firmware",
+        "Dezactivează pornirea rapidă ca test"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure",
+      "note": ""
+    },
+    {
+      "code": "0xA5",
+      "value": 165,
+      "name": "ACPI_BIOS_ERROR",
+      "category": "bios_firmware",
+      "title_en": "BIOS not fully ACPI compatible",
+      "title_ro": "BIOS-ul nu e complet compatibil ACPI",
+      "cause_en": "The BIOS does not fully follow the ACPI standard.",
+      "cause_ro": "BIOS-ul nu respectă complet standardul ACPI.",
+      "steps_en": [
+        "Update the BIOS from the manufacturer"
+      ],
+      "steps_ro": [
+        "Actualizează BIOS-ul de la producător"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xa5--acpi-bios-error",
+      "note": ""
+    },
+    {
+      "code": "0xBE",
+      "value": 190,
+      "name": "ATTEMPTED_WRITE_TO_READONLY_MEMORY",
+      "category": "driver",
+      "title_en": "Driver wrote to read-only memory",
+      "title_ro": "Un driver a scris în memorie doar-citire",
+      "cause_en": "A driver tried to write to a read-only memory segment. The driver's name is shown on the blue screen.",
+      "cause_ro": "Un driver a încercat să scrie într-un segment de memorie doar-citire. Numele driverului apare pe ecran.",
+      "steps_en": [
+        "Update or remove the named driver"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverul numit"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xbe--attempted-write-to-readonly-memory",
+      "note": ""
+    },
+    {
+      "code": "0xC2",
+      "value": 194,
+      "name": "BAD_POOL_CALLER",
+      "category": "driver",
+      "title_en": "Bad memory pool request",
+      "title_ro": "Cerere greșită către memoria de sistem",
+      "cause_en": "A thread made a wrong request to the memory pool (wrong IRQL or double free). No culprit is named; Driver Verifier and a memory diagnostic are recommended.",
+      "cause_ro": "Un fir a făcut o cerere greșită către pool (IRQL greșit sau eliberare dublă). Nu numește un vinovat; recomandă Driver Verifier și diagnostic memorie.",
+      "steps_en": [
+        "Windows Memory Diagnostic",
+        "Check Event Viewer"
+      ],
+      "steps_ro": [
+        "Windows Memory Diagnostic",
+        "Verifică Event Viewer"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc2--bad-pool-caller",
+      "note": ""
+    },
+    {
+      "code": "0xC5",
+      "value": 197,
+      "name": "DRIVER_CORRUPTED_EXPOOL",
+      "category": "driver",
+      "title_en": "Driver corrupted system memory",
+      "title_ro": "Un driver a corupt memoria de sistem",
+      "cause_en": "A driver corrupted system memory (usually small allocations).",
+      "cause_ro": "Un driver a corupt memoria de sistem (de obicei alocări mici).",
+      "steps_en": [
+        "Update drivers from the manufacturer's site",
+        "Remove recent software"
+      ],
+      "steps_ro": [
+        "Actualizează driverele de pe site-ul producătorului",
+        "Elimină software recent"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc5--driver-corrupted-expool",
+      "note": ""
+    },
+    {
+      "code": "0xD1",
+      "value": 209,
+      "name": "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+      "category": "driver",
+      "title_en": "Driver accessed memory at the wrong time",
+      "title_ro": "Un driver a accesat memoria la momentul greșit",
+      "cause_en": "A driver accessed pageable memory at too high an execution level. Microsoft does not blame hardware or RAM.",
+      "cause_ro": "Un driver a accesat memorie paginabilă la nivel de execuție prea ridicat. Microsoft nu învinovățește hardware sau RAM.",
+      "steps_en": [
+        "Identify the driver",
+        "Disable or update the driver"
+      ],
+      "steps_ro": [
+        "Identifică driverul (KiBugCheckDriver)",
+        "Dezactivează sau actualizează driverul"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xd1--driver-irql-not-less-or-equal",
+      "note": ""
+    },
+    {
+      "code": "0x101",
+      "value": 257,
+      "name": "CLOCK_WATCHDOG_TIMEOUT",
+      "category": "hardware",
+      "title_en": "A processor core stopped answering",
+      "title_ro": "Un nucleu al procesorului nu a mai răspuns",
+      "cause_en": "A secondary processor core did not answer the clock interrupt in time (stuck or deadlocked). Microsoft Q&A moderators (not official documentation) cite the BIOS, drivers and temperature.",
+      "cause_ro": "Un nucleu secundar al procesorului nu a răspuns la întreruperea de ceas în timp util (blocat sau în deadlock). Pagina nu spune mai mult în partea citită; ghidurile Microsoft Q&A (moderatori, nu documentație oficială) citează BIOS, drivere și temperatură.",
+      "steps_en": [
+        "Update the BIOS and the chipset driver",
+        "Check temperatures",
+        "Go back to standard clocks"
+      ],
+      "steps_ro": [
+        "Actualizează BIOS și driverul chipset",
+        "Verifică temperaturile",
+        "Revino la frecvențe standard"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x101---clock-watchdog-timeout",
+      "note": "Pagina oficială nu s-a putut citi direct; confirmat doar definiția."
+    },
+    {
+      "code": "0x109",
+      "value": 265,
+      "name": "CRITICAL_STRUCTURE_CORRUPTION",
+      "category": "mixed",
+      "title_en": "Critical kernel data was changed",
+      "title_ro": "Date critice ale nucleului au fost modificate",
+      "cause_en": "The kernel found critical code or data modified. Causes: a driver changed kernel memory (on purpose or not), or faulty physical memory.",
+      "cause_ro": "Nucleul a detectat cod sau date critice modificate. Cauze: un driver a modificat memoria nucleului (intenționat sau nu), sau memorie fizică defectă.",
+      "steps_en": [
+        "Windows Memory Diagnostic",
+        "Update or remove the named driver",
+        "Check Event Viewer"
+      ],
+      "steps_ro": [
+        "Windows Memory Diagnostic",
+        "Actualizează sau elimină driverul numit",
+        "Verifică Event Viewer"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x109---critical-structure-corruption",
+      "note": "Sursă: pagina Microsoft văzută prin căutare, fragmente."
+    },
+    {
+      "code": "0x116",
+      "value": 278,
+      "name": "VIDEO_TDR_FAILURE",
+      "category": "driver",
+      "title_en": "Graphics driver stopped responding",
+      "title_ro": "Driverul plăcii video nu a mai răspuns",
+      "cause_en": "The graphics driver took too long and resetting it failed. In practice tied to the GPU driver (nvlddmkm, amdkmdag, igdkmd).",
+      "cause_ro": "Driverul grafic a depășit timpul permis și resetarea lui a eșuat. Se leagă în practică de driverul GPU (nvlddmkm, amdkmdag, igdkmd).",
+      "steps_en": [
+        "Clean-install the video driver",
+        "Check the GPU temperature",
+        "Check the power supply"
+      ],
+      "steps_ro": [
+        "Instalează curat driverul video",
+        "Verifică temperatura GPU",
+        "Verifică alimentarea"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x116---video-tdr-failure",
+      "note": "Atenția: dacă apar >5 TDR într-un minut, Windows oprește sistemul."
+    },
+    {
+      "code": "0x124",
+      "value": 292,
+      "name": "WHEA_UNCORRECTABLE_ERROR",
+      "category": "hardware",
+      "title_en": "Hardware reported a fatal error",
+      "title_ro": "Hardware-ul a raportat o eroare fatală",
+      "cause_en": "The hardware reported a fatal error. Parameter 1 tells the source: 0 = machine check (processor/memory), 1 = corrected machine check, 2 = platform error, 3 = NMI, 4 = uncorrectable PCIe.",
+      "cause_ro": "Hardware-ul a raportat o eroare fatală. Parametrul 1 spune sursa: 0 = excepție machine check (procesor/memorie), 1 = machine check corectat, 2 = eroare de platformă, 3 = NMI, 4 = PCIe necorectabil.",
+      "steps_en": [
+        "Check temperatures and the power supply",
+        "Go back to standard clocks",
+        "Test the memory",
+        "Update the BIOS"
+      ],
+      "steps_ro": [
+        "Verifică temperaturile și alimentarea",
+        "Revino la frecvențe standard",
+        "Testează memoria",
+        "Actualizează BIOS-ul"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x124---whea-uncorrectable-error",
+      "note": "Sugestia de căldură/componentă defectă vine din răspunsuri Microsoft Q&A, nu din documentație."
+    },
+    {
+      "code": "0x12B",
+      "value": 299,
+      "name": "FAULTY_HARDWARE_CORRUPTED_PAGE",
+      "category": "hardware",
+      "title_en": "Memory error in a page",
+      "title_ro": "Eroare de memorie într-o pagină",
+      "cause_en": "The memory manager found a single-bit error in a page: a hardware memory error. To check whether the RAM is faulty, Microsoft recommends Windows Memory Diagnostics.",
+      "cause_ro": "Managerul de memorie a găsit o eroare de un bit într-o pagină; este o eroare hardware de memorie. Pentru a verifica dacă RAM-ul e defect, Microsoft recomandă Windows Memory Diagnostics.",
+      "steps_en": [
+        "Windows Memory Diagnostic or MemTest86",
+        "Test with one module",
+        "Check the memory clock and voltage"
+      ],
+      "steps_ro": [
+        "Windows Memory Diagnostic sau MemTest86",
+        "Testează cu un singur modul",
+        "Verifică frecvența și voltajul memoriei"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12b---faulty-hardware-corrupted-page",
+      "note": "Unele surse non-Microsoft spun că poate fi și software; documentația Microsoft spune hardware."
+    },
+    {
+      "code": "0x12E",
+      "value": 302,
+      "name": "INVALID_MDL_RANGE",
+      "category": "driver",
+      "title_en": "Driver used a wrong memory range",
+      "title_ro": "Un driver a folosit un interval de memorie greșit",
+      "cause_en": "A driver called IoBuildPartialMdl with an address out of range. Microsoft: usually a driver bug. RAM is not mentioned.",
+      "cause_ro": "Un driver a apelat IoBuildPartialMdl cu o adresă în afara intervalului. Microsoft: de obicei bug de driver. Nu menționează RAM.",
+      "steps_en": [
+        "Update or remove the recent driver"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverul recent"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x12e--invalid-mdl-range",
+      "note": "NU este cod de memorie după Microsoft. Corectează regula de la punctul 137."
+    },
+    {
+      "code": "0x133",
+      "value": 307,
+      "name": "DPC_WATCHDOG_VIOLATION",
+      "category": "mixed",
+      "title_en": "A driver held the processor too long",
+      "title_ro": "Un driver a ținut procesorul ocupat prea mult",
+      "cause_en": "A DPC took too long (Parameter 1 = 0) or the system stayed too long at IRQL ≥ DISPATCH_LEVEL (Parameter 1 = 1). No culprit is given; Microsoft Q&A answers mention an unresponsive driver or hardware, possibly overheating.",
+      "cause_ro": "Un DPC a durat prea mult (Parametrul 1 = 0) sau sistemul a stat prea mult la IRQL ≥ DISPATCH_LEVEL (Parametrul 1 = 1). Pagina nu dă un vinovat; răspunsurile Microsoft Q&A menționează driver sau hardware care nu răspunde și posibil supraîncălzire.",
+      "steps_en": [
+        "Update drivers (storage, network, graphics, audio)",
+        "Update the SSD firmware and the BIOS",
+        "Check temperatures"
+      ],
+      "steps_ro": [
+        "Actualizează drivere (stocare, rețea, grafic, audio)",
+        "Actualizează firmware-ul SSD și BIOS-ul",
+        "Verifică temperaturile"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x133-dpc-watchdog-violation",
+      "note": "Pagina oficială s-a citit doar prin căutare."
+    },
+    {
+      "code": "0x139",
+      "value": 313,
+      "name": "KERNEL_SECURITY_CHECK_FAILURE",
+      "category": "driver",
+      "title_en": "Kernel security check failed",
+      "title_ro": "Verificarea de securitate a nucleului a eșuat",
+      "cause_en": "The kernel found corruption in a critical structure (e.g. a doubly linked list). Parameter 1: 3 = corrupted LIST_ENTRY, 2 = stack cookie, 0 = stack overrun. The corruption may be found long after it happened.",
+      "cause_ro": "Nucleul a detectat corupere într-o structură critică (de exemplu lista dublă). Parametrul 1: 3 = LIST_ENTRY corupt, 2 = stack cookie, 0 = depășire stivă. Corupția poate fi detectată mult după ce a avut loc.",
+      "steps_en": [
+        "Update or remove recent drivers",
+        "Check Event Viewer",
+        "Antivirus scan"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină drivere recente",
+        "Verifică Event Viewer",
+        "Scanare antivirus"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x139--kernel-security-check-failure",
+      "note": ""
+    },
+    {
+      "code": "0x154",
+      "value": 340,
+      "name": "UNEXPECTED_STORE_EXCEPTION",
+      "category": "mixed",
+      "title_en": "Memory compression error",
+      "title_ro": "Eroare la compresia memoriei",
+      "cause_en": "The memory compression component (store) caught an unexpected exception. Microsoft names no disk, SSD, antivirus or RAM; it recommends the event log and Windows Memory Diagnostics.",
+      "cause_ro": "Componenta de compresie a memoriei (store) a prins o excepție neașteptată. Microsoft nu numește disc, SSD, antivirus sau RAM; recomandă verificarea jurnalului și Windows Memory Diagnostics.",
+      "steps_en": [
+        "Check Event Viewer",
+        "SFC /scannow",
+        "Windows Memory Diagnostic"
+      ],
+      "steps_ro": [
+        "Verifică Event Viewer",
+        "SFC /scannow",
+        "Windows Memory Diagnostic"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x154--unexpected-store-exception",
+      "note": ""
+    },
+    {
+      "code": "0x1C7",
+      "value": 455,
+      "name": "STORE_DATA_STRUCTURE_CORRUPTION",
+      "category": "hardware",
+      "title_en": "Memory compression data corrupted",
+      "title_ro": "Date de compresie a memoriei corupte",
+      "cause_en": "Corruption in the store structures, which can come from corrupted physical memory: faulty RAM, a driver with wrong DMA/MDL, or firmware damaging memory during power transitions.",
+      "cause_ro": "Corupere în structurile store, care poate veni din memorie fizică coruptă: RAM defect, driver cu DMA/MDL greșit sau firmware care strică memoria la tranziții de energie.",
+      "steps_en": [
+        "Windows Memory Diagnostic",
+        "Update the BIOS and the firmware"
+      ],
+      "steps_ro": [
+        "Windows Memory Diagnostic",
+        "Actualizează BIOS-ul și firmware-ul"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x1c7--store-data-structure-corruption",
+      "note": ""
+    },
+    {
+      "code": "0xEF",
+      "value": 239,
+      "name": "CRITICAL_PROCESS_DIED",
+      "category": "system_files",
+      "title_en": "A critical Windows process stopped",
+      "title_ro": "Un proces critic al Windows s-a oprit",
+      "cause_en": "A critical process (csrss, wininit, smss, services, winlogon) stopped. Microsoft names no driver, RAM or disk.",
+      "cause_ro": "Un proces critic (csrss, wininit, smss, services, winlogon) s-a oprit. Microsoft nu numește driver, RAM sau disc.",
+      "steps_en": [
+        "SFC /scannow",
+        "Check recent hardware and drivers",
+        "Update the BIOS"
+      ],
+      "steps_ro": [
+        "SFC /scannow",
+        "Verifică hardware și drivere recente",
+        "Actualizează BIOS-ul"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
+      "note": ""
+    }
+  ]
+}

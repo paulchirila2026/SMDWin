@@ -21,6 +21,7 @@ Data/*
 !Data/HardwareDB/
 !Data/EventDB/
 !Data/WindowsLifecycle.json
+!Data/BsodCodes.json
 
 # Private working files (never published)
 _private/
