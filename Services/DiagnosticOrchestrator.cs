@@ -1116,7 +1116,7 @@ namespace SMDWin.Services
                     var q = new System.Diagnostics.Eventing.Reader.EventLogQuery("System", System.Diagnostics.Eventing.Reader.PathType.LogName,
                         $"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and TimeCreated[@SystemTime>='{from}']]]");
                     using var reader = new System.Diagnostics.Eventing.Reader.EventLogReader(q);
-                    int fatal = 0, corrected = 0, n = 0;
+                    int fatal = 0, corrected = 0, n = 0, pcie = 0, cpu = 0, mem = 0;
                     DateTime? last = null;
                     System.Diagnostics.Eventing.Reader.EventRecord? rec;
                     while (!ct.IsCancellationRequested && (rec = reader.ReadEvent()) != null && n < 5000)
@@ -1126,6 +1126,8 @@ namespace SMDWin.Services
                             n++;
                             // 18 / 20 / 46 / 1 = fatal (machine check, PCIe fatal…); the rest are errors the hardware corrected
                             if (rec.Id is 18 or 20 or 46 or 1 || rec.Level is 1 or 2) fatal++; else corrected++;
+                            // where: 17 / 20 = a PCI Express link, 18 / 19 = the processor (machine check), 46 / 47 = the memory
+                            if (rec.Id is 17 or 20) pcie++; else if (rec.Id is 18 or 19) cpu++; else if (rec.Id is 46 or 47) mem++;
                             if (rec.TimeCreated is DateTime t && (last == null || t > last)) last = t;
                         }
                     }
@@ -1134,6 +1136,13 @@ namespace SMDWin.Services
                     result.Summary = fatal + corrected == 0 ? Tx("No hardware errors in the last 30 days")
                         : fatal > 0 ? Tx("{0} fatal and {1} corrected hardware errors in 30 days (last: {2:d MMM})", fatal, corrected, last ?? DateTime.Now)
                         : Tx("{0} corrected hardware errors in 30 days (last: {1:d MMM})", corrected, last ?? DateTime.Now);
+                    // a count alone (1000 on the i3-7100U of 17.12) said nothing: the part that reports them tells what to do
+                    int top = Math.Max(pcie, Math.Max(cpu, mem));
+                    if (fatal + corrected > 0 && top * 2 > fatal + corrected)
+                        result.Summary += " · " + (top == pcie ? Tx("Mostly a PCIe link (graphics card, Wi-Fi or SSD); corrected ones are often harmless — a BIOS or chipset driver update usually stops them")
+                                              : top == cpu ? Tx("Mostly the processor; check temperatures and any overclock or undervolt")
+                                              : Tx("Mostly the memory; test the RAM modules one at a time"));
+                    result.Details["WheaPcie"] = pcie.ToString(); result.Details["WheaCpu"] = cpu.ToString(); result.Details["WheaMemory"] = mem.ToString();
                     result.Details["WheaFatal"] = fatal.ToString();
                     result.Details["WheaCorrected"] = corrected.ToString();
                 }
