@@ -15,14 +15,15 @@ namespace SMDWin.Views
         public static bool Paused => _paused;
 
         /// <summary>Raised on the UI thread when <see cref="Paused"/> changes.</summary>
-        public static event Action? Changed;
+        public static event Action? Changed { add => _changed.Add(value); remove => _changed.Remove(value); }
+        private static readonly SMDWin.Services.WeakActions _changed = new();   // weak for controls (S174), like ThemeChanged
 
         public static void Set(bool paused)
         {
             if (_paused == paused) return;
             _paused = paused;
             SMDWin.Services.AppLogger.Info("UI activity: {0}", paused ? "paused (window minimized or hidden)" : "resumed");
-            try { Changed?.Invoke(); } catch (Exception ex) { SMDWin.Services.AppLogger.Swallowed(ex); }
+            _changed.Invoke();
         }
     }
 }

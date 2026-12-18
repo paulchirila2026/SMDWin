@@ -13,29 +13,42 @@ namespace SMDWin.Services
     /// </summary>
     public static class ThemeManager
     {
-        public static event Action? ThemeChanged;
+        /// <summary>
+        /// S174: a WEAK event for controls. A control (dial, chart, picture…) subscribes in Loaded and unsubscribes in Unloaded,
+        /// but WPF does not always raise Unloaded (a page rebuilt while hidden, a tree detached with its window inactive): the
+        /// static event then kept every old control alive forever — 43 listeners at start, 511 after a day, pages opening in
+        /// 3 s. Now a handler whose target is a WPF element is held through a weak reference: a control nobody shows any more
+        /// is freed and drops off the list by itself. Other handlers (lambdas of the main window, static methods) stay strong.
+        /// </summary>
+        public static event Action? ThemeChanged { add => _subs.Add(value); remove => _subs.Remove(value); }
+        private static readonly WeakActions _subs = new();
 
-        /// <summary>S172: calls every listener on its own (one that throws no longer stops the rest) and times them: when a
-        /// theme change takes long, the log names the listener count and the slowest ones — the 1.8–2.7 s stalls of the
-        /// 15.12 log could not be placed; a count that keeps growing would mean listeners that are never removed.</summary>
+        /// <summary>The live listeners, by type (the log and the self-test use it to see that the count does not grow).</summary>
+        public static int ListenerCount => _subs.Count;
+        public static string ListenerSummary(int top = 6) => _subs.Summary(top);
+
+        /// <summary>S172: calls every listener on its own (one that throws no longer stops the rest) and times them.</summary>
         private static void RaiseThemeChanged(string why)
         {
-            var list = ThemeChanged?.GetInvocationList();
-            if (list == null) return;
+            var list = _subs.Snapshot();
+            if (list.Count == 0) return;
             var total = System.Diagnostics.Stopwatch.StartNew();
             var slow = new List<(string Who, long Ms)>();
+            int called = 0;
             foreach (var d in list)
             {
+                called++;
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                try { ((Action)d)(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                try { d(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
                 long ms = sw.ElapsedMilliseconds;
                 if (ms >= 40) slow.Add(($"{d.Method.DeclaringType?.Name}.{d.Method.Name}", ms));
             }
             long all = total.ElapsedMilliseconds;
-            if (all >= 250 || list.Length > _maxListeners + 40)
-                AppLogger.Info("ThemeChanged ({0}): {1} listeners, {2} ms{3}", why, list.Length, all,
-                    slow.Count == 0 ? "" : " · slowest: " + string.Join(", ", slow.OrderByDescending(x => x.Ms).Take(5).Select(x => $"{x.Who} {x.Ms} ms")));
-            if (list.Length > _maxListeners) _maxListeners = list.Length;
+            if (all >= 250 || called > _maxListeners + 40)
+                AppLogger.Info("ThemeChanged ({0}): {1} listeners, {2} ms{3} · by type: {4}", why, called, all,
+                    slow.Count == 0 ? "" : " · slowest: " + string.Join(", ", slow.OrderByDescending(x => x.Ms).Take(5).Select(x => $"{x.Who} {x.Ms} ms")),
+                    ListenerSummary());
+            if (called > _maxListeners) _maxListeners = called;
         }
         private static int _maxListeners;
 

@@ -49,6 +49,8 @@ namespace SMDWin.Services
                 if (high || moved || _ticks % 10 == 0)
                 {
                     string line = $"RESOURCES: {Snapshot()}" + (_lastGdi >= 0 ? $" (GDI {gdi - _lastGdi:+#;-#;0}, USER {user - _lastUser:+#;-#;0} since last line)" : "");
+                    // theme listeners: a number that keeps growing = controls that are never freed (S174)
+                    try { line += $" · theme listeners {ThemeManager.ListenerCount} ({ThemeManager.ListenerSummary(4)})"; } catch (Exception ex) { AppLogger.Swallowed(ex); }
                     if (high) AppLogger.Warning(line + $" — close to the Windows limit of 10 000");
                     else AppLogger.Info(line);
                     _lastGdi = gdi; _lastUser = user;
