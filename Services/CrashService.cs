@@ -284,7 +284,12 @@ namespace SMDWin.Services
 
         public string LastInstallError { get; private set; } = "";
 
-        public async Task<bool> InstallWinDbgAsync()
+        /// <summary>
+        /// Installs WinDbg with winget. Both output streams are read all the time (an unread pipe fills up and
+        /// freezes winget — the install then "does nothing"), the last line is reported through <paramref name="progress"/>,
+        /// and the install is stopped after 20 minutes.
+        /// </summary>
+        public async Task<bool> InstallWinDbgAsync(IProgress<string>? progress = null)
         {
             try
             {
@@ -294,19 +299,60 @@ namespace SMDWin.Services
                     Arguments = "install --id Microsoft.WinDbg -e --accept-source-agreements --accept-package-agreements",
                     UseShellExecute = false,
                     CreateNoWindow  = true,
+                    RedirectStandardInput  = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError  = true,
                 };
                 using var proc = System.Diagnostics.Process.Start(psi);
                 if (proc == null) { LastInstallError = "Could not start winget."; return false; }
-                string stdErr = await proc.StandardError.ReadToEndAsync();
-                await proc.WaitForExitAsync();
+                try { proc.StandardInput.Close(); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+
+                var tail = new System.Collections.Generic.Queue<string>();
+                async Task Pump(System.IO.StreamReader r)
+                {
+                    var line = new System.Text.StringBuilder();
+                    var buf = new char[512];
+                    int n;
+                    while ((n = await r.ReadAsync(buf, 0, buf.Length)) > 0)
+                    {
+                        for (int k = 0; k < n; k++)
+                        {
+                            char c = buf[k];
+                            if (c == '\r' || c == '\n')
+                            {
+                                string t = line.ToString().Trim(' ', '\u2588', '\u2592', '\u2593', '\u2591', '-', '\\', '|', '/');
+                                line.Clear();
+                                if (t.Length < 2) continue;
+                                lock (tail) { tail.Enqueue(t); while (tail.Count > 8) tail.Dequeue(); }
+                                progress?.Report(t);
+                            }
+                            else line.Append(c);
+                        }
+                    }
+                }
+                var outTask = Pump(proc.StandardOutput);
+                var errTask = Pump(proc.StandardError);
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(20));
+                try { await proc.WaitForExitAsync(cts.Token); }
+                catch (OperationCanceledException)
+                {
+                    try { proc.Kill(true); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+                    LastInstallError = "The install took more than 20 minutes and was stopped.";
+                    AppLogger.Warning("WinDbg install: timeout after 20 minutes");
+                    return FindWinDbg() != null;
+                }
+                await Task.WhenAny(Task.WhenAll(outTask, errTask), Task.Delay(3000));
                 AppLogger.Info($"WinDbg install: winget exited with code {proc.ExitCode}");
                 bool installed = FindWinDbg() != null;
+                for (int w = 0; !installed && proc.ExitCode == 0 && w < 5; w++) { await Task.Delay(2000); installed = FindWinDbg() != null; }   // the Store app's shortcut can appear a few seconds late
                 if (!installed)
-                    LastInstallError = !string.IsNullOrWhiteSpace(stdErr)
-                        ? stdErr.Trim()
+                {
+                    string last; lock (tail) last = string.Join("\n", tail);
+                    LastInstallError = !string.IsNullOrWhiteSpace(last)
+                        ? last
                         : $"winget exited with code {proc.ExitCode}, but WinDbg was not found afterward.";
+                    AppLogger.Warning("WinDbg install failed: " + LastInstallError.Replace('\n', '|'));
+                }
                 return installed;
             }
             catch (System.ComponentModel.Win32Exception)

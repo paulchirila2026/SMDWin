@@ -543,7 +543,31 @@ namespace SMDWin.Views
             if (sourceBtn != null) { sourceBtn.IsEnabled = false; sourceBtn.Content = _LS("Crash", "InstallingWinDbg"); }
             if (BtnWinDbg != null) BtnWinDbg.IsEnabled = false;
 
-            bool ok = await _crashService.InstallWinDbgAsync();
+            // Live progress: the winget percent (when it prints one) or the elapsed time, on the button — the install can take minutes.
+            var started = DateTime.Now;
+            string pct = "";
+            void Show()
+            {
+                var el = DateTime.Now - started;
+                string txt = _LS("Crash", "InstallingWinDbg").TrimEnd('.', '…', ' ')
+                    + (pct.Length > 0 ? $" {pct}" : "") + $" · {(int)el.TotalMinutes}:{el.Seconds:D2}";
+                if (sourceBtn != null) sourceBtn.Content = txt;
+                if (TxtBtnWinDbg != null) TxtBtnWinDbg.Text = txt;
+            }
+            var prog = new Progress<string>(line =>
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(line, @"(\d{1,3})\s*%");
+                if (m.Success) pct = m.Groups[1].Value + " %";
+                Show();
+            });
+            var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            tick.Tick += (_, _) => Show();
+            tick.Start();
+            Show();
+
+            bool ok;
+            try { ok = await _crashService.InstallWinDbgAsync(prog); }
+            finally { tick.Stop(); }
 
             if (sourceBtn != null) sourceBtn.IsEnabled = true;
             if (BtnWinDbg != null) BtnWinDbg.IsEnabled = true;
