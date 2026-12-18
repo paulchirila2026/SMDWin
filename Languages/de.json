@@ -1201,6 +1201,13 @@
     "TypeGeneric": "USB-Geräte"
   },
   "Update": {
+    "Version": "Version",
+    "BuiltOn": "Erstellt am",
+    "License": "Lizenz",
+    "LicenseTip": "Kostenlos und Open Source",
+    "Licenses": "Lizenzen",
+    "CheckUpdates": "Nach Updates suchen",
+    "CheckUpdatesTip": "Fragt GitHub, ob es eine neuere Version gibt — es wird nichts automatisch heruntergeladen",
     "NewVersionShortFmt": "Version {0} ist verfügbar (diese ist {1}).\n\nDownload-Seite öffnen?",
     "LatestFmt": "Sie verwenden die neueste Version ({0}).",
     "UpToDateTitle": "Aktuell",
@@ -1661,6 +1668,16 @@
     "AfterScan": "nach dem Scan"
   },
   "NetTools": {
+    "DnsAddressesCaption": "Adressen",
+    "DnsAddressesName": "Wohin dieser Name zeigt",
+    "DnsPingCaption": "Ping-Test",
+    "DnsPingNameFmt": "{0} Antworten nacheinander",
+    "DnsResolverCaption": "Ihre DNS-Server",
+    "DnsNoResolvers": "Kein DNS-Server gefunden.",
+    "DnsNoAddresses": "Der Name hat keine Adresse.",
+    "DnsFailedStatus": "Der Name konnte nicht aufgelöst werden.",
+    "DnsDoneFmt": "Fertig · {0}",
+    "DnsPingLostFmt": "{0} von {1} verloren",
     "PingHoverLost": "{0} verloren",
     "PingHoverAvgMax": "Ø {0} ms · max. {1} ms",
     "PingHoverNoReply": "Keine Antwort",
@@ -4907,6 +4924,12 @@
     "StressDoneErrFmt": "Belastungstest nach {0} Min. beendet — ⚠ {1} Rechenfehler gefunden."
   },
   "About": {
+    "CheckFailedFmt": "Update-Prüfung fehlgeschlagen: {0}",
+    "AvailableTitle": "Update verfügbar",
+    "NewVersionShortFmt": "Version {0} ist verfügbar (diese ist {1}).\n\nDownload-Seite öffnen?",
+    "LatestFmt": "Sie verwenden die neueste Version ({0}).",
+    "UpToDateTitle": "Aktuell",
+    "Close": "Schließen",
     "CheckUpdates": "Nach Updates suchen",
     "CheckUpdatesTip": "Fragt GitHub, ob es eine neuere Version gibt — es wird nichts automatisch heruntergeladen",
     "BuiltOn": "Erstellt am",

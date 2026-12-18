@@ -1201,6 +1201,13 @@
     "TypeGeneric": "Périphériques USB"
   },
   "Update": {
+    "Version": "Version",
+    "BuiltOn": "Compilé le",
+    "License": "Licence",
+    "LicenseTip": "Gratuit et open source",
+    "Licenses": "Licences",
+    "CheckUpdates": "Rechercher des mises à jour",
+    "CheckUpdatesTip": "Demande à GitHub s'il existe une version plus récente — rien n'est téléchargé automatiquement",
     "NewVersionShortFmt": "La version {0} est disponible (celle-ci est {1}).\n\nOuvrir la page de téléchargement ?",
     "LatestFmt": "Vous utilisez la dernière version ({0}).",
     "UpToDateTitle": "À jour",
@@ -1661,6 +1668,16 @@
     "AfterScan": "après l'analyse"
   },
   "NetTools": {
+    "DnsAddressesCaption": "Adresses",
+    "DnsAddressesName": "Où pointe ce nom",
+    "DnsPingCaption": "Test ping",
+    "DnsPingNameFmt": "{0} réponses, l'une après l'autre",
+    "DnsResolverCaption": "Vos serveurs DNS",
+    "DnsNoResolvers": "Aucun serveur DNS trouvé.",
+    "DnsNoAddresses": "Le nom n'a aucune adresse.",
+    "DnsFailedStatus": "Le nom n'a pas pu être résolu.",
+    "DnsDoneFmt": "Terminé · {0}",
+    "DnsPingLostFmt": "{0} sur {1} perdus",
     "PingHoverLost": "{0} perdus",
     "PingHoverAvgMax": "moy. {0} ms · max {1} ms",
     "PingHoverNoReply": "Pas de réponse",
@@ -4907,6 +4924,12 @@
     "StressDoneErrFmt": "Test de stress terminé après {0} min — ⚠ {1} erreur(s) de calcul trouvée(s)."
   },
   "About": {
+    "CheckFailedFmt": "La vérification des mises à jour a échoué : {0}",
+    "AvailableTitle": "Mise à jour disponible",
+    "NewVersionShortFmt": "La version {0} est disponible (celle-ci est la {1}).\n\nOuvrir la page de téléchargement ?",
+    "LatestFmt": "Vous utilisez la dernière version ({0}).",
+    "UpToDateTitle": "À jour",
+    "Close": "Fermer",
     "CheckUpdates": "Rechercher des mises à jour",
     "CheckUpdatesTip": "Demande à GitHub si une version plus récente existe — rien n'est téléchargé automatiquement",
     "BuiltOn": "Compilé le",

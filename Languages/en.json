@@ -1009,6 +1009,13 @@
     "TypeGeneric": "USB Devices"
   },
   "Update": {
+    "Version": "Version",
+    "BuiltOn": "Built on",
+    "License": "License",
+    "LicenseTip": "Free and open source",
+    "Licenses": "Licenses",
+    "CheckUpdates": "Check for updates",
+    "CheckUpdatesTip": "Asks GitHub whether a newer version exists — nothing is downloaded by itself",
     "NewVersionShortFmt": "Version {0} is available (this one is {1}).\n\nOpen the download page?",
     "LatestFmt": "You're running the latest version ({0}).",
     "UpToDateTitle": "Up to date",
@@ -1469,6 +1476,16 @@
     "AfterScan": "after the scan"
   },
   "NetTools": {
+    "DnsAddressesCaption": "Addresses",
+    "DnsAddressesName": "Where this name points",
+    "DnsPingCaption": "Ping test",
+    "DnsPingNameFmt": "{0} replies, one after another",
+    "DnsResolverCaption": "Your DNS servers",
+    "DnsNoResolvers": "No DNS server found.",
+    "DnsNoAddresses": "The name has no address.",
+    "DnsFailedStatus": "The name could not be resolved.",
+    "DnsDoneFmt": "Done · {0}",
+    "DnsPingLostFmt": "{0} of {1} lost",
     "PingHoverLost": "{0} lost",
     "PingHoverAvgMax": "avg {0} ms · max {1} ms",
     "PingHoverNoReply": "No reply",
@@ -4722,6 +4739,12 @@
     "StressDoneErrFmt": "Stress test finished after {0} min — ⚠ {1} calculation error(s) found."
   },
   "About": {
+    "CheckFailedFmt": "Update check failed: {0}",
+    "AvailableTitle": "Update Available",
+    "NewVersionShortFmt": "Version {0} is available (this one is {1}).\n\nOpen the download page?",
+    "LatestFmt": "You're running the latest version ({0}).",
+    "UpToDateTitle": "Up to date",
+    "Close": "Close",
     "CheckUpdates": "Check for updates",
     "CheckUpdatesTip": "Asks GitHub whether a newer version exists — nothing is downloaded by itself",
     "BuiltOn": "Built on",

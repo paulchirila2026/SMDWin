@@ -1009,6 +1009,13 @@
     "TypeGeneric": "Dispozitive USB"
   },
   "Update": {
+    "Version": "Versiune",
+    "BuiltOn": "Compilat pe",
+    "License": "Licență",
+    "LicenseTip": "Gratuit și open source",
+    "Licenses": "Licențe",
+    "CheckUpdates": "Caută actualizări",
+    "CheckUpdatesTip": "Întreabă GitHub dacă există o versiune mai nouă — nu se descarcă nimic singur",
     "NewVersionShortFmt": "Versiunea {0} este disponibilă (aceasta e {1}).\n\nSe deschide pagina de descărcare?",
     "LatestFmt": "Este folosită cea mai nouă versiune ({0}).",
     "UpToDateTitle": "La zi",
@@ -1469,6 +1476,16 @@
     "AfterScan": "după scanare"
   },
   "NetTools": {
+    "DnsAddressesCaption": "Adrese",
+    "DnsAddressesName": "Unde arată numele",
+    "DnsPingCaption": "Test ping",
+    "DnsPingNameFmt": "{0} răspunsuri, unul după altul",
+    "DnsResolverCaption": "Serverele DNS folosite",
+    "DnsNoResolvers": "Nu s-a găsit niciun server DNS.",
+    "DnsNoAddresses": "Numele nu are nicio adresă.",
+    "DnsFailedStatus": "Numele nu a putut fi rezolvat.",
+    "DnsDoneFmt": "Gata · {0}",
+    "DnsPingLostFmt": "{0} din {1} pierdute",
     "PingHoverLost": "{0} pierdute",
     "PingHoverAvgMax": "medie {0} ms · max {1} ms",
     "PingHoverNoReply": "Fără răspuns",
@@ -4722,6 +4739,12 @@
     "StressDoneErrFmt": "Testul de stres s-a terminat după {0} min — ⚠ {1} erori de calcul găsite."
   },
   "About": {
+    "CheckFailedFmt": "Verificarea actualizărilor a eșuat: {0}",
+    "AvailableTitle": "Actualizare disponibilă",
+    "NewVersionShortFmt": "Versiunea {0} este disponibilă (aceasta este {1}).\n\nSe deschide pagina de descărcare?",
+    "LatestFmt": "Rulează cea mai nouă versiune ({0}).",
+    "UpToDateTitle": "La zi",
+    "Close": "Închide",
     "CheckUpdates": "Verifică actualizări",
     "CheckUpdatesTip": "Întreabă GitHub dacă există o versiune nouă — nu se descarcă nimic automat",
     "BuiltOn": "Compilat la",
