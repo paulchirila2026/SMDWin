@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "date": "2026-12-18",
   "source": "Microsoft Learn — bug check code reference (each entry has its link). 'category' and 'confidence' say how sure the source is.",
   "entries": [
@@ -738,6 +738,286 @@
       ],
       "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xef--critical-process-died",
       "note": ""
+    },
+    {
+      "code": "0x8E",
+      "value": 142,
+      "name": "KERNEL_MODE_EXCEPTION_NOT_HANDLED",
+      "category": "driver",
+      "title_en": "Kernel exception not handled",
+      "title_ro": "Excepție netratată în nucleu",
+      "cause_en": "A kernel-mode program raised an exception the error handler did not catch. Microsoft lists faulty drivers, faulty memory and incompatible hardware.",
+      "cause_ro": "Un program din nucleu a generat o excepție netratată. Microsoft enumeră drivere defecte, memorie defectă și hardware incompatibil.",
+      "steps_en": [
+        "Update or remove the recently added driver",
+        "Test the memory",
+        "Remove recently added hardware"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverul adăugat recent",
+        "Testează memoria",
+        "Scoate hardware-ul adăugat recent"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xA0",
+      "value": 160,
+      "name": "INTERNAL_POWER_ERROR",
+      "category": "driver",
+      "title_en": "Power management error",
+      "title_ro": "Eroare în gestionarea energiei",
+      "cause_en": "The power policy manager hit a fatal error, often during sleep or hibernation (a driver or the hibernation file).",
+      "cause_ro": "Gestionarea energiei a întâlnit o eroare fatală, adesea la somn sau hibernare (un driver sau fișierul de hibernare).",
+      "steps_en": [
+        "Update the chipset and storage drivers",
+        "Update the BIOS",
+        "Turn off hibernation / Fast startup as a test"
+      ],
+      "steps_ro": [
+        "Actualizează driverele de chipset și de stocare",
+        "Actualizează BIOS-ul",
+        "Oprește hibernarea / pornirea rapidă ca test"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xC4",
+      "value": 196,
+      "name": "DRIVER_VERIFIER_DETECTED_VIOLATION",
+      "category": "driver",
+      "title_en": "Driver Verifier caught a driver error",
+      "title_ro": "Driver Verifier a prins o eroare de driver",
+      "cause_en": "Driver Verifier (a Windows test tool) found a driver breaking the rules. It only appears when Driver Verifier is turned on.",
+      "cause_ro": "Driver Verifier (un instrument de test din Windows) a găsit un driver care încalcă regulile. Apare doar când Driver Verifier e pornit.",
+      "steps_en": [
+        "Note the driver named in the dump and update or remove it",
+        "Turn Driver Verifier off (verifier /reset) when done"
+      ],
+      "steps_ro": [
+        "Notează driverul din dump și actualizează-l sau elimină-l",
+        "Oprește Driver Verifier (verifier /reset) la final"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xD5",
+      "value": 213,
+      "name": "DRIVER_PAGE_FAULT_IN_FREED_SPECIAL_POOL",
+      "category": "driver",
+      "title_en": "Driver used memory it had freed",
+      "title_ro": "Un driver a folosit memorie eliberată",
+      "cause_en": "A driver referenced memory that was already freed. Microsoft: a driver bug.",
+      "cause_ro": "Un driver a folosit memorie deja eliberată. Microsoft: eroare de driver.",
+      "steps_en": [
+        "Update or remove the named driver"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverul numit"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xEA",
+      "value": 234,
+      "name": "THREAD_STUCK_IN_DEVICE_DRIVER",
+      "category": "driver",
+      "title_en": "Graphics driver stuck in a loop",
+      "title_ro": "Driverul video blocat într-o buclă",
+      "cause_en": "A thread in a device driver (usually the graphics driver) was stuck waiting for the hardware to go idle. Can be the driver or the graphics card itself.",
+      "cause_ro": "Un fir dintr-un driver (de obicei cel video) a rămas blocat așteptând hardware-ul. Poate fi driverul sau placa video.",
+      "steps_en": [
+        "Clean-install the video driver",
+        "Check the GPU temperature and power"
+      ],
+      "steps_ro": [
+        "Instalează curat driverul video",
+        "Verifică temperatura și alimentarea plăcii video"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xF4",
+      "value": 244,
+      "name": "CRITICAL_OBJECT_TERMINATION",
+      "category": "storage",
+      "title_en": "A critical process ended",
+      "title_ro": "Un proces critic s-a încheiat",
+      "cause_en": "A process or thread essential to Windows ended. Often linked to the system drive not answering (cable, controller, failing drive).",
+      "cause_ro": "Un proces sau fir esențial pentru Windows s-a încheiat. Des legat de discul de sistem care nu răspunde (cablu, controler, disc care cedează).",
+      "steps_en": [
+        "Check the drive's SMART and cables",
+        "chkdsk /f /r",
+        "SFC /scannow"
+      ],
+      "steps_ro": [
+        "Verifică SMART-ul discului și cablurile",
+        "chkdsk /f /r",
+        "SFC /scannow"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xFC",
+      "value": 252,
+      "name": "ATTEMPTED_EXECUTE_OF_NOEXECUTE_MEMORY",
+      "category": "driver",
+      "title_en": "Code run from protected memory",
+      "title_ro": "Cod rulat din memorie protejată",
+      "cause_en": "An attempt was made to run code from memory marked as non-executable. Usually a driver bug.",
+      "cause_ro": "S-a încercat rularea de cod din memorie marcată ca neexecutabilă. De obicei eroare de driver.",
+      "steps_en": [
+        "Update or remove recent drivers",
+        "Update the BIOS"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverele recente",
+        "Actualizează BIOS-ul"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0x13A",
+      "value": 314,
+      "name": "KERNEL_MODE_HEAP_CORRUPTION",
+      "category": "driver",
+      "title_en": "Kernel memory heap corrupted",
+      "title_ro": "Memoria heap a nucleului coruptă",
+      "cause_en": "The kernel heap manager found corruption. Usually a driver; memory is possible.",
+      "cause_ro": "Gestionarul de memorie heap al nucleului a găsit corupere. De obicei un driver; memoria este posibilă.",
+      "steps_en": [
+        "Update or remove recent drivers",
+        "Windows Memory Diagnostic"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverele recente",
+        "Windows Memory Diagnostic"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0x14F",
+      "value": 335,
+      "name": "PDC_WATCHDOG_TIMEOUT",
+      "category": "driver",
+      "title_en": "Device did not answer during sleep or wake",
+      "title_ro": "Un dispozitiv nu a răspuns la somn sau trezire",
+      "cause_en": "A system component did not respond in time during a power transition (Modern Standby).",
+      "cause_ro": "O componentă nu a răspuns la timp într-o tranziție de energie (Modern Standby).",
+      "steps_en": [
+        "Update the chipset, network and storage drivers",
+        "Update the BIOS"
+      ],
+      "steps_ro": [
+        "Actualizează driverele de chipset, rețea și stocare",
+        "Actualizează BIOS-ul"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0x113",
+      "value": 275,
+      "name": "VIDEO_DXGKRNL_FATAL_ERROR",
+      "category": "driver",
+      "title_en": "Graphics kernel error",
+      "title_ro": "Eroare în nucleul grafic",
+      "cause_en": "The DirectX graphics kernel found a fatal error. Usually the graphics driver.",
+      "cause_ro": "Nucleul grafic DirectX a găsit o eroare fatală. De obicei driverul video.",
+      "steps_en": [
+        "Clean-install the video driver"
+      ],
+      "steps_ro": [
+        "Instalează curat driverul video"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0x119",
+      "value": 281,
+      "name": "VIDEO_SCHEDULER_INTERNAL_ERROR",
+      "category": "driver",
+      "title_en": "Graphics scheduler error",
+      "title_ro": "Eroare în planificatorul grafic",
+      "cause_en": "The graphics scheduler found a fatal violation. Usually the graphics driver; sometimes the graphics card.",
+      "cause_ro": "Planificatorul grafic a găsit o încălcare fatală. De obicei driverul video; uneori placa video.",
+      "steps_en": [
+        "Clean-install the video driver",
+        "Check the GPU temperature and power"
+      ],
+      "steps_ro": [
+        "Instalează curat driverul video",
+        "Verifică temperatura și alimentarea plăcii video"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0x10E",
+      "value": 270,
+      "name": "VIDEO_MEMORY_MANAGEMENT_INTERNAL",
+      "category": "driver",
+      "title_en": "Video memory management error",
+      "title_ro": "Eroare în gestionarea memoriei video",
+      "cause_en": "The video memory manager hit an unrecoverable error. Usually the graphics driver; sometimes the graphics card's memory.",
+      "cause_ro": "Gestionarea memoriei video a întâlnit o eroare. De obicei driverul video; uneori memoria plăcii video.",
+      "steps_en": [
+        "Clean-install the video driver",
+        "Test the graphics card under load"
+      ],
+      "steps_ro": [
+        "Instalează curat driverul video",
+        "Testează placa video sub sarcină"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0xF7",
+      "value": 247,
+      "name": "DRIVER_OVERRAN_STACK_BUFFER",
+      "category": "driver",
+      "title_en": "Driver overran its stack buffer",
+      "title_ro": "Un driver a depășit zona de stivă",
+      "cause_en": "A driver wrote past a buffer on the stack. A driver bug (or malware).",
+      "cause_ro": "Un driver a scris în afara unei zone de pe stivă. Eroare de driver (sau malware).",
+      "steps_en": [
+        "Update or remove the named driver",
+        "Antivirus scan"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverul numit",
+        "Scanare antivirus"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
+    },
+    {
+      "code": "0x44",
+      "value": 68,
+      "name": "MULTIPLE_IRP_COMPLETE_REQUESTS",
+      "category": "driver",
+      "title_en": "Driver completed a request twice",
+      "title_ro": "Un driver a încheiat o cerere de două ori",
+      "cause_en": "A driver tried to complete a request (IRP) that was already completed. A driver bug.",
+      "cause_ro": "Un driver a încercat să încheie o cerere (IRP) deja încheiată. Eroare de driver.",
+      "steps_en": [
+        "Update or remove recent drivers"
+      ],
+      "steps_ro": [
+        "Actualizează sau elimină driverele recente"
+      ],
+      "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2",
+      "note": "S174: summary of the Microsoft bug check reference; the link is the code index — check the code's own page"
     }
   ]
 }
