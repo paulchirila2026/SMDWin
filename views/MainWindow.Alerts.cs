@@ -185,8 +185,8 @@ namespace SMDWin.Views
             if (!isThrottled) return;
             string msg = string.Format(_LS("Notif", "ThrottleMsg"), reason);
             SendWindowsNotif(_LS("Notif", "ThrottleTitle"), msg, ref _lastThrottleNotif, SlowNotifCooldownSec);
-            SMDWin.Services.NotificationCenter.Add(
-                SMDWin.Services.NotifCategory.Throttle, SMDWin.Services.NotifSeverity.Warning, msg);
+            // the Notification Center entry is added once per episode by TempTick (same reason = same entry): adding it here too
+            // gave two entries for one limitation
         }
 
         /// <summary>Check SMART health and fire notification if needed.</summary>

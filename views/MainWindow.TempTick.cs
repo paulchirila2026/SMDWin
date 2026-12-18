@@ -1727,7 +1727,7 @@ namespace SMDWin.Views
                     {
                         SMDWin.Services.NotificationCenter.Add(SMDWin.Services.NotifCategory.Throttle,
                             SMDWin.Services.NotifSeverity.Warning,
-                            throttleTooltip);
+                            throttleTooltip, "throttle|" + _tSnapNotif.Reason);
                     }
                 }
 

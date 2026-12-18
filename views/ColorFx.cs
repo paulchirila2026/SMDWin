@@ -63,19 +63,16 @@ namespace SMDWin.Views
                     st.Brush.Color = to;
                     return;
                 }
-                // From = the colour shown right now (also in the middle of a previous blend)
-                var anim = new ColorAnimation(to, TimeSpan.FromMilliseconds(550)) { EasingFunction = Ease };
-                // at the end the colour is written as the brush's own value and the animation is removed: a brush that keeps a
-                // finished animation still holds its old base colour, and pictures of the window (self-test screenshots) or a
-                // later theme change can show that old colour (the dial figures came out almost black on Dark)
+                // The brush's own (base) colour is set to the target FIRST, and the blend runs on top of it with FillBehavior.Stop.
+                // If the animation never ticks (window minimized, animations paused, a picture of the window taken by the
+                // self-test) or never completes, what shows is the target — before, the base kept the old theme's colour and the
+                // dial figures stayed #1B1B1B (Light ink) on the Dark Dashboard.
                 var brush = st.Brush;
-                anim.Completed += (_, _) =>
-                {
-                    if (st.Target != to) return;   // a newer blend has started meanwhile
-                    brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
-                    brush.Color = to;
-                };
-                st.Brush.BeginAnimation(SolidColorBrush.ColorProperty, anim);
+                var cur = brush.Color;   // the colour shown right now (also mid-blend)
+                brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+                brush.Color = to;
+                var anim = new ColorAnimation(cur, to, TimeSpan.FromMilliseconds(550)) { EasingFunction = Ease, FillBehavior = FillBehavior.Stop };
+                brush.BeginAnimation(SolidColorBrush.ColorProperty, anim);
             }
             catch (Exception ex) { AppLogger.Debug($"ColorFx.Foreground: {ex.Message}"); }
         }

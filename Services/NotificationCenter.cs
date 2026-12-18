@@ -20,6 +20,8 @@ namespace SMDWin.Services
 
     public class NotificationEntry
     {
+        /// <summary>Optional grouping key (see NotificationCenter.Add).</summary>
+        public string? RepeatKey { get; init; }
         public Guid Id { get; } = Guid.NewGuid();
         public DateTime TimeUtc { get; init; } = DateTime.UtcNow;
         public NotifCategory Category { get; init; }
@@ -94,13 +96,15 @@ namespace SMDWin.Services
 
         private static string RepeatKey(string message) => System.Text.RegularExpressions.Regex.Replace(message ?? "", @"[\d.,]+", "#");
 
-        public static void Add(NotifCategory category, NotifSeverity severity, string message)
+        /// <param name="repeatKey">What makes two notifications "the same" for "Hide repeated notifications". Without it the text is
+        /// compared (digits ignored) — wrong for messages whose wording changes (a lost ping with a different diagnosis is the same event).</param>
+        public static void Add(NotifCategory category, NotifSeverity severity, string message, string? repeatKey = null)
         {
             void Do()
             {
                 // the same warning with other numbers ("2.0 GB free" / "1.9 GB free") is the same warning
-                string key = RepeatKey(message);
-                var last = Entries.FirstOrDefault(e => e.Category == category && RepeatKey(e.Message) == key);
+                string key = repeatKey ?? RepeatKey(message);
+                var last = Entries.FirstOrDefault(e => e.Category == category && (e.RepeatKey ?? RepeatKey(e.Message)) == key);
                 if (last != null && (DateTime.UtcNow - last.TimeUtc) < RepeatWindow)
                     return;
 
@@ -109,12 +113,14 @@ namespace SMDWin.Services
                     Category = category,
                     Severity = severity,
                     Message = message,
+                    RepeatKey = repeatKey,
                 });
 
                 // Reasonable cap — thousands of entries are not kept in memory forever.
                 while (Entries.Count > 300) Entries.RemoveAt(Entries.Count - 1);
 
                 UnreadCount++;
+                try { AppLogger.Info("NOTIF {0}/{1}: {2}", category, severity, message); } catch (System.Exception __ignored) { AppLogger.Swallowed(__ignored); }
                 Changed?.Invoke();
             }
 

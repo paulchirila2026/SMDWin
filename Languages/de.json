@@ -4820,6 +4820,7 @@
     "ProtOff": "Inaktiv",
     "CellCores": "{0} Kerne · {1} Threads",
     "CellSlots": "Steckplätze · {0} von {1} belegt",
+    "CellSoldered": "Auf der Platine verlötet · nicht erweiterbar",
     "NoHealth": "keine Zustandsdaten",
     "CellHealth": "Zustand {0}%",
     "CellVram": "Grafikspeicher · {0}",

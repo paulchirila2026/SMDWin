@@ -4635,6 +4635,7 @@
     "ProtOff": "Inactivă",
     "CellCores": "{0} nuclee · {1} fire",
     "CellSlots": "Sloturi · {0} din {1} ocupate",
+    "CellSoldered": "Lipită pe placă · nu se poate extinde",
     "NoHealth": "fără date de sănătate",
     "CellHealth": "Sănătate {0}%",
     "CellVram": "Memorie video · {0}",

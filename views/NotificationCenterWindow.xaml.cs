@@ -40,7 +40,19 @@ namespace SMDWin.Views
             {
                 if (Owner == null) return;
                 System.Windows.Input.MouseButtonEventHandler down = (_, _) => CloseBecauseOfClickOutside();
-                EventHandler deact = (_, _) => CloseBecauseOfClickOutside();
+                // A click on a button in the panel focuses it, and focusing a window activates it even with WS_EX_NOACTIVATE: the
+                // main window is then "deactivated" on mouse DOWN, before the button's Click (mouse UP) — the panel closed and
+                // "Clear all" / ✕ did nothing. The panel only closes when the focus went somewhere other than itself.
+                EventHandler deact = (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (IsActive || IsMouseOver || IsKeyboardFocusWithin) return;
+                    CloseBecauseOfClickOutside();
+                }), System.Windows.Threading.DispatcherPriority.Input);
+                Deactivated += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (Owner?.IsActive == true || IsMouseOver) return;   // back to the main window: its own handlers decide
+                    CloseBecauseOfClickOutside();
+                }), System.Windows.Threading.DispatcherPriority.Input);
                 System.Windows.Input.KeyEventHandler esc = (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) CloseBecauseOfClickOutside(); };
                 Owner.PreviewMouseDown += down; Owner.Deactivated += deact; Owner.PreviewKeyDown += esc;
                 Closed += (_, _) => { if (Owner != null) { Owner.PreviewMouseDown -= down; Owner.Deactivated -= deact; Owner.PreviewKeyDown -= esc; } };

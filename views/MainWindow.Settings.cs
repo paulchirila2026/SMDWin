@@ -646,6 +646,8 @@ namespace SMDWin.Views
             }
             if (e.Mode != Microsoft.Win32.PowerModes.Suspend && e.Mode != Microsoft.Win32.PowerModes.Resume) return;
             bool suspend = e.Mode == Microsoft.Win32.PowerModes.Suspend;
+            _systemSuspended = suspend;
+            if (!suspend) _lastResumeUtc = DateTime.UtcNow;
             // The event comes on another thread; the stop goes through the UI (the same handlers as the buttons).
             _ = Dispatcher.BeginInvoke(new Action(() => StopStressAfterPowerEvent(suspend)));
             if (!suspend) _ = Dispatcher.BeginInvoke(new Action(OnResumeFromSleep));
@@ -673,6 +675,20 @@ namespace SMDWin.Views
         /// remembered traffic values have a time gap of minutes/hours — force a refresh of the list and of the traffic sample,
         /// so a "0 KB/s" computed over a falsely long interval is not shown even briefly.</summary>
         private DateTime _lastResumeUtc = DateTime.MinValue;
+        private volatile bool _systemSuspended;
+        private DateTime _lastPingReplyUtc = DateTime.MinValue;
+
+        /// <summary>True while a lost ping must not count as a network problem: the PC is going to / coming back from sleep
+        /// (2 min — Wi-Fi can take that long to reconnect), or the ping timer itself stopped for 30+ s (Modern Standby sends no
+        /// suspend event, but the program's timers freeze — a long gap between two pings means the PC was asleep).</summary>
+        private bool PingLossIgnoredNow()
+        {
+            var now = DateTime.UtcNow;
+            bool gap = _lastPingReplyUtc != DateTime.MinValue && (now - _lastPingReplyUtc).TotalSeconds > 30;
+            _lastPingReplyUtc = now;
+            if (gap) _lastResumeUtc = now;
+            return _systemSuspended || (now - _lastResumeUtc).TotalSeconds < 120;
+        }
 
         private void OnResumeFromSleep()
         {

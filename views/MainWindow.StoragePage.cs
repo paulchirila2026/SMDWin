@@ -352,7 +352,8 @@ namespace SMDWin.Views
             // the model was cut ("WDC PC SN520 SDAPNUW-…") with room left in the row — a little more width and a
             // second line when needed, the full name in the tooltip
             string modelText = string.IsNullOrWhiteSpace(d.Model) ? $"Disk {d.DiskIndex}" : d.Model.Trim();
-            var nameT = new TextBlock { Text = modelText, Style = TryFindResource("DashRowName") as Style, FontSize = 20, Margin = new Thickness(0, 2, 0, 2),
+            var nameT = new TextBlock { Text = modelText.Replace("_", "_\u200B"),   // break after "_" (Micron_1100_…), not mid-word
+                                         Style = TryFindResource("DashRowName") as Style, FontSize = 20, Margin = new Thickness(0, 2, 0, 2),
                                         TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = 56, ToolTip = modelText };
             info.Children.Add(nameT);
             string style = d.Partitions.Count > 0 ? "" : " · " + PT("no volumes");

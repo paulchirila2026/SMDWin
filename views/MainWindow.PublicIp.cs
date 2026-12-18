@@ -95,7 +95,9 @@ namespace SMDWin.Views
                 }
                 if (BtnCopyPublicIp != null) BtnCopyPublicIp.IsEnabled = false;
                 if (BtnRefreshPublicIpVisible != null) BtnRefreshPublicIpVisible.Visibility = Visibility.Visible;
-                AppLogger.Warning(new Exception(result.ErrorDetail ?? "unknown"), "PublicIp: both providers failed");
+                // offline: a normal state, one short line instead of a warning with a stack trace on every visit
+                if (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) AppLogger.Info("PublicIp: offline — not looked up");
+                else AppLogger.Warning("PublicIp: both providers failed — {0}", result.ErrorDetail ?? "unknown");
                 return;
             }
 

@@ -424,7 +424,8 @@ namespace SMDWin.Services
         // known SATA models in M.2 form (manufacturer series and suffixes) + the explicit "M.2" mention
         private static readonly Regex RxM2Sata = new(
             @"\bM\.?2\b|\bMSATA\b" +
-            @"|\bMZ-?N[A-Z0-9]" +                    // Samsung: MZNLN…, MZNTY…, MZ-N6E…
+            @"|\bMZ-?N[A-Z0-9]" +
+            @"|MTFDDAV|MTFDDAT" +                    // Micron 1100/1300/2200S… M.2 SATA (MTFDDAK = 2.5")                    // Samsung: MZNLN…, MZNTY…, MZ-N6E…
             @"|SSDSCK[A-Z]{2}" +                     // Intel: SSDSCKKF…, SSDSCKKW…
             @"|WDS\d+[GT]\d[BGR]0B" +                // WD Blue / Green / Red SA500 M.2 2280
             @"|CT\d+[A-Z]+\d+SSD[46]" +              // Crucial …SSD4 (M.2 2280), …SSD6 (M.2 2260)

@@ -160,7 +160,7 @@ namespace SMDWin.Views
         /// </summary>
         public static Canvas Drive(string kind, DriveHealthState health = DriveHealthState.Unknown)
         {
-            var c = new Canvas { Width = 110, Height = 76 };
+            var c = new Canvas { Width = 110, Height = 76, Tag = "art" };   // "art": a drawing — the self-test contrast check skips its labels
             Canvas cur = c;   // where the helpers below draw: the canvas itself, or a moving part (platter, head arm)
             HddMotion? motion = null;
             // the disk state shows in the drawing: the label / board takes the state colour and an LED appears; no data → the neutral drawing

@@ -609,7 +609,11 @@ namespace SMDWin.Views
                     row.Children.Add(g);
                 }
                 int used = slots.Count(m => !m.IsEmpty);
-                r.Cells.Add(Cell(VisualCell(string.Format(SI("CellSlots", "Slots · {0} of {1} in use"), used, slots.Count), row)));
+                // soldered memory (LPDDR) has no slots: the chips are on the board — "2 of 2 in use" made no sense
+                bool soldered = slots.Where(m => !m.IsEmpty).All(m => SMDWin.Services.DimmLayout.IsSoldered(m.MemoryType)) && used > 0;
+                string slotTxt = soldered ? SI("CellSoldered", "Soldered on the board · not upgradable")
+                                          : string.Format(SI("CellSlots", "Slots · {0} of {1} in use"), used, slots.Count);
+                r.Cells.Add(Cell(VisualCell(slotTxt, row)));
             }
             // the speed and the channels: the first fact (capacity · type) is already in the name, the last (the slots) is drawn
             var rest = p.Facts.Skip(1).ToList();

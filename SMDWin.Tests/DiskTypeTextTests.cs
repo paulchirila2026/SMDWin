@@ -15,6 +15,7 @@ namespace SMDWin.Tests
         [InlineData("M.2", "M.2")]
         [InlineData("mSATA", "mSATA")]
         [InlineData("less than 1.8 inches", "")]
+        [InlineData("< 1.8 inches", "")]
         [InlineData("", "")]
         public void NormalizeFormFactor(string smartctl, string expected)
             => Assert.Equal(expected, SmartctlService.NormalizeFormFactor(smartctl));

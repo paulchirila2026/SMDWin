@@ -4820,6 +4820,7 @@
     "ProtOff": "Désactivée",
     "CellCores": "{0} cœurs · {1} threads",
     "CellSlots": "Emplacements · {0} sur {1} occupés",
+    "CellSoldered": "Soudée sur la carte · non extensible",
     "NoHealth": "pas de données d'état",
     "CellHealth": "État {0}%",
     "CellVram": "Mémoire vidéo · {0}",

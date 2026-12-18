@@ -205,6 +205,9 @@ namespace SMDWin.Views
             for (DependencyObject? p = tb; p != null; p = VisualTreeHelper.GetParent(p))
             {
                 if (p is UIElement u) opacity *= u.Opacity;
+                // a label inside a scaled picture (the "SSD" on the disk drawing) sits on shapes, not on a background this
+                // check can see — it is part of the drawing, not a text to read
+                if (p is Viewbox || (p is FrameworkElement { Tag: "art" })) return;
                 Brush? bg = p switch
                 {
                     Border b => b.Background,

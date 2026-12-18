@@ -625,7 +625,12 @@ namespace SMDWin.Services
                     if (ms > 500) Warn("DNS resolution slow", $"{ms}ms for cloudflare.com — over 200-300ms is noticeably slow for DNS; could explain \"internet feels slow\" complaints even when download speed tests fine");
                     else Ok("DNS resolution time", $"{ms}ms");
                 }
-                catch (Exception ex) { Warn("DNS resolution failed", ex.Message); }
+                catch (Exception ex)
+                {
+                    // no network at all (Wi-Fi down, cable out): the DNS cannot answer — that is not a DNS problem
+                    if (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) Log("  · DNS not tested: the PC is offline (no network connected)");
+                    else Warn("DNS resolution failed", ex.Message);
+                }
             }
             catch (Exception ex) { Log($"  · DNS check unavailable: {ex.Message}"); }
 

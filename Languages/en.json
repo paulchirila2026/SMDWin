@@ -4635,6 +4635,7 @@
     "ProtOff": "Off",
     "CellCores": "{0} cores · {1} threads",
     "CellSlots": "Slots · {0} of {1} in use",
+    "CellSoldered": "Soldered on the board · not upgradable",
     "NoHealth": "no health data",
     "CellHealth": "Health {0}%",
     "CellVram": "Video memory · {0}",

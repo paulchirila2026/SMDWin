@@ -884,7 +884,7 @@ namespace SMDWin.Services
         internal static string NormalizeFormFactor(string name)
         {
             name = (name ?? "").Trim();
-            if (name.Length == 0 || name.StartsWith("less", StringComparison.OrdinalIgnoreCase)) return "";
+            if (name.Length == 0 || name.StartsWith("less", StringComparison.OrdinalIgnoreCase) || name.StartsWith("<")) return "";   // smartctl writes "< 1.8 inches" for M.2 / mSATA
             var m = System.Text.RegularExpressions.Regex.Match(name, @"^(\d(?:\.\d+)?)\s*inch", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             if (m.Success) return m.Groups[1].Value + "\"";
             return name.Length <= 12 ? name : "";   // M.2, mSATA, CFast, MicroSSD

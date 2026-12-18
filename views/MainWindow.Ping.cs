@@ -68,7 +68,8 @@ namespace SMDWin.Views
                 _ = Dispatcher.InvokeAsync(() =>
                 {
                     _pingTotalCount++;
-                    if (pingMs < 0 && (DateTime.UtcNow - _lastResumeUtc).TotalSeconds < 45)
+                    bool ignoreLoss = PingLossIgnoredNow();
+                    if (pingMs < 0 && ignoreLoss)
                     {
                         // after waking from sleep the network reconnects for a few seconds: not a real loss
                         _pingConsecutiveLost = 0;
@@ -109,7 +110,7 @@ namespace SMDWin.Views
                                             ref _lastPingLostNotif, 60, Forms.ToolTipIcon.Warning);
                                         SMDWin.Services.NotificationCenter.Add(SMDWin.Services.NotifCategory.Network,
                                             allOk ? SMDWin.Services.NotifSeverity.Info : SMDWin.Services.NotifSeverity.Warning,
-                                            pingMsg);
+                                            pingMsg, "ping-lost|" + host);
                                     });
                                 }
                                 catch (Exception ex)
@@ -124,7 +125,7 @@ namespace SMDWin.Views
                                             fallbackMsg,
                                             ref _lastPingLostNotif, 60, Forms.ToolTipIcon.Warning);
                                         SMDWin.Services.NotificationCenter.Add(SMDWin.Services.NotifCategory.Network,
-                                            SMDWin.Services.NotifSeverity.Warning, fallbackMsg);
+                                            SMDWin.Services.NotifSeverity.Warning, fallbackMsg, "ping-lost|" + host);
                                     });
                                 }
                             });
