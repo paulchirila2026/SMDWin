@@ -73,14 +73,19 @@ namespace SMDWin.Services
 
         public async Task<List<WinServiceEntry>> GetServicesAsync(bool onlyKnown = false)
         {
-            return await Task.Run(() =>
+            // S174: its own thread (LongRunning) and a sequential loop for the key services. On a 2-core Pentium with a busy
+            // thread pool, Task.Run + Parallel.ForEach waited for new pool threads (0.5 s each): the Services page took 5 s
+            // to show 18 rows. The full list still runs in parallel, limited to the core count.
+            return await Task.Factory.StartNew(() =>
             {
                 var results = new System.Collections.Concurrent.ConcurrentBag<WinServiceEntry>();
 
                 try
                 {
                     var services = ServiceController.GetServices();
-                    System.Threading.Tasks.Parallel.ForEach(services, svc =>
+                    if (onlyKnown) services = services.Where(s => KnownServices.ContainsKey(s.ServiceName)).ToArray();
+                    var po = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = onlyKnown ? 1 : Math.Max(1, Environment.ProcessorCount) };
+                    System.Threading.Tasks.Parallel.ForEach(services, po, svc =>
                     {
                         try
                         {
@@ -126,7 +131,7 @@ namespace SMDWin.Services
                 });
 
                 return sorted;
-            });
+            }, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
         private static string GetImagePath(string serviceName)

@@ -477,7 +477,7 @@ namespace SMDWin.Views
             switch (filter)
             {
                 case "Missing":
-                    list = list.Where(d => d.IsMissing || d.ErrorCode != 0);
+                    list = list.Where(d => d.IsMissing || d.HasError);
                     break;
                 case "NotInstalled":
                     list = list.Where(d => d.IsMissing);
@@ -632,7 +632,7 @@ namespace SMDWin.Views
 
             // for a device with a problem the natural next step is searching for the driver — "Search Online" becomes the main
             // (coloured) action; otherwise all stay neutral.
-            bool devProblem = dev.IsMissing || dev.ErrorCode != 0;
+            bool devProblem = dev.IsMissing || dev.HasError;
             BtnDetailSearchOnline.Appearance = devProblem
                 ? Wpf.Ui.Controls.ControlAppearance.Primary
                 : Wpf.Ui.Controls.ControlAppearance.Secondary;

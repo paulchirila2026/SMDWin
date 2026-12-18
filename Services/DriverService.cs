@@ -287,7 +287,10 @@ namespace SMDWin.Services
                                 || name.Contains("Basic Render Driver", StringComparison.OrdinalIgnoreCase)
                                 || name.Contains("Standard VGA", StringComparison.OrdinalIgnoreCase));
 
-                        bool isMissing = (errCode != 0 && errCode != 22) || isGenericDisplayDriver;
+                        // 22 = disabled on purpose; 24 = "not present" and 45 = "not connected": a device that was plugged in once
+                        // (a phone, a USB stick, an old dock) and is not there now — Windows keeps its entry. Not a missing driver.
+                        bool notPresent = errCode is 24 or 45;
+                        bool isMissing = (errCode != 0 && errCode != 22 && !notPresent) || isGenericDisplayDriver;
                         bool hasDriver = errCode == 0 && !string.IsNullOrEmpty(hwId);
 
                         results.Add(new DeviceManagerEntry
@@ -300,6 +303,7 @@ namespace SMDWin.Services
                             ErrorCode    = errCode,
                             IsMissing    = isMissing,
                             Status       = errCode == 0 ? (isGenericDisplayDriver ? "Generic driver" : "OK") :
+                                           notPresent ? "Not connected" :
                                            errCode == 28 ? "No driver" :
                                            errCode == 43 ? "Error (43)" :
                                            $"Error ({errCode})"

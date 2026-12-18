@@ -1775,6 +1775,10 @@ namespace SMDWin.Models
 
     public class DeviceManagerEntry
     {
+        /// <summary>Code 24 / 45: the device was connected once and is not there now (a phone, a stick, a dock) — not a problem.</summary>
+        public bool NotPresent => ErrorCode is 24 or 45;
+        /// <summary>A real error code (anything but 0 and "not present").</summary>
+        public bool HasError => ErrorCode != 0 && !NotPresent;
         public string Name         { get; set; } = "";
         public string DeviceClass  { get; set; } = "";
         public string Manufacturer { get; set; } = "";

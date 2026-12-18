@@ -33,8 +33,10 @@ namespace SMDWin
             {
                 int cores = Environment.ProcessorCount;
                 System.Threading.ThreadPool.GetMinThreads(out int curWorker, out int curIo);
-                int targetWorker = Math.Max(curWorker, cores * 2);
-                int targetIo     = Math.Max(curIo, cores * 2);
+                // S174: at least 16. Many background reads block (WMI, the event log, the disks); with cores × 2 = 4 on a 2-core
+                // laptop the pool ran out and every extra task waited ~0.5 s for a new thread — pages took 3–5 s to fill.
+                int targetWorker = Math.Max(curWorker, Math.Max(16, cores * 4));
+                int targetIo     = Math.Max(curIo, Math.Max(16, cores * 4));
                 System.Threading.ThreadPool.SetMinThreads(targetWorker, targetIo);
             }
             catch (Exception exPool) { AppLogger.Debug($"OnStartup ThreadPool.SetMinThreads: {exPool.Message}"); }

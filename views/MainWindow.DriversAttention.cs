@@ -46,7 +46,7 @@ namespace SMDWin.Views
                 DriversAttentionList.Children.Clear();
 
                 var missing  = _allDevices.Where(d => d.IsMissing).ToList();
-                var errors   = _allDevices.Where(d => !d.IsMissing && d.ErrorCode != 0).ToList();
+                var errors   = _allDevices.Where(d => !d.IsMissing && d.HasError).ToList();
                 var unsigned = _allDevices.Where(d => !d.IsMissing && d.ErrorCode == 0 && !d.IsSigned).ToList();
                 int total = missing.Count + errors.Count + unsigned.Count;
                 int needDriver = missing.Count + errors.Count;

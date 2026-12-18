@@ -21,6 +21,7 @@ namespace SMDWin.Services
         private int _cachedCycleCount;
 
         private int _lastChargePercent = -1;
+        private bool _loggedOddPercent;
         private DateTime _lastChargeCheckUtc = DateTime.MinValue;
 
         public async Task<BatteryInfo> GetBatteryInfoAsync()
@@ -100,6 +101,12 @@ namespace SMDWin.Services
                             info.Present = true;
                             if (info.ChargePercent == 0 && sps.BatteryLifePercent is > 0 and < 255)
                                 info.ChargePercent = sps.BatteryLifePercent;
+                            // WMI said 138 % / 160 % on worn batteries (Lenovo V110, Dell): Windows' own figure (0–100) is used instead
+                            if (info.ChargePercent > 100)
+                            {
+                                if (!_loggedOddPercent) { _loggedOddPercent = true; AppLogger.Info("Battery: WMI charge {0} % is impossible — using Windows' power status ({1} %)", info.ChargePercent, sps.BatteryLifePercent); }
+                                info.ChargePercent = sps.BatteryLifePercent is <= 100 ? sps.BatteryLifePercent : 100;
+                            }
                             if (!info.IsCharging && (sps.BatteryFlag & 8) != 0)
                                 info.IsCharging = true;
                             if (!info.IsAC && sps.ACLineStatus == 1)

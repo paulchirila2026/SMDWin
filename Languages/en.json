@@ -1602,6 +1602,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "0_gb_not_usable": "{0} GB not usable",
+    "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows can use much less memory than is installed. Usual causes: a limit set in msconfig (Boot › Advanced options › Maximum memory), a module the board does not use (bad contact or slot — reseat it), or a BIOS setting. Integrated graphics take only 0.5–2 GB.",
     "action": "Action",
     "dir": "Dir.",
     "only_a_magic_packet_can_wake_the_pc": "Only a magic packet can wake the PC",

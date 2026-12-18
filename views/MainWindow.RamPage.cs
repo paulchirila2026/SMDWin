@@ -142,9 +142,26 @@ namespace SMDWin.Views
                             : LanguageService.S("Dashboard", "StateOk", "OK");
                     st.SetResourceReference(TextBlock.ForegroundProperty, lvl == 2 ? "StatusCritBrush" : lvl == 1 ? "StatusWarnBrush" : "StatusOkBrush");
                 }
+                // S174 (item 122): 8 GB installed but 3.4 GB usable showed only a green "OK". A quarter or more missing is said on the
+                // page, with the usual causes in the tooltip.
+                bool bigReserve = _ramInstalledGB > 0 && total > 0 && total < _ramInstalledGB * 0.75;
                 if (FindName("TxtRamLiveName") is TextBlock nm)
+                {
                     nm.Text = _ramInstalledGB > 0 ? PT("{0} GB installed · {1} GB usable", _ramInstalledGB.ToString("0.#"), total.ToString("F2"))
                                                    : PT("{0} GB usable", total.ToString("F2"));
+                    if (bigReserve)
+                    {
+                        nm.Text += " · " + PT("{0} GB not usable", (_ramInstalledGB - total).ToString("0.#"));
+                        nm.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush");
+                        nm.ToolTip = PT("Windows can use much less memory than is installed. Usual causes: a limit set in msconfig (Boot › Advanced options › Maximum memory), a module the board does not use (bad contact or slot — reseat it), or a BIOS setting. Integrated graphics take only 0.5–2 GB.");
+                    }
+                    else { nm.ClearValue(TextBlock.ForegroundProperty); nm.ToolTip = null; }
+                }
+                if (bigReserve && FindName("TxtRamLiveStatus") is TextBlock st2)
+                {
+                    st2.Text = PT("Check");
+                    st2.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush");
+                }
 
                 if (FindName("RamChartInUse") is MiniLineChart c1)
                 {

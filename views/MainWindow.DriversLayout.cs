@@ -29,7 +29,7 @@ namespace SMDWin.Views
         private bool _driversHideVirtual = true;
         private bool _driversOthersOpen;
 
-        private static bool DriverHasProblem(DeviceManagerEntry d) => d.IsMissing || d.ErrorCode != 0;
+        private static bool DriverHasProblem(DeviceManagerEntry d) => d.IsMissing || d.HasError;
 
         // names of devices Windows creates by itself (network adapters for VPN / IPv6 tunnels, Bluetooth services, hubs, ...)
         private static readonly string[] _virtualMarks =

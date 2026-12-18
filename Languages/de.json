@@ -1794,6 +1794,8 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "0_gb_not_usable": "{0} GB nicht nutzbar",
+    "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows kann viel weniger Speicher nutzen als eingebaut ist. Übliche Ursachen: eine Grenze in msconfig (Start › Erweiterte Optionen › Maximaler Speicher), ein Modul, das die Platine nicht nutzt (schlechter Kontakt oder Steckplatz — neu einsetzen), oder eine BIOS-Einstellung. Die integrierte Grafik nimmt nur 0,5–2 GB.",
     "action": "Aktion",
     "dir": "Richt.",
     "only_a_magic_packet_can_wake_the_pc": "Nur ein Magic Packet kann den PC aufwecken",

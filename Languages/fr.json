@@ -1794,6 +1794,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_gb_not_usable": "{0} Go inutilisables",
+    "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows peut utiliser beaucoup moins de mémoire que celle installée. Causes habituelles : une limite dans msconfig (Démarrer › Options avancées › Mémoire maximale), un module que la carte n'utilise pas (mauvais contact ou emplacement — le remettre en place) ou un réglage du BIOS. La carte graphique intégrée ne prend que 0,5 à 2 Go.",
     "action": "Action",
     "dir": "Sens",
     "only_a_magic_packet_can_wake_the_pc": "Seul un paquet magique peut réveiller le PC",
