@@ -442,6 +442,8 @@ namespace SMDWin.Services
                 string gpuName = sum?.GpuName ?? "";
                 if (string.IsNullOrWhiteSpace(gpuName))
                     Log("  · No GPU name resolved by SystemSummary — skipping database check.");
+                else if (gpuName.Contains("Basic Display", StringComparison.OrdinalIgnoreCase) || gpuName.Contains("Basic Render", StringComparison.OrdinalIgnoreCase))
+                    Warn("No graphics driver", $"\"{gpuName}\" is Windows' stand-in driver — the real video driver is not installed");
                 else if (SMDWin.Services.HardwareDatabaseService.LookupGpu(gpuName) == null)
                 {
                     TrackHwDb(known: false);

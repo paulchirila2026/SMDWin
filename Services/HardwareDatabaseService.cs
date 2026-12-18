@@ -177,8 +177,11 @@ namespace SMDWin.Services
             }
         }
 
+        // (R) / (TM) / ™ / ® are dropped before the key is built ("Intel(R) HD Graphics 620" = "Intel HD Graphics 620"); a ™ read
+        // as a plain "T" glued to the brand ("AMD RadeonT 610M") too
         public static string NormalizeKey(string name) =>
-            Regex.Replace(name.ToUpperInvariant(), "[^A-Z0-9]", "");
+            Regex.Replace(Regex.Replace(Regex.Replace(name ?? "", @"\((R|TM|C)\)|[™®©]", "", RegexOptions.IgnoreCase), @"(?<=Radeon|Iris|Core|Ryzen)T(?=\s)", ""),
+                "[^A-Za-z0-9]", "").ToUpperInvariant();
 
         /// <summary>Extracts a short model "token" (e.g. "I5-4570", "RYZEN 5 5600X", "RX 570") from a long raw name
         /// (reported by WMI or from the database) — used as a fallback match when the full key is not found.</summary>
@@ -189,6 +192,11 @@ namespace SMDWin.Services
             if (m.Success) return m.Groups[1].Value.ToUpperInvariant();
             m = Regex.Match(name, @"\b(Ryzen\s+(?:3|5|7|9|Threadripper)\s*[A-Za-z]?\s*[0-9]{3,5}[A-Za-z]{0,3})\b", RegexOptions.IgnoreCase);
             if (m.Success) return Regex.Replace(m.Groups[1].Value.ToUpperInvariant(), @"\s+", " ");
+            // Pentium / Celeron / Atom with a letter+number model (B950, N4000, P6200), AMD A-series APUs (A8-7410, A10-8700P)
+            m = Regex.Match(name, @"(?:Pentium|Celeron|Atom)(?:\(R\))?\s+(?:CPU\s+)?(?:Silver\s+|Gold\s+)?([A-Z]?\d{3,4}[A-Z]?)\b", RegexOptions.IgnoreCase);
+            if (m.Success) return m.Groups[1].Value.ToUpperInvariant();
+            m = Regex.Match(name, @"\b(A\d{1,2}-\d{4}[A-Z]?)\b", RegexOptions.IgnoreCase);
+            if (m.Success) return m.Groups[1].Value.ToUpperInvariant();
             m = Regex.Match(name, @"\b((?:RTX|GTX|RX|GT|MX|Arc)\s*[0-9]{3,4}\s*[A-Za-z0-9]{0,4})\b", RegexOptions.IgnoreCase);
             if (m.Success) return Regex.Replace(m.Groups[1].Value.ToUpperInvariant(), @"\s+", " ");
             return "";
