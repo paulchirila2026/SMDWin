@@ -106,9 +106,21 @@ namespace SMDWin.Views
                 {
                     toggle.Content    = name;
                     toggle.IsChecked  = false;
+                    bool changed = !string.Equals(code, LanguageService.CurrentCode, StringComparison.OrdinalIgnoreCase);
                     LanguageService.Load(code);
+                    // S174: the choice is saved (it was not: after a restart the OS language came back) …
+                    SettingsService.Current.Language = code;
+                    SettingsService.Current.LanguageManuallySet = true;
+                    try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Warning(ex, "Language save"); }
                     ApplyLanguage(code);
                     RefreshLangPackButtons();
+                    // … the Dashboard texts read once (licence, TPM, last update) are read again in the new language …
+                    _cachedLastUpdateText = null; _cachedTpmText = null; _cachedLicenseText = null;
+                    _ = CompleteDashboardSlowDataAsync();
+                    // … and since many pages are built once and keep their texts, a restart is offered (item 172: after RO → EN
+                    // parts of the pages stayed in Romanian)
+                    if (changed && AppDialog.Confirm(LanguageService.S("Settings", "LangRestart", "Some texts change only after SMD Win restarts. Restart now?"), "SMD Win"))
+                        RestartApp();
                 };
                 popupPanel.Children.Add(itemBtn);
                 if (string.Equals(code, LanguageService.CurrentCode, StringComparison.OrdinalIgnoreCase))

@@ -686,6 +686,7 @@
     "HealthNotConfirmed": "Nicht bestätigt: Dieser Wert stammt vom Akku selbst, der gerade keine Ladung annimmt."
   },
   "Settings": {
+    "LangRestart": "Manche Texte ändern sich erst nach einem Neustart von SMD Win. Jetzt neu starten?",
     "Title": "SMD Win Einstellungen",
     "ThemeLabel": "🎨 Visuelles Thema",
     "LangLabel": "🌐 Sprache / Language",

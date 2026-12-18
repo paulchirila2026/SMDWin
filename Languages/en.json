@@ -686,6 +686,7 @@
     "HealthNotConfirmed": "Not confirmed: this figure is reported by the battery itself, which is not taking charge now."
   },
   "Settings": {
+    "LangRestart": "Some texts change only after SMD Win restarts. Restart now?",
     "Title": "SMD Win Settings",
     "ThemeLabel": "🎨 Visual Theme",
     "LangLabel": "🌐 Language / Limbă",

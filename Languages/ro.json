@@ -686,6 +686,7 @@
     "HealthNotConfirmed": "Neconfirmat: cifra e raportată de baterie, care acum nu primește curent."
   },
   "Settings": {
+    "LangRestart": "Unele texte se schimbă doar după repornirea SMD Win. Repornește acum?",
     "Title": "Setări SMD Win",
     "ThemeLabel": "🎨 Temă vizuală",
     "LangLabel": "🌐 Limbă / Language",

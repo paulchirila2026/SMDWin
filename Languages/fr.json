@@ -686,6 +686,7 @@
     "HealthNotConfirmed": "Non confirmé : ce chiffre est fourni par la batterie elle-même, qui ne se charge pas actuellement."
   },
   "Settings": {
+    "LangRestart": "Certains textes ne changent qu'après le redémarrage de SMD Win. Redémarrer maintenant ?",
     "Title": "Paramètres SMD Win",
     "ThemeLabel": "🎨 Thème visuel",
     "LangLabel": "🌐 Langue / Language",

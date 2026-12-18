@@ -301,6 +301,9 @@ namespace SMDWin.Views
                 g.Children.Add(icon);
             }
             cell.Content.VerticalAlignment = WpfVAlign.Center;
+            // S174: left, always. The facts with an icon (HeroCards.Fact) have MaxWidth 230: stretched in a wider column WPF
+            // CENTRED them — "Base / turbo", "Driver", "Last update", "Antivirus" started 20 px to the right of the rest (iMac, 18.12)
+            cell.Content.HorizontalAlignment = WpfHAlign.Left;
             cell.Content.Margin = new Thickness(0);
             Grid.SetColumn(cell.Content, 1);
             g.Children.Add(cell.Content);
