@@ -531,6 +531,7 @@ namespace SMDWin.Services
                         result.Details["Info"] = "1";
                         result.Details["PendingCount"] = count.ToString();
                         LastPendingUpdates = 0;
+                        ApplyLifecycle(result);
                         return;
                     }
                     result.Success = result.Severity == DiagnosticSeverity.Ok;
@@ -541,6 +542,7 @@ namespace SMDWin.Services
                             : Tx("{0} pending installation", TxN(count, "update", "updates"));
                     result.Details["PendingCount"] = count.ToString();
                     LastPendingUpdates = count;
+                    ApplyLifecycle(result);
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
@@ -1288,6 +1290,24 @@ namespace SMDWin.Services
 
         // the summaries are shown in the Health window and the report in the user's language (PageText keys, like the other
         // literal texts); counts keep their number and translate the noun ("3 updates" → "3 actualizări")
+        /// <summary>A Windows version past (or near) its end of support is the real update problem: "no pending updates"
+        /// with a ✔ on Windows 11 23H2 Pro (no security updates since 11.11.2025) was wrong.</summary>
+        private static void ApplyLifecycle(DiagnosticPhaseResult result)
+        {
+            var life = WindowsLifecycle.ThisPc();
+            if (life.Level is WindowsLifecycle.Level.Unknown or WindowsLifecycle.Level.Supported) return;
+            result.Details["SupportEnds"] = life.End?.ToString("yyyy-MM-dd") ?? "";
+            result.Summary = WindowsLifecycle.Describe(life);
+            var sev = life.Level switch
+            {
+                WindowsLifecycle.Level.EndedLongAgo => DiagnosticSeverity.Critical,
+                _ => DiagnosticSeverity.Warning,
+            };
+            if (sev > result.Severity) result.Severity = sev;
+            result.Success = result.Severity == DiagnosticSeverity.Ok;
+            result.Details.Remove("Info");
+        }
+
         private static string Tx(string en, params object?[] args) =>
             args.Length == 0 ? LiteralTexts.Translate(en) : string.Format(LiteralTexts.Translate(en), args);
         private static string TxN(int n, string one, string many) => $"{n} " + LiteralTexts.Translate(n == 1 ? one : many);

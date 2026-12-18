@@ -728,7 +728,7 @@ namespace SMDWin.Services
                         bool atTurboCeiling = _lhmMaxFreqSeen.HasValue && _lhmMinFreqSeen.HasValue
                             && _lhmMaxFreqSeen.Value - _lhmMinFreqSeen.Value > 300f
                             && freqNow >= _lhmMaxFreqSeen.Value * 0.95f;
-                        bool fixedKnown = IsKnownFixedClock(freqNow) || atIdleFloor || atTurboCeiling || _lhmFreqReinitCount >= MaxFreqReinitsPerSession;
+                        bool fixedKnown = CpuClockFacts.SteadyClockIsNormal || IsKnownFixedClock(freqNow) || atIdleFloor || atTurboCeiling || _lhmFreqReinitCount >= MaxFreqReinitsPerSession;
                         bool survivedReinit = !fixedKnown && _lhmFreqReinitMHz.HasValue && Math.Abs(freqNow - _lhmFreqReinitMHz.Value) < 0.5f;
                         if (survivedReinit)
                         {

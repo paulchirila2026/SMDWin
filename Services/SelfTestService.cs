@@ -275,13 +275,23 @@ namespace SMDWin.Services
                     {
                         var latest = parsed[0];
                         int daysAgo = Math.Max(0, (int)(DateTime.Now - latest.Date!.Value).TotalDays);
-                        Ok("Most recent update", $"{latest.Id} — {latest.Date:dd-MM-yyyy} ({daysAgo} day(s) ago)");
+                        string upd = $"{latest.Id} — {latest.Date:dd-MM-yyyy} ({daysAgo} day(s) ago)";
+                        if (daysAgo > 90) Warn("Most recent update is old", upd + " — Windows normally installs an update every month");
+                        else Ok("Most recent update", upd);
                         if (daysAgo <= 3)
                             Log("      · Installed very recently — if problems started around this time, this update is a reasonable first suspect");
                     }
                 }
             }
             catch (Exception ex) { Log($"  · Windows Update history unavailable: {ex.Message}"); }
+            try
+            {
+                var life = WindowsLifecycle.ThisPc();
+                if (life.Level == WindowsLifecycle.Level.Unknown) Log("  · Windows support end: not in Data/WindowsLifecycle.json (preview or unknown build)");
+                else if (life.Level == WindowsLifecycle.Level.Supported) Ok("Windows support", WindowsLifecycle.Describe(life));
+                else Warn("Windows support", WindowsLifecycle.Describe(life));
+            }
+            catch (Exception ex) { Log($"  · Windows support end: {ex.Message}"); }
 
             Section("PAGEFILE (VIRTUAL MEMORY)");
             try

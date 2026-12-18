@@ -253,7 +253,7 @@ namespace SMDWin.Services
                             && (_pcLoadHistory.Max() - _pcLoadHistory.Min()) >= PcLoadVarianceMin;
                         // at the turbo ceiling (a desktop holding its all-core boost) a steady value is normal — see TempReader
                         bool pcAtCeiling = _pcMaxFreqSeen - _pcMinFreqSeen > 300f && freqMHz >= _pcMaxFreqSeen * 0.95f;
-                        bool pcFixedKnown = pcAtCeiling || (_pcFixedClockMHz.HasValue && Math.Abs(freqMHz - _pcFixedClockMHz.Value) < 0.5f);
+                        bool pcFixedKnown = CpuClockFacts.SteadyClockIsNormal || pcAtCeiling || (_pcFixedClockMHz.HasValue && Math.Abs(freqMHz - _pcFixedClockMHz.Value) < 0.5f);
                         bool pcSurvived = !pcFixedKnown && _pcReinitFreqMHz.HasValue && Math.Abs(freqMHz - _pcReinitFreqMHz.Value) < 0.5f;
                         if (pcSurvived)
                         {
