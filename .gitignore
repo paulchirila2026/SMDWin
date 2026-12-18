@@ -20,6 +20,7 @@ dotnet-info.txt
 Data/*
 !Data/HardwareDB/
 !Data/EventDB/
+!Data/WindowsLifecycle.json
 
 # Private working files (never published)
 _private/

@@ -1,0 +1,25 @@
+{
+  "_source": "Microsoft Learn — Windows release information and lifecycle pages (checked 16–18.12.2026). Dates = last month with security updates.",
+  "entries": [
+    { "os": 11, "channel": "consumer",   "version": "21H2", "build": 22000, "end": "2023-10-10" },
+    { "os": 11, "channel": "consumer",   "version": "22H2", "build": 22621, "end": "2024-10-08" },
+    { "os": 11, "channel": "consumer",   "version": "23H2", "build": 22631, "end": "2025-11-11" },
+    { "os": 11, "channel": "consumer",   "version": "24H2", "build": 26100, "end": "2026-10-13" },
+    { "os": 11, "channel": "consumer",   "version": "25H2", "build": 26200, "end": "2027-10-12" },
+    { "os": 11, "channel": "enterprise", "version": "21H2", "build": 22000, "end": "2024-10-08" },
+    { "os": 11, "channel": "enterprise", "version": "22H2", "build": 22621, "end": "2025-10-14" },
+    { "os": 11, "channel": "enterprise", "version": "23H2", "build": 22631, "end": "2026-11-10" },
+    { "os": 11, "channel": "enterprise", "version": "24H2", "build": 26100, "end": "2027-10-12" },
+    { "os": 11, "channel": "enterprise", "version": "25H2", "build": 26200, "end": "2028-10-10" },
+    { "os": 10, "channel": "consumer",   "version": "22H2", "build": 19045, "end": "2025-10-14" },
+    { "os": 10, "channel": "enterprise", "version": "22H2", "build": 19045, "end": "2025-10-14" },
+    { "os": 10, "channel": "consumer",   "version": "21H2", "build": 19044, "end": "2023-06-13" },
+    { "os": 10, "channel": "ltsc",       "version": "LTSB 2016", "build": 14393, "end": "2026-10-13" },
+    { "os": 10, "channel": "ltsc",       "version": "LTSC 2019", "build": 17763, "end": "2029-01-09" },
+    { "os": 10, "channel": "ltsc",       "version": "LTSC 2021", "build": 19044, "end": "2027-01-12" },
+    { "os": 10, "channel": "iot-ltsc",   "version": "IoT LTSC 2021", "build": 19044, "end": "2032-01-13" },
+    { "os": 10, "channel": "iot-ltsc",   "version": "IoT LTSC 2019", "build": 17763, "end": "2029-01-09" },
+    { "os": 11, "channel": "ltsc",       "version": "LTSC 2024", "build": 26100, "end": "2029-10-09" },
+    { "os": 11, "channel": "iot-ltsc",   "version": "IoT LTSC 2024", "build": 26100, "end": "2034-10-10" }
+  ]
+}
