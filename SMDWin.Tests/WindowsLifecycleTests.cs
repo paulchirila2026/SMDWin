@@ -10,10 +10,10 @@ namespace SMDWin.Tests
         private static readonly DateTime Today = new(2026, 12, 18);
 
         [Fact]
-        public void Win11_23H2_Pro_Ended()
+        public void Win11_23H2_Pro_EndedOverAYearAgo()
         {
-            var s = WindowsLifecycle.Evaluate(22631, "Professional", Today);
-            Assert.Equal(WindowsLifecycle.Level.Ended, s.Level);
+            var s = WindowsLifecycle.Evaluate(22631, "Professional", Today);   // 11.11.2025 → 402 days before
+            Assert.Equal(WindowsLifecycle.Level.EndedLongAgo, s.Level);
             Assert.Equal(new DateTime(2025, 11, 11), s.End);
         }
 
