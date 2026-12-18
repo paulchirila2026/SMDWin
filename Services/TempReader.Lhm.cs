@@ -246,7 +246,11 @@ namespace SMDWin.Services
                                 if (n.Contains("used") && n.Contains("mem"))
                                     hwGpuMemUsedMB = v;
 
-                            if (isCpu && s.SensorType == SensorType.Voltage && v > 0)
+                            // AMD laptops (Renoir / Lucienne / Cezanne): the "SVI2 TFN" plane is read from the wrong place and says a
+                            // flat 1.55 V all the time (Ryzen 7 4800H, Ryzen 5 5500U…) — a value no mobile Ryzen runs at. Skipped, so the
+                            // per-core VID (the voltage the core asks for) is used instead.
+                            bool fakeSvi2 = n.Contains("svi2") && Math.Abs(v - 1.55f) < 0.004f;
+                            if (isCpu && s.SensorType == SensorType.Voltage && v > 0 && !fakeSvi2)
                             {
                                 int vc = n.Contains("vcore")                    ? 100
                                        : (n.Contains("core") && !n.Contains("#")) ?  80

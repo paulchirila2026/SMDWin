@@ -33,5 +33,26 @@ namespace SMDWin.Tests
             Assert.Equal(0f, c.CpuPowerMax);
             Assert.Equal(0f, c.GpuLoadMax);
         }
+
+        [Fact]
+        public void PowerLimitStep_BoostThenHeld()
+        {
+            var t0 = new System.DateTime(2026, 12, 17, 16, 9, 54);
+            var pts = new System.Collections.Generic.List<(System.DateTime, float)>();
+            for (int s = 0; s < 180; s++) pts.Add((t0.AddSeconds(s), s < 85 ? 72f : 60f));   // the LOQ of 17.12
+            var r = StressPeaks.PowerLimitStep(pts);
+            Assert.NotNull(r);
+            Assert.Equal(72f, r!.Value.Boost);
+            Assert.InRange(r.Value.Held, 59.9f, 60.1f);
+        }
+
+        [Fact]
+        public void PowerLimitStep_FlatPower_None()
+        {
+            var t0 = System.DateTime.Today;
+            var pts = new System.Collections.Generic.List<(System.DateTime, float)>();
+            for (int s = 0; s < 180; s++) pts.Add((t0.AddSeconds(s), 65f));
+            Assert.Null(StressPeaks.PowerLimitStep(pts));
+        }
     }
 }

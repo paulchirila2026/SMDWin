@@ -101,6 +101,13 @@ namespace SMDWin.Views
                 (vTitle, vWord, vKind, vCol, vSoft) = ("Errors during the test — the system may be unstable", "Problem", "x", PdfKit.Problem, PdfKit.ProblemSoft);
                 vText = $"{errors} calculation error(s) found. Repeat the test; if they come back, check cooling, memory and overclock settings.";
             }
+            else if (spans.Any(s => s.Gpu) && pk.GpuLoadMax > 0 && pk.GpuLoadMax < 90)
+            {
+                // the GPU test ran but the card stayed far from full load (window behind others, the wrong card, a driver
+                // problem): the figures say nothing about the card — "Stable" would be false
+                (vTitle, vWord, vKind, vCol, vSoft) = ("The graphics test did not load the card", "Check", "!", PdfKit.Check, PdfKit.CheckSoft);
+                vText = $"During the graphics test the card reached only {pk.GpuLoadMax:F0} % load, so these results do not show how it behaves under load. Run the test again with SMD Win in front.";
+            }
             else if (board != null)
             {
                 (vTitle, vWord, vKind, vCol, vSoft) = ("The processor is limited by the motherboard, not by the temperature", "Problem", "x", PdfKit.Problem, PdfKit.ProblemSoft);
@@ -194,7 +201,7 @@ namespace SMDWin.Views
                 if (batPts.Count >= 2)
                     Kpi(3, "System power (battery)", $"{batPts.Max(bp => bp.W):F0}", "W", "measured by the battery", null, PdfKit.Accent);
                 else
-                    Kpi(3, "Test length", anyStress ? Dur(stressSec) : "—", "", "on the charger: not measured", null, PdfKit.Accent);
+                    Kpi(3, "Test length", anyStress ? Dur(stressSec) : "—", "", "laptop power is measured only on battery", null, PdfKit.Accent);
             }
             else
                 Kpi(3, "System power (est.)", _sysPowerPeak.HasValue ? $"{_sysPowerPeak.Value:F0}" : "—", "W", "CPU + GPU + ~45 W", null, PdfKit.Accent);
@@ -202,16 +209,21 @@ namespace SMDWin.Views
 
             // ── processor / graphics card ──
             double cGap = 10, cW = (W - 2 * M - cGap) / 2;
-            float cpuFreqAvg = _cpuFreqCount > 0 ? _cpuFreqSum / _cpuFreqCount : 0f;
+            float cpuFreqAvg = pk.CpuFreqCnt > 0 ? (float)(pk.CpuFreqSum / pk.CpuFreqCnt) : 0f;
             string cpuBase = CpuPackage.BaseTurboText(_summary?.Cpu, _summary?.CpuMaxMHz);
             var cpuRows = new List<(string, string)>
             {
                 ("Temperature", pk.CpuMin.HasValue && pk.CpuMax.HasValue ? $"{TNum(pk.CpuMin)} – {Temp(pk.CpuMax)}" : Temp(pk.CpuMax)),
                 ("Load (peak)", pk.CpuLoadMax > 0 ? $"{pk.CpuLoadMax:F0} %" : "—"),
-                ("Clock min · avg · max", _cpuFreqMax > 0 ? $"{Ghz(_cpuFreqMin)} · {Ghz(cpuFreqAvg)} · {Ghz(_cpuFreqMax)} GHz" : "—"),
+                ("Clock min · avg · max", pk.CpuFreqMax > 0 ? $"{Ghz(pk.CpuFreqMin)} · {Ghz(cpuFreqAvg)} · {Ghz(pk.CpuFreqMax)} GHz" : "—"),
                 ("Base · turbo clock", cpuBase),
                 ("Power (peak)", pk.CpuPowerMax > 0 ? $"{pk.CpuPowerMax:F1} W" : "not reported"),
             };
+            // the processor's power limit (short boost, then a lower power held): normal, set by the manufacturer — said plainly,
+            // so a client does not read the drop as overheating
+            if (pk.PowerLimitStep() is { } pl)
+                cpuRows.Add(("Power held", $"{pl.Held:F0} W after the {pl.Boost:F0} W boost · power limit, normal"));
+            else cpuRows.Add(("Power held", "—"));
             var gpuRows = new List<(string, string)>
             {
                 ("Temperature", _lastTempSnap?.GpuTempIsCpu == true ? "≈ CPU (integrated, no own sensor)" : pk.GpuMin.HasValue && pk.GpuMax.HasValue ? $"{TNum(pk.GpuMin)} – {Temp(pk.GpuMax)}" : Temp(pk.GpuMax)),
@@ -323,6 +335,10 @@ namespace SMDWin.Views
                 double sx0 = X(s.Start), sx1 = Math.Max(X(s.End ?? DateTime.Now), sx0 + 2.5);
                 if (sx1 <= ax || sx0 >= ax + aw) continue;
                 g.DrawRectangle(PdfKit.B(PdfKit.StressBand), sx0, ay, sx1 - sx0, ah);
+                // each test is named on its band and starts with a thin line — two tests one after the other are not one test
+                g.DrawLine(new XPen(PdfKit.Ink3, 0.6) { DashStyle = XDashStyle.Dot }, sx0, ay, sx0, ay + ah);
+                string kind = string.Join(" + ", new[] { s.Cpu ? "CPU" : null, s.Gpu ? "GPU" : null, s.RamDisk ? "RAM/disk" : null }.Where(k => k != null));
+                if (kind.Length > 0 && sx1 - sx0 > 22) g.DrawString(kind, PdfKit.F(6.5, true), PdfKit.B(PdfKit.Ink3), sx0 + 3, ay + 8);
             }
 
             var fA = PdfKit.F(7);

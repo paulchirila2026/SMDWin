@@ -347,7 +347,13 @@ namespace SMDWin.Views
 
                 // 3. limiting: how long and why
                 var thr = thrSec.Where(k => k.Value >= 1).OrderByDescending(k => k.Value).ToList();
-                lines.Add(thr.Count == 0 ? "limiting: none" : "limiting: " + string.Join(", ", thr.Select(k => $"{k.Key} {k.Value:F0} s")));
+                // the power limit (short boost, then a lower power held) is not seen by the throttle detector, but it is the most
+                // common "drop" in a test — said plainly, as normal (17.12: 72 → 60 W at 85 s was logged as "limiting: none")
+                var pwPts = stress.Where(x => float.IsFinite(x.PowerW) && x.PowerW > 0 && x.Load >= 80).Select(x => (x.T, x.PowerW)).ToList();
+                var plStep = SMDWin.Services.StressPeaks.PowerLimitStep(pwPts);
+                string plTxt = plStep is { } pls ? $"power limit: {pls.Boost:F0} W boost, then {pls.Held:F0} W held — normal, set by the manufacturer, not from heat" : "";
+                if (thr.Count == 0) lines.Add(plTxt.Length > 0 ? "limiting: " + plTxt : "limiting: none");
+                else { lines.Add("limiting: " + string.Join(", ", thr.Select(k => $"{k.Key} {k.Value:F0} s"))); if (plTxt.Length > 0) lines.Add(plTxt); }
                 if (thrSec.GetValueOrDefault(ThrottleReason.BdProchot) >= 5)
                     lines.Add("⚠ the motherboard held the processor back (BD PROCHOT) — charger, power jack, charging circuit or battery");
 
@@ -357,8 +363,15 @@ namespace SMDWin.Views
                 if (first != null && at60 != null)
                 {
                     float rise = at60.Temp - first.Temp;
-                    lines.Add($"first minute: {first.Temp:F0} → {at60.Temp:F0} °C (+{rise:F0} °C)" +
-                        (rise >= 35 ? " — very fast heating: dry thermal paste or a clogged heatsink are likely" : ""));
+                    // a fast climb alone proves nothing: a 70 W gaming laptop goes 37 → 91 °C in a minute when new. Only a climb to
+                    // the limit at LOW power points to the cooling (paste / dust) — and even then it is "possible", not "likely".
+                    float pw1 = stress.Where(x => (x.T - stress[0].T).TotalSeconds <= 60 && float.IsFinite(x.PowerW) && x.PowerW > 0)
+                                      .Select(x => x.PowerW).DefaultIfEmpty(float.NaN).Average();
+                    bool nearLimit = at60.Temp >= CpuAlertThresholdC() - 5;
+                    string note = rise < 35 ? ""
+                        : nearLimit && float.IsFinite(pw1) && pw1 < 30 ? $" — fast heating at only {pw1:F0} W: the cooling may be weak (dust, old paste) — check it if the PC is a few years old"
+                        : float.IsFinite(pw1) ? $" — normal for {pw1:F0} W" : "";
+                    lines.Add($"first minute: {first.Temp:F0} → {at60.Temp:F0} °C (+{rise:F0} °C)" + note);
                 }
                 float maxT = stress.Select(x => x.Temp).Where(x => x > 0).DefaultIfEmpty(0).Max();
                 lines.Add(maxT > 0 ? $"maximum {maxT:F0} °C (alert limit during a test {CpuAlertThresholdC():F0} °C)"
