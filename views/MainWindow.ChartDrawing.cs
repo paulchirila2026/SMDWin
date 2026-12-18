@@ -541,7 +541,7 @@ namespace SMDWin.Views
                     // Scriere atomica a indexului — evita race condition cu UI thread
                     int idx = System.Threading.Interlocked.Increment(ref _pingHistIdx) - 1;
                     _pingTimeTicks[idx % _pingTimeTicks.Length] = DateTime.Now.Ticks;
-                    _pingHistory[idx % _pingHistory.Length] = ms;
+                    _pingHistory[idx % _pingHistory.Length] = ms; _pingLastWriteUtc = DateTime.UtcNow;
 
                     try { await Task.Delay(1000, token); } catch (OperationCanceledException) { break; }
                 }

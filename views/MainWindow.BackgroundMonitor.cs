@@ -131,7 +131,11 @@ namespace SMDWin.Views
                 // Append to the CSV log (skipped if the app is closing — avoids corrupting the file)
                 if (!_appExiting)
                 {
-                    var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss},{cpuTemp:F1},{(gpuTemp > 0 ? gpuTemp.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) : "")},{cpuPct:F1},{ramMB:F0}\n";
+                    // S174: an empty cell when there is no reading (0.0 °C read as a real temperature), and always a decimal POINT —
+                    // on a Romanian Windows "{x:F1}" wrote "45,5", which split the column in two
+                    var ic = System.Globalization.CultureInfo.InvariantCulture;
+                    string F(float v, string f) => v > 0 ? v.ToString(f, ic) : "";
+                    var line = $"{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", ic)},{F(cpuTemp, "F1")},{F(gpuTemp, "F1")},{F(cpuPct, "F1")},{F(ramMB, "F0")}\n";
                     try { System.IO.File.AppendAllText(BgMonitorLogPath, line); } catch (Exception logEx) { AppLogger.Warning(logEx, "System.IO.File.AppendAllText(BgMonitorLogPath, line);"); }
                 }
 

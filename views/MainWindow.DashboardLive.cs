@@ -310,7 +310,8 @@ namespace SMDWin.Views
                 ramPct:     ramPct >= 0 ? ramPct : (float?)null,
                 netDownKBs: _emaNetDown,
                 netUpKBs:   _emaNetUp,
-                pingMs:     pingMs >= 0 ? pingMs : 0f,
+                // the last ping only while it is fresh (the 16.12 CSV had 80 ms on every row of a 10-minute test: an old value)
+                pingMs:     pingMs >= 0 && (DateTime.UtcNow - _pingLastWriteUtc).TotalSeconds <= 15 ? pingMs : (float?)null,
                 cpuPowerW:  snap?.CpuPowerW,
                 gpuPowerW:  snap?.GpuPowerW,
                 vcoreV:     snap?.CpuVCoreV,

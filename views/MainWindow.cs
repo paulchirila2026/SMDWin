@@ -538,6 +538,7 @@ namespace SMDWin.Views
         private bool _dashPingHasRunOnce = false;
         private bool _dashLastPingFailed = false;
         private readonly float[] _pingHistory = new float[10800]; // up to 3h at 1s interval
+        private DateTime _pingLastWriteUtc = DateTime.MinValue;   // S174: the sensors CSV writes a ping only while it is fresh
         private readonly long[] _pingTimeTicks = new long[10800];  // the time of each measurement (DateTime.Ticks, local time), the same index
         private volatile int _pingHistIdx;
         private int _pingWindowMinutes = 5; // default: the last 5 minutes

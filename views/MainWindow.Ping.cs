@@ -147,7 +147,7 @@ namespace SMDWin.Views
                     float smoothedPing = (float.IsNaN(prevPing) || prevPing <= 0)
                         ? rawPing
                         : 0.3f * rawPing + 0.7f * prevPing;
-                    _pingHistory[_pingHistIdx % _pingHistory.Length] = pingMs < 0 ? float.NaN : smoothedPing;
+                    _pingHistory[_pingHistIdx % _pingHistory.Length] = pingMs < 0 ? float.NaN : smoothedPing; _pingLastWriteUtc = DateTime.UtcNow;
                     _pingTimeTicks[_pingHistIdx % _pingTimeTicks.Length] = DateTime.Now.Ticks;
                     _pingHistIdx++;
 

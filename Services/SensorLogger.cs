@@ -46,7 +46,7 @@ namespace SMDWin.Services
             float? cpuLoadPct, float? gpuLoadPct,
             float? ramPct,
             float  netDownKBs, float  netUpKBs,
-            float  pingMs,
+            float? pingMs,
             float? cpuPowerW,  float? gpuPowerW,
             float? vcoreV,
             float? fanRpm1)
@@ -71,7 +71,7 @@ namespace SMDWin.Services
                 sb.Append(','); AppF(sb, ramPct, 1);
                 sb.Append(','); sb.Append(netDownKBs.ToString("F1", CultureInfo.InvariantCulture));
                 sb.Append(','); sb.Append(netUpKBs.ToString("F1", CultureInfo.InvariantCulture));
-                sb.Append(','); sb.Append(pingMs.ToString("F0", CultureInfo.InvariantCulture));
+                sb.Append(','); AppF(sb, pingMs, 0);
                 sb.Append(','); AppF(sb, cpuPowerW, 1);
                 sb.Append(','); AppF(sb, gpuPowerW, 1);
                 sb.Append(','); AppF(sb, vcoreV, 3);
@@ -157,8 +157,10 @@ namespace SMDWin.Services
                     var cols = line.Split(',');
                     if (cols.Length < 4) continue;
 
-                    if (!DateTime.TryParseExact(cols[0].Trim(), "yyyy-MM-dd HH:mm:ss",
+                    // the rows hold only the time (the day is in the file name); older files had the full date
+                    if (!DateTime.TryParseExact(cols[0].Trim(), new[] { "HH:mm:ss", "yyyy-MM-dd HH:mm:ss" },
                         CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var ts)) continue;
+                    ts = day.Date + ts.TimeOfDay;
 
                     float.TryParse(cols[1].Trim(), CultureInfo.InvariantCulture, out float cpuC);
                     float.TryParse(cols[2].Trim(), CultureInfo.InvariantCulture, out float gpuC);
