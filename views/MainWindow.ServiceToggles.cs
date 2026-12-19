@@ -102,6 +102,8 @@ namespace SMDWin.Views
             SyncBlockWinVersionButton();
         }
 
+        private string? _blockWinVersionTip;
+
         private void SyncBlockWinVersionButton()
         {
             if (ChkBlockWinVersion == null) return;
@@ -112,8 +114,15 @@ namespace SMDWin.Views
                 if (TxtBlockWinVersionState != null)
                 {
                     // the switch already shows On / Off; only the version Windows stays on appears here
-                    TxtBlockWinVersionState.Text = isBlocked ? $"Blocked on {version}" : "";
-                    TxtBlockWinVersionState.Visibility = isBlocked ? Visibility.Visible : Visibility.Collapsed;
+                    // 19.12 (Paul): in the tooltip, not on a second line — the line made the row taller and the switches lost their
+                    // centring
+                    TxtBlockWinVersionState.Text = "";
+                    TxtBlockWinVersionState.Visibility = Visibility.Collapsed;
+                    if (FindName("RowBlockWinVersion") is FrameworkElement row)
+                    {
+                        _blockWinVersionTip ??= row.ToolTip as string;
+                        row.ToolTip = isBlocked ? PT("Blocked on {0}", version) + "\n" + _blockWinVersionTip : _blockWinVersionTip;
+                    }
                 }
             }
             catch (Exception ex) { AppLogger.Debug(ex.Message); }

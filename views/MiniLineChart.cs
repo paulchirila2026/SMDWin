@@ -253,21 +253,24 @@ namespace SMDWin.Views
         }
 
         // the bar fill: the series colour, fading a little towards the bottom (19.12: flat bars looked heavy)
-        private static readonly Dictionary<Color, Brush> _barBrushes = new();
-        internal static Brush BarBrush(Brush b)
+        private static readonly Dictionary<(Color, double), Brush> _barBrushes = new();
+        internal static Brush BarBrush(Brush b, double strength = 1)
         {
             if (b is not SolidColorBrush sc) return b;
             var c = sc.Color;
-            if (_barBrushes.TryGetValue(c, out var hit)) return hit;
-            var g = new LinearGradientBrush(c, Color.FromArgb((byte)(c.A * 0.45), c.R, c.G, c.B), new Point(0, 0), new Point(0, 1));
+            if (_barBrushes.TryGetValue((c, strength), out var hit)) return hit;
+            byte top = (byte)(c.A * strength), low = (byte)(c.A * 0.45 * strength);
+            var g = new LinearGradientBrush(Color.FromArgb(top, c.R, c.G, c.B), Color.FromArgb(low, c.R, c.G, c.B), new Point(0, 0), new Point(0, 1));
             g.Freeze();
-            _barBrushes[c] = g;
+            _barBrushes[(c, strength)] = g;
             return g;
         }
 
         /// <summary>The position of the newest point in a count that only grows: bars grouped by it keep the same groups from
         /// one reading to the next (grouped from the right edge they would change on every reading and flicker).</summary>
         private long _seq;
+        /// <summary>Seconds per point when the chart shows a per-second history (ShowHistory); 0 for charts fed reading by reading.</summary>
+        private int _bucketSec;
 
         private long _shownBucket = long.MinValue;
         private int _shownBucketSeconds;
@@ -281,6 +284,7 @@ namespace SMDWin.Views
                                 int markSeriesA = -1, int markSeriesB = -1)
         {
             int bucket = SMDWin.Services.SeriesRuns.BucketSecondsFor(windowSeconds);
+            _bucketSec = bucket;
             Capacity = Math.Max(2, (int)Math.Ceiling(windowSeconds / (double)bucket));
             long end = history.Count - 1;
             int take = windowSeconds + HiddenPoints * bucket;
@@ -489,6 +493,13 @@ namespace SMDWin.Views
                 // highest of a few neighbours makes one bar. Groups follow the growing count (_seq), so they stay put.
                 double slot = (W - 4) / (Capacity - 1);
                 int step = Math.Max(1, (int)Math.Ceiling(5.0 / Math.Max(0.1, slot)));
+                // one bar per READING: the history has a point per second, so with readings every 3 s (weak PCs) three equal
+                // bars stood glued together (19.12) — the bar covers the seconds of one reading
+                if (_bucketSec > 0)
+                {
+                    double readSec = SMDWin.Services.SettingsService.Current?.RefreshInterval ?? 1;
+                    step = Math.Max(step, (int)Math.Round(Math.Max(1, readSec) / _bucketSec));
+                }
                 double bw = Math.Max(1.5, slot * step * 0.72);
                 int n = _vals.Count;
                 // the stress test marks (series A, tinted) and the slow-down marks (series B), matched from the right end
@@ -505,7 +516,13 @@ namespace SMDWin.Views
                 double bw1 = two ? Math.Max(1, bw / 2 - 0.5) : bw;
                 double r = Math.Min(2, bw1 / 2);
                 long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
-                var brush1 = BarBrush(res.Line.Brush); var brush2 = BarBrush(res.Line2.Brush); var brushRed = BarBrush(res.Crit);
+                var brush1 = BarBrush(res.Line.Brush); var brush2 = BarBrush(res.Line2.Brush);
+                // the test period: a lighter red, so a temperature over its limit (solid red) still stands out inside it
+                var brushRed = BarBrush(res.Crit, 0.55);
+                // temperature charts (they have a limit line): orange in the last 10 degrees before the limit, red over it.
+                // Load, clock and network charts keep their own colour — no rainbow.
+                bool hot = double.IsFinite(WarnLine);
+                var brushWarn = BarBrush(res.Warn); var brushHot = BarBrush(res.Crit);
                 int iNewest = n - 1;
                 while (iNewest >= 0)
                 {
@@ -523,7 +540,8 @@ namespace SMDWin.Views
                     if (double.IsFinite(v))
                     {
                         double y = Y(v);
-                        dc.DrawRoundedRectangle(red ? brushRed : brush1, null, new Rect(x - bw, y, bw1, Math.Max(1, bot - y)), r, r);
+                        var fill = hot && v >= WarnLine ? brushHot : hot && v >= WarnLine - 10 ? brushWarn : red ? brushRed : brush1;
+                        dc.DrawRoundedRectangle(fill, null, new Rect(x - bw, y, bw1, Math.Max(1, bot - y)), r, r);
                     }
                     if (two && double.IsFinite(v2))
                     {

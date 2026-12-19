@@ -1795,6 +1795,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "blocked_on_0": "Bloqué sur {0}",
+    "checking_blue_screens_and_shutdowns": "Vérification des écrans bleus et des arrêts…",
     "0_read_write_errors_since_it_was_connected": "{0} erreurs de lecture / écriture depuis la connexion",
     "since_this_drive_was_connected_windows_logged_0_failed_reads": "Depuis le branchement de ce disque, Windows a enregistré {0} lectures ou écritures échouées. Sur un disque USB, cela peut venir d'une connexion lâche ou d'une clé usée. Une analyse de surface le vérifie.",
     "free_and_open_source": "Gratuit et open source",

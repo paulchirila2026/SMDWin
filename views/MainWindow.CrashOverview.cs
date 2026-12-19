@@ -43,6 +43,7 @@ namespace SMDWin.Views
         private StackPanel? _crashListHost, _crashDetailHost, _crashTimelineHost, _crashConclusionHost, _crashSignsHost, _crashAppsHost;
         private TextBlock? _crashListSub;
         private FrameworkElement? _crashCols, _crashConclusionCard;
+        private Grid? _crashTimelineGrid;
         private Border? _crashEmpty;
 
         private static string L(string en, string ro, string de, string fr) => T4(en, ro, de, fr);
@@ -88,7 +89,7 @@ namespace SMDWin.Views
             left.Children.Add(signs);
             _crashTimelineHost = new StackPanel();
             var tlGrid = new Grid();
-            tlGrid.Children.Add(_crashTimelineHost);
+            _crashTimelineGrid = tlGrid;
             var timeline = Card(tlGrid); timeline.Margin = new Thickness(0, 0, 0, 12);
             Grid.SetRow(timeline, 1); left.Children.Add(timeline);
             _crashAppsHost = new StackPanel();
@@ -201,8 +202,35 @@ namespace SMDWin.Views
         }
 
         // ── no system crash: one calm card ─────────────────────────────────────
+        /// <summary>While the minidumps and the event log are read: one centred card saying so, nothing else.</summary>
+        private bool ShowCrashChecking()
+        {
+            try
+            {
+                EnsureCrashOverview();
+                if (_crashEmpty == null) return false;
+                if (_crashCols != null) _crashCols.Visibility = Visibility.Collapsed;
+                if (_crashConclusionCard != null) _crashConclusionCard.Visibility = Visibility.Collapsed;
+                // a page already drawn (Reload) stays as it is until the new data comes
+                if (_crashIncidents.Count > 0 || (_crashEmpty.Visibility == Visibility.Visible && _crashEmpty.Child != null && _crashEmptyShown)) return true;
+                var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                var bar = new System.Windows.Controls.ProgressBar { IsIndeterminate = true, Width = 180, Height = 3, Margin = new Thickness(0, 0, 0, 14) };
+                sp.Children.Add(bar);
+                var t = Txt(L("Checking blue screens and shutdowns…", "Se verifică ecranele albastre și opririle…", "Bluescreens und Abschaltungen werden geprüft…", "Vérification des écrans bleus et des arrêts…"), Ui.FontL, "TextSecondaryBrush");
+                t.HorizontalAlignment = HorizontalAlignment.Center;
+                sp.Children.Add(t);
+                var card = Card(sp);
+                _crashEmpty.Child = card;
+                _crashEmpty.Visibility = Visibility.Visible;
+                return true;
+            }
+            catch (Exception ex) { AppLogger.Debug($"ShowCrashChecking: {ex.Message}"); return false; }
+        }
+        private bool _crashEmptyShown;
+
         private void RenderCrashEmpty()
         {
+            _crashEmptyShown = true;
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 20, 0, 20), MaxWidth = 760 };
             var ring = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(32), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
             ring.SetResourceReference(Border.BackgroundProperty, "StatusGoodBrush");
@@ -438,7 +466,15 @@ namespace SMDWin.Views
         // ── the 30-day timeline ──────────────────────────────────────────────
         private void RenderTimeline()
         {
-            var host = _crashTimelineHost!; host.Children.Clear();
+            // 19.12: the card grows with the page; the bars now fill it to the bottom (they sat in a fixed 126 px block at the top,
+            // so their base was half way down the card). Rows: title · bars (the free height) · dates · hint.
+            var grid = _crashTimelineGrid!; grid.Children.Clear(); grid.RowDefinitions.Clear();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 90 });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var host = new StackPanel();   // the title line
+            grid.Children.Add(host);
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             head.Children.Add(Txt(L("Timeline · 30 days", "Cronologie · 30 de zile", "Zeitachse · 30 Tage", "Chronologie · 30 jours"), Ui.FontL, "TextPrimaryBrush", true));
             var legend = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -449,8 +485,7 @@ namespace SMDWin.Views
 
             var days = Enumerable.Range(0, 30).Select(i => DateTime.Today.AddDays(i - 29)).ToList();
             int max = Math.Max(1, days.Max(d => _crashIncidents.Count(i => i.Day == d)));
-            const double barArea = 110;
-            var bars = new UniformGrid { Columns = 30, Height = barArea + 16 };
+            var bars = new UniformGrid { Columns = 30 };
             foreach (var d in days)
             {
                 var dayInc = _crashIncidents.Where(i => i.Day == d).ToList();
@@ -464,10 +499,15 @@ namespace SMDWin.Views
                     var num = Txt(n.ToString(), Ui.FontXS, bsod ? "StatusErrorBrush" : "StatusCheckBrush", true);
                     num.HorizontalAlignment = HorizontalAlignment.Center;
                     col.Children.Add(num);
-                    var bar = new Border { Height = Math.Max(8, barArea * n / max), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(3, 3, 0, 0),
+                    // the bar's share of the column height: n of the busiest day's count
+                    var cell = new Grid();
+                    cell.RowDefinitions.Add(new RowDefinition { Height = new GridLength(max - n + 0.0001, GridUnitType.Star) });
+                    cell.RowDefinitions.Add(new RowDefinition { Height = new GridLength(n, GridUnitType.Star) });
+                    var bar = new Border { MinHeight = 8, CornerRadius = new CornerRadius(3, 3, 0, 0),
                                            Opacity = _crashDayFilter == null || _crashDayFilter == d ? 1 : 0.35 };
                     bar.SetResourceReference(Border.BackgroundProperty, bsod ? "StatusErrorBrush" : "StatusCheckBrush");
-                    Grid.SetRow(bar, 1); col.Children.Add(bar);
+                    Grid.SetRow(bar, 1); cell.Children.Add(bar);
+                    Grid.SetRow(cell, 1); col.Children.Add(cell);
                     col.ToolTip = $"{DateFormatHelper.FormatDate(d)} · {n}";
                     var day = d;
                     col.MouseLeftButtonUp += (_, _) => { _crashDayFilter = _crashDayFilter == day ? null : day; RenderTimeline(); RenderIncidentList(); };
@@ -480,7 +520,7 @@ namespace SMDWin.Views
                 }
                 bars.Children.Add(col);
             }
-            host.Children.Add(bars);
+            Grid.SetRow(bars, 1); grid.Children.Add(bars);
             var axis = new UniformGrid { Columns = 5, Margin = new Thickness(0, 4, 0, 0) };
             foreach (int i in new[] { 0, 7, 14, 21, 29 })
             {
@@ -488,10 +528,11 @@ namespace SMDWin.Views
                 t.HorizontalAlignment = i == 29 ? HorizontalAlignment.Right : HorizontalAlignment.Left;
                 axis.Children.Add(t);
             }
-            host.Children.Add(axis);
-            host.Children.Add(Wrap(Txt(_crashDayFilter is DateTime f
+            Grid.SetRow(axis, 2); grid.Children.Add(axis);
+            var hint = Wrap(Txt(_crashDayFilter is DateTime f
                 ? L($"Showing only {DateFormatHelper.FormatDate(f)} — click the day again for all.", $"Se arată doar {DateFormatHelper.FormatDate(f)} — un nou clic pe zi arată tot.", $"Nur {DateFormatHelper.FormatDate(f)} — erneut klicken für alle.", $"Seulement le {DateFormatHelper.FormatDate(f)} — recliquer pour tout voir.")
-                : L("Click a day to see only its incidents.", "Un clic pe o zi arată doar incidentele ei.", "Einen Tag anklicken, um nur seine Vorfälle zu sehen.", "Cliquer un jour pour ne voir que ses incidents."), Ui.FontXS, "TextSecondaryBrush")));
+                : L("Click a day to see only its incidents.", "Un clic pe o zi arată doar incidentele ei.", "Einen Tag anklicken, um nur seine Vorfälle zu sehen.", "Cliquer un jour pour ne voir que ses incidents."), Ui.FontXS, "TextSecondaryBrush"));
+            Grid.SetRow(hint, 3); grid.Children.Add(hint);
         }
 
         private FrameworkElement LegendDot(string brush, string text)

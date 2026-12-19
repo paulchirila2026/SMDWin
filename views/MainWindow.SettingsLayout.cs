@@ -93,9 +93,7 @@ namespace SMDWin.Views
             _setNav = nav;
             var navHost = new StackPanel();
             navHost.Children.Add(nav);
-            var ver = new TextBlock { Text = $"SMD Win · {PT("Build")} {AppVersionInfo.Build}", FontSize = Ui.FontXS, Margin = new Thickness(12, 18, 0, 0) };
-            ver.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            navHost.Children.Add(ver);
+            // the version is in About (19.12), not under the categories
             foreach (var c in SetCategories())
             {
                 var g = new Grid();

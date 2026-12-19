@@ -1603,6 +1603,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "blocked_on_0": "Blocat pe {0}",
+    "checking_blue_screens_and_shutdowns": "Se verifică ecranele albastre și opririle…",
     "0_read_write_errors_since_it_was_connected": "{0} erori de citire / scriere de când e conectat",
     "since_this_drive_was_connected_windows_logged_0_failed_reads": "De când e conectat acest disc, Windows a înregistrat {0} citiri sau scrieri eșuate pe el. La discurile USB pot veni de la o conexiune slăbită sau de la un stick uzat. Scanarea suprafeței îl verifică.",
     "free_and_open_source": "Gratuit și open source",

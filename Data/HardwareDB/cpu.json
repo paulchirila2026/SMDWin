@@ -21198,5 +21198,30 @@
     "memory_channels": 2,
     "release_year": 2023,
     "tjmax_c": 100
+  },
+  {
+    "name": "Intel Core i5-1135G7",
+    "key": "INTELCOREI51135G7",
+    "model_token": "i5-1135G7",
+    "manufacturer": "Intel",
+    "series": "Core i5 11th Gen (Tiger Lake)",
+    "cores": 4,
+    "threads": 8,
+    "base_clock_ghz": 2.4,
+    "boost_clock_ghz": 4.2,
+    "l2_cache_mb": 5,
+    "l3_cache_mb": 8,
+    "tdp_w": 28,
+    "socket": "BGA 1449",
+    "microarchitecture": "Tiger Lake",
+    "lithography": "10 nm SuperFin",
+    "igpu_model": "Intel Iris Xe Graphics (80 EU)",
+    "memory_types": [
+      "DDR4",
+      "LPDDR4X"
+    ],
+    "memory_channels": 2,
+    "release_year": 2020,
+    "tjmax_c": 100
   }
 ]

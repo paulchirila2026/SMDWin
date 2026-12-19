@@ -1364,7 +1364,7 @@ namespace SMDWin.Views
                 DockPanel.SetDock(bars, Dock.Bottom);
                 _prUseBody.Children.Add(bars);
                 // the chart takes the height that is left in the card
-                var spark = PrSparkline(_prUseHist.Select(p => p.W).ToList(), 0, "DataBrush");
+                var spark = PrSparkline(_prUseHist.Select(p => p.W).ToList(), 0, "DataBrush", _prUseHist.Select(p => p.T).ToList());
                 if (spark is FrameworkElement sf) { sf.VerticalAlignment = VAlign.Stretch; sf.Margin = new Thickness(0, 10, 0, 4); }   // S173: fills the card
                 _prUseBody.Children.Add(spark);
             }
@@ -1373,7 +1373,7 @@ namespace SMDWin.Views
 
         /// <summary>A small line chart with a fading fill (the last values, oldest first); <paramref name="fixedHeight"/> 0 = it
         /// takes the height its parent gives it.</summary>
-        private FrameworkElement PrSparkline(List<double> values, double fixedHeight, string brushKey)
+        private FrameworkElement PrSparkline(List<double> values, double fixedHeight, string brushKey, List<DateTime>? times = null)
         {
             // one reading so far: a flat line at that value instead of an empty card with "Collecting data…"
             if (values.Count == 1) values = new List<double> { values[0], values[0] };
@@ -1405,18 +1405,29 @@ namespace SMDWin.Views
                 else { fill.Opacity = 0.18; fill.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey); }
                 if (MiniLineChart.Bars && TryFindResource(brushKey) is System.Windows.Media.Brush bb)
                 {
-                    // Settings › Bar charts: the same bars as the other charts (at least 5 px, a few readings per bar by their peak)
-                    int bars = Math.Max(1, Math.Min(values.Count, (int)(w / 7)));
-                    double per = values.Count / (double)bars, slotW = w / bars, bw = Math.Max(2, slotW * 0.72);
+                    // Settings › Bar charts (19.12): thin bars on a fixed 10-minute window, one per 10 seconds — the chart fills from
+                    // the right as the readings come (three wide blocks after a minute looked wrong). The scale stays at the right,
+                    // outside the bars.
+                    const int Slots = 60; const double SlotSec = 10;
+                    double plotW = Math.Max(10, w - 34);
+                    double slotW = plotW / Slots, bw = Math.Max(2, slotW * 0.6);
                     var brush = MiniLineChart.BarBrush(bb);
-                    for (int k = 0; k < bars; k++)
+                    var peak = new double[Slots];
+                    for (int k = 0; k < Slots; k++) peak[k] = double.NaN;
+                    var now = DateTime.Now;
+                    for (int i = 0; i < values.Count; i++)
                     {
-                        int from = (int)Math.Floor(k * per), to = Math.Max(from + 1, (int)Math.Floor((k + 1) * per));
-                        double v = double.MinValue;
-                        for (int i = from; i < to && i < values.Count; i++) v = Math.Max(v, values[i]);
-                        if (v == double.MinValue) continue;
-                        double y = height - (v - min) / (max - min) * (height - 2) - 1;
-                        var rect = new System.Windows.Shapes.Rectangle { Width = bw, Height = Math.Max(1, height - y), RadiusX = Math.Min(2, bw / 2), RadiusY = Math.Min(2, bw / 2), Fill = brush };
+                        // without times, each value is taken as one 10-second step back from the newest
+                        double ago = times != null && i < times.Count ? (now - times[i]).TotalSeconds : (values.Count - 1 - i) * SlotSec;
+                        int k = Slots - 1 - (int)Math.Floor(ago / SlotSec);
+                        if (k < 0 || k >= Slots) continue;
+                        peak[k] = double.IsNaN(peak[k]) ? values[i] : Math.Max(peak[k], values[i]);
+                    }
+                    for (int k = 0; k < Slots; k++)
+                    {
+                        if (double.IsNaN(peak[k])) continue;
+                        double y = height - (peak[k] - min) / (max - min) * (height - 2) - 1;
+                        var rect = new System.Windows.Shapes.Rectangle { Width = bw, Height = Math.Max(1, height - y), RadiusX = Math.Min(1.5, bw / 2), RadiusY = Math.Min(1.5, bw / 2), Fill = brush };
                         Canvas.SetLeft(rect, k * slotW + (slotW - bw) / 2); Canvas.SetTop(rect, y);
                         canvas.Children.Add(rect);
                     }
@@ -1576,7 +1587,7 @@ namespace SMDWin.Views
             }
             head.Children.Add(PrText(_lastBatteryInfo?.IsCharging == true ? PSim("DrawTitleCharge", "Charging power · last 30 min") : PSim("DrawTitle", "Power draw · last 30 min"), "TextPrimaryBrush", Ui.FontS, bold: true));
             _prBatChartHost.Children.Add(head);
-            _prBatChartHost.Children.Add(PrSparkline(_batDrawHist.Select(p => p.W).ToList(), 54, "DataBrush"));
+            _prBatChartHost.Children.Add(PrSparkline(_batDrawHist.Select(p => p.W).ToList(), 54, "DataBrush", _batDrawHist.Select(p => p.T).ToList()));
         }
 
         private void RenderHealthCard(SMDWin.Models.BatteryInfo info)

@@ -1258,36 +1258,53 @@ namespace SMDWin.Views
                         bool two = raw2 != null && pen2 != null && raw2.Length >= 2;
                         double slot = cW / (n - 1);
                         int stepB = Math.Max(1, (int)Math.Ceiling((two ? 7.0 : 5.0) / Math.Max(0.1, slot)));
+                        // one bar per reading: the Dashboard buffer has a slot per second, so at 3 s readings three equal bars
+                        // stood glued (19.12); groups follow the growing slot count, so they do not shift every second
+                        if (!isPreSlicedDiskCanvas)
+                            stepB = Math.Max(stepB, (int)Math.Round(Math.Max(1, SettingsService.Current.RefreshInterval)));
+                        // the temperature charts have their scale written at the left ("65°" / "50°"): the bars start after it
+                        bool tempCanvas = canvas == DashCpuTempChart || canvas == DashGpuTempChart;
+                        double left = tempCanvas ? 24 : 0;
+                        double cWb = cW - left;
+                        slot = cWb / (n - 1);
+                        stepB = Math.Max(stepB, (int)Math.Ceiling((two ? 7.0 : 5.0) / Math.Max(0.1, slot)));
                         double bw = Math.Max(1.5, slot * stepB * 0.72);
+                        // over the alert limit: red; the last 10 degrees before it: orange (temperatures only)
+                        float limit = canvas == DashCpuTempChart ? SettingsService.Current.TempWarnCpu : canvas == DashGpuTempChart ? SettingsService.Current.TempWarnGpu : float.NaN;
+                        var bWarn = TryFindResource("StatusWarnBrush") is System.Windows.Media.Brush sw ? MiniLineChart.BarBrush(sw) : null;
+                        var bHot = TryFindResource("StatusCritBrush") is System.Windows.Media.Brush sc ? MiniLineChart.BarBrush(sc) : null;
+                        long head = isPreSlicedDiskCanvas ? n : _dbHead;
                         double bw1 = two ? Math.Max(1, bw / 2 - 0.5) : bw, rr = Math.Min(2, bw1 / 2);
                         var b1 = MiniLineChart.BarBrush(linePen.Brush);
                         var b2 = two ? MiniLineChart.BarBrush(pen2!.Brush) : null;
-                        float Peak(float[] d, int i, int off)
+                        long FloorDivB(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+                        int iN = n - 1;
+                        while (iN >= 0)
                         {
-                            float v = float.NaN;
-                            for (int k = i; k > i - stepB && k >= 0; k--)
+                            long g = FloorDivB(head - 1 - (n - 1 - iN), stepB);
+                            int i = iN;
+                            float v = float.NaN, v2 = float.NaN;
+                            int off2 = two ? raw2!.Length - n : 0;
+                            for (; i >= 0 && FloorDivB(head - 1 - (n - 1 - i), stepB) == g; i--)
                             {
-                                int kk = k + off;
-                                if (kk >= 0 && kk < d.Length && float.IsFinite(d[kk])) v = float.IsFinite(v) ? Math.Max(v, d[kk]) : d[kk];
+                                if (float.IsFinite(data[i])) v = float.IsFinite(v) ? Math.Max(v, data[i]) : data[i];
+                                int k2 = i + off2;
+                                if (two && k2 >= 0 && k2 < raw2!.Length && float.IsFinite(raw2[k2])) v2 = float.IsFinite(v2) ? Math.Max(v2, raw2[k2]) : raw2[k2];
                             }
-                            return v;
-                        }
-                        for (int i = n - 1; i >= 0; i -= stepB)
-                        {
-                            double x = pL + (double)i / (n - 1) * cW;
-                            float v = Peak(data, i, 0);
+                            double x = pL + left + (double)iN / (n - 1) * cWb;
                             if (float.IsFinite(v))
                             {
                                 double y = pT + cH - Math.Clamp((v - yMin) / range, 0.0, 1.0) * cH;
-                                dc.DrawRoundedRectangle(b1, null, new System.Windows.Rect(x - bw, y, bw1, Math.Max(1, pT + cH - y)), rr, rr);
+                                var fill = float.IsFinite(limit) && v >= limit && bHot != null ? bHot
+                                         : float.IsFinite(limit) && v >= limit - 10 && bWarn != null ? bWarn : b1;
+                                dc.DrawRoundedRectangle(fill, null, new System.Windows.Rect(x - bw, y, bw1, Math.Max(1, pT + cH - y)), rr, rr);
                             }
-                            if (two)
+                            if (two && float.IsFinite(v2))
                             {
-                                float v2 = Peak(raw2!, i, raw2!.Length - n);
-                                if (!float.IsFinite(v2)) continue;
                                 double y2 = pT + cH - Math.Clamp((v2 - yMin) / range, 0.0, 1.0) * cH;
                                 dc.DrawRoundedRectangle(b2, null, new System.Windows.Rect(x - bw + bw1 + 1, y2, bw1, Math.Max(1, pT + cH - y2)), rr, rr);
                             }
+                            iN = i;
                         }
                         return;
                     }

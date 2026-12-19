@@ -435,7 +435,10 @@ namespace SMDWin.Views
                 var inf = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
                 plan.Measure(inf); extras.Measure(inf); range.Measure(inf);
                 double need = plan.DesiredSize.Width + 12 + range.DesiredSize.Width + extras.DesiredSize.Width + 8;
-                bool fits = toolbarWidth >= need;
+                // a margin, and a different threshold to come back than to leave (19.12): the "Stop · 00:05" text changes width
+                // every second, so a bar right at the limit went to two rows and back every second
+                bool shown = extras.Visibility == Visibility.Visible;
+                bool fits = toolbarWidth >= need + (shown ? 24 : 64);
                 var ev = fits ? Visibility.Visible : Visibility.Collapsed;
                 var mv = fits ? Visibility.Collapsed : Visibility.Visible;
                 if (extras.Visibility != ev) extras.Visibility = ev;

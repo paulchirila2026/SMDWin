@@ -181,7 +181,9 @@ namespace SMDWin.Views
             EnsureWinPEChoice();
             // the stability history is Windows' own (Reliability Monitor) — only for this PC, not for a Windows on another drive
             if (!AnalyzedWindows.IsOffline) _ = LoadStabilityAsync();   // in parallel with the minidumps, does not block the page
-            ShowLoading(_LS("Crash", "Loading"));
+            // 19.12: no skeleton of the blue-screen layout while reading (it showed for ~2 s even on a PC with none) — the calm
+            // card with "Checking…", then the full page only if there is something to show
+            if (!ShowCrashChecking()) ShowLoading(_LS("Crash", "Loading"));
             try
             {
                 var crashes = await _crashService.GetCrashesAsync();

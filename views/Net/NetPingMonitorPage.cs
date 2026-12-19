@@ -589,7 +589,8 @@ namespace SMDWin.Views.Net
             // every second): a group that is complete never changes, so the peaks keep their height as new pings arrive.
             // (Before, every new ping shifted all the groups by one, the same peak was averaged with different neighbours each
             // second, and the chart "breathed".)
-            int groupSize = Math.Max(1, (int)Math.Ceiling(windowSamples / Math.Max(1.0, cW / 2)));
+            // with bars (Settings › Bar charts) a group is at least 5 px wide, so the bars do not touch
+            int groupSize = Math.Max(1, (int)Math.Ceiling(windowSamples / Math.Max(1.0, cW / (MiniLineChart.Bars ? 5 : 2))));
             long firstAbs = histIdx - visibleCount;                      // the number of the first visible measurement
             long endAbs = histIdx;                                       // one past the last
             double SlotX(double slot) => pL + cW * (windowSamples - visibleCount + slot) / (windowSamples - 1.0);
@@ -680,7 +681,35 @@ namespace SMDWin.Views.Net
                 }
                 run.Clear();
             }
-            for (int b = 0; b < _buckets.Count; b++)
+            if (MiniLineChart.Bars)
+            {
+                // one bar per group: its highest ping, coloured by the ping like the line; a group where nothing answered is a
+                // faint red bar the whole height, so lost packets stand out
+                double slotPx = cW * groupSize / Math.Max(1.0, windowSamples - 1.0);
+                double bw = Math.Max(2, slotPx * 0.7);
+                var lostBar = MiniLineChart.BarBrush(lossBrush, 0.35);
+                foreach (var bk in _buckets)
+                {
+                    if (bk.Count == 0 && bk.Lost > 0)
+                    {
+                        var lr = new System.Windows.Shapes.Rectangle { Width = bw, Height = cH, Fill = lostBar, RadiusX = 1.5, RadiusY = 1.5 };
+                        Canvas.SetLeft(lr, bk.X - bw / 2); Canvas.SetTop(lr, pT); _data.Children.Add(lr);
+                        continue;
+                    }
+                    if (bk.Count == 0) continue;
+                    double top = Y(bk.Max);
+                    var col = new SolidColorBrush(PingColorGradient(bk.Max)); col.Freeze();
+                    var rect = new System.Windows.Shapes.Rectangle { Width = bw, Height = Math.Max(1, pT + cH - top), Fill = MiniLineChart.BarBrush(col),
+                                                                     RadiusX = Math.Min(2, bw / 2), RadiusY = Math.Min(2, bw / 2) };
+                    Canvas.SetLeft(rect, bk.X - bw / 2); Canvas.SetTop(rect, top); _data.Children.Add(rect);
+                    if (bk.Lost > 0)
+                    {
+                        var tick = new System.Windows.Shapes.Rectangle { Width = bw, Height = 4, Fill = lossBrush };
+                        Canvas.SetLeft(tick, bk.X - bw / 2); Canvas.SetTop(tick, pT + cH - 4); _data.Children.Add(tick);
+                    }
+                }
+            }
+            for (int b = 0; b < _buckets.Count && !MiniLineChart.Bars; b++)
             {
                 var bk = _buckets[b];
                 if (bk.Lost > 0)
@@ -690,7 +719,7 @@ namespace SMDWin.Views.Net
                 }
                 if (bk.Count > 0) run.Add(b); else FlushRun();
             }
-            FlushRun();
+            if (!MiniLineChart.Bars) FlushRun();
 
             // the last point: a filled circle in the state colour; the value is already in the box at the top
             var lastB = _buckets[^1];
