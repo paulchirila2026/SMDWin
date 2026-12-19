@@ -16,7 +16,8 @@ namespace SMDWin.Services
         private static string SmdHealth(DiskHealthEntry d)
         {
             var v = DriveVerdict.Of(d);
-            return v.HasData ? $"{v.Word} {v.PercentText}" + (v.Problems.Count > 0 ? " (" + string.Join(", ", v.Problems) + ")" : "") : v.Word;
+            // the same name as System Info: an SSD whose figure comes from its wear shows "life left", not "Health"
+            return v.HasData ? $"{v.Word} {v.PercentText}" + (v.IsLifeLeft ? " life left" : "") + (v.Problems.Count > 0 ? " (" + string.Join(", ", v.Problems) + ")" : "") : v.Word;
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -389,7 +390,7 @@ namespace SMDWin.Services
                     Fail("GetDisksAsync", "0 disks returned — the Storage page would appear empty");
                 foreach (var d in disks)
                 {
-                    Ok($"Disk {d.DiskIndex}", $"{d.Model}  ·  {d.MediaType}  ·  {d.Size}  ·  Health {SmdHealth(d)}  ·  Serial {d.SerialNumber}");
+                    Ok($"Disk {d.DiskIndex}", $"{d.Model}  ·  {d.MediaType}  ·  {d.Size}  ·  {SmdHealth(d)}  ·  Serial {d.SerialNumber}");
 
                     // Cross-check #1: an INTERNAL disk (no Removable/Network partition) labelled "USB"/"external" is almost certainly a
                     // BusType misdetection (e.g. RAID(8) mistaken for USB on laptops with Intel RST) — reported explicitly.

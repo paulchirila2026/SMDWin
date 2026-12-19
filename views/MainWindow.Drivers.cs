@@ -445,8 +445,9 @@ namespace SMDWin.Views
             try { DriversBasicList.Children.Clear(); }
             catch (ArgumentNullException ex)
             {
-                AppLogger.Warning(ex, "Drivers: list clear, retrying");
-                try { DriversBasicList.Children.Clear(); } catch (Exception ex2) { AppLogger.Warning(ex2, "Drivers: list clear"); }
+                // a second try almost always works: then one short line is enough, the stack trace only when it fails again
+                try { DriversBasicList.Children.Clear(); AppLogger.Debug($"Drivers: list clear needed a second try ({ex.ParamName})"); }
+                catch (Exception ex2) { AppLogger.Warning(ex2, "Drivers: list clear"); }
             }
         }
 

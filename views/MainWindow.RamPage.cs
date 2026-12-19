@@ -258,6 +258,14 @@ namespace SMDWin.Views
             // the bank label only when it says something new (some BIOSes put "Slot 3" as the bank of slot 2 → confusing)
             string bankTxt = (m.BankLabel ?? "").Trim();
             if (bankTxt.StartsWith("Slot", StringComparison.OrdinalIgnoreCase) || bankTxt.Equals(m.SlotLabel ?? "", StringComparison.OrdinalIgnoreCase)) bankTxt = "";
+            // item 118: "P0 CHANNEL A" / "BANK 1 ChannelB" → "Channel A"; a bare "DIMM 0" next to a known channel only repeats
+            // itself on every module (SMBIOS names both laptop slots "DIMM 0"), so it is dropped
+            var ch = System.Text.RegularExpressions.Regex.Match(bankTxt + " " + biosLabel, @"CHANNEL\s*-?\s*([A-H])\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (ch.Success)
+            {
+                bankTxt = PT("Channel {0}", ch.Groups[1].Value.ToUpperInvariant());
+                if (System.Text.RegularExpressions.Regex.IsMatch(biosLabel, @"^(DIMM|ChannelA-DIMM|ChannelB-DIMM)?\s*\d*\s*(#\d+)?$|CHANNEL", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) biosLabel = "";
+            }
             bankTxt = string.Join(" · ", new[] { biosLabel, bankTxt }.Where(x => x.Length > 0));
             var bank = RamTxt(bankTxt, Ui.FontXS, "TextSecondaryBrush", 0.7);
             DockPanel.SetDock(bank, Dock.Right);

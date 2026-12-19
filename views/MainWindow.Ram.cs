@@ -310,7 +310,9 @@ namespace SMDWin.Views
         {
             try
             {
-                var snap = await _procMonitor.GetSnapshotAsync(15);
+                // light: the RAM list needs only memory and names — no GPU counters, no network per process (item 127: the full
+                // read took ~1.5 s per call and kept the "process list" thread at 80–94 % of a core on a 4-thread laptop)
+                var snap = await _procMonitor.GetSnapshotAsync(15, light: true);
                 await Dispatcher.InvokeAsync(() =>
                 {
                     // the whole list (not only the first 15), so the list in the card can fill the height

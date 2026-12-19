@@ -68,6 +68,10 @@ namespace SMDWin.Services
         {
             if (d == null) return new DriveVerdict();
             bool hasData = d.SmartAttributes.Count > 0 || d.NvmeHealthRows.Count > 0;
+            // USB sticks and memory cards ("Removable Media") have no real SMART: what a cheap bridge returns is filler, so
+            // a stick never shows "Health 100 %" (self-tests 18.12 — "VendorCo ProductCode" 59 GB). External USB disks report
+            // "External hard disk media" and keep their SMART.
+            if (d.MediaType.Contains("Removable", StringComparison.OrdinalIgnoreCase) && d.NvmeHealthRows.Count == 0) hasData = false;
             if (!hasData) return new DriveVerdict { HasData = false, Level = State.Unknown };
 
             var red = new List<string>();

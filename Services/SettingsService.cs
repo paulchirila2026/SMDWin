@@ -61,7 +61,7 @@ namespace SMDWin.Services
               // legacy — accepted but migrated automatically
               "Dark Navy", "Dark Slate", "Dark Midnight", "Light Clean", "Light Warm", "Light Refined" };
 
-        private const int CurrentSettingsVersion = 29;
+        private const int CurrentSettingsVersion = 30;
 
         /// <summary>All settings back to their defaults (Settings › Advanced › Reset); saved immediately.</summary>
         public static void ResetToDefaults()
@@ -334,8 +334,11 @@ namespace SMDWin.Services
             if (Current.SettingsVersion < 26)
             {
                 // v25 → v26: the new look relies on smooth motion (dials, figures, charts) — animations on again for everyone,
-                // once; the user can still turn them off in Settings
-                Current.EnableAnimations = true;
+                // once; the user can still turn them off in Settings. Not on a computer that got the light mode for weak PCs
+                // (item 125: the light mode said "no animations" while CPU-WATCH showed "animations on" — this line undid it)
+                bool weakLight = Current.WeakPcDefaultsApplied && Current.MicaExplicitlyDisabled && !Current.UseMica
+                                 && (Environment.ProcessorCount <= 4 || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0 <= 4.5);
+                if (!weakLight) Current.EnableAnimations = true;
                 Current.SettingsVersion = 26;
                 Save();
             }
@@ -359,6 +362,15 @@ namespace SMDWin.Services
                 // v28 → v29: the Storage activity charts start at 1 minute (5 minutes stayed mostly empty for a long time)
                 if (Current.StorageActWindowSec == 300) Current.StorageActWindowSec = 60;
                 Current.SettingsVersion = 29;
+                Save();
+            }
+            if (Current.SettingsVersion < 30)
+            {
+                // v29 → v30: weak PCs whose light mode was undone by the v26 step get their animations off again, once (item 125)
+                bool weakLight = Current.WeakPcDefaultsApplied && Current.MicaExplicitlyDisabled && !Current.UseMica
+                                 && (Environment.ProcessorCount <= 4 || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0 <= 4.5);
+                if (weakLight && Current.EnableAnimations) { Current.EnableAnimations = false; AppLogger.Info("Light mode: animations off again (weak PC)"); }
+                Current.SettingsVersion = 30;
                 Save();
             }
             if (Current.UpdateSpeed is not ("Saver" or "Normal" or "Fast")) Current.UpdateSpeed = "Normal";
