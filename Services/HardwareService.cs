@@ -525,9 +525,17 @@ namespace SMDWin.Services
                 if (r.RotationRate > 0) d.RotationRpm = r.RotationRate;
                 return;
             }
-            if (d.Kind is not ("Unknown" or "" or "SSD")) return;
+            if (d.Kind is not ("Unknown" or "" or "SSD" or "SATA SSD")) return;
             string? kind = null;
-            if (r.RotationRate > 0) { kind = "HDD"; d.RotationRpm = r.RotationRate; }
+            // GitHub issue (19.12, HP Pavilion): a WD5000AVCS hard disk shown as "SATA SSD". Old drives (ATA-7) do not report a
+            // rotation rate, Windows guessed SSD, and smartctl's "0" meant "not reported". Attributes only a spinning disk has
+            // (spin-up time, seek errors, spin retries, load cycles…) and a WD hard-disk model name now win over that guess.
+            var attrIds = r.AtaAttributes.Select(a => a.Id).ToHashSet();
+            int hddAttrs = new[] { 0x03, 0x07, 0x0A, 0xBF, 0xC1, 0xC8, 0xDC, 0xDD }.Count(attrIds.Contains);
+            int ssdAttrs = new[] { 0xA9, 0xAD, 0xB1, 0xB4, 0xCA, 0xE7, 0xE8, 0xE9 }.Count(attrIds.Contains);
+            bool wdHddModel = System.Text.RegularExpressions.Regex.IsMatch(d.Model ?? "", @"^(WDC\s+)?WD\d{3,5}[A-Z]{2,4}\b");
+            if (r.RotationRate <= 0 && ((hddAttrs >= 2 && ssdAttrs == 0) || wdHddModel)) kind = "HDD";
+            else if (r.RotationRate > 0) { kind = "HDD"; d.RotationRpm = r.RotationRate; }
             else if (r.RotationRate == 0 && d.Kind != "SSD") kind = "SSD";
             else if (r.RotationRate < 0 && r.AtaAttributes.Count > 0)
             {
