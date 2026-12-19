@@ -247,8 +247,9 @@ namespace SMDWin.Services
                 double totalGB = driveInfo.TotalSize / 1024.0 / 1024 / 1024;
                 double freePct = 100.0 * driveInfo.AvailableFreeSpace / driveInfo.TotalSize;
                 string detail = $"{freeGB:F1} GB free / {totalGB:F0} GB ({freePct:F0}%)";
-                if (freePct < 10) Warn($"System drive ({sysDrive}) low on space", $"{detail} — under 10% free can cause Windows Update failures, pagefile issues, and general slowdowns");
-                else if (freePct < 15) Warn($"System drive ({sysDrive}) getting full", $"{detail} — under the commonly recommended 15% free threshold");
+                // a large disk with lots of free GB is fine even under 10 % (2 TB at 8 % = 160 GB free)
+                if (freePct < 10 && freeGB < 40) Warn($"System drive ({sysDrive}) low on space", $"{detail} — under 10% free can cause Windows Update failures, pagefile issues, and general slowdowns");
+                else if (freePct < 15 && freeGB < 40) Warn($"System drive ({sysDrive}) getting full", $"{detail} — under the commonly recommended 15% free threshold");
                 else Ok($"System drive ({sysDrive})", detail);
             }
             catch (Exception ex) { Log($"  · Free disk space check unavailable: {ex.Message}"); }

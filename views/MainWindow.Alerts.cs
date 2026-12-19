@@ -233,6 +233,10 @@ namespace SMDWin.Views
                     if (drive.Type != System.IO.DriveType.Fixed) continue;
                     double freeGB = drive.FreeBytes / 1_073_741_824.0;
                     if (freeGB >= 2.0) continue;
+                    // small partitions (recovery, EFI, a 16 GB Optane/boot slice) are full on purpose — 2 GB free there is normal,
+                    // so only partitions of 20 GB and up, or a nearly full one (under 5 %), raise this alert
+                    double totalGB = drive.TotalBytes / 1_073_741_824.0;
+                    if (totalGB > 0 && totalGB < 20 && drive.FreeBytes >= drive.TotalBytes * 0.05) continue;
 
                     string msg = string.Format(_LS("Notif", "DiskSpaceMsg"), drive.Root, freeGB.ToString("F1"));
                     SendWindowsNotif(

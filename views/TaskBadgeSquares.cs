@@ -5,6 +5,9 @@ using SMDWin.Services;
 using Brush   = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using Pen     = System.Windows.Media.Pen;
+using Point   = System.Windows.Point;
+using Color   = System.Windows.Media.Color;
+using Size    = System.Windows.Size;
 
 namespace SMDWin.Views
 {
