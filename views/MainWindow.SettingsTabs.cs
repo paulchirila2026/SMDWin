@@ -393,55 +393,7 @@ namespace SMDWin.Views
 
         // ── The page columns ────────────────────────────────────────────────────
 
-        /// <summary>Two columns of cards on a wide page; below 1000 px the right column moves under the left one (one column).
-        /// Called on size / visibility.</summary>
-        private void LayoutSettingsColumns()
-        {
-            try
-            {
-                if (FindName("SettingsPageContent") is not FrameworkElement content || content.ActualWidth <= 0) return;
-                if (FindName("SetOverview") is not Grid ov) return;
-                bool one = content.ActualWidth < 1000;
-                ov.ColumnDefinitions[1].Width = new GridLength(one ? 0 : 14);
-                ov.ColumnDefinitions[2].Width = one ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-
-                // S173: the cards in rows, two by two, each pair the same height (as in System Health) — two independent
-                // columns left one card higher than the other. Advanced (with its sub-sections) takes the whole width.
-                var pairs = new (string L, string? R)[] { ("General", "Alerts"), ("Appearance", "Widget"), ("Advanced", null) };
-                foreach (var col in new[] { "SetColLeft", "SetColRight" })
-                    if (FindName(col) is System.Windows.Controls.Panel c)
-                    {
-                        foreach (var ch in c.Children.OfType<FrameworkElement>().ToList()) c.Children.Remove(ch);
-                        c.Visibility = Visibility.Collapsed;
-                    }
-                int needRows = one ? pairs.Length * 2 + 1 : pairs.Length + 1;
-                while (ov.RowDefinitions.Count < needRows) ov.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                int row = 0;
-                void Place(string name, int r, int c, int span)
-                {
-                    if (FindName("SetPanel" + name) is not FrameworkElement el) return;
-                    if (el.Parent is System.Windows.Controls.Panel old && !ReferenceEquals(old, ov)) old.Children.Remove(el);
-                    if (el.Parent == null) ov.Children.Add(el);
-                    Grid.SetRow(el, r); Grid.SetColumn(el, c); Grid.SetColumnSpan(el, span);
-                }
-                foreach (var (l, r) in pairs)
-                {
-                    if (one)
-                    {
-                        Place(l, row++, 0, 1);
-                        if (r != null) Place(r, row++, 0, 1);
-                    }
-                    else
-                    {
-                        Place(l, row, 0, r == null ? 3 : 1);
-                        if (r != null) Place(r, row, 2, 1);
-                        row++;
-                    }
-                }
-                if (FindName("SetLinksRow") is FrameworkElement links) Grid.SetRow(links, row);
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "LayoutSettingsColumns"); }
-        }
+        // the layout of the page (categories): MainWindow.SettingsLayout.cs → LayoutSettingsColumns
 
         // ── The tabs (buttons, as in Storage) and the choices in the "Look and charts" card ──
 
