@@ -104,6 +104,7 @@ namespace SMDWin.Views
                         if (row.Visibility != Visibility.Visible && row.Name == "PnlWorkshop") continue;
                         var spec = SettingsDefaults.FirstOrDefault(d => LogicalDescendants(row).OfType<FrameworkElement>().Any(f => f.Name == d.Control));
                         DecorateRow(row, spec, tabIcon, iconStyle, titleStyle, controlStyle);
+                        if (spec != null) _settingsMarkTag[spec.Control] = spec.Control == "ChkAutoSnapshotStress" && _snapshotMovedToAdvanced ? "Advanced" : tag;
                     }
                 }
                 // the card width follows the page (a scroll bar appearing changes it without resizing the window)
@@ -188,9 +189,10 @@ namespace SMDWin.Views
             }
             if (spec == null) return;
 
-            var dot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
-                                    ToolTip = PT("Changed from the default") };
-            dot.SetResourceReference(Shape.FillProperty, "AccentBrush");
+            // 19.12 (mockup): a word, not an unexplained dot; "Reset this section" on top puts the options back
+            var dot = new TextBlock { Text = PT("Changed"), FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 1, 0, 0),
+                                      VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, ToolTip = PT("Changed from the default") };
+            dot.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             line.Children.Insert(1, dot);
 
             var link = new TextBlock { Text = PT("Default"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand,
@@ -234,8 +236,9 @@ namespace SMDWin.Views
             {
                 bool changed = !IsSettingAtDefault(spec);
                 dot.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
-                link.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
+                link.Visibility = Visibility.Collapsed;   // one "Reset this section" per category instead of a link per row
             }
+            UpdateSettingsCategoryCounts();
         }
 
         private void ResetSettingToDefault(SetDefault spec)
@@ -262,6 +265,11 @@ namespace SMDWin.Views
         private void BuildSettingsAbout()
         {
             if (_settingsAboutBuilt || FindName("SetAboutHost") is not Border host) return;
+            BuildSettingsAboutInto(host);
+        }
+
+        private void BuildSettingsAboutInto(Border host)
+        {
             _settingsAboutBuilt = true;
             var rowStyle = TryFindResource("SetRow") as Style;
             var titleStyle = TryFindResource("SetRowTitle") as Style;

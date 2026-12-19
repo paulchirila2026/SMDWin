@@ -1795,6 +1795,13 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "start_up_language_and_units": "Démarrage, langue et unités",
+    "theme_style_charts_and_motion": "Thème, style, graphiques et animations",
+    "when_smd_win_should_warn_you": "Quand SMD Win doit avertir",
+    "version_updates_and_source_code": "Version, mises à jour et code source",
+    "reset_this_section": "Réinitialiser cette section",
+    "options_changed_from_the_default": "Options modifiées par rapport aux valeurs par défaut",
+    "changed": "Modifié",
     "an_old_driver_is_normal_on_older_hardware_right_click_search": "Un ancien pilote est normal sur du matériel ancien. Clic droit › Rechercher un pilote plus récent en ligne pour vérifier.",
     "serious": "Grave",
     "wi_fi_in_use": "Wi-Fi utilisé",

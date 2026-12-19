@@ -1795,6 +1795,13 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "start_up_language_and_units": "Start, Sprache und Einheiten",
+    "theme_style_charts_and_motion": "Design, Stil, Diagramme und Bewegung",
+    "when_smd_win_should_warn_you": "Wann SMD Win warnen soll",
+    "version_updates_and_source_code": "Version, Updates und Quellcode",
+    "reset_this_section": "Diesen Bereich zurücksetzen",
+    "options_changed_from_the_default": "Vom Standard geänderte Optionen",
+    "changed": "Geändert",
     "an_old_driver_is_normal_on_older_hardware_right_click_search": "Ein alter Treiber ist bei älterer Hardware normal. Rechtsklick › Neueren Treiber online suchen, um nach einem Update zu suchen.",
     "serious": "Schwerwiegend",
     "wi_fi_in_use": "Verwendetes WLAN",

@@ -1603,6 +1603,13 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "start_up_language_and_units": "Start-up, language and units",
+    "theme_style_charts_and_motion": "Theme, style, charts and motion",
+    "when_smd_win_should_warn_you": "When SMD Win should warn you",
+    "version_updates_and_source_code": "Version, updates and source code",
+    "reset_this_section": "Reset this section",
+    "options_changed_from_the_default": "Options changed from the default",
+    "changed": "Changed",
     "an_old_driver_is_normal_on_older_hardware_right_click_search": "An old driver is normal on older hardware. Right-click › Search newer driver online to check for an update.",
     "serious": "Serious",
     "wi_fi_in_use": "Wi-Fi in use",

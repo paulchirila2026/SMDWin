@@ -1603,6 +1603,13 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "start_up_language_and_units": "Pornire, limbă și unități",
+    "theme_style_charts_and_motion": "Temă, stil, grafice și mișcare",
+    "when_smd_win_should_warn_you": "Când să avertizeze SMD Win",
+    "version_updates_and_source_code": "Versiune, actualizări și cod sursă",
+    "reset_this_section": "Resetează secțiunea",
+    "options_changed_from_the_default": "Opțiuni schimbate față de implicit",
+    "changed": "Modificat",
     "an_old_driver_is_normal_on_older_hardware_right_click_search": "Un driver vechi e normal pe hardware mai vechi. Clic dreapta › Caută driver mai nou online, pentru o actualizare.",
     "serious": "Grav",
     "wi_fi_in_use": "Wi-Fi folosit",

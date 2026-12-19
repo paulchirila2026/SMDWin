@@ -44,12 +44,8 @@ namespace SMDWin.Views
         /// </summary>
         private void ShowSettingsTab(string tag)
         {
-            if (tag == "About") { try { new AboutWindow { Owner = this }.Show(); } catch (Exception ex) { AppLogger.Debug($"About: {ex.Message}"); } return; }
-            foreach (var t in SettingsTabTags)
-                if (FindName("SetPanel" + t) is FrameworkElement p) p.Visibility = Visibility.Visible;
-            if (FindName("PanelSettings") is ScrollViewer sv) sv.ScrollToTop();
-            if (FindName("SetPanel" + tag) is FrameworkElement target && tag != "General")
-                Dispatcher.BeginInvoke(new Action(() => target.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded);
+            // 19.12: one category at a time (MainWindow.SettingsLayout.cs)
+            SelectSettingsCategory(tag);
         }
 
         // ── Cautare ──────────────────────────────────────────────────────────────
@@ -81,6 +77,7 @@ namespace SMDWin.Views
                 }
             }
             if (q.Length < 2 || first == null || firstTab == null) return;
+            if (firstTab != _setCat) SelectSettingsCategory(firstTab);
             var target = first;
             Dispatcher.BeginInvoke(new Action(() => target.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded);
         }
