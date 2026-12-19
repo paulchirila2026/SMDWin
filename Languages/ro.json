@@ -1603,6 +1603,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "an_old_driver_is_normal_on_older_hardware_right_click_search": "Un driver vechi e normal pe hardware mai vechi. Clic dreapta › Caută driver mai nou online, pentru o actualizare.",
+    "serious": "Grav",
+    "wi_fi_in_use": "Wi-Fi folosit",
+    "not_used": "Nefolosit",
     "bar_charts": "Grafice cu bare",
     "the_small_charts_as_bars_instead_of_a_line": "Graficele mici ca bare în loc de linie",
     "0_gb_not_usable": "{0} GB nu pot fi folosiți",

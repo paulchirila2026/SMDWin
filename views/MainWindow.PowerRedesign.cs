@@ -474,14 +474,25 @@ namespace SMDWin.Views
                     // S171 (mockup "Power — reorganized"): the plan and the idle times on top; below, three equal cards —
                     // what keeps the PC awake · recent starts and stops (8 rows, it showed 2 squeezed under the idle card) ·
                     // start-up and shut-down. A desktop on a big screen also gets the power-use card.
+                    // 19.12: "Start-up and shut-down" goes under the idle times (the idle card was half empty next to the tall
+                    // plan card); the bottom row keeps fewer, wider cards, so their titles are no longer cut
                     var r0 = Row(0, 1, 1.35);
                     Put(r0, 0, _prPlanCard);
-                    Put(r0, 1, _prIdleCard);
-                    var r1 = !laptop && big ? Row(1, 1, 1, 1, 1) : Row(1, 1, 1, 1);
+                    var right = new Grid();
+                    right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                    if (_prIdleCard != null) right.Children.Add(_prIdleCard);
+                    if (_prStartupCard != null)
+                    {
+                        _prStartupCard.Margin = new Thickness(0, 12, 0, 0);
+                        Grid.SetRow(_prStartupCard, 1);
+                        right.Children.Add(_prStartupCard);
+                    }
+                    Put(r0, 1, right);
+                    var r1 = !laptop && big ? Row(1, 1, 1, 1) : Row(1, 1, 1);
                     Put(r1, 0, _prAwakeCard);
                     Put(r1, 1, _prEventsCard);
-                    Put(r1, 2, _prStartupCard);
-                    if (!laptop && big) Put(r1, 3, _prUseCard);
+                    if (!laptop && big) Put(r1, 2, _prUseCard);
                 }
                 else
                 {
@@ -496,7 +507,9 @@ namespace SMDWin.Views
 
                 if (_prDial != null) { _prDial.Height = huge ? 200 : _prShort ? 118 : 132; _prDial.Width = huge ? 340 : _prShort ? 200 : 225; }
                 if (_prUsePcLine != null) _prUsePcLine.Visibility = !laptop && !big ? Visibility.Visible : Visibility.Collapsed;
-                PlaceAdvancedPanel(huge);
+                // the detailed processor settings (Boost mode, state range, USB suspend) are for technicians: always behind the
+                // "Advanced settings" button, never open in the card (19.12)
+                PlaceAdvancedPanel(false);
                 RenderPowerCards();
                 FitPowerCards();
                 Dispatcher.BeginInvoke(new Action(FitEventsColumn), System.Windows.Threading.DispatcherPriority.Loaded);

@@ -195,7 +195,10 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="115"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Adapter" Margin="30,0,0,0"/><TextBlock Grid.Column="1" Text="State"/><TextBlock Grid.Column="2" Text="IP"/><TextBlock Grid.Column="3" Text="Speed" TextAlignment="Right"/>
                   </Grid>
-                  <ItemsControl x:Name="AdapterCardsPanel" Grid.Row="2" Margin="0,0,0,10">
+                  <DockPanel Grid.Row="2" LastChildFill="True">
+                  <!-- the Wi-Fi in use, in detail: fills the room left under a short adapter list (19.12) -->
+                  <Border x:Name="NetWifiDetails" DockPanel.Dock="Bottom" Visibility="Collapsed" Margin="0,0,0,10"/>
+                  <ItemsControl x:Name="AdapterCardsPanel" Margin="0,0,0,10" VerticalAlignment="Top">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <Border Background="{DynamicResource BgHoverBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,6" ToolTip="{Binding AdapterTooltip}">
@@ -217,6 +220,7 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  </DockPanel>
                   <!-- footer: how the internet sees this PC -->
                   <Border Grid.Row="3" Style="{StaticResource CompFootBand}">
                     <Grid>

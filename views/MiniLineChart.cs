@@ -92,7 +92,9 @@ namespace SMDWin.Views
         /// </summary>
         private void Glide(double steps, bool keepRunning = false)
         {
-            bool on = SMDWin.Services.SettingsService.Current?.EnableAnimations ?? false;
+            // bars do not slide: each reading is its own block, so the chart steps one bar at a time (19.12 — the new bar sat over
+            // its neighbour for the whole second of the slide)
+            bool on = (SMDWin.Services.SettingsService.Current?.EnableAnimations ?? false) && !Bars;
             if (keepRunning && steps <= 0 && on && IsVisible) return;
             var now = DateTime.UtcNow;
             double gapMs = _lastGlideUtc == DateTime.MinValue ? 1000 : (now - _lastGlideUtc).TotalMilliseconds;
@@ -212,7 +214,7 @@ namespace SMDWin.Views
         public void Push(double v)
         {
             if (!double.IsFinite(v)) return;
-            _vals.Add(v);
+            _vals.Add(v); _seq++;
             while (_vals.Count > Math.Max(2, Capacity) + HiddenPoints) _vals.RemoveAt(0);
             Glide(1);
             InvalidateVisual();
@@ -222,7 +224,7 @@ namespace SMDWin.Views
         public void Push(double v, double v2)
         {
             if (!double.IsFinite(v) || !double.IsFinite(v2)) return;
-            _vals.Add(v); _vals2.Add(v2);
+            _vals.Add(v); _vals2.Add(v2); _seq++;
             int cap = Math.Max(2, Capacity) + HiddenPoints;
             while (_vals.Count > cap) _vals.RemoveAt(0);
             while (_vals2.Count > cap) _vals2.RemoveAt(0);
@@ -244,9 +246,14 @@ namespace SMDWin.Views
             for (int i = Math.Max(0, v.Count - cap); i < v.Count; i++) _vals.Add(double.IsFinite(v[i]) ? v[i] : keepGaps ? double.NaN : 0);
             if (v2 != null)
                 for (int i = Math.Max(0, v2.Count - cap); i < v2.Count; i++) _vals2.Add(double.IsFinite(v2[i]) ? v2[i] : keepGaps ? double.NaN : 0);
+            _seq += Math.Max(0, newPoints);
             Glide(newPoints, keepRunning);
             InvalidateVisual();
         }
+
+        /// <summary>The position of the newest point in a count that only grows: bars grouped by it keep the same groups from
+        /// one reading to the next (grouped from the right edge they would change on every reading and flicker).</summary>
+        private long _seq;
 
         private long _shownBucket = long.MinValue;
         private int _shownBucketSeconds;
@@ -277,6 +284,7 @@ namespace SMDWin.Views
             _marksB = markSeriesB >= 0 ? SMDWin.Services.SeriesRuns.Buckets(history.Window(markSeriesB, take), end, bucket) : null;
             // no new point (a read in the same second / the same group of seconds): the slide in progress continues
             SetData(first, second, added is >= 1 and <= 3 ? (int)added : 0, keepGaps: true, keepRunning: !reset && added == 0);
+            _seq = lastBucket;
         }
 
         /// <summary>
@@ -463,25 +471,43 @@ namespace SMDWin.Views
 
             if (Bars)
             {
-                // one bar per reading; when they would be thinner than 3 px, the highest of a few neighbours makes one bar
+                // one bar per reading; when bars would be narrower than 5 px (a long window on a wide chart: 300 bars), the
+                // highest of a few neighbours makes one bar. Groups follow the growing count (_seq), so they stay put.
                 double slot = (W - 4) / (Capacity - 1);
-                int step = Math.Max(1, (int)Math.Ceiling(3.0 / Math.Max(0.1, slot)));
+                int step = Math.Max(1, (int)Math.Ceiling(5.0 / Math.Max(0.1, slot)));
                 double bw = Math.Max(1.5, slot * step * 0.72);
-                var brush = res.Line.Brush;
                 int n = _vals.Count;
-                for (int i = n - 1; i >= 0; i -= step)
+                // the stress test marks (series A, tinted) and the slow-down marks (series B), matched from the right end
+                bool Marked(List<double>? marks, int i)
                 {
-                    double v = double.NaN;
-                    for (int k = i; k > i - step && k >= 0; k--)
-                        if (double.IsFinite(_vals[k])) v = double.IsFinite(v) ? Math.Max(v, _vals[k]) : _vals[k];
-                    if (!double.IsFinite(v)) continue;
-                    double x = X(i, n), y = i == n - 1 ? HeadY(_vals, i, _headFrom) : Y(v);
-                    double hgt = Math.Max(1, bot - y);
-                    dc.DrawRoundedRectangle(brush, null, new Rect(x - bw, y, bw, hgt), Math.Min(2, bw / 2), Math.Min(2, bw / 2));
+                    if (marks == null || marks.Count == 0) return false;
+                    int j = i + marks.Count - n;
+                    return j >= 0 && j < marks.Count && double.IsFinite(marks[j]) && marks[j] > 0.5;
+                }
+                bool tint = _hasMarkSeries && ShowMarksA && TintMarksA;
+                double r = Math.Min(2, bw / 2);
+                long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+                int iNewest = n - 1;
+                while (iNewest >= 0)
+                {
+                    long g = FloorDiv(_seq - (n - 1 - iNewest), step);
+                    double v = double.NaN; bool red = false;
+                    int i = iNewest;
+                    for (; i >= 0 && FloorDiv(_seq - (n - 1 - i), step) == g; i--)
+                    {
+                        if (double.IsFinite(_vals[i])) v = double.IsFinite(v) ? Math.Max(v, _vals[i]) : _vals[i];
+                        if (tint && Marked(_marksA, i)) red = true;
+                    }
+                    if (double.IsFinite(v))
+                    {
+                        double x = X(iNewest, n), y = Y(v);
+                        dc.DrawRoundedRectangle(red ? res.Crit : res.Line.Brush, null, new Rect(x - bw, y, bw, Math.Max(1, bot - y)), r, r);
+                    }
+                    iNewest = i;
                 }
                 if (_vals2.Count >= 2)
                 {
-                    Point Q2(int i) => new(X(i, _vals2.Count), HeadY(_vals2, i, _headFrom2));
+                    Point Q2(int i) => new(X(i, _vals2.Count), Y(_vals2[i]));
                     var l2b = new StreamGeometry();
                     using (var c2 = l2b.Open())
                         foreach (var (a, b) in SMDWin.Services.SeriesRuns.Finite(_vals2))
@@ -493,7 +519,25 @@ namespace SMDWin.Views
                     l2b.Freeze();
                     dc.DrawGeometry(null, res.Line2, l2b);
                 }
+                if (markStrip)
+                {
+                    // the same strips as the line mode: slow-down (orange) and an untinted test (red) on the bottom edge
+                    void Strip(List<double>? marks, Pen pen, double y)
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            if (!Marked(marks, i)) continue;
+                            int j = i; while (j + 1 < n && Marked(marks, j + 1)) j++;
+                            double x0 = X(i, n) - bw, x1 = X(j, n);
+                            dc.DrawLine(pen, new Point(x0, y), new Point(Math.Max(x1, x0 + 2), y));
+                            i = j;
+                        }
+                    }
+                    if (ShowMarksB) Strip(_marksB, res.MarkWarn, H - 5.5);
+                    if (ShowMarksA && !TintMarksA) Strip(_marksA, res.MarkCrit, H - 1.5);
+                }
                 dc.Pop();
+                DrawScaleLabel(dc, hi, top, W);
                 return;
             }
 

@@ -1795,6 +1795,10 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "an_old_driver_is_normal_on_older_hardware_right_click_search": "Ein alter Treiber ist bei älterer Hardware normal. Rechtsklick › Neueren Treiber online suchen, um nach einem Update zu suchen.",
+    "serious": "Schwerwiegend",
+    "wi_fi_in_use": "Verwendetes WLAN",
+    "not_used": "Nicht verwendet",
     "bar_charts": "Balkendiagramme",
     "the_small_charts_as_bars_instead_of_a_line": "Die kleinen Diagramme als Balken statt Linie",
     "0_gb_not_usable": "{0} GB nicht nutzbar",

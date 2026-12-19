@@ -1795,6 +1795,10 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "an_old_driver_is_normal_on_older_hardware_right_click_search": "Un ancien pilote est normal sur du matériel ancien. Clic droit › Rechercher un pilote plus récent en ligne pour vérifier.",
+    "serious": "Grave",
+    "wi_fi_in_use": "Wi-Fi utilisé",
+    "not_used": "Non utilisé",
     "bar_charts": "Graphiques en barres",
     "the_small_charts_as_bars_instead_of_a_line": "Les petits graphiques en barres au lieu d'une ligne",
     "0_gb_not_usable": "{0} Go inutilisables",

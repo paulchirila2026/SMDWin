@@ -82,9 +82,11 @@ namespace SMDWin.Views
 
             // The row in the ADAPTERS table (Network B)
             public bool   HasGateway => Status == "Up" && Gateway != "—" && !string.IsNullOrWhiteSpace(Gateway);
-            public string StateLabel => SMDWin.Services.LiteralTexts.Translate(Status == "Up" ? (HasGateway ? "In use" : "Up") : Type == "Ethernet" ? "Cable unplugged" : "Disconnected");
+            // "Up" with no address (a Bluetooth PAN nobody uses, a virtual adapter) is not in use: grey, so it does not look active
+            public bool   UpButIdle => Status == "Up" && !HasGateway && (string.IsNullOrWhiteSpace(IpAddress) || IpAddress == "—" || IpAddress.StartsWith("169.254."));
+            public string StateLabel => SMDWin.Services.LiteralTexts.Translate(Status == "Up" ? (HasGateway ? "In use" : UpButIdle ? "Not used" : "Up") : Type == "Ethernet" ? "Cable unplugged" : "Disconnected");
             public System.Windows.Media.Brush? StateBrush => Application.Current?.TryFindResource(
-                Status == "Up" ? "StatusOkBrush" : Type == "Ethernet" ? "StatusWarningBrush" : "TextSecondaryBrush") as System.Windows.Media.Brush;
+                Status == "Up" ? (UpButIdle ? "TextSecondaryBrush" : "StatusOkBrush") : Type == "Ethernet" ? "StatusWarningBrush" : "TextSecondaryBrush") as System.Windows.Media.Brush;
             public string SubLine => !string.IsNullOrEmpty(Ssid) ? $"{Type} · {Ssid}{(string.IsNullOrEmpty(Signal) ? "" : " · " + Signal)}" : Type;
             public string AdapterTooltip => $"MAC {MacAddress}\nGateway {Gateway}\nDNS {Dns}"
                 + (string.IsNullOrEmpty(Ipv6) ? "" : $"\nIPv6 {Ipv6}")
@@ -374,6 +376,8 @@ namespace SMDWin.Views
                     }).ToList();
                     cards = cards.OrderByDescending(c => c.HasGateway).ThenByDescending(c => c.Status == "Up").ToList();
                     AdapterCardsPanel.ItemsSource = cards;
+                    _netAdapterRows = cards.Count;
+                    BuildWifiDetails(wifiNow);
                     if (TxtNetAdaptersSub != null)
                         TxtNetAdaptersSub.Text = string.Format(LanguageService.S("Network", "AdaptersFoundInUseFmt", "{0} found · {1} in use"), cards.Count, cards.Count(c => c.HasGateway));
                     _ = CheckNetChainAsync();

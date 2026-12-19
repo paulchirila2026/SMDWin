@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -38,6 +39,26 @@ namespace SMDWin.Views
 
         // ── The progress line + time left ─────────────────────────────────────
 
+        /// <summary>While a test runs, the dial and the time line sit together in the middle of the column (19.12: the dial
+        /// stayed centred and "running · 0:05" went to the very bottom, with a large gap between them).</summary>
+        private static void PlaceRunBox(StackPanel box, bool on)
+        {
+            if (box.Parent is not Grid col) return;
+            var dial = col.Children.OfType<Viewbox>().FirstOrDefault();
+            if (dial == null) return;
+            if (!on)
+            {
+                dial.ClearValue(FrameworkElement.VerticalAlignmentProperty); dial.ClearValue(FrameworkElement.MarginProperty);
+                box.ClearValue(FrameworkElement.VerticalAlignmentProperty); box.ClearValue(FrameworkElement.MarginProperty);
+                return;
+            }
+            double H = col.ActualHeight, D = dial.ActualHeight, B = box.ActualHeight > 0 ? box.ActualHeight : 22;
+            if (H <= 0 || D <= 0) return;
+            double top = Math.Max(0, (H - (D + 8 + B)) / 2);
+            dial.VerticalAlignment = VerticalAlignment.Top; dial.Margin = new Thickness(0, top, 0, 0);
+            box.VerticalAlignment = VerticalAlignment.Top; box.Margin = new Thickness(0, top + D + 8, 0, 0);
+        }
+
         private void StSetRunBox(string prefix, bool on, DateTime? startUtc)
         {
             if (FindName(prefix + "RunBox") is not StackPanel box) return;
@@ -45,9 +66,11 @@ namespace SMDWin.Views
             {
                 if (box.Visibility != Visibility.Collapsed) box.Visibility = Visibility.Collapsed;
                 if (FindName(prefix + "RunFill") is Border f0) SetFill(f0, 0, false);
+                PlaceRunBox(box, false);
                 return;
             }
             box.Visibility = Visibility.Visible;
+            PlaceRunBox(box, true);
             var now = DateTime.UtcNow;
             var text = FindName("Txt" + prefix + "RunLeft") as TextBlock;
             var fill = FindName(prefix + "RunFill") as Border;

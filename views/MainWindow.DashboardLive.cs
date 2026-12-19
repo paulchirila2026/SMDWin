@@ -830,7 +830,8 @@ namespace SMDWin.Views
             // reading, with no in-between frames.
             // S141: the glide only at fast reads (about 1 s); at 2-3 s the charts simply step once per reading (less CPU, and
             // a slow glide one reading behind did not look better than plain steps).
-            bool glideAllowed = SettingsService.Current.EnableAnimations && _dashGlideMs <= 1600;
+            // bars never glide: one bar per reading, stepping (19.12)
+            bool glideAllowed = SettingsService.Current.EnableAnimations && _dashGlideMs <= 1600 && !MiniLineChart.Bars;
             if (glideAllowed && _dashGlideStartUtc != DateTime.MinValue)
                 phase = Math.Max(0, 1 - (DateTime.UtcNow - _dashGlideStartUtc).TotalMilliseconds / _dashGlideMs);
             if (phase > 0 && !IsActive)
@@ -1246,6 +1247,28 @@ namespace SMDWin.Views
 
                     var lineCol = (linePen.Brush as SolidColorBrush)?.Color
                                   ?? WpfColor.FromRgb(79, 138, 240);
+
+                    // Settings › Bar charts: the main series as bars, the same rule as MiniLineChart (bars at least 5 px wide,
+                    // neighbours grouped by their highest value); the second series stays a line
+                    if (MiniLineChart.Bars && ReferenceEquals(data, raw))
+                    {
+                        int n = data.Length;
+                        if (n < 2) return;
+                        double slot = cW / (n - 1);
+                        int stepB = Math.Max(1, (int)Math.Ceiling(5.0 / Math.Max(0.1, slot)));
+                        double bw = Math.Max(1.5, slot * stepB * 0.72), rr = Math.Min(2, bw / 2);
+                        for (int i = n - 1; i >= 0; i -= stepB)
+                        {
+                            float v = float.NaN;
+                            for (int k = i; k > i - stepB && k >= 0; k--)
+                                if (float.IsFinite(data[k])) v = float.IsFinite(v) ? Math.Max(v, data[k]) : data[k];
+                            if (!float.IsFinite(v)) continue;
+                            double x = pL + (double)i / (n - 1) * cW;
+                            double y = pT + cH - Math.Clamp((v - yMin) / range, 0.0, 1.0) * cH;
+                            dc.DrawRoundedRectangle(linePen.Brush, null, new System.Windows.Rect(x - bw, y, bw, Math.Max(1, pT + cH - y)), rr, rr);
+                        }
+                        return;
+                    }
 
                     void DrawRun(System.Collections.Generic.List<System.Windows.Point> pts)
                     {

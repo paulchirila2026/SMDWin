@@ -184,7 +184,9 @@ namespace SMDWin.Views
                               Risk: g.Any(x => x.HasRiskFlag), Pid: g.First().Pid))
                 .OrderByDescending(x => x.Count).ToList();
             int appCount = top.Count, connCount = top.Sum(x => x.Count);
-            top = top.Take(7).ToList();
+            // as many rows as sit beside the Adapters card (its rows + the Wi-Fi details), the rest under "All apps" (19.12)
+            int fit = Math.Clamp(_netAdapterRows + (NetWifiDetails?.Visibility == Visibility.Visible ? 3 : 1), 3, 7);
+            top = top.Take(fit).ToList();
 
             var root = new StackPanel();
             var head = new Grid { Margin = new Thickness(0, 0, 0, 10) };
@@ -269,6 +271,43 @@ namespace SMDWin.Views
                 root.Children.Add(box);
             }
             NetTopAppsCard.Child = root;
+        }
+
+        private int _netAdapterRows = 3;
+
+        /// <summary>The Wi-Fi in use, as a row of facts under the adapters: signal, band and channel, link speed, security.</summary>
+        private void BuildWifiDetails(SMDWin.Services.WifiInfo? w)
+        {
+            if (NetWifiDetails == null) return;
+            if (w == null || !w.IsConnected) { NetWifiDetails.Visibility = Visibility.Collapsed; return; }
+            var grid = new Grid();
+            var facts = new List<(string Key, string Val, string Brush)>
+            {
+                (PT("Signal"), (w.SignalPct > 0 ? $"{w.SignalPct}%" : "—") + (w.Rssi < 0 ? $" · {w.Rssi} dBm" : ""),
+                    w.Rssi != 0 && w.Rssi < -75 ? "StatusWarningBrush" : "TextPrimaryBrush"),
+                (PT("Band"), string.IsNullOrEmpty(w.Band) ? "—" : w.Band + (w.Channel > 0 ? " · " + PT("channel {0}", w.Channel) : ""), "TextPrimaryBrush"),
+                (PT("Link speed"), w.LinkMbps > 0 ? $"{w.LinkMbps} Mbps" : "—", "TextPrimaryBrush"),
+                (PT("Security"), string.IsNullOrEmpty(w.Security) ? "—" : w.Security,
+                    w.Security.Contains("Open", StringComparison.OrdinalIgnoreCase) || w.Security.Contains("WEP", StringComparison.OrdinalIgnoreCase) ? "StatusWarningBrush" : "TextPrimaryBrush"),
+            };
+            for (int i = 0; i < facts.Count; i++)
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var sp = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+                var k = new TextBlock { Text = facts[i].Key, FontSize = Ui.FontXS };
+                k.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                var v = new TextBlock { Text = facts[i].Val, FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = facts[i].Val };
+                v.SetResourceReference(TextBlock.ForegroundProperty, facts[i].Brush);
+                sp.Children.Add(k); sp.Children.Add(v);
+                Grid.SetColumn(sp, i); grid.Children.Add(sp);
+            }
+            var head = new TextBlock { Text = PT("Wi-Fi in use") + (string.IsNullOrEmpty(w.Ssid) ? "" : " · " + w.Ssid), FontSize = Ui.FontS, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+            head.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            var box = new StackPanel();
+            box.Children.Add(head); box.Children.Add(grid);
+            NetWifiDetails.Child = new Border { Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Child = box };
+            ((Border)NetWifiDetails.Child).SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            NetWifiDetails.Visibility = Visibility.Visible;
         }
 
         internal void OpenLanSpeed_Click(object s, RoutedEventArgs e)       => ShowNetTool("LanSpeed", null);

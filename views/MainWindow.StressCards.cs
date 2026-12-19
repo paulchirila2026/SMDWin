@@ -319,6 +319,9 @@ namespace SMDWin.Views
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
                     string exe = string.IsNullOrWhiteSpace(p.ExeName) ? p.DisplayName : p.ExeName;
                     if (exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe = exe[..^4];
+                    // while a test runs, SMDWin's own load is the test: said so, so a client does not think the app hogs the PC
+                    bool self = exe.Equals("SMDWin", StringComparison.OrdinalIgnoreCase) && (_cpuStress.Running || _gpuStress.IsRunning);
+                    if (self) exe = PT("SMDWin (stress test)");
                     var n = RamTxt(exe + (p.InstanceCount > 1 ? $" · {p.InstanceCount}" : ""), Ui.FontM, "TextPrimaryBrush");
                     n.VerticalAlignment = VerticalAlignment.Center; n.Margin = new Thickness(0, 0, 10, 0); n.ToolTip = p.DisplayName;
                     row.Children.Add(n);

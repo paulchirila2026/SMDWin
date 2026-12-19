@@ -9,14 +9,35 @@ namespace SMDWin.Views.Pages
         {
             InitializeComponent();
             _ready = true;
-            ApplyTopProcCollapsed(SMDWin.Services.SettingsService.Current.StressTopProcCollapsed);
+            var st = SMDWin.Services.SettingsService.Current;
+            if (st.StressTopProcManual) ApplyTopProcCollapsed(st.StressTopProcCollapsed);
+            SizeChanged += (_, _) => ApplyAutoTopProc();
+            Loaded += (_, _) => ApplyAutoTopProc();
+        }
+
+        /// <summary>Until the user chooses, Top processes is hidden on short windows (under ~1000 px): the sensors are what
+        /// this page is for (Paul, 19.12). Re-evaluated when the window is resized.</summary>
+        private void ApplyAutoTopProc()
+        {
+            try
+            {
+                var s = SMDWin.Services.SettingsService.Current;
+                if (s.StressTopProcManual) return;
+                var win = System.Windows.Window.GetWindow(this);
+                if (win == null || win.ActualHeight <= 0) return;
+                bool collapse = win.ActualHeight < 1000;
+                if (collapse == (StressTopList.Visibility != System.Windows.Visibility.Visible)) return;
+                ApplyTopProcCollapsed(collapse);
+            }
+            catch (System.Exception ex) { SMDWin.Services.AppLogger.Swallowed(ex); }
         }
 
         /// <summary>Top processes folds to its title (a click on it), so the sensor table gets the whole column.</summary>
         private void TopProcHeader_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            bool collapsed = !SMDWin.Services.SettingsService.Current.StressTopProcCollapsed;
+            bool collapsed = StressTopList.Visibility == System.Windows.Visibility.Visible;
             SMDWin.Services.SettingsService.Current.StressTopProcCollapsed = collapsed;
+            SMDWin.Services.SettingsService.Current.StressTopProcManual = true;
             ApplyTopProcCollapsed(collapsed);
             try { SMDWin.Services.SettingsService.Save(); } catch (System.Exception ex) { SMDWin.Services.AppLogger.Swallowed(ex); }
         }

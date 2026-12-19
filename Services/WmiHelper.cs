@@ -106,7 +106,7 @@ namespace SMDWin.Services
         // Win32_PnPSignedDriver — only fields we actually use
         public const string PnpSignedDriverQuery =
             "SELECT InfName,DeviceName,DriverVersion,Manufacturer,DriverDate," +
-            "IsSigned,DeviceClass FROM Win32_PnPSignedDriver";
+            "IsSigned,DeviceClass,DeviceID FROM Win32_PnPSignedDriver";
 
         // Win32_PnPEntity — only fields we use
         public const string PnpEntityQuery =

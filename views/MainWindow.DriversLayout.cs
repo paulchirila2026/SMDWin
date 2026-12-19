@@ -53,6 +53,9 @@ namespace SMDWin.Views
             if (IsVirtualDevice(d)) return false;
             string cat = GetSimplifiedCategory(d);
             if (!_importantCategories.Contains(cat)) return false;
+            // speakers, microphone, S/PDIF, a monitor's HDMI sound: outputs of the sound card, not components (19.12: 8 audio
+            // rows on an iMac); they stay under Other devices
+            if ((d.DeviceClass ?? "").Equals("AudioEndpoint", StringComparison.OrdinalIgnoreCase)) return false;
             // Bluetooth: only the adapter (the services under it share the class)
             if ((d.DeviceClass ?? "").Equals("Bluetooth", StringComparison.OrdinalIgnoreCase)
                 && (d.Manufacturer ?? "").Equals("Microsoft", StringComparison.OrdinalIgnoreCase)) return false;
@@ -183,8 +186,10 @@ namespace SMDWin.Views
         private FrameworkElement DeviceRow(DeviceManagerEntry d, bool problem)
         {
             var g = new Grid { MinHeight = 30 };
-            foreach (var w in new[] { 26.0, -1, 170, 150, 120 })   // S173: no "⋯" column (the right-click menu has every action)
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
+            // S173: no "⋯" column (the right-click menu has every action). 19.12: version and date take a share of the width
+            // instead of sitting squeezed at the right edge with an empty middle
+            foreach (var w in new[] { 26.0, -2.2, -1, -1, 110 })
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(-w, GridUnitType.Star) : new GridLength(w), MinWidth = w == -1 ? 130 : 0 });
 
             string cat = GetSimplifiedCategory(d);
             var icon = new System.Windows.Shapes.Path
@@ -223,7 +228,10 @@ namespace SMDWin.Views
                 if (years >= 3)
                 {
                     var age = new TextBlock { Text = "  " + PT("{0} years old", (int)years), FontSize = Ui.FontXS };
-                    age.SetResourceReference(TextBlock.ForegroundProperty, years >= 6 ? "StatusProblemBrush" : "StatusCheckBrush");
+                    // neutral: on old hardware the last driver ever made is simply old (19.12: "13 years old" in red on an iMac);
+                    // whether a newer one exists is what the right-click search answers
+                    age.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    age.ToolTip = PT("An old driver is normal on older hardware. Right-click › Search newer driver online to check for an update.");
                     datePanel.Children.Add(age);
                 }
             }

@@ -1349,5 +1349,86 @@
       "Citirea raportului pentru „bad sectors” sau fișiere reparate.",
       "Verificarea stării SMART pe pagina Disk."
     ]
+  },
+  "Microsoft-Windows-CertificateServicesClient-AutoEnrollment|64": {
+    "title": "Certificatul local expiră",
+    "meaning": "Un certificat păstrat pe acest PC expiră sau a expirat. Pe un PC de acasă e de obicei rămas de la un program sau de la o configurare veche de firmă și nu face niciun rău.",
+    "steps": [
+      "Dacă PC-ul face parte dintr-o rețea de firmă, se anunță departamentul IT.",
+      "Acasă: nu e nimic de făcut."
+    ]
+  },
+  "Microsoft-Windows-Time-Service|52": {
+    "title": "Ceasul a fost corectat cu mult",
+    "meaning": "Windows a schimbat ora cu o diferență mare. Se întâmplă des pe PC-uri care rulează și macOS sau Linux (acestea țin ceasul în alt fus orar) sau când bateria CMOS e slabă și ceasul se resetează cât PC-ul e oprit.",
+    "steps": [
+      "Dual boot (iMac, Linux): ambele sisteme setate să țină ceasul la fel.",
+      "Ora e greșită după fiecare oprire: se schimbă bateria CMOS de pe placa de bază."
+    ]
+  },
+  "Application Error|1005": {
+    "title": "Programul nu a putut deschide un fișier",
+    "meaning": "Windows nu a putut deschide un fișier de care avea nevoie un program (lipsă, blocat sau pe un disc care nu mai e conectat), așa că programul s-a oprit. Mesajul numește fișierul.",
+    "steps": [
+      "Se reinstalează sau se repară programul din mesaj.",
+      "Dacă fișierul e pe alt disc sau în rețea, se verifică dacă e conectat."
+    ]
+  },
+  "Bonjour Service|100": {
+    "title": "Bonjour: un mesaj de rețea neobișnuit",
+    "meaning": "Serviciul Bonjour de la Apple (instalat cu iTunes, iCloud sau imprimante) a primit un mesaj greșit de la alt dispozitiv din rețea. Nu face rău.",
+    "steps": [
+      "Nu e nimic de făcut. Dacă se repetă des și Bonjour nu e folosit, se poate dezinstala."
+    ]
+  },
+  "Microsoft-Windows-Kernel-EventTracing|2": {
+    "title": "O sesiune de jurnalizare nu a pornit",
+    "meaning": "Windows nu a putut porni una dintre sesiunile interne de jurnalizare, de obicei pentru că rula deja. Nu face rău.",
+    "steps": [
+      "Nu e nimic de făcut."
+    ]
+  },
+  "Microsoft-Windows-User Profiles Service|1534": {
+    "title": "Notificare de profil eșuată",
+    "meaning": "O componentă nu a răspuns la conectarea sau deconectarea unui utilizator. Foarte des întâlnit și fără efect.",
+    "steps": [
+      "Nu e nimic de făcut."
+    ]
+  },
+  "Microsoft-Windows-AppModel-Runtime|69": {
+    "title": "O setare a unei aplicații Store nu s-a aplicat",
+    "meaning": "O aplicație din Microsoft Store nu a putut aplica o setare. Nu face rău, decât dacă aceeași aplicație nu se mai deschide.",
+    "steps": [
+      "Dacă o aplicație nu se deschide: se repară sau se resetează din Setări Windows › Aplicații."
+    ]
+  },
+  "Microsoft-Windows-Search|3104": {
+    "title": "Windows Search nu a putut folosi un contor",
+    "meaning": "Windows Search nu și-a putut pregăti contoarele de performanță. Căutarea funcționează în continuare.",
+    "steps": [
+      "Nu e nimic de făcut."
+    ]
+  },
+  "Microsoft-Windows-RestartManager|10010": {
+    "title": "O aplicație nu a putut fi repornită după o actualizare",
+    "meaning": "În timpul unei actualizări, Windows nu a putut închide și reporni un program. Actualizarea se termină de obicei după următoarea repornire.",
+    "steps": [
+      "Se repornește PC-ul dacă o actualizare cere asta."
+    ]
+  },
+  "Microsoft-Windows-Defrag|257": {
+    "title": "Optimizarea discului nu a rulat",
+    "meaning": "Optimizarea programată (defragmentare la HDD, TRIM la SSD) nu a putut rula pe un disc, adesea pentru că discul nu e acceptat sau sistemul de fișiere are erori.",
+    "steps": [
+      "Se rulează o dată manual „Optimizare unități”.",
+      "Dacă apar erori de sistem de fișiere: se rulează „chkdsk X: /f”."
+    ]
+  },
+  "Microsoft-Windows-Store|8002": {
+    "title": "Actualizarea unei aplicații Store a eșuat",
+    "meaning": "Microsoft Store nu a putut actualiza o aplicație. Încearcă din nou singur.",
+    "steps": [
+      "Nu e nimic de făcut, decât dacă aplicația nu mai merge; atunci se actualizează din Store."
+    ]
   }
 }

@@ -210,6 +210,7 @@ namespace SMDWin.Services
                     {
                         Name = obj["InfName"]?.ToString() ?? name,
                         DisplayName = name,
+                        DeviceId = obj["DeviceID"]?.ToString() ?? "",
                         Version = obj["DriverVersion"]?.ToString() ?? "n/a",
                         Provider = obj["Manufacturer"]?.ToString() ?? "n/a",
                         Date = FormatDate(obj["DriverDate"]?.ToString()),
@@ -319,9 +320,11 @@ namespace SMDWin.Services
                     var signed = GetSignedDriverInfo();
                     foreach (var d in signed)
                     {
-                        var existing = results.Find(r =>
-                            r.Name.Equals(d.DisplayName, StringComparison.OrdinalIgnoreCase) ||
-                            r.Name.Equals(d.Name, StringComparison.OrdinalIgnoreCase));
+                        // by device ID first: two devices with the same name (a graphics card seen once with an old driver, two
+                        // audio outputs) took the version in turn, and the one shown stayed "—" (GT 755M, 19.12)
+                        var existing = (d.DeviceId.Length > 0 ? results.Find(r => r.DeviceId.Equals(d.DeviceId, StringComparison.OrdinalIgnoreCase)) : null)
+                            ?? results.Find(r => string.IsNullOrEmpty(r.Version) &&
+                                (r.Name.Equals(d.DisplayName, StringComparison.OrdinalIgnoreCase) || r.Name.Equals(d.Name, StringComparison.OrdinalIgnoreCase)));
                         if (existing != null)
                         {
                             existing.Version  = d.Version;

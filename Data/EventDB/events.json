@@ -57,7 +57,7 @@
       "If the module is a driver/overlay DLL, update or remove it.",
       "Frequent crashes in many apps: test RAM."
     ],
-    "page": "Apps"
+    "page": "Crash"
   },
   {
     "provider": "Application Hang",
@@ -2869,5 +2869,139 @@
       "Check SMART on the Disk page."
     ],
     "page": "Disk"
+  },
+  {
+    "provider": "Microsoft-Windows-CertificateServicesClient-AutoEnrollment",
+    "id": 64,
+    "log": "Application",
+    "severity": "routine",
+    "title": "Local certificate is expiring",
+    "meaning": "A certificate stored on this PC is about to expire or has expired. On a home PC this is usually a leftover from a program or an old company setup and does no harm.",
+    "steps": [
+      "If the PC belongs to a company network, tell the IT department.",
+      "At home: nothing to do."
+    ]
+  },
+  {
+    "provider": "Microsoft-Windows-Time-Service",
+    "aliases": [
+      "Time-Service"
+    ],
+    "id": 52,
+    "log": "System",
+    "severity": "watch",
+    "title": "Clock was corrected by a large amount",
+    "meaning": "Windows changed the time by a large offset. Common on PCs that also run macOS or Linux (they keep the clock in a different time zone), or when the CMOS battery is weak and the clock resets while the PC is off.",
+    "steps": [
+      "Dual boot (iMac, Linux): set both systems to keep the clock the same way.",
+      "The time is wrong after every power-off: replace the CMOS battery on the motherboard."
+    ]
+  },
+  {
+    "provider": "Application Error",
+    "aliases": [
+      "Microsoft-Windows-Application Error"
+    ],
+    "id": 1005,
+    "log": "Application",
+    "severity": "watch",
+    "title": "Program could not open one of its files",
+    "meaning": "Windows could not open a file a program needed (missing, locked, or on a drive that is gone), so the program stopped. The message names the file.",
+    "steps": [
+      "Reinstall or repair the program named in the message.",
+      "If the file is on another drive or a network share, check that it is connected."
+    ],
+    "page": "Apps"
+  },
+  {
+    "provider": "Bonjour Service",
+    "id": 100,
+    "log": "Application",
+    "severity": "routine",
+    "title": "Bonjour: an unusual network message",
+    "meaning": "Apple's Bonjour service (installed with iTunes, iCloud or printers) received a malformed message from another device on the network. Harmless.",
+    "steps": [
+      "Nothing to do. If it repeats a lot and Bonjour is not needed, it can be uninstalled."
+    ]
+  },
+  {
+    "provider": "Microsoft-Windows-Kernel-EventTracing",
+    "id": 2,
+    "log": "System",
+    "severity": "routine",
+    "title": "A trace session could not start",
+    "meaning": "Windows could not start one of its internal logging sessions, usually because it was already running. Harmless.",
+    "steps": [
+      "Nothing to do."
+    ]
+  },
+  {
+    "provider": "Microsoft-Windows-User Profiles Service",
+    "id": 1534,
+    "log": "Application",
+    "severity": "routine",
+    "title": "Profile notification failed",
+    "meaning": "A component did not answer when a user signed in or out. Very common and harmless.",
+    "steps": [
+      "Nothing to do."
+    ]
+  },
+  {
+    "provider": "Microsoft-Windows-AppModel-Runtime",
+    "id": 69,
+    "log": "Application",
+    "severity": "routine",
+    "title": "Store app setting could not be applied",
+    "meaning": "A Microsoft Store app could not apply one of its settings. Harmless unless the same app keeps failing to open.",
+    "steps": [
+      "If an app does not open: repair or reset it in Windows Settings › Apps."
+    ],
+    "page": "Apps"
+  },
+  {
+    "provider": "Microsoft-Windows-Search",
+    "id": 3104,
+    "log": "Application",
+    "severity": "routine",
+    "title": "Windows Search could not use a performance counter",
+    "meaning": "Windows Search could not set up its performance counters. Search still works.",
+    "steps": [
+      "Nothing to do."
+    ]
+  },
+  {
+    "provider": "Microsoft-Windows-RestartManager",
+    "id": 10010,
+    "log": "Application",
+    "severity": "routine",
+    "title": "An app could not be restarted after an update",
+    "meaning": "While installing an update, Windows could not close and restart a program. The update usually finishes after the next restart.",
+    "steps": [
+      "Restart the PC if an update asks for it."
+    ]
+  },
+  {
+    "provider": "Microsoft-Windows-Defrag",
+    "id": 257,
+    "log": "Application",
+    "severity": "watch",
+    "title": "Drive optimisation could not run",
+    "meaning": "The scheduled optimisation (defragment for HDDs, TRIM for SSDs) could not run on a drive, often because the drive is not supported or the file system has errors.",
+    "steps": [
+      "Run Optimize Drives once by hand.",
+      "If it mentions file system errors: run 'chkdsk X: /f'."
+    ],
+    "page": "Disk"
+  },
+  {
+    "provider": "Microsoft-Windows-Store",
+    "id": 8002,
+    "log": "Application",
+    "severity": "routine",
+    "title": "Store app update failed",
+    "meaning": "The Microsoft Store could not update an app. It retries on its own.",
+    "steps": [
+      "Nothing to do unless the app stops working; then update it from the Store."
+    ]
   }
 ]

@@ -16,8 +16,10 @@ namespace SMDWin.Models
             : System.Text.RegularExpressions.Regex.Replace(Message.Replace('\r', ' ').Replace('\n', ' '), @"\s{2,}", " ").Trim();
         public string LogName { get; set; } = "";
         /// <summary>The level as shown in the list, in the interface language (Level stays in English for filters and exports).</summary>
-        public string LevelDisplay => SMDWin.Services.LiteralTexts.Translate(Level);
-        public string LevelColor => Level switch { "Critical" => "#EF4444", "Error" => "#F97316", "Warning" => "#F59E0B", _ => "#94A3B8" };
+        // A known serious event (file system corrupted, disk errors…) says so in the level column, in red, whatever level
+        // Windows gave it (19.12: "File system is corrupted" looked like any other "Error").
+        public string LevelDisplay => SMDWin.Services.LiteralTexts.Translate(KbSeverity == "serious" && Level != "Critical" ? "Serious" : Level);
+        public string LevelColor => KbSeverity == "serious" ? "#EF4444" : Level switch { "Critical" => "#EF4444", "Error" => "#F97316", "Warning" => "#F59E0B", _ => "#94A3B8" };
         /// <summary>Background of the level "pill" — the same colour at ~15% opacity.</summary>
         public string LevelBg => Level switch { "Critical" => "#26EF4444", "Error" => "#26F97316", "Warning" => "#26F59E0B", _ => "#1A94A3B8" };
 
@@ -66,6 +68,8 @@ namespace SMDWin.Models
     {
         public string Name { get; set; } = "";
         public string DisplayName { get; set; } = "";
+        /// <summary>The PnP device ID (Win32_PnPSignedDriver.DeviceID): matches the driver to its device exactly.</summary>
+        public string DeviceId { get; set; } = "";
         public string Version { get; set; } = "";
         public string Provider { get; set; } = "";
         public string Status { get; set; } = "";
@@ -1540,6 +1544,9 @@ namespace SMDWin.Models
         public string ThemeStyle { get; set; } = "Blue";
         /// <summary>Temp &amp; Stress: the Top processes card folded to its title.</summary>
         public bool StressTopProcCollapsed { get; set; }
+        /// <summary>The user clicked the Top processes header at least once: their choice wins over the automatic rule
+        /// (hidden when the window is under ~1000 px tall, so the sensors get the room).</summary>
+        public bool StressTopProcManual { get; set; }
         public bool ColorfulIcons { get; set; } = true;   // vivid colored nav icons
         public bool   AutoTheme { get; set; } = false;  // kept for JSON backward compat
         public string AutoDarkTheme  { get; set; } = "Dark";

@@ -1603,6 +1603,10 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "an_old_driver_is_normal_on_older_hardware_right_click_search": "An old driver is normal on older hardware. Right-click › Search newer driver online to check for an update.",
+    "serious": "Serious",
+    "wi_fi_in_use": "Wi-Fi in use",
+    "not_used": "Not used",
     "bar_charts": "Bar charts",
     "the_small_charts_as_bars_instead_of_a_line": "The small charts as bars instead of a line",
     "0_gb_not_usable": "{0} GB not usable",

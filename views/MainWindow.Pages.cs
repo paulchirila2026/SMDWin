@@ -1066,6 +1066,7 @@ namespace SMDWin.Views
         internal System.Windows.Controls.TextBlock TxtPublicIsp => PageNetwork?.TxtPublicIsp!;
         internal System.Windows.Controls.TextBlock TxtPublicLocation => PageNetwork?.TxtPublicLocation!;
         internal System.Windows.Controls.Border NetTopAppsCard => PageNetwork?.NetTopAppsCard!;
+        internal System.Windows.Controls.Border? NetWifiDetails => PageNetwork?.NetWifiDetails;
         internal System.Windows.Controls.Border CardPublicIp => PageNetwork?.CardPublicIp!;
         internal System.Windows.Controls.TextBlock TxtPublicAsn => PageNetwork?.TxtPublicAsn!;
         internal System.Windows.Controls.TextBlock TxtPublicTimezone => PageNetwork?.TxtPublicTimezone!;

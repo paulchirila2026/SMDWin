@@ -66,7 +66,7 @@ namespace SMDWin.Views
             _crashConclusionCard = conclusionCard;
 
             // nothing to show: one calm card instead of three empty frames (Paul, 19.12)
-            _crashEmpty = new Border { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Top };
+            _crashEmpty = new Border { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
             Grid.SetRowSpan(_crashEmpty, 2);
             _crashRoot.Children.Add(_crashEmpty);
 
@@ -203,7 +203,7 @@ namespace SMDWin.Views
         // ── no system crash: one calm card ─────────────────────────────────────
         private void RenderCrashEmpty()
         {
-            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 28, 0, 20), MaxWidth = 760 };
+            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 20, 0, 20), MaxWidth = 760 };
             var ring = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(32), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
             ring.SetResourceReference(Border.BackgroundProperty, "StatusGoodBrush");
             var check = new TextBlock { Text = "\uE73E", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 30, Foreground = Brushes.White,
@@ -214,10 +214,10 @@ namespace SMDWin.Views
             h.HorizontalAlignment = HorizontalAlignment.Center; h.TextAlignment = TextAlignment.Center; h.TextWrapping = TextWrapping.Wrap;
             sp.Children.Add(h);
             var older = _crashDumps.Where(d => d.CrashTime < DateTime.Now.AddDays(-30)).OrderByDescending(d => d.CrashTime).FirstOrDefault();
-            string lastTxt = older != null
-                ? L($"Last blue screen: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Ultimul ecran albastru: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Letzter Bluescreen: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Dernier écran bleu : {DateFormatHelper.FormatDate(older.CrashTime)}")
-                : L("No blue screen recorded on this PC", "Niciun ecran albastru înregistrat pe acest PC", "Kein Bluescreen auf diesem PC gespeichert", "Aucun écran bleu enregistré sur ce PC");
-            var sub = Txt(L("No unexpected shutdowns", "Nicio oprire bruscă", "Keine unerwarteten Abschaltungen", "Aucun arrêt inattendu") + " · " + lastTxt, Ui.FontM, "TextSecondaryBrush");
+            // no older blue screen: only "no unexpected shutdowns" (the title already says there are none)
+            string lastTxt = older == null ? "" : " · " + L($"Last blue screen: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Ultimul ecran albastru: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Letzter Bluescreen: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Dernier écran bleu : {DateFormatHelper.FormatDate(older.CrashTime)}")
+                ;
+            var sub = Txt(L("No unexpected shutdowns", "Nicio oprire bruscă", "Keine unerwarteten Abschaltungen", "Aucun arrêt inattendu") + lastTxt, Ui.FontM, "TextSecondaryBrush");
             sub.HorizontalAlignment = HorizontalAlignment.Center; sub.Margin = new Thickness(0, 6, 0, 22);
             sp.Children.Add(sub);
             // the signs, on one row
@@ -230,7 +230,13 @@ namespace SMDWin.Views
             var appsCopy = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
             var oldA = _crashAppsHost; _crashAppsHost = appsCopy; RenderApps(); _crashAppsHost = oldA;
             if (appsCopy.Children.Count > 0 && appsCopy.Children[0] is Expander ex && ex.IsEnabled) { ex.IsExpanded = true; sp.Children.Add(appsCopy); }
-            var card = Card(sp);
+            // the card fills the page and the content sits in its middle; on a short window it scrolls instead (Paul, 19.12)
+            var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            var middle = new Grid();
+            middle.SetBinding(FrameworkElement.MinHeightProperty, new System.Windows.Data.Binding(nameof(ScrollViewer.ViewportHeight)) { Source = sv });
+            middle.Children.Add(sp);
+            sv.Content = middle;
+            var card = Card(sv);
             _crashEmpty!.Child = card;
         }
 
@@ -659,7 +665,9 @@ namespace SMDWin.Views
                 body.Children.Add(g);
             }
             if (apps.Count > 0)
-                body.Children.Add(Wrap(Txt(L("Not related to the system crashes above.", "Nu au legătură cu blocările de sistem de mai sus.", "Kein Bezug zu den Systemabstürzen oben.", "Sans rapport avec les plantages système ci-dessus."), Ui.FontXS, "TextSecondaryBrush")));
+                body.Children.Add(Wrap(Txt(_crashIncidents.Count == 0
+                    ? L("Programs that closed on their own. They do not affect the stability of Windows.", "Programe care s-au închis singure. Nu afectează stabilitatea Windows.", "Programme, die sich selbst beendet haben. Sie beeinträchtigen die Stabilität von Windows nicht.", "Programmes qui se sont fermés seuls. Ils n'affectent pas la stabilité de Windows.")
+                    : L("Not related to the system crashes above.", "Nu au legătură cu blocările de sistem de mai sus.", "Kein Bezug zu den Systemabstürzen oben.", "Sans rapport avec les plantages système ci-dessus."), Ui.FontXS, "TextSecondaryBrush")));
             var ex = new Expander
             {
                 Header = L($"Programs that close by themselves · {apps.Count}", $"Programe care se opresc singure · {apps.Count}", $"Programme, die sich selbst beenden · {apps.Count}", $"Programmes qui se ferment seuls · {apps.Count}"),
