@@ -6,6 +6,7 @@ using Brush   = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
 using Pen     = System.Windows.Media.Pen;
 using Point   = System.Windows.Point;
+using Color   = System.Windows.Media.Color;
 
 namespace SMDWin.Views
 {
@@ -251,6 +252,19 @@ namespace SMDWin.Views
             InvalidateVisual();
         }
 
+        // the bar fill: the series colour, fading a little towards the bottom (19.12: flat bars looked heavy)
+        private static readonly Dictionary<Color, Brush> _barBrushes = new();
+        internal static Brush BarBrush(Brush b)
+        {
+            if (b is not SolidColorBrush sc) return b;
+            var c = sc.Color;
+            if (_barBrushes.TryGetValue(c, out var hit)) return hit;
+            var g = new LinearGradientBrush(c, Color.FromArgb((byte)(c.A * 0.45), c.R, c.G, c.B), new Point(0, 0), new Point(0, 1));
+            g.Freeze();
+            _barBrushes[c] = g;
+            return g;
+        }
+
         /// <summary>The position of the newest point in a count that only grows: bars grouped by it keep the same groups from
         /// one reading to the next (grouped from the right edge they would change on every reading and flicker).</summary>
         private long _seq;
@@ -485,39 +499,38 @@ namespace SMDWin.Views
                     return j >= 0 && j < marks.Count && double.IsFinite(marks[j]) && marks[j] > 0.5;
                 }
                 bool tint = _hasMarkSeries && ShowMarksA && TintMarksA;
-                double r = Math.Min(2, bw / 2);
+                // two series (read + write, download + upload): side by side in each slot, both as bars (19.12: the second
+                // one stayed a line along the bottom, seen through the bars)
+                bool two = _vals2.Count >= 2;
+                double bw1 = two ? Math.Max(1, bw / 2 - 0.5) : bw;
+                double r = Math.Min(2, bw1 / 2);
                 long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+                var brush1 = BarBrush(res.Line.Brush); var brush2 = BarBrush(res.Line2.Brush); var brushRed = BarBrush(res.Crit);
                 int iNewest = n - 1;
                 while (iNewest >= 0)
                 {
                     long g = FloorDiv(_seq - (n - 1 - iNewest), step);
-                    double v = double.NaN; bool red = false;
+                    double v = double.NaN, v2 = double.NaN; bool red = false;
                     int i = iNewest;
                     for (; i >= 0 && FloorDiv(_seq - (n - 1 - i), step) == g; i--)
                     {
                         if (double.IsFinite(_vals[i])) v = double.IsFinite(v) ? Math.Max(v, _vals[i]) : _vals[i];
+                        int j2 = i + _vals2.Count - n;
+                        if (two && j2 >= 0 && j2 < _vals2.Count && double.IsFinite(_vals2[j2])) v2 = double.IsFinite(v2) ? Math.Max(v2, _vals2[j2]) : _vals2[j2];
                         if (tint && Marked(_marksA, i)) red = true;
                     }
+                    double x = X(iNewest, n);
                     if (double.IsFinite(v))
                     {
-                        double x = X(iNewest, n), y = Y(v);
-                        dc.DrawRoundedRectangle(red ? res.Crit : res.Line.Brush, null, new Rect(x - bw, y, bw, Math.Max(1, bot - y)), r, r);
+                        double y = Y(v);
+                        dc.DrawRoundedRectangle(red ? brushRed : brush1, null, new Rect(x - bw, y, bw1, Math.Max(1, bot - y)), r, r);
+                    }
+                    if (two && double.IsFinite(v2))
+                    {
+                        double y2 = Y(v2);
+                        dc.DrawRoundedRectangle(brush2, null, new Rect(x - bw + bw1 + 1, y2, bw1, Math.Max(1, bot - y2)), r, r);
                     }
                     iNewest = i;
-                }
-                if (_vals2.Count >= 2)
-                {
-                    Point Q2(int i) => new(X(i, _vals2.Count), Y(_vals2[i]));
-                    var l2b = new StreamGeometry();
-                    using (var c2 = l2b.Open())
-                        foreach (var (a, b) in SMDWin.Services.SeriesRuns.Finite(_vals2))
-                        {
-                            if (b == a) continue;
-                            c2.BeginFigure(Q2(a), false, false);
-                            AddRun(c2, Q2, a, b, true);
-                        }
-                    l2b.Freeze();
-                    dc.DrawGeometry(null, res.Line2, l2b);
                 }
                 if (markStrip)
                 {

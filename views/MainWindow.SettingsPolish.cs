@@ -293,14 +293,35 @@ namespace SMDWin.Views
                 list.Children.Add(b);
             }
 
-            int build = AppVersionInfo.Build;
-            string ver = build > 0 ? $"{build}{(AppVersionInfo.DevBuild ? " dev" : "")}" : "dev";
-            Row("SMD Win", PT("Build") + " " + ver + " · GPL-3.0 · Paul Chirilă", PT("Details"), () => BtnAbout_Click(this, new RoutedEventArgs()));
+            // 19.12: the About section fills its card — the app, then what a technician looks for (updates, folders, licenses)
+            var top = new Grid { Margin = new Thickness(0, 14, 0, 14) };
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var logo = new SmdLogo { Width = 56, Height = 56, Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center };
+            top.Children.Add(logo);
+            var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var name = new TextBlock { Text = "SMD Win", FontSize = Ui.FontTitle, FontWeight = FontWeights.SemiBold };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            var verLine = new TextBlock { Text = $"{PT("Version")} {AppVersionInfo.Number} · {AppVersionInfo.Long}", FontSize = Ui.FontM, Margin = new Thickness(0, 2, 0, 0) };
+            verLine.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            var lic = new TextBlock { Text = "© Paul Chirilă · GPL-3.0 · " + PT("Free and open source"), FontSize = Ui.FontS, Margin = new Thickness(0, 2, 0, 0) };
+            lic.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            who.Children.Add(name); who.Children.Add(verLine); who.Children.Add(lic);
+            Grid.SetColumn(who, 1); top.Children.Add(who);
+            list.Children.Add(top);
+
             Row(PT("Updates"), PT("Look for a newer version on GitHub"), PT("Check now"), () => _ = CheckUpdatesFromSettingsAsync());
             Row(PT("Changes in each version"), PT("The list of what changed, on GitHub"), PT("Open"),
                 () => OpenSettingsUrl("https://github.com/paulchirila2026/SMDWin/blob/main/CHANGELOG.md"));
-            Row(PT("Source code and problem reports"), "github.com/paulchirila2026/SMDWin", PT("Open"),
+            Row(PT("Report a problem"), PT("Describe what happened; a self-test zip helps a lot"), PT("Open"),
+                () => OpenSettingsUrl("https://github.com/paulchirila2026/SMDWin/issues"));
+            Row(PT("Source code"), "github.com/paulchirila2026/SMDWin", PT("Open"),
                 () => OpenSettingsUrl("https://github.com/paulchirila2026/SMDWin"));
+            Row(PT("Data folder"), AppPaths.DataDirectory, PT("Open folder"), () => OpenSettingsUrl(AppPaths.DataDirectory));
+            Row(PT("Logs"), PT("For a bug report: the log of each day"), PT("Open folder"), () => OpenSettingsUrl(AppPaths.LogsDirectory));
+            Row(PT("Licenses"), PT("The components SMD Win is built with, and their licenses"), PT("Show"),
+                () => { try { new LicensesWindow { Owner = this }.ShowDialog(); } catch (Exception ex) { AppLogger.Warning(ex, "Licenses"); } });
+            Row(PT("Version details"), PT("Build date, .NET and Windows version — to copy into a report"), PT("Details"), () => BtnAbout_Click(this, new RoutedEventArgs()));
             host.Child = list;
         }
 

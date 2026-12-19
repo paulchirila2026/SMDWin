@@ -1603,6 +1603,17 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "0_read_write_errors_since_it_was_connected": "{0} read / write errors since it was connected",
+    "since_this_drive_was_connected_windows_logged_0_failed_reads": "Since this drive was connected, Windows logged {0} failed reads or writes on it. On USB drives they can come from a loose connection or a worn stick. Run a Surface scan to check it.",
+    "free_and_open_source": "Free and open source",
+    "describe_what_happened_a_self_test_zip_helps_a_lot": "Describe what happened; a self-test zip helps a lot",
+    "source_code": "Source code",
+    "logs": "Logs",
+    "for_a_bug_report_the_log_of_each_day": "For a bug report: the log of each day",
+    "licenses": "Licenses",
+    "the_components_smd_win_is_built_with_and_their_licenses": "The components SMD Win is built with, and their licenses",
+    "version_details": "Version details",
+    "build_date_net_and_windows_version_to_copy_into_a_report": "Build date, .NET and Windows version — to copy into a report",
     "start_up_language_and_units": "Start-up, language and units",
     "theme_style_charts_and_motion": "Theme, style, charts and motion",
     "when_smd_win_should_warn_you": "When SMD Win should warn you",

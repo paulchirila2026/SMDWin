@@ -183,21 +183,25 @@ namespace SMDWin.Services
             {
                 if (_signedCache != null && (DateTime.UtcNow - _signedAt).TotalSeconds < 180)
                     return _signedCache.Select(d => d.Clone()).ToList();
-                var fresh = ReadSignedDriverInfo();
-                if (fresh.Count > 0) { _signedCache = fresh; _signedAt = DateTime.UtcNow; }
+                // 19.12 (iMac, at start-up): the query timed out half way, the partial list was kept for 3 minutes and many
+                // devices showed no version — a timeout is tried once more, and a partial read is not cached
+                var fresh = ReadSignedDriverInfo(out bool complete);
+                if (!complete) { AppLogger.Info("DriverService: signed-driver list timed out, reading again"); fresh = ReadSignedDriverInfo(out complete); }
+                if (fresh.Count > 0 && complete) { _signedCache = fresh; _signedAt = DateTime.UtcNow; }
                 return fresh.Select(d => d.Clone()).ToList();
             }
         }
 
-        private static List<DriverEntry> ReadSignedDriverInfo()
+        private static List<DriverEntry> ReadSignedDriverInfo(out bool complete)
         {
             var results = new List<DriverEntry>();
+            complete = true;
 
             try
             {
                 using var searcher = WmiHelper.Searcher(
                     @"root\CIMv2",
-                    WmiHelper.PnpSignedDriverQuery);
+                    WmiHelper.PnpSignedDriverQuery, TimeSpan.FromSeconds(30));
 
                 using (var __wmiTmp2 = searcher.Get())
                 {
@@ -221,6 +225,7 @@ namespace SMDWin.Services
                 }
                 }
             }
+            catch (ManagementException mex) when (mex.ErrorCode == ManagementStatus.Timedout) { complete = false; AppLogger.Debug($"DriverService: {mex.Message} after {results.Count} drivers"); }
             catch (Exception ex) { AppLogger.Warning(ex, "DriverService"); }
 
             return results;

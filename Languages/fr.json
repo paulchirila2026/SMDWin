@@ -1795,6 +1795,17 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_read_write_errors_since_it_was_connected": "{0} erreurs de lecture / écriture depuis la connexion",
+    "since_this_drive_was_connected_windows_logged_0_failed_reads": "Depuis le branchement de ce disque, Windows a enregistré {0} lectures ou écritures échouées. Sur un disque USB, cela peut venir d'une connexion lâche ou d'une clé usée. Une analyse de surface le vérifie.",
+    "free_and_open_source": "Gratuit et open source",
+    "describe_what_happened_a_self_test_zip_helps_a_lot": "Décrire ce qui s'est passé ; un zip d'autotest aide beaucoup",
+    "source_code": "Code source",
+    "logs": "Journaux",
+    "for_a_bug_report_the_log_of_each_day": "Pour un rapport de bug : le journal de chaque jour",
+    "licenses": "Licences",
+    "the_components_smd_win_is_built_with_and_their_licenses": "Les composants de SMD Win et leurs licences",
+    "version_details": "Détails de la version",
+    "build_date_net_and_windows_version_to_copy_into_a_report": "Date du build, versions .NET et Windows — à copier dans un rapport",
     "start_up_language_and_units": "Démarrage, langue et unités",
     "theme_style_charts_and_motion": "Thème, style, graphiques et animations",
     "when_smd_win_should_warn_you": "Quand SMD Win doit avertir",

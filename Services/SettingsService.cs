@@ -61,7 +61,7 @@ namespace SMDWin.Services
               // legacy — accepted but migrated automatically
               "Dark Navy", "Dark Slate", "Dark Midnight", "Light Clean", "Light Warm", "Light Refined" };
 
-        private const int CurrentSettingsVersion = 30;
+        private const int CurrentSettingsVersion = 31;
 
         /// <summary>All settings back to their defaults (Settings › Advanced › Reset); saved immediately.</summary>
         public static void ResetToDefaults()
@@ -371,6 +371,16 @@ namespace SMDWin.Services
                                  && (Environment.ProcessorCount <= 4 || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0 <= 4.5);
                 if (weakLight && Current.EnableAnimations) { Current.EnableAnimations = false; AppLogger.Info("Light mode: animations off again (weak PC)"); }
                 Current.SettingsVersion = 30;
+                Save();
+            }
+            if (Current.SettingsVersion < 31)
+            {
+                // v30 → v31: the same once more — opening Settings switched animations back on (a XAML default written over the
+                // saved value, fixed in Settings_Changed), so weak PCs get them off again, once
+                bool weakLight = Current.WeakPcDefaultsApplied && Current.MicaExplicitlyDisabled && !Current.UseMica
+                                 && (Environment.ProcessorCount <= 4 || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0 <= 4.5);
+                if (weakLight && Current.EnableAnimations) { Current.EnableAnimations = false; AppLogger.Info("Light mode: animations off again (weak PC)"); }
+                Current.SettingsVersion = 31;
                 Save();
             }
             if (Current.UpdateSpeed is not ("Saver" or "Normal" or "Fast")) Current.UpdateSpeed = "Normal";

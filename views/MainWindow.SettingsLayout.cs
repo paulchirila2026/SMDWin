@@ -84,10 +84,9 @@ namespace SMDWin.Views
             ov.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             ov.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             ov.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
-            ov.ColumnDefinitions[2].MaxWidth = 920;
-            ov.HorizontalAlignment = HorizontalAlignment.Left;
-            ov.Width = double.NaN;
-            ov.MaxWidth = 210 + 24 + 920;
+            // 19.12: the whole width of the window, like the other pages (a 920 px column left half the screen empty)
+            ov.HorizontalAlignment = HorizontalAlignment.Stretch;
+            if (FindName("SettingsPageContent") is FrameworkElement spcMax) spcMax.MaxWidth = double.PositiveInfinity;
 
             // ── the menu ──
             var nav = new WrapPanel { Orientation = Orientation.Vertical };

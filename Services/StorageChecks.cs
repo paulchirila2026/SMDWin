@@ -27,7 +27,30 @@ namespace SMDWin.Services
     public static class StorageChecks
     {
         // ── Windows disk errors, read once for all drives (60 s memory) ──────────────────────────────────────────────────
-        private sealed class DiskEvents { public int BadBlock, Controller, Paging, Retried, HardFail; }
+        private sealed class DiskEvents
+        {
+            public int BadBlock, Controller, Paging, Retried, HardFail;
+            // each event with the "DR" number of the connection it was logged on: Windows gives a USB drive a new DR number every
+            // time it is plugged in, so the events of the drive that is connected now can be told from older ones
+            public readonly List<(int Dr, DateTime T, int Id)> Items = new();
+        }
+        private static Dictionary<string, List<DateTime>>? _ntfsTimes;
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        private static extern uint QueryDosDevice(string lpDeviceName, System.Text.StringBuilder lpTargetPath, uint ucchMax);
+
+        /// <summary>The DR number of the disk as connected now ("\Device\Harddisk1\DR3" → 3), or −1.</summary>
+        private static int CurrentDr(int diskIndex)
+        {
+            try
+            {
+                var sb = new System.Text.StringBuilder(512);
+                if (QueryDosDevice("PhysicalDrive" + diskIndex, sb, 512) == 0) return -1;
+                var m = Regex.Match(sb.ToString(), @"\\DR(\d+)", RegexOptions.IgnoreCase);
+                return m.Success && int.TryParse(m.Groups[1].Value, out int dr) ? dr : -1;
+            }
+            catch { return -1; }
+        }
         private static Dictionary<int, DiskEvents>? _events;
         private static Dictionary<string, int>? _ntfsByVolume;
         private static DateTime _eventsAt;
@@ -48,6 +71,7 @@ namespace SMDWin.Services
                 if (_events != null && (DateTime.Now - _eventsAt).TotalSeconds < 60) return;
                 var map = new Dictionary<int, DiskEvents>();
                 var ntfs = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                var ntfsT = new Dictionary<string, List<DateTime>>(StringComparer.OrdinalIgnoreCase);
                 try
                 {
                     const long month = 30L * 24 * 3600 * 1000;
@@ -62,6 +86,8 @@ namespace SMDWin.Services
                                 if (!m.Success) { try { m = RxHarddisk.Match(e.FormatDescription() ?? ""); } catch { } }
                                 if (!m.Success || !int.TryParse(m.Groups[1].Value, out int idx)) continue;
                                 if (!map.TryGetValue(idx, out var de)) map[idx] = de = new DiskEvents();
+                                var drm = Regex.Match(where, @"Harddisk\d+\\DR(\d+)", RegexOptions.IgnoreCase);
+                                de.Items.Add((drm.Success && int.TryParse(drm.Groups[1].Value, out int dr) ? dr : -1, e.TimeCreated ?? DateTime.MinValue, e.Id));
                                 switch (e.Id)
                                 {
                                     case 7: de.BadBlock++; break;
@@ -80,11 +106,16 @@ namespace SMDWin.Services
                                 string text = "";
                                 try { text = string.Join(" ", e.Properties.Select(p => p.Value?.ToString() ?? "")); } catch { }
                                 var vm = Regex.Match(text, @"\b([A-Z]):", RegexOptions.IgnoreCase);
-                                if (vm.Success) { string v = vm.Groups[1].Value.ToUpperInvariant(); ntfs[v] = ntfs.TryGetValue(v, out int c) ? c + 1 : 1; }
+                                if (vm.Success)
+                                {
+                                    string v = vm.Groups[1].Value.ToUpperInvariant(); ntfs[v] = ntfs.TryGetValue(v, out int c) ? c + 1 : 1;
+                                    if (!ntfsT.TryGetValue(v, out var tl)) ntfsT[v] = tl = new List<DateTime>();
+                                    tl.Add(e.TimeCreated ?? DateTime.MinValue);
+                                }
                             }
                 }
                 catch (Exception ex) { AppLogger.Debug($"StorageChecks events: {ex.Message}"); }
-                _events = map; _ntfsByVolume = ntfs; _eventsAt = DateTime.Now;
+                _events = map; _ntfsByVolume = ntfs; _ntfsTimes = ntfsT; _eventsAt = DateTime.Now;
             }
         }
 
@@ -213,9 +244,22 @@ namespace SMDWin.Services
                 // have been another stick or card reader; and a stick pulled out without "Eject" also leaves "bad block" entries.
                 // So for them it is a warning about read / write errors in the log, not a count of the drive's bad blocks.
                 bool removable = (d.Bus ?? "") is "USB" or "SD" || d.Kind is "USB stick" or "SD card" or "External HDD" or "External SSD" or "External drive";
+                if (removable)
+                {
+                    // 19.12: only what was logged on THIS connection (its DR number, since Windows started). The 30-day count
+                    // mixed in every stick that ever had the same disk number (133 errors on a stick that had none of its own).
+                    int dr = CurrentDr(d.DiskIndex);
+                    DateTime boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
+                    var mine = ev.Items.Where(x => x.T >= boot && (dr < 0 || x.Dr == dr)).ToList();
+                    ev = new DiskEvents
+                    {
+                        BadBlock = mine.Count(x => x.Id == 7), Controller = mine.Count(x => x.Id == 11), Paging = mine.Count(x => x.Id == 51),
+                        Retried = mine.Count(x => x.Id == 153), HardFail = mine.Count(x => x.Id == 154),
+                    };
+                }
                 if (ev.BadBlock + ev.HardFail > 0 && removable)
-                    list.Add(new(DiskFinding.Level.Warn, PT("{0} read / write errors in the Windows log", ev.BadBlock + ev.HardFail),
-                        PT("In the last 30 days Windows logged {0} failed reads or writes on the USB drive with this number. On USB drives they usually come from removing the drive without \"Eject\", a loose connection, or another USB drive that had the same number earlier. Run a Surface scan to check this drive itself.", ev.BadBlock + ev.HardFail)));
+                    list.Add(new(DiskFinding.Level.Warn, PT("{0} read / write errors since it was connected", ev.BadBlock + ev.HardFail),
+                        PT("Since this drive was connected, Windows logged {0} failed reads or writes on it. On USB drives they can come from a loose connection or a worn stick. Run a Surface scan to check it.", ev.BadBlock + ev.HardFail)));
                 else if (ev.BadBlock + ev.HardFail > 0)
                     list.Add(new(DiskFinding.Level.Crit, PT("{0} bad-block errors", ev.BadBlock + ev.HardFail),
                         PT("Windows could not read or write some blocks of this drive in the last 30 days ({0} times). Back up the important data and run a Surface scan.", ev.BadBlock + ev.HardFail)));
@@ -228,7 +272,15 @@ namespace SMDWin.Services
             }
             if (_ntfsByVolume != null)
             {
-                int fs = d.Partitions.Sum(p => _ntfsByVolume.TryGetValue((p.Letter ?? "").TrimEnd('\\', ':'), out int c) ? c : 0);
+                bool removableFs = (d.Bus ?? "") is "USB" or "SD" || d.Kind is "USB stick" or "SD card" or "External HDD" or "External SSD" or "External drive";
+                DateTime bootFs = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
+                // a USB drive's letter was used by other drives too: only what was logged since Windows started
+                int fs = d.Partitions.Sum(p =>
+                {
+                    string v = (p.Letter ?? "").TrimEnd('\\', ':');
+                    if (!removableFs) return _ntfsByVolume.TryGetValue(v, out int c) ? c : 0;
+                    return _ntfsTimes != null && _ntfsTimes.TryGetValue(v, out var tl) ? tl.Count(t => t >= bootFs) : 0;
+                });
                 if (fs > 0)
                     list.Add(new(DiskFinding.Level.Warn, PT("File system errors"),
                         PT("Windows found damage in the file system of this drive {0} times in the last 30 days. Tools → Check disk repairs it at the next restart.", fs)));

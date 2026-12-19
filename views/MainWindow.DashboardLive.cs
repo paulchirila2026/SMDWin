@@ -1248,24 +1248,46 @@ namespace SMDWin.Views
                     var lineCol = (linePen.Brush as SolidColorBrush)?.Color
                                   ?? WpfColor.FromRgb(79, 138, 240);
 
-                    // Settings › Bar charts: the main series as bars, the same rule as MiniLineChart (bars at least 5 px wide,
-                    // neighbours grouped by their highest value); the second series stays a line
+                    // Settings › Bar charts: both series as bars side by side (the second one stayed a line along the bottom),
+                    // with the same gradient as MiniLineChart; bars at least 5 px wide, neighbours grouped by their highest value
+                    if (MiniLineChart.Bars && raw2 != null && ReferenceEquals(data, raw2)) return;
                     if (MiniLineChart.Bars && ReferenceEquals(data, raw))
                     {
                         int n = data.Length;
                         if (n < 2) return;
+                        bool two = raw2 != null && pen2 != null && raw2.Length >= 2;
                         double slot = cW / (n - 1);
-                        int stepB = Math.Max(1, (int)Math.Ceiling(5.0 / Math.Max(0.1, slot)));
-                        double bw = Math.Max(1.5, slot * stepB * 0.72), rr = Math.Min(2, bw / 2);
-                        for (int i = n - 1; i >= 0; i -= stepB)
+                        int stepB = Math.Max(1, (int)Math.Ceiling((two ? 7.0 : 5.0) / Math.Max(0.1, slot)));
+                        double bw = Math.Max(1.5, slot * stepB * 0.72);
+                        double bw1 = two ? Math.Max(1, bw / 2 - 0.5) : bw, rr = Math.Min(2, bw1 / 2);
+                        var b1 = MiniLineChart.BarBrush(linePen.Brush);
+                        var b2 = two ? MiniLineChart.BarBrush(pen2!.Brush) : null;
+                        float Peak(float[] d, int i, int off)
                         {
                             float v = float.NaN;
                             for (int k = i; k > i - stepB && k >= 0; k--)
-                                if (float.IsFinite(data[k])) v = float.IsFinite(v) ? Math.Max(v, data[k]) : data[k];
-                            if (!float.IsFinite(v)) continue;
+                            {
+                                int kk = k + off;
+                                if (kk >= 0 && kk < d.Length && float.IsFinite(d[kk])) v = float.IsFinite(v) ? Math.Max(v, d[kk]) : d[kk];
+                            }
+                            return v;
+                        }
+                        for (int i = n - 1; i >= 0; i -= stepB)
+                        {
                             double x = pL + (double)i / (n - 1) * cW;
-                            double y = pT + cH - Math.Clamp((v - yMin) / range, 0.0, 1.0) * cH;
-                            dc.DrawRoundedRectangle(linePen.Brush, null, new System.Windows.Rect(x - bw, y, bw, Math.Max(1, pT + cH - y)), rr, rr);
+                            float v = Peak(data, i, 0);
+                            if (float.IsFinite(v))
+                            {
+                                double y = pT + cH - Math.Clamp((v - yMin) / range, 0.0, 1.0) * cH;
+                                dc.DrawRoundedRectangle(b1, null, new System.Windows.Rect(x - bw, y, bw1, Math.Max(1, pT + cH - y)), rr, rr);
+                            }
+                            if (two)
+                            {
+                                float v2 = Peak(raw2!, i, raw2!.Length - n);
+                                if (!float.IsFinite(v2)) continue;
+                                double y2 = pT + cH - Math.Clamp((v2 - yMin) / range, 0.0, 1.0) * cH;
+                                dc.DrawRoundedRectangle(b2, null, new System.Windows.Rect(x - bw + bw1 + 1, y2, bw1, Math.Max(1, pT + cH - y2)), rr, rr);
+                            }
                         }
                         return;
                     }

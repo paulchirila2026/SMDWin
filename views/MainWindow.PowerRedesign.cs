@@ -1403,8 +1403,29 @@ namespace SMDWin.Views
                                                         System.Windows.Media.Color.FromArgb(0, c0.R, c0.G, c0.B), 90);
                 }
                 else { fill.Opacity = 0.18; fill.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey); }
-                canvas.Children.Add(fill);
-                canvas.Children.Add(line);
+                if (MiniLineChart.Bars && TryFindResource(brushKey) is System.Windows.Media.Brush bb)
+                {
+                    // Settings › Bar charts: the same bars as the other charts (at least 5 px, a few readings per bar by their peak)
+                    int bars = Math.Max(1, Math.Min(values.Count, (int)(w / 7)));
+                    double per = values.Count / (double)bars, slotW = w / bars, bw = Math.Max(2, slotW * 0.72);
+                    var brush = MiniLineChart.BarBrush(bb);
+                    for (int k = 0; k < bars; k++)
+                    {
+                        int from = (int)Math.Floor(k * per), to = Math.Max(from + 1, (int)Math.Floor((k + 1) * per));
+                        double v = double.MinValue;
+                        for (int i = from; i < to && i < values.Count; i++) v = Math.Max(v, values[i]);
+                        if (v == double.MinValue) continue;
+                        double y = height - (v - min) / (max - min) * (height - 2) - 1;
+                        var rect = new System.Windows.Shapes.Rectangle { Width = bw, Height = Math.Max(1, height - y), RadiusX = Math.Min(2, bw / 2), RadiusY = Math.Min(2, bw / 2), Fill = brush };
+                        Canvas.SetLeft(rect, k * slotW + (slotW - bw) / 2); Canvas.SetTop(rect, y);
+                        canvas.Children.Add(rect);
+                    }
+                }
+                else
+                {
+                    canvas.Children.Add(fill);
+                    canvas.Children.Add(line);
+                }
                 foreach (var (val, y) in new[] { (max, 0.0), (min, height - 12) })
                 {
                     var lb = new TextBlock { Text = $"{val:0} W", FontSize = Ui.FontXS - 1, Opacity = 0.75 };

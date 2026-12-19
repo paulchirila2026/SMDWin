@@ -471,6 +471,7 @@ namespace SMDWin.Views
 
         private void BarCharts_Changed(object s, RoutedEventArgs e)
         {
+            if (s is FrameworkElement src && !src.IsLoaded) return;
             bool on = (s as System.Windows.Controls.CheckBox)?.IsChecked == true;
             SettingsService.Current.BarCharts = on;
             SMDWin.Views.MiniLineChart.Bars = on;
@@ -481,6 +482,10 @@ namespace SMDWin.Views
         {
             // Guard: don't fire during XAML initialization before window is fully loaded
             if (!IsLoaded) return;
+            // nor while the Settings page itself is being built: it is created the first time it opens, after the window has
+            // loaded, and a switch with IsChecked="True" in the XAML then wrote "on" over the saved value (19.12: the weak-PC
+            // light mode had turned animations off; opening Settings turned them back on)
+            if (s is FrameworkElement src && !src.IsLoaded) return;
 
             if (ChkMinimize != null) SettingsService.Current.CloseToTray = ChkMinimize.IsChecked == true;
 
