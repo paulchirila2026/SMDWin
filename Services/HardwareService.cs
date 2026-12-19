@@ -1147,6 +1147,11 @@ namespace SMDWin.Services
                         foreach (ManagementObject obj in __wmiTmp14)
                     {
                         int totalSlots = Convert.ToInt32(obj["MemoryDevices"] ?? 0);
+                        // 19.12 (Medion laptop, i5-1135G7): the firmware says 8 "memory devices" — one per possible channel of
+                        // the two memory controllers, not 8 sockets. A laptop with SO-DIMM modules has 2 sockets (at most 4 on a
+                        // big workstation laptop), so the count is kept to what is real.
+                        bool soDimm = results.Count > 0 && results.All(r => (r.FormFactor ?? "").Replace("-", "").Contains("SODIMM", StringComparison.OrdinalIgnoreCase));
+                        if (soDimm && totalSlots > 4) totalSlots = Math.Max(results.Count, 2);
                         for (int i = results.Count; i < totalSlots; i++)
                         {
                             results.Add(new RamEntry

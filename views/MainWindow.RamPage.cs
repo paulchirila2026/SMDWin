@@ -261,7 +261,15 @@ namespace SMDWin.Views
             // item 118: "P0 CHANNEL A" / "BANK 1 ChannelB" → "Channel A"; a bare "DIMM 0" next to a known channel only repeats
             // itself on every module (SMBIOS names both laptop slots "DIMM 0"), so it is dropped
             var ch = System.Text.RegularExpressions.Regex.Match(bankTxt + " " + biosLabel, @"CHANNEL\s*-?\s*([A-H])\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (ch.Success)
+            // "Controller1-ChannelA": the second memory controller is the second channel (Intel laptops) → "Channel B"
+            var ctl = System.Text.RegularExpressions.Regex.Match(bankTxt + " " + biosLabel, @"CONTROLLER\s*(\d)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (ch.Success && ctl.Success && int.TryParse(ctl.Groups[1].Value, out int ctlNo))
+            {
+                char letter = (char)(ch.Groups[1].Value.ToUpperInvariant()[0] + ctlNo);
+                bankTxt = PT("Channel {0}", letter.ToString());
+                biosLabel = "";
+            }
+            else if (ch.Success)
             {
                 bankTxt = PT("Channel {0}", ch.Groups[1].Value.ToUpperInvariant());
                 if (System.Text.RegularExpressions.Regex.IsMatch(biosLabel, @"^(DIMM|ChannelA-DIMM|ChannelB-DIMM)?\s*\d*\s*(#\d+)?$|CHANNEL", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) biosLabel = "";

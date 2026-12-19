@@ -18,6 +18,7 @@ namespace SMDWin.Tests
         [InlineData("A2_DIMM", "", "A")]
         [InlineData("DIMM 1", "P0 CHANNEL B", "B")]
         [InlineData("P0_Node0_Channel1_Dimm0", "", "1")]
+        [InlineData("Controller1-ChannelA-DIMM0", "BANK 0", "1A")]
         [InlineData("DIMM0 #1", "BANK 0", null)]
         [InlineData("Slot 3", "BANK 2", null)]
         public void ChannelOf_ReadsOnlyExplicitChannels(string slot, string bank, string? expected) =>
@@ -31,6 +32,14 @@ namespace SMDWin.Tests
             var r = RamDiagnosticsService.DetectChannelMode(mods);
             Assert.Equal(DualChannelStatus.Unknown, r.Status);
             Assert.Equal("", r.Advice);
+        }
+
+        [Fact]
+        public void TwoMemoryControllers_AreDual()
+        {
+            // Medion laptop, i5-1135G7 (19.12): one module on each controller, both "ChannelA" — dual channel, not single
+            var mods = new List<RamEntry> { Mod("Controller0-ChannelA-DIMM0", "BANK 0"), Mod("Controller1-ChannelA-DIMM0", "BANK 0") };
+            Assert.Equal(DualChannelStatus.DualChannel, RamDiagnosticsService.DetectChannelMode(mods).Status);
         }
 
         [Fact]

@@ -232,7 +232,10 @@ namespace SMDWin.Views
                 int totalCount = summary.Count;
                 if (fullScanSkipped) passedCount--;   // the skipped test is in the list, but it did not pass
                 int warnCount = (summary.Count(x => x.Passed == false)) + (fullScanSkipped ? 1 : 0);
-                UpdateRamSummaryPill(includeFullScan, passedCount, totalCount, warnCount);
+                // what the warning is, in words (19.12: "4/5 · 1 warning" said nothing about which test or why)
+                var warnings = summary.Where(x => x.Passed == false || (fullScanSkipped && x.Name == "Full scan"))
+                                      .Select(x => (x.Name, x.Value, x.Sub)).ToList();
+                UpdateRamSummaryPill(includeFullScan, passedCount, totalCount, warnCount, warnings);
 
                 // the last result, for the Health window: "FAILED" = errors found in memory,
                 // "… failed" = the test could not run to the end
@@ -314,7 +317,8 @@ namespace SMDWin.Views
             return tile;
         }
 
-        private void UpdateRamSummaryPill(bool advanced, int passedCount, int totalCount, int warnCount)
+        private void UpdateRamSummaryPill(bool advanced, int passedCount, int totalCount, int warnCount,
+                                          List<(string Name, string Value, string Sub)>? warnings = null)
         {
             var pill = FindName(advanced ? "RamAdvSummaryPill" : "RamBasicSummaryPill") as Border;
             var txt = FindName(advanced ? "TxtRamAdvSummaryPill" : "TxtRamBasicSummaryPill") as System.Windows.Controls.TextBlock;
@@ -323,7 +327,11 @@ namespace SMDWin.Views
             bool ok = warnCount == 0;
             pill.SetResourceReference(Border.BackgroundProperty, ok ? "StatusOkBgBrush" : "StatusWarnBgBrush");
             txt.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, ok ? "StatusOkBrush" : "StatusWarnBrush");
-            txt.Text = ok ? $"{passedCount}/{totalCount} passed" : $"{passedCount}/{totalCount} · {warnCount} warning{(warnCount > 1 ? "s" : "")}";
+            txt.Text = ok ? $"{passedCount}/{totalCount} passed"
+                     : warnings is { Count: 1 } ? $"{passedCount}/{totalCount} · {warnings[0].Name}: {warnings[0].Value}"
+                     : $"{passedCount}/{totalCount} · {warnCount} warning{(warnCount > 1 ? "s" : "")}";
+            pill.ToolTip = ok || warnings == null || warnings.Count == 0 ? null
+                : string.Join("\n", warnings.Select(w => $"{w.Name}: {w.Value}" + (string.IsNullOrEmpty(w.Sub) ? "" : $" — {w.Sub}")));
             pill.Visibility = Visibility.Visible;
         }
 

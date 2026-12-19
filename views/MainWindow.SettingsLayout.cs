@@ -172,7 +172,13 @@ namespace SMDWin.Views
                 if (panel is Panel pp && pp.Children.OfType<Border>().FirstOrDefault()?.Child is StackPanel inner
                     && inner.Children.OfType<StackPanel>().FirstOrDefault() is StackPanel titleLine
                     && titleLine.Children.OfType<TextBlock>().Any(t => t.Style == TryFindResource("SetCardTitle") as Style))
+                {
                     titleLine.Visibility = Visibility.Collapsed;
+                    // without the title the first row's top line sat right under the card edge (19.12): no line on the first row
+                    var rowStyle = TryFindResource("SetRow") as Style;
+                    if (inner.Children.OfType<Border>().FirstOrDefault(r => r.Style == rowStyle) is Border firstRow)
+                        firstRow.BorderThickness = new Thickness(0);
+                }
                 _setContent.Children.Add(panel);
             }
             ov.Children.Add(_setContent);

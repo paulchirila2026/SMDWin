@@ -70,6 +70,10 @@ namespace SMDWin.Services
             {
                 if (string.IsNullOrWhiteSpace(raw)) continue;
                 string t = raw.ToUpperInvariant();
+                // Intel laptops (Tiger Lake and newer): "Controller0-ChannelA-DIMM0" and "Controller1-ChannelA-DIMM0" are two
+                // different channels — one per memory controller. Read as "A" both, two modules looked like Single Channel.
+                var cc = System.Text.RegularExpressions.Regex.Match(t, @"CONTROLLER\s*(\d)\D{0,3}CHANNEL\s*-?\s*([A-H])(?![A-Z])");
+                if (cc.Success) return cc.Groups[1].Value + cc.Groups[2].Value;
                 var ch = System.Text.RegularExpressions.Regex.Match(t, @"CHANNEL\s*-?\s*([A-H0-7])(?![A-Z])");
                 if (ch.Success) return ch.Groups[1].Value;
                 var dimm = System.Text.RegularExpressions.Regex.Match(t, @"(?:^|[^A-Z])(?:DIMM|SLOT)?[_ -]?([A-H])[_ -]?[0-3](?:$|[^0-9])");

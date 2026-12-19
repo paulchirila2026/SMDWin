@@ -732,7 +732,12 @@ namespace SMDWin.Services
                         bool atTurboCeiling = _lhmMaxFreqSeen.HasValue && _lhmMinFreqSeen.HasValue
                             && _lhmMaxFreqSeen.Value - _lhmMinFreqSeen.Value > 300f
                             && freqNow >= _lhmMaxFreqSeen.Value * 0.95f;
-                        bool fixedKnown = CpuClockFacts.SteadyClockIsNormal || IsKnownFixedClock(freqNow) || atIdleFloor || atTurboCeiling || _lhmFreqReinitCount >= MaxFreqReinitsPerSession;
+                        // under full load a laptop holds its ALL-core turbo, which sits below the single-core peak seen earlier
+                        // (i5-1135G7: 3830 MHz on all cores, 4234 MHz on one) — steady there is normal, not a stuck sensor. 19.12: the
+                        // reinit this caused during a stress test left the CPU temperature empty for a minute and a half.
+                        bool allCoreTurbo = _lhmLoadHistory.Count > 0 && _lhmLoadHistory.Last() >= 90f
+                            && _lhmMaxFreqSeen.HasValue && freqNow >= _lhmMaxFreqSeen.Value * 0.75f;
+                        bool fixedKnown = CpuClockFacts.SteadyClockIsNormal || IsKnownFixedClock(freqNow) || atIdleFloor || atTurboCeiling || allCoreTurbo || _lhmFreqReinitCount >= MaxFreqReinitsPerSession;
                         bool survivedReinit = !fixedKnown && _lhmFreqReinitMHz.HasValue && Math.Abs(freqNow - _lhmFreqReinitMHz.Value) < 0.5f;
                         if (survivedReinit)
                         {
