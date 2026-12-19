@@ -56,8 +56,9 @@ namespace SMDWin.Views
             foreach (var name in new[] { "BtnEvOtherWindows", "BtnCrashOtherWindows" })
                 if (FindName(name) is Wpf.Ui.Controls.Button b)
                     b.Appearance = AnalyzedWindows.IsOffline ? Wpf.Ui.Controls.ControlAppearance.Primary : Wpf.Ui.Controls.ControlAppearance.Secondary;
+            // S174: the old stability card stays hidden once the new BSOD page is built (it was shown again ON TOP of it)
             if (FindName("StabilityCard") is FrameworkElement sc)
-                sc.Visibility = AnalyzedWindows.IsOffline ? Visibility.Collapsed : Visibility.Visible;
+                sc.Visibility = AnalyzedWindows.IsOffline || _crashRoot != null ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private async Task OnAnalyzedWindowsChanged()

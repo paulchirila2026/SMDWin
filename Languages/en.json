@@ -1603,6 +1603,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "bar_charts": "Bar charts",
+    "the_small_charts_as_bars_instead_of_a_line": "The small charts as bars instead of a line",
     "0_gb_not_usable": "{0} GB not usable",
     "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows can use much less memory than is installed. Usual causes: a limit set in msconfig (Boot › Advanced options › Maximum memory), a module the board does not use (bad contact or slot — reseat it), or a BIOS setting. Integrated graphics take only 0.5–2 GB.",
     "action": "Action",

@@ -1520,7 +1520,14 @@ namespace SMDWin.Services
                 string theme = Normalize(SettingsService.Current.ThemeName == "Auto" ? ResolveAuto() : SettingsService.Current.ThemeName);
                 bool isLight = IsLight(theme);
                 string hex = SectionHex(page, isLight);
-                if (hex == CurrentAccentHex) return;
+                if (hex == CurrentAccentHex)
+                {
+                    // the same accent (first page, or two pages with one colour): the title still takes the page colour (item 121)
+                    var pc = ParseHex(hex);
+                    var tb = new SolidColorBrush(isLight ? pc : Lighten(pc, 0.15)); tb.Freeze();
+                    r["PageTitleBrush"] = tb;
+                    return;
+                }
                 CurrentAccentHex = hex;
                 var c = ParseHex(hex);
                 SolidColorBrush Br(Color col) { var b = new SolidColorBrush(col); b.Freeze(); return b; }

@@ -1603,6 +1603,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "bar_charts": "Grafice cu bare",
+    "the_small_charts_as_bars_instead_of_a_line": "Graficele mici ca bare în loc de linie",
     "0_gb_not_usable": "{0} GB nu pot fi folosiți",
     "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows poate folosi mult mai puțină memorie decât e instalată. Cauze obișnuite: o limită pusă în msconfig (Boot › Opțiuni avansate › Memorie maximă), un modul pe care placa nu îl folosește (contact sau slot defect — se reașază modulul) sau o setare din BIOS. Placa video integrată ia doar 0,5–2 GB.",
     "action": "Acțiune",

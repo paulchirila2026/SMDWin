@@ -383,6 +383,9 @@ namespace SMDWin.Views
         private double Reveal { get => (double)GetValue(RevealProperty); set => SetValue(RevealProperty, value); }
         private bool _revealDone;
 
+        /// <summary>S174: draw the series as bars (Settings › Appearance › Bar charts). Static: one choice for every small chart.</summary>
+        public static bool Bars { get; set; }
+
         protected override void OnRender(DrawingContext dc)
         {
             // only a chart that is shown already holding a history is revealed; one that fills live from empty is left alone
@@ -456,6 +459,42 @@ namespace SMDWin.Views
                     double ty = y - wt.Height - 1 < top ? y + 2 : y - wt.Height - 1;
                     dc.DrawText(wt, new Point(W - wt.Width - 2, ty));
                 }
+            }
+
+            if (Bars)
+            {
+                // one bar per reading; when they would be thinner than 3 px, the highest of a few neighbours makes one bar
+                double slot = (W - 4) / (Capacity - 1);
+                int step = Math.Max(1, (int)Math.Ceiling(3.0 / Math.Max(0.1, slot)));
+                double bw = Math.Max(1.5, slot * step * 0.72);
+                var brush = res.Line.Brush;
+                int n = _vals.Count;
+                for (int i = n - 1; i >= 0; i -= step)
+                {
+                    double v = double.NaN;
+                    for (int k = i; k > i - step && k >= 0; k--)
+                        if (double.IsFinite(_vals[k])) v = double.IsFinite(v) ? Math.Max(v, _vals[k]) : _vals[k];
+                    if (!double.IsFinite(v)) continue;
+                    double x = X(i, n), y = i == n - 1 ? HeadY(_vals, i, _headFrom) : Y(v);
+                    double hgt = Math.Max(1, bot - y);
+                    dc.DrawRoundedRectangle(brush, null, new Rect(x - bw, y, bw, hgt), Math.Min(2, bw / 2), Math.Min(2, bw / 2));
+                }
+                if (_vals2.Count >= 2)
+                {
+                    Point Q2(int i) => new(X(i, _vals2.Count), HeadY(_vals2, i, _headFrom2));
+                    var l2b = new StreamGeometry();
+                    using (var c2 = l2b.Open())
+                        foreach (var (a, b) in SMDWin.Services.SeriesRuns.Finite(_vals2))
+                        {
+                            if (b == a) continue;
+                            c2.BeginFigure(Q2(a), false, false);
+                            AddRun(c2, Q2, a, b, true);
+                        }
+                    l2b.Freeze();
+                    dc.DrawGeometry(null, res.Line2, l2b);
+                }
+                dc.Pop();
+                return;
             }
 
             var line = new StreamGeometry();

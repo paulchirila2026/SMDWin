@@ -1795,6 +1795,8 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "bar_charts": "Balkendiagramme",
+    "the_small_charts_as_bars_instead_of_a_line": "Die kleinen Diagramme als Balken statt Linie",
     "0_gb_not_usable": "{0} GB nicht nutzbar",
     "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows kann viel weniger Speicher nutzen als eingebaut ist. Übliche Ursachen: eine Grenze in msconfig (Start › Erweiterte Optionen › Maximaler Speicher), ein Modul, das die Platine nicht nutzt (schlechter Kontakt oder Steckplatz — neu einsetzen), oder eine BIOS-Einstellung. Die integrierte Grafik nimmt nur 0,5–2 GB.",
     "action": "Aktion",

@@ -1275,7 +1275,7 @@
                 <StackPanel Orientation="Horizontal" Cursor="Hand" Background="Transparent" HorizontalAlignment="Left"
                             MouseLeftButtonUp="DashHardware_Click" ToolTip="Hardware information — opens a new window">
                   <TextBlock Text="{Binding Text, ElementName=TxtHardwareStripPcName}" FontFamily="{StaticResource NumFont}" FontSize="26" FontWeight="SemiBold"
-                             Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                             Foreground="{DynamicResource PageTitleBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                   <TextBlock FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">

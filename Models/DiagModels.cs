@@ -1529,6 +1529,8 @@ namespace SMDWin.Models
         /// <summary>Window transparency: a layer of the theme colour over Mica, 0–70 % (0 = all Mica).</summary>
         public int    MicaTintPercent { get; set; } = 0;
         public bool EnableAnimations { get; set; } = true;
+        /// <summary>S174: the small charts drawn as bars instead of a line (Settings › Appearance).</summary>
+        public bool BarCharts { get; set; } = false;
         /// <summary>The quiet sounds: screenshot shutter, test done, temperature warning.</summary>
         public bool PlaySounds { get; set; } = true;
         // indicatorul „test in curs” din sidebar: Dot | Pulse | SpinRing | Hourglass | Bolt | Square* (SquareBadgeAnim)

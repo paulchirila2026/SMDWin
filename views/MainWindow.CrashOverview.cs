@@ -42,6 +42,8 @@ namespace SMDWin.Views
         private CrashIncidents.Incident? _crashSelected;
         private StackPanel? _crashListHost, _crashDetailHost, _crashTimelineHost, _crashConclusionHost, _crashSignsHost, _crashAppsHost;
         private TextBlock? _crashListSub;
+        private FrameworkElement? _crashCols, _crashConclusionCard;
+        private Border? _crashEmpty;
 
         private static string L(string en, string ro, string de, string fr) => T4(en, ro, de, fr);
 
@@ -61,9 +63,16 @@ namespace SMDWin.Views
             var conclusionCard = Card(_crashConclusionHost);
             conclusionCard.Margin = new Thickness(0, 0, 0, 12);
             _crashRoot.Children.Add(conclusionCard);
+            _crashConclusionCard = conclusionCard;
+
+            // nothing to show: one calm card instead of three empty frames (Paul, 19.12)
+            _crashEmpty = new Border { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Top };
+            Grid.SetRowSpan(_crashEmpty, 2);
+            _crashRoot.Children.Add(_crashEmpty);
 
             var cols = new Grid();
             Grid.SetRow(cols, 1);
+            _crashCols = cols;
             cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
             cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
@@ -172,6 +181,14 @@ namespace SMDWin.Views
             try
             {
                 var v = CrashIncidents.Diagnose(_crashIncidents);
+                bool empty = _crashIncidents.Count == 0;
+                if (_crashCols != null) _crashCols.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+                if (_crashConclusionCard != null) _crashConclusionCard.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+                if (_crashEmpty != null)
+                {
+                    _crashEmpty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+                    if (empty) RenderCrashEmpty();
+                }
                 RenderConclusion(v);
                 RenderSigns(v);
                 RenderTimeline();
@@ -181,6 +198,40 @@ namespace SMDWin.Views
                 UpdateSidebarBadge("Crash", _crashIncidents.Count(i => i.BlueScreen && (DateTime.Now - i.Time).TotalDays <= 7));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "RenderCrashOverview"); }
+        }
+
+        // ── no system crash: one calm card ─────────────────────────────────────
+        private void RenderCrashEmpty()
+        {
+            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 28, 0, 20), MaxWidth = 760 };
+            var ring = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(32), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
+            ring.SetResourceReference(Border.BackgroundProperty, "StatusGoodBrush");
+            var check = new TextBlock { Text = "\uE73E", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 30, Foreground = Brushes.White,
+                                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            ring.Child = check;
+            sp.Children.Add(ring);
+            var h = Txt(L("No blue screens in the last 30 days", "Niciun ecran albastru în ultimele 30 de zile", "Keine Bluescreens in den letzten 30 Tagen", "Aucun écran bleu ces 30 derniers jours"), Ui.FontXXL + 3, "TextPrimaryBrush", true);
+            h.HorizontalAlignment = HorizontalAlignment.Center; h.TextAlignment = TextAlignment.Center; h.TextWrapping = TextWrapping.Wrap;
+            sp.Children.Add(h);
+            var older = _crashDumps.Where(d => d.CrashTime < DateTime.Now.AddDays(-30)).OrderByDescending(d => d.CrashTime).FirstOrDefault();
+            string lastTxt = older != null
+                ? L($"Last blue screen: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Ultimul ecran albastru: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Letzter Bluescreen: {DateFormatHelper.FormatDate(older.CrashTime)}", $"Dernier écran bleu : {DateFormatHelper.FormatDate(older.CrashTime)}")
+                : L("No blue screen recorded on this PC", "Niciun ecran albastru înregistrat pe acest PC", "Kein Bluescreen auf diesem PC gespeichert", "Aucun écran bleu enregistré sur ce PC");
+            var sub = Txt(L("No unexpected shutdowns", "Nicio oprire bruscă", "Keine unerwarteten Abschaltungen", "Aucun arrêt inattendu") + " · " + lastTxt, Ui.FontM, "TextSecondaryBrush");
+            sub.HorizontalAlignment = HorizontalAlignment.Center; sub.Margin = new Thickness(0, 6, 0, 22);
+            sp.Children.Add(sub);
+            // the signs, on one row
+            var signsCopy = new StackPanel();
+            var old = _crashSignsHost; _crashSignsHost = signsCopy;
+            RenderSigns(CrashIncidents.Diagnose(_crashIncidents));
+            _crashSignsHost = old;
+            if (signsCopy.Children.Count > 1 && signsCopy.Children[1] is UniformGrid ug) { signsCopy.Children.RemoveAt(1); ug.Columns = 4; ug.Margin = new Thickness(0); sp.Children.Add(ug); }
+            // the programs that close by themselves, open when there are any
+            var appsCopy = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+            var oldA = _crashAppsHost; _crashAppsHost = appsCopy; RenderApps(); _crashAppsHost = oldA;
+            if (appsCopy.Children.Count > 0 && appsCopy.Children[0] is Expander ex && ex.IsEnabled) { ex.IsExpanded = true; sp.Children.Add(appsCopy); }
+            var card = Card(sp);
+            _crashEmpty!.Child = card;
         }
 
         // ── the conclusion ───────────────────────────────────────────────────

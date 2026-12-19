@@ -49,6 +49,7 @@ namespace SMDWin.Views
             new("RbStyleBlue", Radio: "RbStyleBlue", Others: new[] { "RbStyleGraphite", "RbStyleDuotone", "RbStyleSections" }),
             new("RbDensityAuto", Radio: "RbDensityAuto", Others: new[] { "RbDensityCompact", "RbDensityNormal" }),
             new("ChkAnimations", Toggle: true),
+            new("ChkBarCharts", Toggle: false),
             new("ChkAuroraAlert", Toggle: true),
             new("RbBgRecFull", Radio: "RbBgRecReduced", Others: new[] { "RbBgRecFull", "RbBgRecOff" }),   // S173: default = Reduced
             new("ChkAutoSnapshotStress", Toggle: true),

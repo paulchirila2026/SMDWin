@@ -1795,6 +1795,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "bar_charts": "Graphiques en barres",
+    "the_small_charts_as_bars_instead_of_a_line": "Les petits graphiques en barres au lieu d'une ligne",
     "0_gb_not_usable": "{0} Go inutilisables",
     "windows_can_use_much_less_memory_than_is_installed_usual_cau": "Windows peut utiliser beaucoup moins de mémoire que celle installée. Causes habituelles : une limite dans msconfig (Démarrer › Options avancées › Mémoire maximale), un module que la carte n'utilise pas (mauvais contact ou emplacement — le remettre en place) ou un réglage du BIOS. La carte graphique intégrée ne prend que 0,5 à 2 Go.",
     "action": "Action",

@@ -121,6 +121,13 @@ namespace SMDWin.Views
             if (ChkAutoSnapshotStress != null) ChkAutoSnapshotStress.IsChecked = s.AutoSnapshotOnStress;
             if (ChkExportSensorsReg != null) ChkExportSensorsReg.IsChecked = s.ExportSensorsToRegistry;
             if (ChkAnimations != null) ChkAnimations.IsChecked = s.EnableAnimations;
+            if (FindName("ChkBarCharts") is System.Windows.Controls.CheckBox barChk)
+            {
+                barChk.Checked -= BarCharts_Changed; barChk.Unchecked -= BarCharts_Changed;
+                barChk.IsChecked = s.BarCharts;
+                SMDWin.Views.MiniLineChart.Bars = s.BarCharts;
+                barChk.Checked += BarCharts_Changed; barChk.Unchecked += BarCharts_Changed;
+            }
             if (ChkSounds != null) ChkSounds.IsChecked = s.PlaySounds;
             if (ChkAuroraAlert != null) ChkAuroraAlert.IsChecked = s.AuroraAlertTint;
             // Mica — hide checkbox entirely on Win10 and earlier
@@ -460,6 +467,14 @@ namespace SMDWin.Views
                 if (btn == null) continue;
                 btn.IsChecked = secs == activeSecs;
             }
+        }
+
+        private void BarCharts_Changed(object s, RoutedEventArgs e)
+        {
+            bool on = (s as System.Windows.Controls.CheckBox)?.IsChecked == true;
+            SettingsService.Current.BarCharts = on;
+            SMDWin.Views.MiniLineChart.Bars = on;
+            try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
         }
 
         internal void Settings_Changed(object s, RoutedEventArgs e)

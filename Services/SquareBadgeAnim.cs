@@ -21,6 +21,8 @@ namespace SMDWin.Services
         public const string Wave   = "SquareWave";
         public const string Fill   = "SquareFill";
         public const string Mosaic = "SquareMosaic";
+        /// <summary>S174 (item 148): the dial of the logo, its needle sweeping — drawn by TaskBadgeSquares itself (no squares).</summary>
+        public const string Gauge  = "SquareGauge";
 
         /// <summary>The default style of the indicator.</summary>
         public const string Default = Orbit;
@@ -31,15 +33,17 @@ namespace SMDWin.Services
             (Wave,   "Squares · wave"),
             (Fill,   "Square · filling up"),
             (Mosaic, "Squares · mosaic"),
+            (Gauge,  "Dial · like the logo"),
         };
 
         public static bool IsSquareStyle(string? style)
-            => style == Orbit || style == Wave || style == Fill || style == Mosaic;
+            => style == Orbit || style == Wave || style == Fill || style == Mosaic || style == Gauge;
 
         /// <summary>The duration of a full cycle.</summary>
         public static double PeriodSeconds(string? style) => style switch
         {
             Fill   => 1.9,
+            Gauge  => 1.6,
             Mosaic => 1.6,
             Wave   => 1.3,
             _      => 1.2,
@@ -57,6 +61,7 @@ namespace SMDWin.Services
         public static IReadOnlyList<BadgeCell> Cells(string? style, double phase)
         {
             phase -= Math.Floor(phase);
+            if (style == Gauge) return Array.Empty<BadgeCell>();   // drawn as a dial, not as squares
             return style switch
             {
                 Wave   => WaveCells(phase),
