@@ -1606,6 +1606,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "the_dump_folder_could_not_be_read": "Folderul cu fișiere dump nu a putut fi citit",
+    "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows nu a permis citirea {0}. Pornește SMD Win ca administrator pentru a vedea fișierele ecranelor albastre.",
+    "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Notă: Windows e setat să nu păstreze fișiere dump, deci nici un ecran albastru viitor nu va lăsa fișier.",
+    "windows_is_set_not_to_keep_dump_files_system_advanced_startu": "Windows e setat să nu păstreze fișiere dump (Sistem → Avansat → Pornire și recuperare).",
     "rated_endurance_0_tbw": "Anduranță declarată {0} TBW",
     "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "Producătorul garantează acest model pentru {0} TB scriși (cifra de garanție). E o referință, nu punctul în care discul se defectează.",
     "base_turbo_power": "Putere de bază / turbo",

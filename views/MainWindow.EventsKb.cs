@@ -182,7 +182,7 @@ namespace SMDWin.Views
             BtnEvDetPage.Visibility = tag != null ? Visibility.Visible : Visibility.Collapsed;
             BtnEvDetPage.Content = tag != null ? $"Open {PageLabelFor(tag)}" : "";
 
-            TxtEventDetail.Text = entry.Message;
+            TxtEventDetail.Text = entry.FullMessage.Length > 0 ? entry.FullMessage : entry.Message;   // the whole message, not the 300-character one of the list
         }
 
         private static string? PageTagFor(string page) => page switch

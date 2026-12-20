@@ -11,6 +11,8 @@ namespace SMDWin.Models
         public string Source { get; set; } = "";
         public long EventId { get; set; }
         public string Message { get; set; } = "";
+        /// <summary>The whole text (up to 4,000 characters) for the detail panel; Message is the short one for the list.</summary>
+        public string FullMessage { get; set; } = "";
         public string MessageSingleLine => string.IsNullOrEmpty(Message)
             ? Message
             : System.Text.RegularExpressions.Regex.Replace(Message.Replace('\r', ' ').Replace('\n', ' '), @"\s{2,}", " ").Trim();

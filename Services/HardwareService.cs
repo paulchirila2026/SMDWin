@@ -587,11 +587,23 @@ namespace SMDWin.Services
                         try
                         {
                             if (!t.IsCompletedSuccessfully || !t.Result.Success) return;
+                            // 20.12 (storage audit P1.02): the late answer must still be for the same drive (a USB disk can be
+                            // swapped in 8 s), and it is applied in full: kind, health from zero (the score could only go down,
+                            // so a penalty from the Windows table stayed after smartctl replaced that table)
+                            string sn = (t.Result.SerialNumber ?? "").Trim();
+                            if (sn.Length > 0 && (late.SerialNumber ?? "").Trim().Length > 0
+                                && !string.Equals(sn, late.SerialNumber!.Trim(), StringComparison.OrdinalIgnoreCase))
+                            {
+                                AppLogger.Info($"HardwareService: late smartctl answer for disk {late.DiskIndex} is from another drive — ignored");
+                                return;
+                            }
                             if (ApplySmartctlAttributes(late, t.Result))
                             {
-                                if (!t.Result.OverallHealthPassed) { late.Status = "\u26a0 SMART Warning"; late.HealthPercent = Math.Min(late.HealthPercent, 30); }
+                                try { RefineKindFromSmart(late, t.Result); } catch (Exception ex) { AppLogger.Debug($"RefineKindFromSmart (late): {ex.Message}"); }
+                                late.HealthPercent = 100;
+                                if (!t.Result.OverallHealthPassed) { late.Status = "\u26a0 SMART Warning"; late.HealthPercent = 30; }
                                 ComputeSmartHealthScores(new List<DiskHealthEntry> { late });
-                                AppLogger.Info($"HardwareService: late smartctl data applied for disk {late.DiskIndex} ({late.Model})");
+                                AppLogger.Info($"HardwareService: late smartctl data applied in full for disk {late.DiskIndex} ({late.Model})");
                             }
                         }
                         catch (Exception ex) { AppLogger.Warning(ex, "HardwareService late smartctl"); }

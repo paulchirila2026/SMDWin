@@ -1798,6 +1798,10 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "the_dump_folder_could_not_be_read": "Le dossier des fichiers dump n’a pas pu être lu",
+    "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows n’a pas autorisé la lecture de {0}. Lancez SMD Win en administrateur pour voir les fichiers d’écran bleu.",
+    "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Remarque : Windows est réglé pour ne pas garder de fichiers dump ; un futur écran bleu ne laisserait pas de fichier non plus.",
+    "windows_is_set_not_to_keep_dump_files_system_advanced_startu": "Windows est réglé pour ne pas garder de fichiers dump (Système → Avancé → Démarrage et récupération).",
     "rated_endurance_0_tbw": "Endurance annoncée {0} TBW",
     "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "Le fabricant annonce {0} To écrits pour ce modèle (valeur de garantie). C’est une référence, pas le point où le disque tombe en panne.",
     "base_turbo_power": "Puissance de base / turbo",

@@ -204,7 +204,7 @@
                     <!-- Time window buttons — centred in the * column -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                       <TextBlock x:Name="TxtDiskWindowLabel1" Text="Range: " FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                       <Border x:Name="StorageWin60" CornerRadius="4,0,0,4" Padding="10,3"
                               Background="{DynamicResource BgCardBrush}" Cursor="Hand"
                               MouseLeftButtonUp="StorageWin60_Click">
@@ -237,7 +237,7 @@
                       <TextBlock x:Name="TxtStorageChartWrite" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold"
                                  Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" MinWidth="60"/>
                       <TextBlock Text="Latency " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                 Opacity="0.7" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                                 Opacity="0.85" VerticalAlignment="Center" Margin="14,0,0,0"/>
                       <TextBlock x:Name="TxtStorageChartLatency" Text="—" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                                  Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center" MinWidth="40"
                                  ToolTip="Average disk access time (latency). High values here even with normal Read/Write speed can mean a slow or failing drive — see the dotted line on the chart."/>
@@ -254,10 +254,10 @@
                     </Grid.ColumnDefinitions>
                     <Grid Grid.Column="0" Width="Auto" MinWidth="42" Margin="0,0,4,0">
                       <TextBlock x:Name="TxtDiskSpeedMax1" Text="—" FontSize="{StaticResource FontSizeXS}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                  VerticalAlignment="Top" HorizontalAlignment="Right" TextTrimming="None"/>
                       <TextBlock Text="0" FontSize="{StaticResource FontSizeXS}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                  VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,1"/>
                     </Grid>
                     <Canvas x:Name="StorageActivityCanvas" Grid.Column="1" ClipToBounds="True"
@@ -268,10 +268,10 @@
                             MouseLeave="StorageActivityCanvas_MouseLeave"/>
                     <Grid x:Name="DiskLatencyAxis1" Grid.Column="2" Width="42" Margin="4,0,0,0">
                       <TextBlock x:Name="TxtDiskLatMax1" Text="—" FontSize="{StaticResource FontSizeXS}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                  VerticalAlignment="Top" HorizontalAlignment="Left"/>
                       <TextBlock Text="0 ms" FontSize="{StaticResource FontSizeXS}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                  VerticalAlignment="Bottom" HorizontalAlignment="Left"/>
                     </Grid>
                   </Grid>
@@ -469,7 +469,7 @@
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtDiskWindowLabel2" Text="Range: " FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                     <Border x:Name="SmartDiskWin60" CornerRadius="4,0,0,4" Padding="10,3"
                             Background="{DynamicResource BgCardBrush}" Cursor="Hand"
                             MouseLeftButtonUp="SmartDiskWin60_Click">
@@ -501,7 +501,7 @@
                     <TextBlock x:Name="TxtSmartDiskWrite" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" MinWidth="60"/>
                     <TextBlock Text="Latency " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                               Opacity="0.7" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                               Opacity="0.85" VerticalAlignment="Center" Margin="14,0,0,0"/>
                     <TextBlock x:Name="TxtSmartDiskLatency" Text="—" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center" MinWidth="40"
                                ToolTip="Average disk access time (latency). High values here even with normal Read/Write speed can mean a slow or failing drive — see the dotted line on the chart."/>
@@ -518,10 +518,10 @@
                   </Grid.ColumnDefinitions>
                   <Grid Grid.Column="0" Width="Auto" MinWidth="42" Margin="0,0,4,0">
                     <TextBlock x:Name="TxtDiskSpeedMax2" Text="—" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Top" HorizontalAlignment="Right"/>
                     <TextBlock Text="0" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
                   </Grid>
                   <Canvas x:Name="SmartDiskActivityCanvas" Grid.Column="1" ClipToBounds="True"
@@ -530,10 +530,10 @@
                           SizeChanged="SmartDiskActivityCanvas_SizeChanged"/>
                   <Grid x:Name="DiskLatencyAxis2" Grid.Column="2" Width="42" Margin="4,0,0,0">
                     <TextBlock x:Name="TxtDiskLatMax2" Text="—" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Top" HorizontalAlignment="Left"/>
                     <TextBlock Text="0 ms" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Bottom" HorizontalAlignment="Left"/>
                   </Grid>
                 </Grid>
@@ -774,7 +774,7 @@
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtDiskWindowLabel3" Text="Range: " FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                     <Border x:Name="SurfaceDiskWin60" CornerRadius="4,0,0,4" Padding="10,3"
                             Background="{DynamicResource BgCardBrush}" Cursor="Hand"
                             MouseLeftButtonUp="SurfaceDiskWin60_Click">
@@ -806,7 +806,7 @@
                     <TextBlock x:Name="TxtSurfaceDiskWrite" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold"
                                VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" MinWidth="60"/>
                     <TextBlock Text="Latency " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                               Opacity="0.7" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                               Opacity="0.85" VerticalAlignment="Center" Margin="14,0,0,0"/>
                     <TextBlock x:Name="TxtSurfaceDiskLatency" Text="—" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center" MinWidth="40"
                                ToolTip="Average disk access time (latency). High values here even with normal Read/Write speed can mean a slow or failing drive — see the dotted line on the chart."/>
@@ -823,10 +823,10 @@
                   </Grid.ColumnDefinitions>
                   <Grid Grid.Column="0" Width="Auto" MinWidth="42" Margin="0,0,4,0">
                     <TextBlock x:Name="TxtDiskSpeedMax3" Text="—" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Top" HorizontalAlignment="Right"/>
                     <TextBlock Text="0" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
                   </Grid>
                   <Canvas x:Name="SurfaceDiskActivityCanvas" Grid.Column="1" ClipToBounds="True"
@@ -835,10 +835,10 @@
                           SizeChanged="SurfaceDiskActivityCanvas_SizeChanged"/>
                   <Grid x:Name="DiskLatencyAxis3" Grid.Column="2" Width="42" Margin="4,0,0,0">
                     <TextBlock x:Name="TxtDiskLatMax3" Text="—" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Top" HorizontalAlignment="Left"/>
                     <TextBlock Text="0 ms" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Bottom" HorizontalAlignment="Left"/>
                   </Grid>
                 </Grid>
@@ -1108,7 +1108,7 @@
                                      Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                           <TextBlock Text="Run a surface scan to map bad or slow areas on this drive. The scan only reads — no data is changed."
                                      FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                     Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                                     Opacity="0.85" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
                                      Margin="0,4,0,0" MaxWidth="460"/>
                         </StackPanel>
                       </Border>
@@ -1191,7 +1191,7 @@
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtDiskWindowLabel4" Text="Range: " FontSize="{StaticResource FontSizeS}" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                     <Border x:Name="BenchDiskWin60" CornerRadius="4,0,0,4" Padding="10,3"
                             Background="{DynamicResource BgCardBrush}" Cursor="Hand"
                             MouseLeftButtonUp="BenchDiskWin60_Click">
@@ -1223,7 +1223,7 @@
                     <TextBlock x:Name="TxtBenchDiskWrite" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold"
                                VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" MinWidth="60"/>
                     <TextBlock Text="Latency " FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                               Opacity="0.7" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                               Opacity="0.85" VerticalAlignment="Center" Margin="14,0,0,0"/>
                     <TextBlock x:Name="TxtBenchDiskLatency" Text="—" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center" MinWidth="40"
                                ToolTip="Average disk access time (latency). High values here even with normal Read/Write speed can mean a slow or failing drive — see the dotted line on the chart."/>
@@ -1240,10 +1240,10 @@
                   </Grid.ColumnDefinitions>
                   <Grid Grid.Column="0" Width="Auto" MinWidth="42" Margin="0,0,4,0">
                     <TextBlock x:Name="TxtDiskSpeedMax4" Text="—" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Top" HorizontalAlignment="Right"/>
                     <TextBlock Text="0" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Bottom" HorizontalAlignment="Right"/>
                   </Grid>
                   <Canvas x:Name="BenchDiskActivityCanvas" Grid.Column="1" ClipToBounds="True"
@@ -1252,10 +1252,10 @@
                           SizeChanged="BenchDiskActivityCanvas_SizeChanged"/>
                   <Grid x:Name="DiskLatencyAxis4" Grid.Column="2" Width="42" Margin="4,0,0,0">
                     <TextBlock x:Name="TxtDiskLatMax4" Text="—" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Top" HorizontalAlignment="Left"/>
                     <TextBlock Text="0 ms" FontSize="{StaticResource FontSizeXS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.55"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                                VerticalAlignment="Bottom" HorizontalAlignment="Left"/>
                   </Grid>
                 </Grid>
@@ -1327,7 +1327,7 @@
                              Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                   <TextBlock Text="Run a full benchmark to see sequential read/write speed for this drive."
                              FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                             Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                             Opacity="0.85" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
                              Margin="0,4,0,18" MaxWidth="320"/>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Viewbox Width="14" Height="14" Margin="0,0,6,0" Opacity="0.6">
@@ -1336,7 +1336,7 @@
                       </Canvas>
                     </Viewbox>
                     <TextBlock x:Name="TxtBenchUseAboveHint" Text="Use the Start Benchmark button above" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                   </StackPanel>
                 </StackPanel>
               </Border>

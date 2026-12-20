@@ -213,7 +213,7 @@
                     <StackPanel>
                       <TextBlock x:Name="TxtRamRunAllTitle" Text="Basic test" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                       <TextBlock x:Name="TxtRamRunAllDesc" Text="Bandwidth, latency, integrity &amp; walking bit — 1-3 minutes"
-                                 FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                                 FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                     </StackPanel>
                     <!-- Summary pill — "4/4 passed" or "3/4 · 1 warning", shown only after the first run (Visibility toggled from code-behind,
                          see UpdateRamSummaryPill). -->
@@ -244,7 +244,7 @@
                     <StackPanel>
                       <TextBlock x:Name="TxtRamAdvTitle" Text="Advanced test" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                       <TextBlock x:Name="TxtRamAdvDesc" Text="All basic tests + full memory scan — longer, depends on free RAM"
-                                 FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                                 FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                     </StackPanel>
                     <Border x:Name="RamAdvSummaryPill" Visibility="Collapsed" CornerRadius="10"
                             Padding="8,3" Margin="10,0,0,0" VerticalAlignment="Center"
@@ -328,7 +328,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="DIMM slots" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Opacity="0.55"
+                  <TextBlock Text="DIMM slots" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Opacity="0.85"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              VerticalAlignment="Center"/>
                   <TextBlock x:Name="TxtRamSlots" Text="— / —" Grid.Column="1" FontSize="{StaticResource FontSizeS}"
@@ -339,7 +339,7 @@
                 <TextBlock x:Name="TxtRamSlotInfo" Text="" FontSize="{StaticResource FontSizeS}"
                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                            TextAlignment="Center"
-                           Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                           Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                 <TextBlock x:Name="TxtRamSlotLabel" Text="" Visibility="Collapsed"/>
               </StackPanel>
             </Border>
@@ -358,7 +358,7 @@
                   <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                               VerticalAlignment="Center">
                     <TextBlock x:Name="TxtRamTimingsHdr" Text="" FontSize="{StaticResource FontSizeS}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                               Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                   </StackPanel>
                 </Grid>
               </Border>

@@ -1798,6 +1798,10 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "the_dump_folder_could_not_be_read": "Der Dump-Ordner konnte nicht gelesen werden",
+    "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows hat das Lesen von {0} nicht erlaubt. SMD Win als Administrator starten, um die Bluescreen-Dateien zu sehen.",
+    "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Hinweis: Windows ist so eingestellt, dass keine Dump-Dateien gespeichert werden; auch ein künftiger Bluescreen hinterlässt keine Datei.",
+    "windows_is_set_not_to_keep_dump_files_system_advanced_startu": "Windows ist so eingestellt, dass keine Dump-Dateien gespeichert werden (System → Erweitert → Starten und Wiederherstellen).",
     "rated_endurance_0_tbw": "Angegebene Lebensdauer {0} TBW",
     "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "Der Hersteller gibt für dieses Modell {0} TB geschriebene Daten an (Garantiewert). Das ist ein Richtwert, nicht der Punkt, an dem das Laufwerk ausfällt.",
     "base_turbo_power": "Basis- / Turboleistung",

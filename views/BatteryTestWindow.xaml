@@ -64,7 +64,7 @@
               <TextBlock x:Name="TxtBatPctLabel" Text="Battery" FontSize="{StaticResource FontSizeXS}"
                          Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="TxtTestBatPct" Text="—%" FontSize="{StaticResource FontSizeTitleLg}" FontWeight="Bold"
-                         Foreground="{DynamicResource ChartGreenBrush}" HorizontalAlignment="Center"/>
+                         Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
             </StackPanel>
           </Border>
           <Border Background="{DynamicResource BgHoverBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,10,0">
@@ -80,7 +80,7 @@
               <TextBlock x:Name="TxtEstimatedLabel" Text="Est. remaining" FontSize="{StaticResource FontSizeXS}"
                          Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="TxtEstimated" Text="—" FontSize="{StaticResource FontSizeTitleLg}" FontWeight="Bold"
-                         Foreground="{DynamicResource ChartAmberBrush}" HorizontalAlignment="Center"/>
+                         Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
             </StackPanel>
           </Border>
         </StackPanel>

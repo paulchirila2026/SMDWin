@@ -34,11 +34,26 @@ namespace SMDWin.Services
 
         private static string L(string key, string fallback) => LanguageService.S("Crash", key, fallback);
 
+        /// <summary>20.12: the dump folder exists but could not be read (no rights) — shown as its own state, not as a crash.</summary>
+        public bool FolderInaccessible { get; private set; }
+
+        /// <summary>Windows is set not to write dump files (CrashControl\CrashDumpEnabled = 0): blue screens leave no file.</summary>
+        public static bool DumpsDisabled()
+        {
+            try
+            {
+                using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CrashControl");
+                return k?.GetValue("CrashDumpEnabled") is int v && v == 0;
+            }
+            catch { return false; }
+        }
+
         public async Task<List<CrashEntry>> GetCrashesAsync()
         {
             return await Task.Run(() =>
             {
                 var results = new List<CrashEntry>();
+                FolderInaccessible = false;
 
                 // Minidumps
                 if (Directory.Exists(MiniDumpPath))
@@ -133,13 +148,9 @@ namespace SMDWin.Services
                     }
                     catch (UnauthorizedAccessException)
                     {
-                        results.Add(new CrashEntry
-                        {
-                            CrashTime = DateTime.Now,
-                            FileName = L("AccessDeniedFile", "[Access denied]"),
-                            StopCode = "Run as Administrator",
-                            FaultingModule = string.Format(L("NoPermissionForFolder", "Not enough permissions for {0}"), MiniDumpPath)
-                        });
+                        // not a crash: the page says the folder could not be read (it used to add a fake "[Access denied]" crash)
+                        FolderInaccessible = true;
+                        AppLogger.Warning($"Crash list: no rights to read {MiniDumpPath}");
                     }
                 }
 

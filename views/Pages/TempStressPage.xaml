@@ -25,7 +25,7 @@
                          Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,0"/>
               <TextBlock x:Name="TxtTempSubtitle" Text="Live sensors • Stress tests" Style="{StaticResource PageSubtitleStyle}"/>
               <TextBlock x:Name="TxtTempBackend" Text="" FontSize="{StaticResource FontSizeXS}"
-                         Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"
+                         Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"
                          Visibility="Collapsed"/>
               <Border x:Name="LastAlertBanner" Visibility="Collapsed" Margin="0,6,0,0"
                       Background="{DynamicResource BgInputBrush}" CornerRadius="6" Padding="8,5"
@@ -431,15 +431,15 @@
                     <Grid Margin="12,6,12,4">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*" MinWidth="120"/><ColumnDefinition Width="70"/><ColumnDefinition Width="62"/><ColumnDefinition Width="62"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
                       <TextBlock Grid.Column="1" Text="Sensor" FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="2" Text="Now"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="3" Text="Min"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="4" Text="Max"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="5" Text="Avg"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <Border Grid.ColumnSpan="6" Height="1" VerticalAlignment="Bottom"
                               Background="{DynamicResource CardBorderBrush}" Opacity="0.5" Margin="0,4,0,0"/>
                     </Grid>
@@ -644,7 +644,7 @@
                         <StackPanel>
                           <TextBlock Text="Per-core temperatures" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                           <TextBlock x:Name="TxtCoreTempsSubtitle" Text="" FontSize="{StaticResource FontSizeS}"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6"/>
+                                     Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtCoreTempsNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
@@ -696,15 +696,15 @@
                     <Grid Margin="12,6,12,4">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*" MinWidth="120"/><ColumnDefinition Width="70"/><ColumnDefinition Width="62"/><ColumnDefinition Width="62"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
                       <TextBlock Grid.Column="1" Text="Sensor" FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="2" Text="Now"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="3" Text="Min"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="4" Text="Max"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <TextBlock Grid.Column="5" Text="Avg"   FontSize="{StaticResource FontSizeS}" FontWeight="Bold"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                       <Border Grid.ColumnSpan="6" Height="1" VerticalAlignment="Bottom"
                               Background="{DynamicResource CardBorderBrush}" Opacity="0.5" Margin="0,4,0,0"/>
                     </Grid>
@@ -1440,11 +1440,11 @@
 
                 <!-- Headers -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Component"
-                           FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" VerticalAlignment="Center"/>
+                           FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center"/>
                 <TextBlock Grid.Row="0" Grid.Column="1" Text="Result"
-                           FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                           FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Score"
-                           FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                           FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextAlignment="Right" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
 
                 <!-- CPU -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="CPU" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"

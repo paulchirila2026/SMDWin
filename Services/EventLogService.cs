@@ -258,7 +258,9 @@ namespace SMDWin.Services
                                     }
                                     catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); /* corrupt provider — leave the message empty */ }
 
-                                    // Truncate early to avoid allocating huge strings for search
+                                    // 20.12: the whole message is kept for the detail panel (up to 4,000 characters — a few
+                                    // events carry whole XML dumps); the list and the search use a shorter copy
+                                    string fullMessage = message.Length > 4000 ? message[..4000] + "…" : message;
                                     if (message.Length > 500) message = message[..500] + "…";
 
                                     // C# filter — no XPath injection risk
@@ -274,6 +276,7 @@ namespace SMDWin.Services
                                         Source      = record.ProviderName ?? "",
                                         EventId     = record.Id,
                                         Message     = message.Length > 300 ? message[..300] + "…" : message,
+                                        FullMessage = fullMessage,
                                         LogName     = logName
                                     });
                                     count++;

@@ -1606,6 +1606,10 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "the_dump_folder_could_not_be_read": "The dump folder could not be read",
+    "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows did not allow reading {0}. Start SMD Win as administrator to see the blue-screen files.",
+    "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Note: Windows is set not to keep dump files, so a future blue screen would leave no file either.",
+    "windows_is_set_not_to_keep_dump_files_system_advanced_startu": "Windows is set not to keep dump files (System → Advanced → Startup and Recovery).",
     "rated_endurance_0_tbw": "Rated endurance {0} TBW",
     "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "The maker rates this model for {0} TB written (warranty figure). It is a reference, not the point where the drive fails.",
     "base_turbo_power": "Base / turbo power",

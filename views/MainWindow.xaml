@@ -502,7 +502,7 @@
                 </Button>
                 <!-- Status chip for BtnDisk -->
                 <TextBlock x:Name="ChipStorage" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -553,7 +553,7 @@
                 </Button>
                 <!-- Status chip for BtnRam -->
                 <TextBlock x:Name="ChipRam" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -588,7 +588,7 @@
                 </Button>
                 <!-- Status chip for BtnBattery -->
                 <TextBlock x:Name="ChipBattery" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -613,7 +613,7 @@
                 </Button>
                 <!-- Status chip for BtnNetwork -->
                 <TextBlock x:Name="ChipNetwork" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -774,7 +774,7 @@
                 </Button>
                 <!-- Status chip for BtnEvents -->
                 <TextBlock x:Name="ChipEvents" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -809,7 +809,7 @@
                 </Button>
                 <!-- Status chip for BtnCrash -->
                 <TextBlock x:Name="ChipCrash" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -845,7 +845,7 @@
                 </Button>
                 <!-- Status chip for BtnDrivers -->
                 <TextBlock x:Name="ChipDrivers" Text=""
-                           FontSize="{StaticResource FontSizeS}" Opacity="0.5" Margin="14,0,4,3"
+                           FontSize="{StaticResource FontSizeS}" Opacity="0.85" Margin="14,0,4,3"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Visibility="Collapsed"/>
 
@@ -1256,7 +1256,7 @@
                          ToolTip="Search in message, source or Event ID"/>
                 <TextBlock IsHitTestVisible="False" Text="Search in message, source, ID…"
                            VerticalAlignment="Center" Margin="9,0,0,0" FontSize="{StaticResource FontSizeM}"
-                           Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.5">
+                           Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
                       <Setter Property="Visibility" Value="Collapsed"/>
@@ -1805,7 +1805,7 @@
                        ToolTip="Search by name, vendor or Device ID"/>
               <TextBlock x:Name="TxtDriverSearchPlaceholder" IsHitTestVisible="False" Text="Search driver..."
                          VerticalAlignment="Center" Margin="8,0,0,0" FontSize="{StaticResource FontSizeM}"
-                         Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.5">
+                         Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -2032,7 +2032,7 @@
                   </Border>
 
                   <!-- ── Main information ── -->
-                  <TextBlock x:Name="TxtDriverInfoLabel" Text="INFO" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
+                  <TextBlock x:Name="TxtDriverInfoLabel" Text="INFO" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.85"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              Margin="0,0,0,6"/>
 
@@ -2155,7 +2155,7 @@
                           Margin="0,12,0,12" Opacity="0.4"/>
 
                   <!-- ── Profil energie + consum estimat ── -->
-                  <TextBlock x:Name="TxtDriverEnergyLabel" Text="Energy" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
+                  <TextBlock x:Name="TxtDriverEnergyLabel" Text="Energy" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.85"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              Margin="0,0,0,8"/>
 
@@ -2193,7 +2193,7 @@
                           Margin="0,0,0,12" Opacity="0.4"/>
 
                   <!-- ── Quick actions ── -->
-                  <TextBlock x:Name="TxtDriverActLabel" Text="Actions" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.75"
+                  <TextBlock x:Name="TxtDriverActLabel" Text="Actions" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Opacity="0.85"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              Margin="0,0,0,10"/>
 
@@ -2276,7 +2276,7 @@
                                      Foreground="{DynamicResource TextPrimaryBrush}"/>
                           <TextBlock Text="{Binding HardwareId}" FontSize="{StaticResource FontSizeS}"
                                      Foreground="{DynamicResource TextSecondaryBrush}"
-                                     Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+                                     Opacity="0.85" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <ui:Button Grid.Column="2" Appearance="Secondary"
                                 Tag="{Binding Index}"
@@ -2296,7 +2296,7 @@
               <TextBlock x:Name="TxtNoBlockedDrivers"
                          Text="No blocked drivers currently."
                          FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
-                         Opacity="0.6" Margin="0,4,0,0"/>
+                         Opacity="0.85" Margin="0,4,0,0"/>
             </StackPanel>
           </Border>
                     <Border Style="{StaticResource CompFootBand}">
@@ -2412,7 +2412,7 @@
                          TextChanged="AppSearch_TextChanged"/>
                 <TextBlock x:Name="TxtAppSearchPlaceholder" IsHitTestVisible="False" Text="Search name or publisher"
                            VerticalAlignment="Center" Margin="10,0,0,0" FontSize="{StaticResource FontSizeM}"
-                           Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.6">
+                           Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
                       <Setter Property="Visibility" Value="Collapsed"/>

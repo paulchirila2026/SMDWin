@@ -143,14 +143,20 @@ namespace SMDWin.Views
                 if (!empty) return;
 
                 int n = _stabilityBsodCount;
+                // 20.12: three different answers — none recorded, recorded without a file (and why), folder not readable
+                bool locked = _crashService.FolderInaccessible;
+                bool noDumps = CrashService.DumpsDisabled();
                 if (FindName("TxtCrashEmptyTitle") is TextBlock t)
-                    t.Text = n == 0 ? _LS("Crash", "EmptyNoneTitle")
+                    t.Text = locked ? PT("The dump folder could not be read")
+                           : n == 0 ? _LS("Crash", "EmptyNoneTitle")
                                     : string.Format(_LS("Crash", n == 1 ? "EmptyNoFileTitleOne" : "EmptyNoFileTitleMany"), n);
                 if (FindName("TxtCrashEmptyDetail") is TextBlock d)
-                    d.Text = n == 0 ? _LS("Crash", "EmptyNoneDetail") : _LS("Crash", "EmptyNoFileDetail");
+                    d.Text = locked ? PT("Windows did not allow reading {0}. Start SMD Win as administrator to see the blue-screen files.", _crashService.MinidumpFolder)
+                           : n == 0 ? _LS("Crash", "EmptyNoneDetail") + (noDumps ? "  " + PT("Note: Windows is set not to keep dump files, so a future blue screen would leave no file either.") : "")
+                                    : _LS("Crash", "EmptyNoFileDetail") + (noDumps ? "  " + PT("Windows is set not to keep dump files (System → Advanced → Startup and Recovery).") : "");
                 if (FindName("TxtCrashEmptyBtn") is TextBlock b) b.Text = _LS("Crash", "EmptyBtn");
                 if (FindName("CrashEmptyDot") is System.Windows.Shapes.Ellipse dot)
-                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, n == 0 ? "StatusGoodBrush" : "StatusCheckBrush");
+                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, n == 0 && !locked ? "StatusGoodBrush" : "StatusCheckBrush");
             }
             catch (Exception ex) { AppLogger.Warning(ex, "UpdateCrashEmptyState"); }
         }
