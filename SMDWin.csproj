@@ -82,6 +82,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Data\HardwareDB\*.json" />
+    <EmbeddedResource Include="Data\HardwareDB\*.json.gz" />
     <!-- Windows events explained (Event Viewer) — Data/EventDB/events.json, see SOURCES.md -->
     <EmbeddedResource Include="Data\EventDB\events.json" LogicalName="SMDWinBundle/EventDB/events.json" />
     <EmbeddedResource Include="Data\WindowsLifecycle.json" LogicalName="SMDWinBundle/WindowsLifecycle.json" />

@@ -273,7 +273,13 @@ namespace SMDWin.Services
                     PT("Windows does not tell the SSD which blocks are free (TRIM turned off). The SSD slows down over time. Turn it on: fsutil behavior set DisableDeleteNotify 0")));
 
             // 4. known facts about the model
-            if (!ssd && IsSmr(d.Model))
+            // 20.12 (HardwareDB 1.0): what the maker's data sheet says for this exact model
+            var mref = HardwareProfiles.StorageRef(d.Model);
+            if (ssd && mref?.Tbw is double tbw && tbw > 0)
+                list.Add(new(DiskFinding.Level.Info, PT("Rated endurance {0} TBW", tbw.ToString("0")),
+                    PT("The maker rates this model for {0} TB written (warranty figure). It is a reference, not the point where the drive fails.", tbw.ToString("0"))));
+            bool smrByRef = string.Equals(mref?.Recording, "SMR", StringComparison.OrdinalIgnoreCase);
+            if (!ssd && (smrByRef || (mref == null && IsSmr(d.Model))))
                 list.Add(new(DiskFinding.Level.Info, PT("SMR hard disk"),
                     PT("This model records with SMR (shingled tracks): fine for normal use, but very slow during long writes and not suitable for RAID or a NAS.")));
             foreach (var (model, fw, fix) in BadFirmware)

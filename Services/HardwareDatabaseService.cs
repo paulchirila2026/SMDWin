@@ -30,6 +30,12 @@ namespace SMDWin.Services
         [JsonPropertyName("memory_channels")] public int? MemoryChannels { get; set; }
         [JsonPropertyName("release_year")] public int? ReleaseYear { get; set; }
         [JsonPropertyName("tjmax_c")] public double? TjMaxC { get; set; }
+        // from the extended profiles (HardwareProfiles), when the maker gives them
+        [JsonPropertyName("base_power_w")] public double? ProcessorBasePowerW { get; set; }
+        [JsonPropertyName("turbo_power_w")] public double? MaximumTurboPowerW { get; set; }
+        [JsonPropertyName("max_operating_c")] public double? MaxOperatingC { get; set; }
+        [JsonPropertyName("source_ref")] public string ProfileSource { get; set; } = "";
+        [JsonPropertyName("source_url")] public string ProfileUrl { get; set; } = "";
     }
 
     public class GpuSpec
@@ -207,6 +213,12 @@ namespace SMDWin.Services
         public static CpuSpec? LookupCpu(string wmiName)
         {
             if (string.IsNullOrWhiteSpace(wmiName)) return null;
+            // 20.12 (HardwareDB 1.0): the old entry, then the extended profile over it (TjMax, base / turbo power, clocks)
+            return HardwareProfiles.MergeCpu(wmiName, LegacyCpu(wmiName));
+        }
+
+        private static CpuSpec? LegacyCpu(string wmiName)
+        {
             var key = NormalizeKey(wmiName);
             var exact = Cpu.FirstOrDefault(c => c.Key == key);
             if (exact != null) return exact;
@@ -214,7 +226,18 @@ namespace SMDWin.Services
             var token = ExtractModelToken(wmiName);
             if (string.IsNullOrEmpty(token)) return null;
             var tokenNorm = NormalizeKey(token);
-            return Cpu.FirstOrDefault(c => c.Key.Contains(tokenNorm) || NormalizeKey(c.ModelToken) == tokenNorm);
+            var byToken = Cpu.FirstOrDefault(c => NormalizeKey(c.ModelToken) == tokenNorm);
+            if (byToken != null) return byToken;
+            // 20.12: the token inside a longer name only when nothing model-like follows it — "I512400" must not find the
+            // i5-12400F, "RYZEN55600" not the 5600X (the old Contains took the first one found)
+            return Cpu.FirstOrDefault(c =>
+            {
+                int i = c.Key.IndexOf(tokenNorm, StringComparison.Ordinal);
+                if (i < 0) return false;
+                string rest = c.Key[(i + tokenNorm.Length)..];
+                return rest.Length == 0 || rest.StartsWith("PROCESSOR", StringComparison.Ordinal) || rest.StartsWith("CPU", StringComparison.Ordinal)
+                    || rest.StartsWith("WITH", StringComparison.Ordinal) || rest.StartsWith("APU", StringComparison.Ordinal);
+            });
         }
 
         public static GpuSpec? LookupGpu(string wmiName)

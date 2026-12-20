@@ -1,0 +1,677 @@
+[
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5090",
+    "aliases": [
+      "RTX 5090",
+      "GeForce RTX 5090",
+      "NVIDIA GeForce RTX 5090"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 575,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5080",
+    "aliases": [
+      "RTX 5080",
+      "GeForce RTX 5080",
+      "NVIDIA GeForce RTX 5080"
+    ],
+    "max_gpu_c": 88,
+    "reference_w": 360,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5070 Ti",
+    "aliases": [
+      "RTX 5070 Ti",
+      "GeForce RTX 5070 Ti",
+      "NVIDIA GeForce RTX 5070 Ti"
+    ],
+    "max_gpu_c": 88,
+    "reference_w": 300,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5070",
+    "aliases": [
+      "RTX 5070",
+      "GeForce RTX 5070",
+      "NVIDIA GeForce RTX 5070"
+    ],
+    "max_gpu_c": 85,
+    "reference_w": 250,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5060 Ti",
+    "aliases": [
+      "RTX 5060 Ti",
+      "GeForce RTX 5060 Ti",
+      "NVIDIA GeForce RTX 5060 Ti"
+    ],
+    "max_gpu_c": 87,
+    "reference_w": 180,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5060",
+    "aliases": [
+      "RTX 5060",
+      "GeForce RTX 5060",
+      "NVIDIA GeForce RTX 5060"
+    ],
+    "max_gpu_c": 89,
+    "reference_w": 145,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 5050",
+    "aliases": [
+      "RTX 5050",
+      "GeForce RTX 5050",
+      "NVIDIA GeForce RTX 5050"
+    ],
+    "max_gpu_c": 87,
+    "reference_w": 130,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4090",
+    "aliases": [
+      "RTX 4090",
+      "GeForce RTX 4090",
+      "NVIDIA GeForce RTX 4090"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 450,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4080 SUPER",
+    "aliases": [
+      "RTX 4080 SUPER",
+      "GeForce RTX 4080 SUPER",
+      "NVIDIA GeForce RTX 4080 SUPER"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 320,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4080",
+    "aliases": [
+      "RTX 4080",
+      "GeForce RTX 4080",
+      "NVIDIA GeForce RTX 4080"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 320,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4070 Ti SUPER",
+    "aliases": [
+      "RTX 4070 Ti SUPER",
+      "GeForce RTX 4070 Ti SUPER",
+      "NVIDIA GeForce RTX 4070 Ti SUPER"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 285,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4070 Ti",
+    "aliases": [
+      "RTX 4070 Ti",
+      "GeForce RTX 4070 Ti",
+      "NVIDIA GeForce RTX 4070 Ti"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 285,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4070 SUPER",
+    "aliases": [
+      "RTX 4070 SUPER",
+      "GeForce RTX 4070 SUPER",
+      "NVIDIA GeForce RTX 4070 SUPER"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 220,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4070",
+    "aliases": [
+      "RTX 4070",
+      "GeForce RTX 4070",
+      "NVIDIA GeForce RTX 4070"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 200,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4060 Ti",
+    "aliases": [
+      "RTX 4060 Ti",
+      "GeForce RTX 4060 Ti",
+      "NVIDIA GeForce RTX 4060 Ti"
+    ],
+    "max_gpu_c": 90,
+    "reference_options_w": [
+      160,
+      165
+    ],
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 4060",
+    "aliases": [
+      "RTX 4060",
+      "GeForce RTX 4060",
+      "NVIDIA GeForce RTX 4060"
+    ],
+    "max_gpu_c": 90,
+    "reference_w": 115,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3090 Ti",
+    "aliases": [
+      "RTX 3090 Ti",
+      "GeForce RTX 3090 Ti",
+      "NVIDIA GeForce RTX 3090 Ti"
+    ],
+    "max_gpu_c": 92,
+    "reference_w": 450,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3090",
+    "aliases": [
+      "RTX 3090",
+      "GeForce RTX 3090",
+      "NVIDIA GeForce RTX 3090"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 350,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3080 Ti",
+    "aliases": [
+      "RTX 3080 Ti",
+      "GeForce RTX 3080 Ti",
+      "NVIDIA GeForce RTX 3080 Ti"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 350,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3080",
+    "aliases": [
+      "RTX 3080",
+      "GeForce RTX 3080",
+      "NVIDIA GeForce RTX 3080"
+    ],
+    "max_gpu_c": 93,
+    "reference_options_w": [
+      320,
+      350
+    ],
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3070 Ti",
+    "aliases": [
+      "RTX 3070 Ti",
+      "GeForce RTX 3070 Ti",
+      "NVIDIA GeForce RTX 3070 Ti"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 290,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3070",
+    "aliases": [
+      "RTX 3070",
+      "GeForce RTX 3070",
+      "NVIDIA GeForce RTX 3070"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 220,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3060 Ti",
+    "aliases": [
+      "RTX 3060 Ti",
+      "GeForce RTX 3060 Ti",
+      "NVIDIA GeForce RTX 3060 Ti"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 200,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3060",
+    "aliases": [
+      "RTX 3060",
+      "GeForce RTX 3060",
+      "NVIDIA GeForce RTX 3060"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 170,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3050-8GB",
+    "aliases": [
+      "RTX 3050-8GB",
+      "GeForce RTX 3050-8GB",
+      "NVIDIA GeForce RTX 3050-8GB"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 130,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 3050-6GB",
+    "aliases": [
+      "RTX 3050-6GB",
+      "GeForce RTX 3050-6GB",
+      "NVIDIA GeForce RTX 3050-6GB"
+    ],
+    "max_gpu_c": 93,
+    "reference_w": 70,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2080 Ti",
+    "aliases": [
+      "RTX 2080 Ti",
+      "GeForce RTX 2080 Ti",
+      "NVIDIA GeForce RTX 2080 Ti"
+    ],
+    "max_gpu_c": 89,
+    "reference_w": 260,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2080 SUPER",
+    "aliases": [
+      "RTX 2080 SUPER",
+      "GeForce RTX 2080 SUPER",
+      "NVIDIA GeForce RTX 2080 SUPER"
+    ],
+    "max_gpu_c": 89,
+    "reference_w": 250,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2080",
+    "aliases": [
+      "RTX 2080",
+      "GeForce RTX 2080",
+      "NVIDIA GeForce RTX 2080"
+    ],
+    "max_gpu_c": 88,
+    "reference_w": 225,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2070 SUPER",
+    "aliases": [
+      "RTX 2070 SUPER",
+      "GeForce RTX 2070 SUPER",
+      "NVIDIA GeForce RTX 2070 SUPER"
+    ],
+    "max_gpu_c": 88,
+    "reference_w": 215,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2070",
+    "aliases": [
+      "RTX 2070",
+      "GeForce RTX 2070",
+      "NVIDIA GeForce RTX 2070"
+    ],
+    "max_gpu_c": 89,
+    "reference_w": 185,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2060 SUPER",
+    "aliases": [
+      "RTX 2060 SUPER",
+      "GeForce RTX 2060 SUPER",
+      "NVIDIA GeForce RTX 2060 SUPER"
+    ],
+    "max_gpu_c": 89,
+    "reference_w": 175,
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "gpu",
+    "source_url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/compare/",
+    "name": "GeForce RTX 2060",
+    "aliases": [
+      "RTX 2060",
+      "GeForce RTX 2060",
+      "NVIDIA GeForce RTX 2060"
+    ],
+    "max_gpu_c": 88,
+    "reference_options_w": [
+      160,
+      185
+    ],
+    "platform": "desktop_reference"
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST24000DM001",
+    "aliases": [
+      "ST24000DM001",
+      "Seagate ST24000DM001"
+    ],
+    "storage_type": "HDD",
+    "rpm": 7200,
+    "capacity_gb": 24000,
+    "recording": "CMR",
+    "operating_min_c": 10,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST20000DM001",
+    "aliases": [
+      "ST20000DM001",
+      "Seagate ST20000DM001"
+    ],
+    "storage_type": "HDD",
+    "rpm": 7200,
+    "capacity_gb": 20000,
+    "recording": "CMR",
+    "operating_min_c": 10,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST16000DM001",
+    "aliases": [
+      "ST16000DM001",
+      "Seagate ST16000DM001"
+    ],
+    "storage_type": "HDD",
+    "rpm": 7200,
+    "capacity_gb": 16000,
+    "recording": "CMR",
+    "operating_min_c": 10,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST8000DM004",
+    "aliases": [
+      "ST8000DM004",
+      "Seagate ST8000DM004"
+    ],
+    "storage_type": "HDD",
+    "rpm": 5400,
+    "capacity_gb": 8000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST6000DM003",
+    "aliases": [
+      "ST6000DM003",
+      "Seagate ST6000DM003"
+    ],
+    "storage_type": "HDD",
+    "rpm": 5400,
+    "capacity_gb": 6000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST4000DM004",
+    "aliases": [
+      "ST4000DM004",
+      "Seagate ST4000DM004"
+    ],
+    "storage_type": "HDD",
+    "rpm": 5400,
+    "capacity_gb": 4000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST3000DM007",
+    "aliases": [
+      "ST3000DM007",
+      "Seagate ST3000DM007"
+    ],
+    "storage_type": "HDD",
+    "rpm": 5400,
+    "capacity_gb": 3000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST2000DM005",
+    "aliases": [
+      "ST2000DM005",
+      "Seagate ST2000DM005"
+    ],
+    "storage_type": "HDD",
+    "rpm": 5400,
+    "capacity_gb": 2000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST2000DM008",
+    "aliases": [
+      "ST2000DM008",
+      "Seagate ST2000DM008"
+    ],
+    "storage_type": "HDD",
+    "rpm": 7200,
+    "capacity_gb": 2000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.seagate.com/content/dam/seagate/en_au/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-en_AU.pdf",
+    "name": "Seagate BarraCuda ST1000DM014",
+    "aliases": [
+      "ST1000DM014",
+      "Seagate ST1000DM014"
+    ],
+    "storage_type": "HDD",
+    "rpm": 7200,
+    "capacity_gb": 1000,
+    "recording": "SMR",
+    "operating_min_c": 0,
+    "operating_max_c": 60
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.kingston.com/datasheets/sa400_EN.pdf",
+    "name": "Kingston A400 240GB",
+    "aliases": [
+      "SA400S37/240G",
+      "KINGSTON SA400S37/240G"
+    ],
+    "storage_type": "SSD",
+    "nvme": false,
+    "capacity_gb": 240,
+    "tbw": 80,
+    "operating_min_c": 0,
+    "operating_max_c": 70
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.kingston.com/datasheets/sa400_EN.pdf",
+    "name": "Kingston A400 480GB",
+    "aliases": [
+      "SA400S37/480G",
+      "KINGSTON SA400S37/480G"
+    ],
+    "storage_type": "SSD",
+    "nvme": false,
+    "capacity_gb": 480,
+    "tbw": 160,
+    "operating_min_c": 0,
+    "operating_max_c": 70
+  },
+  {
+    "category": "storage",
+    "source_url": "https://www.kingston.com/datasheets/sa400_EN.pdf",
+    "name": "Kingston A400 960GB",
+    "aliases": [
+      "SA400S37/960G",
+      "KINGSTON SA400S37/960G"
+    ],
+    "storage_type": "SSD",
+    "nvme": false,
+    "capacity_gb": 960,
+    "tbw": 300,
+    "operating_min_c": 0,
+    "operating_max_c": 70
+  },
+  {
+    "category": "storage",
+    "source_url": "https://download.semiconductor.samsung.com/resources/brochure/990_PRO_Series_Brouchure_Web_Version_1.0_230509.pdf",
+    "name": "Samsung SSD 990 PRO 1TB",
+    "aliases": [
+      "MZ-V9P1T0BW",
+      "MZ-V9P1T0CW",
+      "Samsung SSD 990 PRO 1TB"
+    ],
+    "storage_type": "SSD",
+    "nvme": true,
+    "capacity_gb": 1000,
+    "tbw": 600
+  },
+  {
+    "category": "storage",
+    "source_url": "https://download.semiconductor.samsung.com/resources/brochure/990_PRO_Series_Brouchure_Web_Version_1.0_230509.pdf",
+    "name": "Samsung SSD 990 PRO 2TB",
+    "aliases": [
+      "MZ-V9P2T0BW",
+      "MZ-V9P2T0CW",
+      "Samsung SSD 990 PRO 2TB"
+    ],
+    "storage_type": "SSD",
+    "nvme": true,
+    "capacity_gb": 2000,
+    "tbw": 1200
+  },
+  {
+    "category": "storage",
+    "source_url": "https://download.semiconductor.samsung.com/resources/brochure/990_PRO_Series_Brouchure_Web_Version_1.0_230509.pdf",
+    "name": "Samsung SSD 990 PRO 4TB",
+    "aliases": [
+      "MZ-V9P4T0BW",
+      "MZ-V9P4T0CW",
+      "Samsung SSD 990 PRO 4TB"
+    ],
+    "storage_type": "SSD",
+    "nvme": true,
+    "capacity_gb": 4000,
+    "tbw": 2400
+  }
+]

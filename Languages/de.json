@@ -1798,6 +1798,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "rated_endurance_0_tbw": "Angegebene Lebensdauer {0} TBW",
+    "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "Der Hersteller gibt für dieses Modell {0} TB geschriebene Daten an (Garantiewert). Das ist ein Richtwert, nicht der Punkt, an dem das Laufwerk ausfällt.",
+    "base_turbo_power": "Basis- / Turboleistung",
     "data_came_back_wrong_after_0": "Daten kamen nach {0} falsch zurück",
     "the_data_written_after_0_did_not_read_back_correctly_usually": "Die nach {0} geschriebenen Daten wurden nicht korrekt zurückgelesen. Meist ist das Laufwerk kleiner als angegeben (gefälschte Kapazität); eine abgenutzte Karte oder eine lockere Verbindung kann dasselbe bewirken — den Test an einem anderen Anschluss wiederholen. Nur die ersten {0} wurden bestätigt; keine wichtigen Dateien darauf speichern.",
     "the_drive_reports_no_new_self_test_entry_the_result_is_not_k": "Das Laufwerk meldet keinen neuen Selbsttest-Eintrag — das Ergebnis ist unbekannt.",

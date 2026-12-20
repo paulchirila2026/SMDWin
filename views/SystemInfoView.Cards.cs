@@ -191,7 +191,11 @@ namespace SMDWin.Views
                 var dbCpu = SMDWin.Services.HardwareDatabaseService.LookupCpu(summary.Cpu);
                 if (dbCpu != null)
                 {
-                    if (dbCpu.TdpW > 0)
+                    // 20.12 (HardwareDB 1.0): the maker's base and turbo power when known; otherwise the TDP
+                    if (dbCpu.ProcessorBasePowerW > 0 && dbCpu.MaximumTurboPowerW > 0)
+                        cpuRows.Add((L("Base / turbo power","Putere de bază / turbo","Basis- / Turboleistung","Puissance de base / turbo"),
+                                     $"{dbCpu.ProcessorBasePowerW:0} W / {dbCpu.MaximumTurboPowerW:0} W"));
+                    else if (dbCpu.TdpW > 0)
                         cpuRows.Add((L("TDP","TDP","TDP","TDP"), $"{dbCpu.TdpW:0} W"));
                     if (!string.IsNullOrEmpty(dbCpu.Socket))
                         cpuRows.Add((L("Socket","Socket","Sockel","Socket"), dbCpu.Socket));
@@ -204,8 +208,11 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"CPU DB lookup: {ex.Message}"); }
             var cpuCard = AddCard(_tabPanels["CPU"], L("Processor","Procesor","Prozessor","Processeur"),
                 summary.Cpu, "Cpu", cpuRows, searchTerm: summary.Cpu);
-            SMDWin.Views.TechTooltip.SetText(cpuCard, SMDWin.Services.HardwareDatabaseService.LookupCpu(summary.Cpu) != null
-                ? "✓ In the local hardware database."
+            var cpuDbTip = SMDWin.Services.HardwareDatabaseService.LookupCpu(summary.Cpu);
+            SMDWin.Views.TechTooltip.SetText(cpuCard, cpuDbTip != null
+                ? "✓ In the local hardware database." + (cpuDbTip.ProfileSource.Length > 0
+                    ? "\nProfile: " + (cpuDbTip.ProfileSource.StartsWith("amd", StringComparison.OrdinalIgnoreCase) ? "AMD specifications" : "Intel ARK")
+                      + " (CPU Specification Dataset)" : "")
                 : "✗ Not in the local hardware database yet.");
 
             int totalSlots     = rams.Count;

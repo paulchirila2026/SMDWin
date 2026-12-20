@@ -1606,6 +1606,9 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "rated_endurance_0_tbw": "Rated endurance {0} TBW",
+    "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "The maker rates this model for {0} TB written (warranty figure). It is a reference, not the point where the drive fails.",
+    "base_turbo_power": "Base / turbo power",
     "data_came_back_wrong_after_0": "Data came back wrong after {0}",
     "the_data_written_after_0_did_not_read_back_correctly_usually": "The data written after {0} did not read back correctly. Usually the drive is smaller than it says (fake capacity); a worn card or a loose connection can do the same — run the test again on another port. Only the first {0} were confirmed; do not keep important files on it.",
     "the_drive_reports_no_new_self_test_entry_the_result_is_not_k": "The drive reports no new self-test entry — the result is not known.",

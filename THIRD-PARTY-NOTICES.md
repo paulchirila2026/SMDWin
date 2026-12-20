@@ -38,6 +38,9 @@ SMD Win uses the following open-source components and data. Each remains under i
 | Data | Source | License |
 |---|---|---|
 | Hardware database (`Data/HardwareDB`) | [buildcores-open-db](https://github.com/buildcores/buildcores-open-db), completed from manufacturer specifications | ODC-By 1.0 |
+| CPU profiles (`Data/HardwareDB/cpu_profiles.json.gz`) | [CPU Specification Dataset](https://github.com/felixsteinke/cpu-spec-dataset) by Felix Steinke, revision c1eb2bf; source and scripts in `Tools/HardwareDB` | AGPL-3.0 |
+| Component profiles (`Data/HardwareDB/component_profiles.json.gz`) | [buildcores-open-db](https://github.com/buildcores/buildcores-open-db/tree/ef7e601b78875a931a4ad9fa1ccce7000f3e5ecf), revision ef7e601 | ODC-By 1.0 |
+| Reference values (`Data/HardwareDB/manufacturer_profiles.json.gz`) | NVIDIA, Kingston, Samsung and Seagate data sheets (links in `Tools/HardwareDB/Surse/manufacturer.json`) | facts, source kept |
 | IP to country (`Assets/geo-country-v4.bin`) | [DB-IP Lite](https://db-ip.com) "IP to Country", via [ip-location-db](https://github.com/sapics/ip-location-db); converted to a compact table | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — "IP Geolocation by DB-IP" |
 | Malware control server addresses (optional network alert, downloaded at run time to `Data\net-blocklist-feodo.txt`, not shipped) | [abuse.ch Feodo Tracker](https://feodotracker.abuse.ch/) IP blocklist | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | World map outline (`Services/WorldLand.cs`, Network › Traceroute and DNS maps) | [Natural Earth](https://www.naturalearthdata.com) 1:110m land, via [world-atlas](https://github.com/topojson/world-atlas) (Copyright 2013-2019 Michael Bostock); simplified | Natural Earth: public domain · world-atlas: ISC |

@@ -1606,6 +1606,9 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "rated_endurance_0_tbw": "Anduranță declarată {0} TBW",
+    "the_maker_rates_this_model_for_0_tb_written_warranty_figure": "Producătorul garantează acest model pentru {0} TB scriși (cifra de garanție). E o referință, nu punctul în care discul se defectează.",
+    "base_turbo_power": "Putere de bază / turbo",
     "data_came_back_wrong_after_0": "Datele au revenit greșit după {0}",
     "the_data_written_after_0_did_not_read_back_correctly_usually": "Datele scrise după {0} nu s-au citit corect. De obicei discul e mai mic decât spune (capacitate falsă); un card uzat sau o conexiune slabă pot da același rezultat — repetă testul pe alt port. Doar primii {0} au fost confirmați; nu păstra fișiere importante pe el.",
     "the_drive_reports_no_new_self_test_entry_the_result_is_not_k": "Discul nu raportează o intrare nouă de autotest — rezultatul nu se cunoaște.",
