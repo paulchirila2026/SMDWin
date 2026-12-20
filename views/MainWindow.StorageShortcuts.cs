@@ -156,7 +156,7 @@ namespace SMDWin.Views
                     letter, progress, _healthScanCts.Token);
 
                 bool ok = result.Status == "Healthy";
-                bool hasIssues = result.Status == "Issues Found";
+                bool hasIssues = result.Status == "Issues Found" || result.Status == "Could not check";
 
                 if (HealthResultBanner != null)
                 {

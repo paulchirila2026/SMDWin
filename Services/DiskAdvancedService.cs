@@ -99,9 +99,10 @@ namespace SMDWin.Services
                     }
 
                     // DisableDeleteNotify = 0  →  TRIM enabled;  = 1  →  TRIM disabled
+                    // this is Windows' setting (it sends TRIM); it does not prove the drive carries it out
                     ts.TrimEnabled = !disabled;
                     ts.Description = ts.TrimEnabled
-                        ? LiteralTexts.Translate("TRIM enabled") + " ✔"
+                        ? LiteralTexts.Translate("TRIM enabled in Windows") + " ✔"
                         : string.Format(LiteralTexts.Translate("TRIM disabled ✘ — run: {0}"), $"fsutil behavior set DisableDeleteNotify {(isRefs ? "ReFS " : "NTFS ")}0");
                     results.Add(ts);
                 }
@@ -277,8 +278,12 @@ namespace SMDWin.Services
                                     StringComparison.OrdinalIgnoreCase)
                               || proc.ExitCode == 0;
 
-                    result.HasIssues = hasIssues;
-                    result.Status    = hasIssues       ? "Issues Found"
+                    // 20.12 (storage audit): chkdsk exit 3 = the check could not run or problems were left unfixed — never "Healthy"
+                    // (Microsoft: 0 no errors, 1 errors fixed, 2 clean-up done, 3 could not check / errors not fixed)
+                    bool couldNotCheck = proc.ExitCode == 3;
+                    result.HasIssues = hasIssues || couldNotCheck;
+                    result.Status    = couldNotCheck   ? "Could not check"
+                                     : hasIssues       ? "Issues Found"
                                      : clean           ? "Healthy"
                                      :                   "Scan Complete";
 

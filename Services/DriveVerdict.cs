@@ -128,9 +128,14 @@ namespace SMDWin.Services
             // the score now holds only real findings (no wear), so a low score is a warning; "critical" needs a reason above
             State level = red.Count > 0 ? State.Failing : amber.Count > 0 || score < 90 ? State.Watch : State.Good;
 
-            // the figure never says more than the word: at most 80 % with a warning, 40 % when critical
-            if (level == State.Watch) percent = Math.Min(percent, 80);
-            else if (level == State.Failing) percent = Math.Min(percent, 40);
+            // the figure never says more than the word: at most 80 % with a warning, 40 % when critical — but only for the
+            // health score. 20.12 (storage audit P1.10): when the figure is the drive's own life left (wear), it stays the
+            // value the drive reports (98 % stays 98 %); the warning is shown by the state and its reasons, not by a lower %
+            if (!isLife)
+            {
+                if (level == State.Watch) percent = Math.Min(percent, 80);
+                else if (level == State.Failing) percent = Math.Min(percent, 40);
+            }
 
             return new DriveVerdict
             {

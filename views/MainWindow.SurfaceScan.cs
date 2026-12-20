@@ -596,8 +596,13 @@ namespace SMDWin.Views
             if (_surfaceScanCts != null && !_surfaceScanCts.IsCancellationRequested)
             {
                 _surfaceScanCts.Cancel();
+                // 20.12 (audit P1.16): the button stays off until the old scan has really let go of the disk (a read in progress
+                // finishes first); the finally of that scan turns it back on
+                BtnSurfaceStart.IsEnabled = false;
+                if (TxtSurfaceStartLabel != null) TxtSurfaceStartLabel.Text = PT("Stopping…");
                 return;
             }
+            if (_surfaceScanCts != null) return;   // still stopping
 
             int idx = CbSurfaceDisk.SelectedIndex;
             if (idx < 0 || idx >= _allDisks.Count) return;
@@ -610,6 +615,9 @@ namespace SMDWin.Views
             _surfaceScanCts?.Dispose();
             _surfaceScanCts = new CancellationTokenSource();
             _surfaceDisconnected = false;
+            // the disk this scan reads — the repair works on it, never on whatever is selected later (audit P0.04)
+            _surfaceScannedDisk = disk;
+            _surfaceScannedPath = devPath;
             CbSurfaceDisk.IsEnabled = false;   // the scanned disk cannot change in the middle of the scan
             SetNavTaskBadge("TaskBadgeDisk", true);
 
@@ -715,7 +723,7 @@ namespace SMDWin.Views
             }
         }
 
-        private enum SurfaceScanState { Running, Stopped, Complete }
+        private enum SurfaceScanState { Running, Stopped, Complete, Incomplete }   // Incomplete: run to the end, but some blocks could not be read (not tested)
 
         private volatile bool _surfaceDisconnected;
 
@@ -776,14 +784,17 @@ namespace SMDWin.Views
             {
                 text = state switch
                 {
-                    SurfaceScanState.Running  => PT("No problems so far"),
-                    SurfaceScanState.Stopped  => PT("No problems in the scanned area"),
-                    _                         => PT("No problems found"),
+                    SurfaceScanState.Running    => PT("No problems so far"),
+                    SurfaceScanState.Stopped    => PT("No problems in the scanned area"),
+                    SurfaceScanState.Incomplete => PT("No problems in the area read · part not tested"),
+                    _                           => PT("No problems found"),
                 };
-                brushKey = "StatusSuccessBrush";
+                // a clean verdict only for a whole, uninterrupted scan (audit P0.03)
+                brushKey = state == SurfaceScanState.Incomplete ? "StatusWarningBrush" : "StatusSuccessBrush";
             }
             TxtSurfaceVerdict.Text = text;
-            TxtSurfaceVerdict.ToolTip = state == SurfaceScanState.Stopped ? PT("The scan was stopped: the rest of the drive was not tested.") : null;
+            TxtSurfaceVerdict.ToolTip = state == SurfaceScanState.Stopped ? PT("The scan was stopped: the rest of the drive was not tested.")
+                                      : state == SurfaceScanState.Incomplete ? PT("Some blocks could not be read because of driver or connection errors — they were not tested.") : null;
             TxtSurfaceVerdict.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
             // Coloured label: the same tone as the text, very transparent
             if (TryFindResource(brushKey) is SolidColorBrush vb)
@@ -841,6 +852,8 @@ namespace SMDWin.Views
             long totalSectors;
             int  bytesPerSector;
             GetDiskGeometry(handle, knownSizeBytes, out totalSectors, out bytesPerSector);
+            if (totalSectors <= 0)
+                throw new InvalidOperationException(PT("Windows did not report the size of this drive, so a full scan cannot be sure to cover it. The scan was not started."));
             Dispatcher.Invoke(() => InitSectorMap(totalSectors, bytesPerSector));
 
             // The size of the block read at once: 1 MB on HDD / USB (like HD Tune), 4 MB on SSD/NVMe — on an SSD, with a single
@@ -874,7 +887,19 @@ namespace SMDWin.Views
             bool isRealMediaError(int e) => e == 23 || e == 27 || e == 30 || e == 31 || e == 483 || e == 1117 || e == 1393;
             // the codes of "non-media" errors, for the log: on a failing disk they may still be real problems
             var nonMediaCodes = new System.Collections.Generic.Dictionary<int, long>();
-            long processedReal = 0, processedRealAtLastUi = 0;   // only the blocks actually read (without the skipped ones) — for the speed
+            long processedReal = 0, processedRealAtLastUi = 0;
+            // 20.12 (storage audit P0.01): sectors that were NOT read (driver / non-media errors, short reads) — they are "not
+            // tested", never "fine"; read + unreadable + skipped + not reached = the whole disk
+            long skippedSectors = 0;
+            bool seekFailed = false;
+            // every jump on the disk is checked: a failed jump would make the next read land somewhere else
+            bool SeekTo(long sec)
+            {
+                if (NativeMethods.SetFilePointerEx(handle, sec * bytesPerSector, out _, 0)) return true;
+                AppLogger.Warning($"Surface Scan: could not move to LBA {sec} (Win32 {Marshal.GetLastWin32Error()}) — scan stopped");
+                seekFailed = true;
+                return false;
+            }   // only the blocks actually read (without the skipped ones) — for the speed
 
             int lastErr = 0, consecutiveSkipped = 0;
             bool disconnected = false;
@@ -930,6 +955,12 @@ namespace SMDWin.Views
                     sw.Restart();
                     bool ok = TryRead(buffer, (uint)toReadBytes, out uint bytesRead, out bool wasNonMedia);
                     sw.Stop();
+                    // a short answer is not a whole block: the block counts as not tested and the next read is placed explicitly
+                    if (ok && bytesRead > 0 && bytesRead < toReadBytes && !wasNonMedia)
+                    {
+                        AppLogger.Warning($"Surface Scan: short read at LBA {sector} ({bytesRead} of {toReadBytes} bytes) — block counted as not tested");
+                        wasNonMedia = true;
+                    }
 
                     if (wasNonMedia)
                     {
@@ -963,10 +994,13 @@ namespace SMDWin.Views
                             int  subCount    = Math.Min(subChunkSectors, toRead - off);
                             int  subBytes    = subCount * bytesPerSector;
                             long subSector   = sector + off;
-                            NativeMethods.SetFilePointerEx(handle, subSector * bytesPerSector, out _, 0);
+                            if (!SeekTo(subSector)) break;
                             bool subOk = TryRead(buffer, (uint)subBytes, out uint subBytesRead, out bool subWasNonMedia);
+                            if (subOk && !subWasNonMedia && subBytesRead < subBytes) subWasNonMedia = true;   // short: not tested
                             if (subWasNonMedia)
                             {
+                                skippedSectors += subCount;
+                                MarkSectorCell(subSector, 0);   // not tested — not painted as fine (audit P1.13)
                                 Interlocked.Increment(ref nonMediaIoErrors);
                                 if (nonMediaIoErrors <= 20 || nonMediaIoErrors % 500 == 0)
                                     AppLogger.Warning($"Surface Scan: non-media I/O error at LBA {subSector} — skipped, NOT counted as a bad sector");
@@ -995,7 +1029,7 @@ namespace SMDWin.Views
                                     }
                                 });
                             }
-                            else
+                            else if (!subWasNonMedia)
                             {
                                 MarkSectorCell(subSector, 1); // this small piece really is OK
                             }
@@ -1005,7 +1039,7 @@ namespace SMDWin.Views
                         blockSeverity  = isBadSector ? (byte)5 : (byte)1;
 
                         sector += toRead;
-                        NativeMethods.SetFilePointerEx(handle, sector * bytesPerSector, out _, 0);
+                        if (seekFailed || !SeekTo(sector)) break;
                     }
                     else
                     {
@@ -1049,6 +1083,14 @@ namespace SMDWin.Views
                         else                    { blockSeverity = 1; }
 
                         sector += toRead;
+                        // 20.12 (audit P0.01): after a skipped block or a short read the disk did not move on by itself — without
+                        // this jump the next read took the skipped block again and the last block of the disk was never read
+                        if (wasNonMedia)
+                        {
+                            skippedSectors += toRead;
+                            blockSeverity = 0;   // not tested, not "fine"
+                            if (!SeekTo(sector)) break;
+                        }
                     }
 
                     processed += toRead;
@@ -1206,18 +1248,25 @@ namespace SMDWin.Views
             {
                 applyFinalVisuals();
                 FillSectorMapBitmap();
-                if (SurfaceProgressBar != null) SurfaceProgressBar.Value = 100;
-                if (TxtSurfacePct != null) TxtSurfacePct.Text = "100%";
                 TxtSurfaceBad.Text  = finalBad.ToString();
                 TxtSurfaceSlow.Text = finalSlow.ToString();
-                bool stopped = ct.IsCancellationRequested || disconnected;
+                // 20.12 (audit P0.03): a stop by the SMART protection or a failed jump on the disk is a stop too — no 100 %, no
+                // "Complete", no success notice, nothing in the history
+                bool watchStopped = _surfaceWatchStop != null;
+                bool stopped = ct.IsCancellationRequested || disconnected || watchStopped || seekFailed;
                 double finalPct = totalSectors > 0 ? Math.Min(100.0, processed * 100.0 / totalSectors) : 0;
+                // the share really read (blocks skipped for driver errors are not tested)
+                double readPct = totalSectors > 0 ? Math.Max(0, (processed - skippedSectors) * 100.0 / totalSectors) : 0;
+                bool incomplete = !stopped && skippedSectors > 0;
+                if (SurfaceProgressBar != null) SurfaceProgressBar.Value = stopped ? finalPct : 100;
+                if (TxtSurfacePct != null) TxtSurfacePct.Text = stopped ? (finalPct >= 99.95 ? "100%" : $"{finalPct:F1}%") : "100%";
                 SetSurfaceProgress(stopped ? finalPct : 100.0, finalBad > 0);
                 SetTaskbarProgress(null);   // back to the moving band while something else runs, otherwise nothing
-                TxtSurfacePhase.Text = disconnected ? PT("Drive disconnected") : stopped ? PT("Stopped") : PT("Complete");
-                if (!stopped) Fx.Done(this, finalBad > 0 ? PT("Surface scan finished — {0} unreadable blocks", finalBad) : PT("Surface scan finished — no unreadable blocks"), problems: finalBad > 0);
+                TxtSurfacePhase.Text = disconnected ? PT("Drive disconnected") : watchStopped ? PT("Stopped by protection")
+                                     : stopped ? PT("Stopped") : incomplete ? PT("Incomplete") : PT("Complete");
+                if (!stopped && !incomplete) Fx.Done(this, finalBad > 0 ? PT("Surface scan finished — {0} unreadable blocks", finalBad) : PT("Surface scan finished — no unreadable blocks"), problems: finalBad > 0);
                 TxtSurfaceEta.Text   = stopped ? PT("stopped at {0}", finalPct >= 99.95 ? "100%" : $"{finalPct:F1}%") : PT("done");   // the same 0.9 % as the bar and the summary   // stopped: how much was scanned, not an empty box
-                SetSurfaceVerdict(finalBad, finalSlow, stopped ? SurfaceScanState.Stopped : SurfaceScanState.Complete);
+                SetSurfaceVerdict(finalBad, finalSlow, stopped ? SurfaceScanState.Stopped : incomplete ? SurfaceScanState.Incomplete : SurfaceScanState.Complete);
                 if (TxtSurfaceScanned != null)
                 {
                     double scannedGB = processed * (double)bytesPerSector / 1_073_741_824.0;
@@ -1227,7 +1276,12 @@ namespace SMDWin.Views
                 string nonMediaNote = finalNonMediaErrors > 0
                     ? $" ({finalNonMediaErrors} non-media I/O anomal{(finalNonMediaErrors == 1 ? "y" : "ies")} skipped, not counted as bad)"
                     : "";
-                TxtSurfaceStatus.Text = _surfaceWatchStop != null ? _surfaceWatchStop
+                string notTested = PT("{0}% of the drive was read; the rest was not tested.", readPct.ToString("F1"));
+                TxtSurfaceStatus.Text = _surfaceWatchStop != null ? _surfaceWatchStop + "  " + notTested
+                    : seekFailed ? PT("✕ The scan was stopped: the drive did not accept a move to the next block.") + "  " + notTested
+                    : incomplete
+                    ? PT("Scan finished, but {0} GB could not be read (driver or connection errors) — that part was not tested. Unreadable sectors: {1}, slow blocks: {2}",
+                         (skippedSectors * (double)bytesPerSector / 1_073_741_824.0).ToString("F1"), finalBad, finalSlow)
                     : disconnected
                     ? PT("✕ The drive stopped answering at {0} GB (unplugged or lost power) — the scan was stopped. Only the part read before is shown.",
                          (processed * (double)bytesPerSector / 1_073_741_824.0).ToString("F1"))
@@ -1296,76 +1350,91 @@ namespace SMDWin.Views
                     if (finalBad > 0) SurfaceProblemsCard.Visibility = Visibility.Visible;
                     if (TxtSurfaceRepairInfo != null && finalBad > 0)
                         TxtSurfaceRepairInfo.Text =
-                            PT("{0} unreadable areas found. chkdsk /r tries to replace them so Windows never writes data there again. It needs a restart and takes 30–90 min.", finalBad);
+                            PT("{0} unreadable areas found. chkdsk /r looks for bad sectors on a volume of this disk and recovers what can still be read. Copy the important data first.", finalBad);
                 }
             });
         }
 
+        private DiskHealthEntry? _surfaceScannedDisk;
+        private string _surfaceScannedPath = "";
+
         internal async void SurfaceRepair_Click(object sender, System.Windows.RoutedEventArgs e)
         {
-            // Determine drive letter from selected disk
-            int idx = CbSurfaceDisk.SelectedIndex;
-            string driveLetter = "C:";
-            if (idx >= 0 && idx < _allDisks.Count)
+            // 20.12 (storage audit P0.04): the target is the disk that was scanned — not the one selected now, never C: by default.
+            // A disk with several volumes: the volume is chosen explicitly. No volume with a letter: nothing is proposed.
+            var disk = _surfaceScannedDisk;
+            if (disk == null || _surfaceScanCts != null)
             {
-                var disk = _allDisks[idx];
-                // Try to get drive letter from partitions
-                var part = disk.Partitions?.FirstOrDefault(p => !string.IsNullOrEmpty(p.Letter));
-                if (part != null) driveLetter = part.Letter.TrimEnd('\\');
-                else driveLetter = "C:";
+                AppDialog.Show(PT("Run a surface scan first: the repair is offered only for the disk that was scanned."), PT("Disk repair"), AppDialog.Kind.Info, this);
+                return;
+            }
+            // the disk is still the same one (same model and serial at the same place)
+            var now = _allDisks.FirstOrDefault(d => (string.IsNullOrEmpty(d.PhysicalDevicePath) ? $"\\\\.\\PhysicalDrive{d.DiskIndex}" : d.PhysicalDevicePath) == _surfaceScannedPath);
+            if (now == null || !string.Equals(now.Model, disk.Model, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(now.SerialNumber ?? "", disk.SerialNumber ?? "", StringComparison.OrdinalIgnoreCase))
+            {
+                AppDialog.Show(PT("The scanned disk is no longer at the same place (it was unplugged or the disks changed). Scan it again before a repair."), PT("Disk repair"), AppDialog.Kind.Warning, this);
+                return;
+            }
+            var volumes = (disk.Partitions ?? new()).Where(p => !string.IsNullOrEmpty(p.Letter)).ToList();
+            if (volumes.Count == 0)
+            {
+                AppDialog.Show(PT("This disk has no volume with a drive letter, so chkdsk has nothing to work on. The unreadable areas may be in unallocated space or in a hidden partition."), PT("Disk repair"), AppDialog.Kind.Info, this);
+                return;
+            }
+            string driveLetter;
+            if (volumes.Count == 1) driveLetter = volumes[0].Letter.TrimEnd('\\');
+            else
+            {
+                var names = volumes.Select(v => $"{v.Letter.TrimEnd('\\')} {(string.IsNullOrWhiteSpace(v.Label) ? "" : v.Label + " ")}({v.TotalGB:F0} GB)").ToArray();
+                int pick = AppDialog.Choose(PT("This disk has several volumes. chkdsk works on one volume at a time — the unreadable areas found may belong to any of them. Choose the volume to check:"),
+                                            PT("Disk repair"), PT("Cancel"), names);
+                if (pick < 0) return;
+                driveLetter = volumes[pick].Letter.TrimEnd('\\');
             }
 
+            // what chkdsk /r really does (Microsoft): it looks for bad sectors, recovers what can still be read and repairs the
+            // file system. It does not promise a remap of every sector, nor that every file survives.
             bool confirmed = AppDialog.Confirm(
-                $"This will schedule chkdsk /r on {driveLetter} for the next restart (the drive is not forced offline now).\n\n" +
-                $"• The scan reads and rewrites every sector\n" +
-                $"• Bad sectors are remapped so Windows won't use them again\n" +
-                $"• Duration: 30–90 minutes depending on drive size\n" +
-                $"• Your data is NOT deleted\n\n" +
-                $"Schedule the repair?",
-                "Schedule Disk Repair");
-
+                PT("chkdsk {0} /r will check volume {0} of {1}:", driveLetter, disk.Model) + "\n\n" +
+                "• " + PT("it looks for bad sectors and recovers the information that can still be read") + "\n" +
+                "• " + PT("it also repairs the file system of the volume") + "\n" +
+                "• " + PT("if the volume is in use (for example the Windows drive), Windows asks to run it at the next restart") + "\n" +
+                "• " + PT("it can take a long time on a big or damaged disk") + "\n\n" +
+                PT("Copy the important data off this disk first. A chkdsk window opens: answer its questions there."),
+                PT("Disk repair"), this);
             if (!confirmed) return;
 
-            bool scheduled = false;
+            bool started = false, scheduled = false;
             string error = "";
             await System.Threading.Tasks.Task.Run(() =>
             {
                 try
                 {
-                    // Schedule chkdsk /r via fsutil or reg key
-                    var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe",
-                        $"/c echo y | chkdsk {driveLetter} /r")
+                    // a visible window and no "echo y": chkdsk asks in the language of Windows and the user answers it
+                    var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/k chkdsk {driveLetter} /r")
                     {
-                        UseShellExecute      = true,
-                        Verb                 = "runas",   // elevate
-                        CreateNoWindow       = true,
-                        WindowStyle          = System.Diagnostics.ProcessWindowStyle.Hidden,
+                        UseShellExecute = true,
+                        Verb            = "runas",
+                        WindowStyle     = System.Diagnostics.ProcessWindowStyle.Normal,
                     };
-                    // without /x: the disk is NOT force-dismounted. If the volume is in use, chkdsk asks "schedule on restart?" and the "y"
-                    // answer above schedules it. "Scheduled" is stated only if Windows really has the entry.
                     using var proc = System.Diagnostics.Process.Start(psi);
-                    proc?.WaitForExit(8000);
-                    scheduled = IsChkdskScheduled(driveLetter);
-                    if (!scheduled) error = "Windows did not register the repair for the next restart (it may have been cancelled or the drive could not be locked).";
+                    started = proc != null;
                 }
                 catch (Exception ex) { error = ex.Message; }
             });
-
-            if (scheduled)
+            if (!started)
             {
-                AppDialog.Show(
-                    $"chkdsk /r scheduled for {driveLetter}.\n\n" +
-                    $"If this is the system drive (C:), it will run automatically on the next reboot.\n" +
-                    $"Reboot your computer now to start the repair.",
-                    "Repair Scheduled", AppDialog.Kind.Success, this);
+                AppDialog.Show(PT("chkdsk could not be started: {0}", error) + "\n\n" + PT("It can be run by hand, as administrator:") + $"\n  chkdsk {driveLetter} /r",
+                               PT("Disk repair"), AppDialog.Kind.Error, this);
+                return;
             }
-            else
-            {
-                AppDialog.Show(
-                    $"Could not schedule repair: {error}\n\n" +
-                    $"Try running manually as Administrator:\n  chkdsk {driveLetter} /r",
-                    "Repair Failed", AppDialog.Kind.Error, this);
-            }
+            // a short look after the user had time to answer: only what Windows really has scheduled is called "scheduled"
+            await System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(20));
+            scheduled = IsChkdskScheduled(driveLetter);
+            ShowToastInfo(scheduled
+                ? PT("chkdsk is scheduled for {0} at the next restart.", driveLetter)
+                : PT("chkdsk was started in its own window for {0}. Its result is shown there.", driveLetter), 8000);
         }
 
         /// <summary>True if Windows has chkdsk scheduled for the drive (BootExecute contains autochk with /r and the letter).</summary>
@@ -1415,8 +1484,25 @@ namespace SMDWin.Views
             }
             finally { Marshal.FreeHGlobal(ptr); }
 
-            if (totalSectors <= 0)
-                totalSectors = 200_000_000L; // fallback ~100 GB at 512B/sector
+            // 20.12 (storage audit P0.02): the length is asked a second time, with IOCTL_DISK_GET_LENGTH_INFO (the size Windows
+            // uses for reads). The old fallback — 200 million sectors (~100 GB) when the geometry failed — is gone: a size that
+            // is not known leaves totalSectors at 0 and the full scan does not start (part of a bigger disk was never read)
+            var len = Marshal.AllocHGlobal(8);
+            try
+            {
+                if (NativeMethods.DeviceIoControl(handle, 0x0007405C, IntPtr.Zero, 0, len, 8, out uint got, IntPtr.Zero) && got >= 8)
+                {
+                    long lengthBytes = Marshal.ReadInt64(len);
+                    long fromLength = lengthBytes / bytesPerSector;
+                    if (fromLength > 0 && (totalSectors <= 0 || Math.Abs(fromLength - totalSectors) > 2048))
+                    {
+                        if (totalSectors > 0)
+                            AppLogger.Warning($"Surface Scan: geometry says {totalSectors:N0} sectors, length info {fromLength:N0} — the length is used");
+                        totalSectors = fromLength;
+                    }
+                }
+            }
+            finally { Marshal.FreeHGlobal(len); }
         }
 
         private static void GetDiskGeometry(IntPtr handle, ulong knownSizeBytes, out long totalSectors, out int bytesPerSector)
@@ -1424,6 +1510,7 @@ namespace SMDWin.Views
             GetDiskGeometry(handle, out totalSectors, out bytesPerSector);
 
             if (knownSizeBytes == 0) return; // nothing to compare with — keep what IOCTL gave
+            if (totalSectors <= 0) { totalSectors = (long)knownSizeBytes / bytesPerSector; AppLogger.Warning("Surface Scan: Windows gave no disk length — the size from the disk list is used"); return; }
 
             long ioctlSizeBytes = totalSectors * bytesPerSector;
             long known = (long)knownSizeBytes;

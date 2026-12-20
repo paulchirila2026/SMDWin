@@ -36,6 +36,18 @@ namespace SMDWin.Tests
         }
 
         [Fact]
+        public void LifeLeft_IsNotLoweredByAWarning()
+        {
+            // storage audit P1.10: 98 % life left with a warning stays 98 % — the warning is the state, not a lower figure
+            var d = new DiskHealthEntry { Kind = "NVMe SSD", HealthPercent = 100, LastSurfaceBadAreas = 1 };
+            d.NvmeHealthRows.Add(Row("Percentage Used", "2%"));
+            var v = DriveVerdict.Of(d);
+            Assert.Equal(DriveVerdict.State.Watch, v.Level);
+            Assert.True(v.IsLifeLeft);
+            Assert.Equal(98, v.Percent);
+        }
+
+        [Fact]
         public void PendingSectors_AreAWarning_AndTheFigureFollowsTheWord()
         {
             var d = new DiskHealthEntry { Kind = "HDD", RotationRpm = 7200, HealthPercent = 96 };

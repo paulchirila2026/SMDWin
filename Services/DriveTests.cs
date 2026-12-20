@@ -86,18 +86,34 @@ namespace SMDWin.Services
 
         private static unsafe void FreeAligned(IntPtr mem) { if (mem != IntPtr.Zero) NativeMemory.AlignedFree((void*)mem); }
 
-        private static void DeleteTestFiles(string root)
+        /// <summary>
+        /// 20.12 (storage audit P0.05): the files of one test, in a folder of its own with a new name each time. Files are created
+        /// only as new (never over an existing one), and at the end only the files this session created are deleted — a file
+        /// of another session, or one the user kept with the same name, is never touched.
+        /// </summary>
+        private sealed class TestSession : IDisposable
         {
-            try
+            public readonly string Dir;
+            private readonly List<string> _files = new();
+            public TestSession(string root)
             {
-                foreach (var f in Directory.EnumerateFiles(root, FilePrefix + "*.bin"))
-                    try { File.Delete(f); } catch (Exception ex) { AppLogger.Warning(ex, "DriveTests delete " + f); }
+                Dir = System.IO.Path.Combine(root, FilePrefix + Guid.NewGuid().ToString("N")[..12]);
+                if (Directory.Exists(Dir)) throw new IOException("Test folder already exists");
+                Directory.CreateDirectory(Dir);
             }
-            catch { }
+            public string NewFile(string name) { string p = System.IO.Path.Combine(Dir, name); _files.Add(p); return p; }
+            public void Dispose()
+            {
+                foreach (var f in _files)
+                    try { if (File.Exists(f)) File.Delete(f); } catch (Exception ex) { AppLogger.Warning(ex, "DriveTests delete " + f); }
+                try { if (Directory.Exists(Dir) && !Directory.EnumerateFileSystemEntries(Dir).Any()) Directory.Delete(Dir); }
+                catch (Exception ex) { AppLogger.Debug($"DriveTests folder {Dir}: {ex.Message}"); }
+            }
         }
 
+        private const uint CREATE_NEW = 1;
         private static SafeFileHandle OpenWrite(string path) =>
-            CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, IntPtr.Zero, CREATE_ALWAYS, FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH | FILE_FLAG_SEQUENTIAL_SCAN, IntPtr.Zero);
+            CreateFile(path, GENERIC_READ | GENERIC_WRITE, 0, IntPtr.Zero, CREATE_NEW, FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH | FILE_FLAG_SEQUENTIAL_SCAN, IntPtr.Zero);
 
         private static SafeFileHandle OpenRead(string path) =>
             CreateFile(path, GENERIC_READ, FILE_SHARE_READ, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING | FILE_FLAG_SEQUENTIAL_SCAN, IntPtr.Zero);
@@ -115,9 +131,11 @@ namespace SMDWin.Services
             long total = 0;
             double writeSec = 0, readSec = 0;
             var sw = Stopwatch.StartNew();
+            TestSession? sess = null;
+            var fileBytes = new List<long>();   // how much was really written into each file (audit P1.18)
             try
             {
-                DeleteTestFiles(root);
+                sess = new TestSession(root);
                 var di = new DriveInfo(root);
                 total = (di.AvailableFreeSpace - 16L * 1024 * 1024) / Block * Block;   // leave 16 MB, whole blocks
                 if (total < Block) return new CapacityResult(false, false, 0, 0, 0, 0, "Not enough free space for the test.");
@@ -128,14 +146,16 @@ namespace SMDWin.Services
                 var wsw = Stopwatch.StartNew();
                 while (written < total && !ct.IsCancellationRequested)
                 {
-                    string path = System.IO.Path.Combine(root, $"{FilePrefix}{fileNo:D4}.bin");
+                    string path = sess.NewFile($"{fileNo:D4}.bin");
                     using var h = OpenWrite(path); Check(h, "create");
                     long inFile = 0;
+                    fileBytes.Add(0);
                     while (inFile < FileBytes && written < total && !ct.IsCancellationRequested)
                     {
                         DrivePattern.Fill(buf, written, seed);
                         RandomAccess.Write(h, buf, inFile);
                         inFile += Block; written += Block;
+                        fileBytes[^1] = inFile;
                         double s = wsw.Elapsed.TotalSeconds;
                         progress.Report(new DriveTestProgress { Phase = "write", Percent = 50.0 * written / total, DoneGB = written / 1e9,
                                                                 MBps = written / 1048576.0 / Math.Max(s, 0.001), ElapsedSec = sw.Elapsed.TotalSeconds,
@@ -151,9 +171,11 @@ namespace SMDWin.Services
                 var rsw = Stopwatch.StartNew();
                 for (int i = 0; i < fileNo && firstBad < 0 && !ct.IsCancellationRequested; i++)
                 {
-                    string path = System.IO.Path.Combine(root, $"{FilePrefix}{i:D4}.bin");
+                    string path = System.IO.Path.Combine(sess.Dir, $"{i:D4}.bin");
                     using var h = OpenRead(path); Check(h, "open");
-                    long len = RandomAccess.GetLength(h), inFile = 0;
+                    // the length written, not the length the file shows now: a file cut short must fail, not end early
+                    long len = fileBytes[i], inFile = 0;
+                    if (RandomAccess.GetLength(h) < len) { firstBad = verified + RandomAccess.GetLength(h); break; }
                     while (inFile < len && !ct.IsCancellationRequested)
                     {
                         int n = RandomAccess.Read(h, buf, inFile);
@@ -183,7 +205,7 @@ namespace SMDWin.Services
             finally
             {
                 FreeAligned(mem);
-                DeleteTestFiles(root);
+                sess?.Dispose();
             }
         }, ct);
 
@@ -192,9 +214,10 @@ namespace SMDWin.Services
         {
             IntPtr mem = IntPtr.Zero;
             var samples = new List<(double GB, double MBps)>();
+            TestSession? sess = null;
             try
             {
-                DeleteTestFiles(root);
+                sess = new TestSession(root);
                 var di = new DriveInfo(root);
                 // never fill the drive: at most what is asked, and always leave 10% of the drive + 5 GB free
                 long room = di.AvailableFreeSpace - di.TotalSize / 10 - 5L * 1024 * 1024 * 1024;
@@ -202,7 +225,7 @@ namespace SMDWin.Services
                 if (limit < 2L * 1024 * 1024 * 1024) return new SustainedResult(false, samples, 0, 0, 0, false, "Not enough free space for the test (it needs at least 2 GB plus 10% of the drive free).");
                 var buf = Aligned(out mem, Block);
                 DrivePattern.Fill(buf, 0, 12345);   // incompressible data, like real files
-                string path = System.IO.Path.Combine(root, $"{FilePrefix}sustained.bin");
+                string path = sess.NewFile("sustained.bin");
                 using var h = OpenWrite(path); Check(h, "create");
                 var sw = Stopwatch.StartNew();
                 long written = 0, lastBytes = 0; double lastT = 0;
@@ -221,6 +244,8 @@ namespace SMDWin.Services
                     }
                 }
                 bool done = !ct.IsCancellationRequested;
+                // a stopped test is not a measurement (audit P1.19): no speeds and no cache size from part of a run
+                if (!done) return new SustainedResult(false, samples, 0, 0, 0, false, "");
                 var (fast, slow, cache, found) = AnalyzeSustained(samples);
                 AppLogger.Info($"Sustained write {root}: {written / 1e9:F1} GB, fast {fast:F0} MB/s, after {slow:F0} MB/s, cache {(found ? cache.ToString("F1") + " GB" : "not reached")}");
                 return new SustainedResult(done, samples, fast, slow, cache, found, "");
@@ -233,7 +258,7 @@ namespace SMDWin.Services
             finally
             {
                 FreeAligned(mem);
-                DeleteTestFiles(root);
+                sess?.Dispose();
             }
         }, ct);
 
