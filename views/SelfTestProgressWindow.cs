@@ -10,6 +10,7 @@ using Brushes = System.Windows.Media.Brushes;
 using Color   = System.Windows.Media.Color;
 using Point   = System.Windows.Point;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
+using Button = System.Windows.Controls.Button;
 
 namespace SMDWin.Views
 {
