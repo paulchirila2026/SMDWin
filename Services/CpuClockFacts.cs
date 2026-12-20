@@ -49,12 +49,24 @@ namespace SMDWin.Services
         // the i5-12400/12500/12600 (non-K) are performance-cores only
         private static readonly Regex RxNotHybrid = new(@"i3-1[2-4]100|i5-12[456]00(?!K)|i3-1[2-4]300", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        /// <summary>Pure rule (tested): the database wins when it knows the processor (no boost clock, or boost = base → no turbo).</summary>
+        /// <summary>Turbo: confirmed present, confirmed absent, or not known.</summary>
+        public enum Turbo { Unknown, Present, Absent }
+
+        /// <summary>20.12 (HardwareDB 1.0): three states. The database decides only when it gives a boost clock — a missing
+        /// boost in a profile means "not given", not "no turbo" (it used to be taken as proof of no turbo).</summary>
+        public static Turbo TurboState(double? baseGhz, double? boostGhz, bool inDatabase)
+        {
+            if (!inDatabase || boostGhz is null or <= 0) return Turbo.Unknown;
+            return baseGhz is > 0 && boostGhz <= baseGhz + 0.05 ? Turbo.Absent : Turbo.Present;
+        }
+
+        /// <summary>Pure rule (tested): the database wins when it states the boost clock; otherwise the name rules decide.</summary>
         public static (bool NoTurbo, bool Hybrid) Classify(string name, double? baseGhz, double? boostGhz, bool inDatabase)
         {
             name ??= "";
-            bool noTurbo = inDatabase
-                ? (boostGhz is null or <= 0) || (baseGhz is > 0 && boostGhz <= baseGhz + 0.05)
+            var t = TurboState(baseGhz, boostGhz, inDatabase);
+            bool noTurbo = t != Turbo.Unknown
+                ? t == Turbo.Absent
                 : !CpuTurbo.Has(name) || RxOldNoTurbo.IsMatch(name);   // the same name list the Turbo button uses, plus older AMD
             bool hybrid = RxHybrid.IsMatch(name) && !RxNotHybrid.IsMatch(name);
             return (noTurbo, hybrid);

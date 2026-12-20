@@ -106,9 +106,7 @@ namespace SMDWin.Views
                         foreach (var m in ram.Where(m => !m.IsEmpty))
                         {
                             string ramLabel = $"{m.Manufacturer} {m.PartNumber}".Trim();
-                            bool ramFound = !string.IsNullOrWhiteSpace(m.PartNumber) &&
-                                SMDWin.Services.HardwareDatabaseService.Ram.Any(r =>
-                                    r.Key.Contains(SMDWin.Services.HardwareDatabaseService.NormalizeKey(m.PartNumber)));
+                            bool ramFound = SMDWin.Services.HardwareDatabaseService.LookupRam(m.PartNumber) != null;
                             AddChecklistRow($"RAM (slot {ramIdx++})", string.IsNullOrWhiteSpace(ramLabel) ? "—" : ramLabel, ramFound);
                         }
 

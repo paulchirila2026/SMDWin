@@ -823,15 +823,28 @@ namespace SMDWin.Services
 
             // Thermal throttle: CPU or GPU near max temperature. The processor limit differs (Intel ~100°C, AMD 90–95°C), so the
             // threshold is relative to its TjMax.
-            float cpuThermalC = Math.Clamp(EstimatedTjMaxC, 85u, 115u) - 5f;
-            if (snap.CpuTemp.HasValue && snap.CpuTemp.Value >= cpuThermalC)
-                reasons.Add($"CPU Thermal ({snap.CpuTemp.Value:F0}°C)");
-            if (snap.GpuTemp.HasValue && snap.GpuTemp.Value >= 87f)
+            // 20.12 (HardwareDB 1.0): near the limit alone is "hot", not throttling — modern processors run at TjMax − 5 and
+            // keep their full clock there. Throttling = at the limit, or near it WITH the clock clearly down. The limit is the
+            // processor's own TjMax (now known for most models).
+            float tj = Math.Clamp(EstimatedTjMaxC, 60u, 115u);
+            float? clockShare = snap.CpuFreqMHz.HasValue && _lhmMaxFreqSeen is float mx && mx > 500f ? snap.CpuFreqMHz.Value / mx : null;
+            if (snap.CpuTemp is float ct && (ct >= tj - 1f || (ct >= tj - 5f && clockShare is float cs && cs < 0.85f)))
+                reasons.Add($"CPU Thermal ({ct:F0}°C)");
+            // the GPU limit: the maker's figure for a desktop NVIDIA chip when known, otherwise 87 °C as before
+            float gpuLimit = 87f;
+            try
+            {
+                string? nv = _computer?.Hardware.FirstOrDefault(h => h.HardwareType == HardwareType.GpuNvidia)?.Name;
+                if (HardwareProfiles.GpuReference(nv) is { } gref && gref.MaxC is >= 70 and <= 110) gpuLimit = (float)gref.MaxC - 2f;
+            }
+            catch (Exception ex) { AppLogger.Debug($"GPU reference: {ex.Message}"); }
+            if (snap.GpuTemp.HasValue && snap.GpuTemp.Value >= gpuLimit)
                 reasons.Add($"GPU Thermal ({snap.GpuTemp.Value:F0}°C)");
 
-            // Power throttle: if we have power data and freq is low while load is high
-            if (snap.CpuFreqMHz.HasValue && snap.CpuLoadPct.HasValue
-                && snap.CpuLoadPct.Value > 80f && snap.CpuFreqMHz.Value < 1500f)
+            // Power limit: a busy processor held well below the clock it reached before (relative — a fixed 1,500 MHz flagged
+            // every low-power Celeron / Atom, whose normal clock is below it)
+            if (snap.CpuLoadPct is float load && load > 80f && clockShare is float share && share < 0.5f
+                && _lhmMaxFreqSeen is float seen && seen >= 2000f && !reasons.Any(r => r.StartsWith("CPU Thermal", StringComparison.Ordinal)))
                 reasons.Add("CPU Power Limit");
 
             // Check LHM sensors for BDPROCHOT/power limit flags
@@ -852,8 +865,10 @@ namespace SMDWin.Services
                                 if (s.Value.Value > 0)
                                     reasons.Add("BDPROCHOT (External Thermal Alert)");
                             }
-                            if (sn.Contains("power limit") || sn.Contains("pl1") || sn.Contains("pl2")
-                                || sn.Contains("thermal throttle") || sn.Contains("throttling"))
+                            // a sensor that only gives the limit in watts (PL1 = 15 W) is not a flag: only a state sensor counts
+                            bool flagSensor = s.SensorType != SensorType.Power && s.SensorType != SensorType.Clock;
+                            if (flagSensor && (sn.Contains("power limit") || sn.Contains("pl1") || sn.Contains("pl2")
+                                || sn.Contains("thermal throttle") || sn.Contains("throttling")))
                             {
                                 if (s.Value.Value > 0 && !reasons.Any(r => r.Contains("Power")))
                                     reasons.Add("CPU Power Limit (PL1/PL2)");

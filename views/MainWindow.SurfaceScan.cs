@@ -902,6 +902,8 @@ namespace SMDWin.Views
             }   // only the blocks actually read (without the skipped ones) — for the speed
 
             int lastErr = 0, consecutiveSkipped = 0;
+            bool lastReadRecovered = false;
+            long recoveredBlocks = 0;
             bool disconnected = false;
             bool TryRead(IntPtr buf, uint bytes, out uint bytesReadOut, out bool wasNonMediaError)
             {
@@ -913,6 +915,8 @@ namespace SMDWin.Views
                 wasNonMediaError = false;
 
                 int extraAttempts = looksLikeSpinningHdd ? 2 : 1; // total retries, IN ADDITION to the first read
+                lastReadRecovered = false;
+                bool firstFailed = !okLocal;
                 while (!okLocal && extraAttempts > 0)
                 {
                     extraAttempts--;
@@ -922,6 +926,8 @@ namespace SMDWin.Views
                 }
 
                 lastErr = okLocal ? 0 : err;
+                // read only on a second try: the block is readable, but the drive struggled — a state of its own (audit)
+                if (okLocal && firstFailed) lastReadRecovered = true;
                 if (!okLocal && !isRealMediaError(err))
                 {
                     nonMediaCodes[err] = nonMediaCodes.TryGetValue(err, out long c0) ? c0 + 1 : 1;
@@ -955,6 +961,7 @@ namespace SMDWin.Views
                     sw.Restart();
                     bool ok = TryRead(buffer, (uint)toReadBytes, out uint bytesRead, out bool wasNonMedia);
                     sw.Stop();
+                    bool mainRecovered = lastReadRecovered;
                     // a short answer is not a whole block: the block counts as not tested and the next read is placed explicitly
                     if (ok && bytesRead > 0 && bytesRead < toReadBytes && !wasNonMedia)
                     {
@@ -1077,6 +1084,9 @@ namespace SMDWin.Views
                                 NativeMethods.SetFilePointerEx(handle, (blockStart + toRead) * bytesPerSector, out _, 0);
                             }
                         }
+                        // read only after a retry: counted apart and shown at least as a slow (orange) block, never as fine
+                        bool recoveredNow = mainRecovered && !wasNonMedia;
+                        if (recoveredNow) { recoveredBlocks++; if (msPerMB <= 150) msPerMB = 151; }
                         if      (msPerMB > 500) { blockSeverity = 4; Interlocked.Increment(ref slow); Interlocked.Increment(ref _surfaceSlowOrange); }
                         else if (msPerMB > 150) { blockSeverity = 3; Interlocked.Increment(ref slow); Interlocked.Increment(ref _surfaceSlowOrange); }
                         else if (msPerMB > 120) { blockSeverity = 2; Interlocked.Increment(ref slow); Interlocked.Increment(ref _surfaceSlowYellow); }
@@ -1277,6 +1287,7 @@ namespace SMDWin.Views
                     ? $" ({finalNonMediaErrors} non-media I/O anomal{(finalNonMediaErrors == 1 ? "y" : "ies")} skipped, not counted as bad)"
                     : "";
                 string notTested = PT("{0}% of the drive was read; the rest was not tested.", readPct.ToString("F1"));
+                string recoveredNote = recoveredBlocks > 0 ? "  " + PT("{0} blocks were read only on a second try (shown as slow).", recoveredBlocks) : "";
                 TxtSurfaceStatus.Text = _surfaceWatchStop != null ? _surfaceWatchStop + "  " + notTested
                     : seekFailed ? PT("✕ The scan was stopped: the drive did not accept a move to the next block.") + "  " + notTested
                     : incomplete
@@ -1290,6 +1301,7 @@ namespace SMDWin.Views
                     : finalBad == 0
                         ? PT("Scan complete — no unreadable sectors ({0} slow blocks)", finalSlow) + nonMediaNote
                         : PT("Scan complete — {0} unreadable areas, {1} slow blocks", finalBad, finalSlow) + nonMediaNote;
+                TxtSurfaceStatus.Text += recoveredNote;
 
                 if (!stopped && disk != null)
                 {

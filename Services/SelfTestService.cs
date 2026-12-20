@@ -466,8 +466,7 @@ namespace SMDWin.Services
                     string ramName = $"{m.Manufacturer} {m.PartNumber}".Trim();
                     if (string.IsNullOrWhiteSpace(m.PartNumber))
                         Log($"  · {m.BankLabel}: no part number reported — skipping database check.");
-                    else if (SMDWin.Services.HardwareDatabaseService.Ram.FirstOrDefault(r =>
-                                 r.Key.Contains(SMDWin.Services.HardwareDatabaseService.NormalizeKey(m.PartNumber))) == null)
+                    else if (SMDWin.Services.HardwareDatabaseService.LookupRam(m.PartNumber) == null)
                     {
                         TrackHwDb(known: false);
                         Warn($"RAM module {m.BankLabel} not in hardware database", $"part=\"{m.PartNumber}\" — add to Data/HardwareDB/ram.json in a future session");

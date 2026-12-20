@@ -140,6 +140,13 @@ namespace SMDWin.Views
                             TxtRamTimings.Text = ramTimings != null && ramTimings.CL > 0
                                 ? $"≈ CL{ramTimings.CL}-{ramTimings.TRCD}-{ramTimings.TRP}-{ramTimings.TRAS}"
                                 : "—";
+                            // 20.12 (HardwareDB 1.0): what the module's product sheet states, when its part number is known — the
+                            // rated (XMP / EXPO) values, which are not necessarily the ones running
+                            var sheet = firstMod != null ? SMDWin.Services.HardwareDatabaseService.LookupRam(firstMod.PartNumber) : null;
+                            TxtRamTimings.ToolTip = sheet != null && (sheet.Timings.Length > 0 || sheet.SpeedMhz > 0)
+                                ? PT("Product sheet: {0} {1} MT/s {2}", sheet.RamType, sheet.SpeedMhz?.ToString("0") ?? "—", sheet.Timings.Length > 0 ? "CL " + sheet.Timings : "")
+                                  + "\n" + PT("These are the rated values of the memory profile (XMP / EXPO); the board may run the memory slower.")
+                                : PT("Windows does not report the real timings: these are the usual values for this type and speed");
                         }
                         if (firstMod != null)
                         {

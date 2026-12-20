@@ -1606,6 +1606,9 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "0_blocks_were_read_only_on_a_second_try_shown_as_slow": "{0} blocks were read only on a second try (shown as slow).",
+    "product_sheet_0_1_mt_s_2": "Product sheet: {0} {1} MT/s {2}",
+    "these_are_the_rated_values_of_the_memory_profile_xmp_expo_th": "These are the rated values of the memory profile (XMP / EXPO); the board may run the memory slower.",
     "the_dump_folder_could_not_be_read": "The dump folder could not be read",
     "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows did not allow reading {0}. Start SMD Win as administrator to see the blue-screen files.",
     "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Note: Windows is set not to keep dump files, so a future blue screen would leave no file either.",

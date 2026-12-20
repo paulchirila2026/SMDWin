@@ -18,7 +18,9 @@ namespace SMDWin.Tests
         [Fact]
         public void DatabaseWins()
         {
-            Assert.True(CpuClockFacts.Classify("Intel Core i3-7100U", 2.4, null, true).NoTurbo);
+            Assert.True(CpuClockFacts.Classify("Intel(R) Core(TM) i3-7100U CPU @ 2.40GHz", 2.4, null, true).NoTurbo);   // boost not given: the name decides
+            Assert.True(CpuClockFacts.Classify("Intel Core i3-7100U", 2.4, 2.4, true).NoTurbo);                          // boost = base: no turbo
+            Assert.Equal(CpuClockFacts.Turbo.Unknown, CpuClockFacts.TurboState(2.4, null, true));
             Assert.False(CpuClockFacts.Classify("Intel Core i5-7200U", 2.5, 3.1, true).NoTurbo);
         }
 

@@ -1798,6 +1798,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "0_blocks_were_read_only_on_a_second_try_shown_as_slow": "{0} Blöcke wurden erst beim zweiten Versuch gelesen (als langsam angezeigt).",
+    "product_sheet_0_1_mt_s_2": "Produktdatenblatt: {0} {1} MT/s {2}",
+    "these_are_the_rated_values_of_the_memory_profile_xmp_expo_th": "Das sind die Nennwerte des Speicherprofils (XMP / EXPO); die Hauptplatine kann den Speicher langsamer betreiben.",
     "the_dump_folder_could_not_be_read": "Der Dump-Ordner konnte nicht gelesen werden",
     "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows hat das Lesen von {0} nicht erlaubt. SMD Win als Administrator starten, um die Bluescreen-Dateien zu sehen.",
     "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Hinweis: Windows ist so eingestellt, dass keine Dump-Dateien gespeichert werden; auch ein künftiger Bluescreen hinterlässt keine Datei.",

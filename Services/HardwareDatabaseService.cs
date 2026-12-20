@@ -72,6 +72,8 @@ namespace SMDWin.Services
         [JsonPropertyName("cas_latency")] public double? CasLatency { get; set; }
         [JsonPropertyName("ecc")] public string Ecc { get; set; } = "";
         [JsonPropertyName("form_factor")] public string FormFactor { get; set; } = "";
+        [JsonPropertyName("timings")] public string Timings { get; set; } = "";
+        [JsonPropertyName("voltage_v")] public double? VoltageV { get; set; }
     }
 
     public class StorageSpec
@@ -238,6 +240,31 @@ namespace SMDWin.Services
                 return rest.Length == 0 || rest.StartsWith("PROCESSOR", StringComparison.Ordinal) || rest.StartsWith("CPU", StringComparison.Ordinal)
                     || rest.StartsWith("WITH", StringComparison.Ordinal) || rest.StartsWith("APU", StringComparison.Ordinal);
             });
+        }
+
+        /// <summary>20.12 (HardwareDB 1.0): a RAM module by the part number SMBIOS reports — the exact part in the extended
+        /// profiles first (one product, never an ambiguous code), then the old list. The profile describes the product
+        /// (often a kit): compare the capacity PER MODULE with what SMBIOS says, and the speed is in MT/s.</summary>
+        public static RamSpec? LookupRam(string partNumber)
+        {
+            if (string.IsNullOrWhiteSpace(partNumber)) return null;
+            string key = NormalizeKey(partNumber);
+            if (key.Length < 6) return null;
+            if (HardwareProfiles.Part("ram", partNumber) is System.Text.Json.JsonElement e)
+            {
+                try
+                {
+                    var spec = e.Deserialize<RamSpec>();
+                    if (spec != null)
+                    {
+                        spec.Key = key;
+                        spec.SpeedMhz = HardwareProfiles.Number(e, "speed_mt_s") ?? spec.SpeedMhz;
+                        return spec;
+                    }
+                }
+                catch (JsonException ex) { AppLogger.Debug($"LookupRam profile: {ex.Message}"); }
+            }
+            return Ram.FirstOrDefault(r => r.Key.Contains(key));
         }
 
         public static GpuSpec? LookupGpu(string wmiName)

@@ -1798,6 +1798,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_blocks_were_read_only_on_a_second_try_shown_as_slow": "{0} blocs n’ont été lus qu’au second essai (affichés comme lents).",
+    "product_sheet_0_1_mt_s_2": "Fiche produit : {0} {1} MT/s {2}",
+    "these_are_the_rated_values_of_the_memory_profile_xmp_expo_th": "Ce sont les valeurs annoncées du profil mémoire (XMP / EXPO) ; la carte mère peut faire tourner la mémoire plus lentement.",
     "the_dump_folder_could_not_be_read": "Le dossier des fichiers dump n’a pas pu être lu",
     "windows_did_not_allow_reading_0_start_smd_win_as_administrat": "Windows n’a pas autorisé la lecture de {0}. Lancez SMD Win en administrateur pour voir les fichiers d’écran bleu.",
     "note_windows_is_set_not_to_keep_dump_files_so_a_future_blue": "Remarque : Windows est réglé pour ne pas garder de fichiers dump ; un futur écran bleu ne laisserait pas de fichier non plus.",
