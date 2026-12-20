@@ -1606,6 +1606,9 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "data_came_back_wrong_after_0": "Datele au revenit greșit după {0}",
+    "the_data_written_after_0_did_not_read_back_correctly_usually": "Datele scrise după {0} nu s-au citit corect. De obicei discul e mai mic decât spune (capacitate falsă); un card uzat sau o conexiune slabă pot da același rezultat — repetă testul pe alt port. Doar primii {0} au fost confirmați; nu păstra fișiere importante pe el.",
+    "the_drive_reports_no_new_self_test_entry_the_result_is_not_k": "Discul nu raportează o intrare nouă de autotest — rezultatul nu se cunoaște.",
     "trim_enabled_in_windows": "TRIM activat în Windows",
     "run_a_surface_scan_first_the_repair_is_offered_only_for_the": "Rulează întâi o scanare de suprafață: repararea se oferă doar pentru discul scanat.",
     "disk_repair": "Reparare disc",

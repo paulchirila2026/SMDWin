@@ -87,7 +87,7 @@ namespace SMDWin.Views
                     sp.Children.Add(ResultRow("Random 4K · Q32", Io(r.Rand4kReadQ32Iops), Io(r.Rand4kWriteQ32Iops), r.Rand4kReadQ32Iops / typ.q32Hi, r.Rand4kWriteQ32Iops / typ.q32Hi, $"{Io((long)typ.q32Lo)}–{Io((long)typ.q32Hi)} IOPS"));
                 if (r.ReadIOPS > 0)
                     sp.Children.Add(ResultRow("Random 4K · QD1", Io(r.ReadIOPS), Io(r.WriteIOPS), r.ReadIOPS / typ.qd1Hi, r.WriteIOPS / typ.qd1Hi, $"{Io((long)typ.qd1Lo)}–{Io((long)typ.qd1Hi)} IOPS"));
-                foreach (var w in new[] { r.CacheWarning, r.WriteWarning })
+                foreach (var w in new[] { r.CacheWarning, r.WriteWarning, r.ErrorWarning })
                     if (!string.IsNullOrWhiteSpace(w)) { var t = Small("⚠ " + w, 1); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 0); t.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush"); sp.Children.Add(t); }
 
                 // footer: latencies · previous run · difference · rating

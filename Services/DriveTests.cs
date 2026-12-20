@@ -294,18 +294,21 @@ namespace SMDWin.Services
                 long span = (long)(sizeBytes / 4096) - 2;
                 if (span < 1000) return new AccessResult(false, 0, 0, 0, 0, 0, "The disk size is not known.");
                 var times = new List<double>(count);
+                int failed = 0;
                 var sw = new Stopwatch();
                 for (int i = 0; i < count && !ct.IsCancellationRequested; i++)
                 {
                     long off = (long)(rnd.NextDouble() * span) * 4096;
                     sw.Restart();
-                    RandomAccess.Read(h, buf, off);
+                    int got = RandomAccess.Read(h, buf, off);
                     sw.Stop();
+                    if (got != buf.Length) { failed++; continue; }   // a short or failed read is not an access time (audit P1.19)
                     if (i >= 5) times.Add(sw.Elapsed.TotalMilliseconds);   // the first reads wake the disk up
                     if (i % 10 == 0)
                         progress.Report(new DriveTestProgress { Phase = "read", Percent = 100.0 * i / count, MBps = times.Count > 0 ? times.Average() : 0 });
                 }
-                if (times.Count < 20) return new AccessResult(false, 0, 0, 0, 0, times.Count, "");
+                if (failed > 0) AppLogger.Warning($"Access time {physicalPath}: {failed} reads failed");
+                if (times.Count < 20) return new AccessResult(false, 0, 0, 0, 0, times.Count, failed > 0 ? $"{failed} reads failed — not enough samples" : "Not enough samples");
                 var sorted = times.OrderBy(x => x).ToArray();
                 // the average without the worst 2% (a single pause of the system should not decide the verdict)
                 var core = sorted.Take((int)(sorted.Length * 0.98)).ToArray();

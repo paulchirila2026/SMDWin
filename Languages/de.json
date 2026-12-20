@@ -1798,6 +1798,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "data_came_back_wrong_after_0": "Daten kamen nach {0} falsch zurück",
+    "the_data_written_after_0_did_not_read_back_correctly_usually": "Die nach {0} geschriebenen Daten wurden nicht korrekt zurückgelesen. Meist ist das Laufwerk kleiner als angegeben (gefälschte Kapazität); eine abgenutzte Karte oder eine lockere Verbindung kann dasselbe bewirken — den Test an einem anderen Anschluss wiederholen. Nur die ersten {0} wurden bestätigt; keine wichtigen Dateien darauf speichern.",
+    "the_drive_reports_no_new_self_test_entry_the_result_is_not_k": "Das Laufwerk meldet keinen neuen Selbsttest-Eintrag — das Ergebnis ist unbekannt.",
     "trim_enabled_in_windows": "TRIM in Windows aktiviert",
     "run_a_surface_scan_first_the_repair_is_offered_only_for_the": "Zuerst einen Oberflächenscan ausführen: die Reparatur wird nur für das gescannte Laufwerk angeboten.",
     "disk_repair": "Laufwerksreparatur",

@@ -151,9 +151,11 @@ namespace SMDWin.Views
                         var r = await DriveTests.CapacityCheckAsync((string)it.Tag, prog, _cts.Token);
                         if (r.Error.Length > 0) { Show(PT("The test could not run"), r.Error, "StatusWarnBrush"); break; }
                         if (!r.Completed) { Show(PT("Stopped"), PT("The test files were deleted."), "TextSecondaryBrush"); break; }
+                        // 20.12 (storage audit P1.18): the first wrong block proves the data did not come back — a fake size is the
+                        // usual cause, but a worn card or a connection that dropped give the same picture
                         if (r.Fake)
-                            Show(PT("Fake capacity: only {0} work", DisplayFormat.SizeGb(r.GoodGB)),
-                                 PT("The data written after {0} came back wrong. Only the first {0} of this drive can be trusted; whatever is written beyond is lost. Do not use it for important files.", DisplayFormat.SizeGb(r.GoodGB)),
+                            Show(PT("Data came back wrong after {0}", DisplayFormat.SizeGb(r.GoodGB)),
+                                 PT("The data written after {0} did not read back correctly. Usually the drive is smaller than it says (fake capacity); a worn card or a loose connection can do the same — run the test again on another port. Only the first {0} were confirmed; do not keep important files on it.", DisplayFormat.SizeGb(r.GoodGB)),
                                  "StatusCritBrush");
                         else
                             Show(PT("Real capacity — all {0} checked", DisplayFormat.SizeGb(r.TestedGB)),

@@ -1814,6 +1814,8 @@ namespace SMDWin.Views
                 if (dr.HasQdResults) rec.Details.Add($"Storage: seq Q8 read {dr.SeqReadQ8MBps:0} / write {dr.SeqWriteQ8MBps:0} MB/s · 4K Q32 read {dr.Rand4kReadQ32Iops} / write {dr.Rand4kWriteQ32Iops} IOPS");
                 if (dr.LatencyP50Us > 0) rec.Details.Add($"Storage: latency p50 {dr.LatencyP50Us:0} µs · p95 {dr.LatencyP95Us:0} · p99 {dr.LatencyP99Us:0} · max {dr.LatencyMaxUs:0}");
                 if (!string.IsNullOrEmpty(dr.CacheWarning)) rec.Details.Add("Storage warning: " + dr.CacheWarning);
+                if (!string.IsNullOrEmpty(dr.ErrorWarning)) rec.Details.Add("Storage errors: " + dr.ErrorWarning);
+                if (dr.FailedOps > 0) rec.Details.Add($"Storage failed operations (not counted): {dr.FailedOps}");
                 if (!string.IsNullOrEmpty(dr.WriteWarning)) rec.Details.Add("Storage warning: " + dr.WriteWarning);
             }
             catch (OperationCanceledException) { cancelled = true; }

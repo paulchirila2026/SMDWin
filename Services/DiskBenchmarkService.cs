@@ -30,6 +30,10 @@ namespace SMDWin.Services
         public bool    IsUsbAttached { get; set; }
         public string  DriveLabel   { get; set; } = "";
         public string? CacheWarning { get; set; }
+        /// <summary>20.12 (storage audit P1.17): reads / writes that failed (a jump that did not happen or a transfer that was
+        /// not whole). They are not counted as operations; when more than 1 % of a test failed, its result is withdrawn.</summary>
+        public long    FailedOps    { get; set; }
+        public string? ErrorWarning { get; set; }
 
         public string? WriteWarning { get; set; }
         /// <summary>True when calibration found writes below the threshold on an internal disk — the test ran in the
@@ -216,11 +220,17 @@ namespace SMDWin.Services
             return new IntPtr(addr);
         }
 
+        private static long _parallelFailed;
+
+        /// <summary>20.12 (storage audit): every speed result is in MB/s of 1,000,000 bytes, like CrystalDiskMark and the disk
+        /// makers — the sequential tests used 1,048,576 and the 4K ones were converted by hand (4,835 IOPS × 4 KiB = 19.80 MB/s).</summary>
+        public const double BytesPerMB = 1_000_000.0;
+
         private static (double mbps, long iops) RunParallelIo(
             string path, int threads, int chunk, long fileBytes, bool write, bool random,
             bool removable, double seconds, CancellationToken ct, Action<double>? onProgress = null)
         {
-            long totalOps    = 0;
+            long totalOps    = 0, failedOps = 0;
             long totalChunks = Math.Max(1, fileBytes / chunk);
             var  stopAt      = DateTime.UtcNow.AddSeconds(seconds);
             var  swTotal     = Stopwatch.StartNew();
@@ -247,19 +257,19 @@ namespace SMDWin.Services
                         long stripeChunks = Math.Max(1, totalChunks / threads);
                         long stripeStart  = tid * stripeChunks;
                         long pos          = 0;
-                        long localOps     = 0;
+                        long localOps     = 0, localFailed = 0;
 
                         while (DateTime.UtcNow < stopAt && !ct.IsCancellationRequested)
                         {
                             long chunkIdx = random
                                 ? Math.Abs(rng.NextInt64()) % totalChunks
                                 : stripeStart + (pos++ % stripeChunks);
-                            SetFilePointerEx(fs.SafeFileHandle, chunkIdx * chunk, out _, FILE_BEGIN);
-                            if (write) WriteAligned(fs.SafeFileHandle, buf, chunk);
-                            else       ReadAligned (fs.SafeFileHandle, buf, chunk);
-                            localOps++;
+                            bool moved = SetFilePointerEx(fs.SafeFileHandle, chunkIdx * chunk, out _, FILE_BEGIN);
+                            int done = !moved ? 0 : write ? WriteAligned(fs.SafeFileHandle, buf, chunk) : ReadAligned(fs.SafeFileHandle, buf, chunk);
+                            if (done == chunk) localOps++; else localFailed++;   // only whole transfers count
                         }
                         Interlocked.Add(ref totalOps, localOps);
+                        Interlocked.Add(ref failedOps, localFailed);
                     }
                     catch (Exception ex) { AppLogger.Warning(ex, "DiskBench.RunParallelIo"); }
                     finally { Marshal.FreeHGlobal(raw); }
@@ -277,7 +287,11 @@ namespace SMDWin.Services
             swTotal.Stop();
 
             double secsActual = Math.Max(0.001, swTotal.Elapsed.TotalSeconds);
-            double mbps = totalOps * (double)chunk / (1024.0 * 1024.0) / secsActual;
+            if (failedOps > 0) AppLogger.Warning($"DiskBench parallel {(write ? "write" : "read")}: {failedOps} failed of {totalOps + failedOps}");
+            // more than 1 % failed: no result rather than a speed made of failures
+            if (failedOps > (totalOps + failedOps) / 100) { Interlocked.Add(ref _parallelFailed, failedOps); return (0, 0); }
+            Interlocked.Add(ref _parallelFailed, failedOps);
+            double mbps = totalOps * (double)chunk / BytesPerMB / secsActual;
             long   iops = (long)(totalOps / secsActual);
             return (mbps, iops);
         }
@@ -577,7 +591,7 @@ namespace SMDWin.Services
                             try { AppLogger.Info("Benchmark {0}: sequential file written: {1} MB of {2} MB expected", driveLetter, new FileInfo(seqTmpFile).Length / 1_048_576, (long)chunks * chunkSize / 1_048_576); }
                             catch (Exception ex) { AppLogger.Debug(ex.Message); }
                         if (!ct.IsCancellationRequested && writtenChunks > 0)
-                            result.WritePassMBps.Add(writtenChunks * (double)chunkSize / 1_048_576.0 / sw.Elapsed.TotalSeconds);
+                            result.WritePassMBps.Add(writtenChunks * (double)chunkSize / BytesPerMB / sw.Elapsed.TotalSeconds);
                     }
 
                     if (ct.IsCancellationRequested) return result;
@@ -678,7 +692,7 @@ namespace SMDWin.Services
                         }
                         if (!ct.IsCancellationRequested)
                         {
-                            double actualMB = (double)count * chunkSize / 1_048_576.0;
+                            double actualMB = (double)count * chunkSize / BytesPerMB;
                             if (sw.Elapsed.TotalSeconds > 0.001 && actualMB > 0)
                                 result.ReadPassMBps.Add(actualMB / sw.Elapsed.TotalSeconds);
                         }
@@ -714,7 +728,7 @@ namespace SMDWin.Services
                     Report(progress, "iops_read", "4K Random Read…", 0, 1, 1, UnitFrac(iopsReadUnit, 0));
                     {
                         var rng = new Random(7);
-                        long readOps = 0;
+                        long readOps = 0, readFailed = 0;
                         var deadline = DateTime.UtcNow.AddSeconds(5);
                         var sw = Stopwatch.StartNew();
                         long lastRepMs = 0;
@@ -727,9 +741,9 @@ namespace SMDWin.Services
                             while (DateTime.UtcNow < deadline && !ct.IsCancellationRequested)
                             {
                                 long offset = (Math.Abs(rng.NextInt64()) % r4kBlocks) * r4kChunk;
-                                SetFilePointerEx(fs.SafeFileHandle, offset, out _, FILE_BEGIN);
-                                ReadAligned(fs.SafeFileHandle, iopsAlignedPtr, r4kChunk);
-                                readOps++;
+                                bool moved = SetFilePointerEx(fs.SafeFileHandle, offset, out _, FILE_BEGIN);
+                                if (moved && ReadAligned(fs.SafeFileHandle, iopsAlignedPtr, r4kChunk) == r4kChunk) readOps++;
+                                else readFailed++;
                                 if (readOps % 500 == 0 || sw.ElapsedMilliseconds - lastRepMs >= 250)
                                 {
                                     lastRepMs = sw.ElapsedMilliseconds;
@@ -743,6 +757,12 @@ namespace SMDWin.Services
                         sw.Stop();
                         result.ReadIOPS = sw.Elapsed.TotalSeconds > 0
                             ? (long)(readOps / sw.Elapsed.TotalSeconds) : 0;
+                        result.FailedOps += readFailed;
+                        if (readFailed > (readOps + readFailed) / 100)
+                        {
+                            result.ReadIOPS = 0;
+                            result.ErrorWarning = $"4K random read: {readFailed} of {readOps + readFailed} reads failed — result withdrawn";
+                        }
                     }
 
                     if (ct.IsCancellationRequested) return result;
@@ -752,7 +772,7 @@ namespace SMDWin.Services
                     Report(progress, "iops_write", "4K Random Write…", 0, 1, 1, UnitFrac(iopsWriteUnit, 0));
                     {
                         var wrng = new Random(13);
-                        long writeOps = 0;
+                        long writeOps = 0, writeFailed = 0;
                         var deadline2 = DateTime.UtcNow.AddSeconds(3);
                         var sw = Stopwatch.StartNew();
                         long lastRepMs = 0;
@@ -766,9 +786,9 @@ namespace SMDWin.Services
                             while (DateTime.UtcNow < deadline2 && !ct.IsCancellationRequested)
                             {
                                 long offset = (Math.Abs(wrng.NextInt64()) % r4kBlocks) * r4kChunk;
-                                SetFilePointerEx(fs.SafeFileHandle, offset, out _, FILE_BEGIN);
-                                WriteAligned(fs.SafeFileHandle, wAlignedPtr, r4kChunk);
-                                writeOps++;
+                                bool moved = SetFilePointerEx(fs.SafeFileHandle, offset, out _, FILE_BEGIN);
+                                if (moved && WriteAligned(fs.SafeFileHandle, wAlignedPtr, r4kChunk) == r4kChunk) writeOps++;
+                                else writeFailed++;
                                 if (writeOps % 500 == 0 || sw.ElapsedMilliseconds - lastRepMs >= 250)
                                 {
                                     lastRepMs = sw.ElapsedMilliseconds;
@@ -782,6 +802,12 @@ namespace SMDWin.Services
                         sw.Stop();
                         result.WriteIOPS = sw.Elapsed.TotalSeconds > 0
                             ? (long)(writeOps / sw.Elapsed.TotalSeconds) : 0;
+                        result.FailedOps += writeFailed;
+                        if (writeFailed > (writeOps + writeFailed) / 100)
+                        {
+                            result.WriteIOPS = 0;
+                            result.ErrorWarning = $"4K random write: {writeFailed} of {writeOps + writeFailed} writes failed — result withdrawn";
+                        }
                     }
 
                     if (ct.IsCancellationRequested) return result;
@@ -804,10 +830,11 @@ namespace SMDWin.Services
                             for (int i = 0; i < latencyOps && !ct.IsCancellationRequested; i++)
                             {
                                 long offset = (Math.Abs(lrng.NextInt64()) % r4kBlocks) * r4kChunk;
-                                SetFilePointerEx(fs.SafeFileHandle, offset, out _, FILE_BEGIN);
+                                if (!SetFilePointerEx(fs.SafeFileHandle, offset, out _, FILE_BEGIN)) { result.FailedOps++; continue; }
                                 long t0 = Stopwatch.GetTimestamp();
-                                ReadAligned(fs.SafeFileHandle, latAlignedPtr, r4kChunk);
+                                int got = ReadAligned(fs.SafeFileHandle, latAlignedPtr, r4kChunk);
                                 long t1 = Stopwatch.GetTimestamp();
+                                if (got != r4kChunk) { result.FailedOps++; continue; }   // a failed read is not a latency
                                 double us = (t1 - t0) * 1_000_000.0 / Stopwatch.Frequency;
                                 latencies.Add(us); // μs
                                 latSum += us;
@@ -823,6 +850,8 @@ namespace SMDWin.Services
 
                         latencies.Sort();
                         int n = latencies.Count;
+                        // under 20 samples (a stopped run, many failed reads): too few for p95 / p99 (audit P1.19)
+                        if (n is > 0 and < 20) { result.ErrorWarning ??= $"Latency: only {n} samples — not enough for a result"; n = 0; }
                         if (n > 0)
                         {
                             result.LatencyP50Us = latencies[(int)(n * 0.50)];

@@ -1798,6 +1798,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "data_came_back_wrong_after_0": "Les données sont revenues fausses après {0}",
+    "the_data_written_after_0_did_not_read_back_correctly_usually": "Les données écrites après {0} n’ont pas été relues correctement. En général le disque est plus petit qu’annoncé (fausse capacité) ; une carte usée ou une connexion lâche donnent le même résultat — refaites le test sur un autre port. Seuls les premiers {0} ont été confirmés ; n’y gardez pas de fichiers importants.",
+    "the_drive_reports_no_new_self_test_entry_the_result_is_not_k": "Le disque n’indique aucune nouvelle entrée d’autotest — le résultat est inconnu.",
     "trim_enabled_in_windows": "TRIM activé dans Windows",
     "run_a_surface_scan_first_the_repair_is_offered_only_for_the": "Lancez d’abord un scan de surface : la réparation n’est proposée que pour le disque scanné.",
     "disk_repair": "Réparation du disque",

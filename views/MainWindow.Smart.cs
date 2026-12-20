@@ -218,6 +218,17 @@ namespace SMDWin.Views
             UpdateSelfTestPanel();
             SetSelfTestProgress(null, true);
 
+            // 20.12 (storage audit P1.20): the log as it was before the test — at the end only a NEW entry is the result (a
+            // report that missed the progress made the last old entry look like the new result)
+            try
+            {
+                var before = await SMDWin.Services.SmartctlService.ReadAsync(_selfTestDevicePath, forceFresh: true);
+                _selfTestLogBefore = before.SelfTestLog.Count > 0 ? Sig(before.SelfTestLog[0]) : "";
+                _selfTestLogCountBefore = before.SelfTestLog.Count;
+            }
+            catch (Exception ex) { AppLogger.Debug($"Self-test: log before: {ex.Message}"); _selfTestLogBefore = null; }
+            _selfTestNoNewEntry = 0;
+
             try
             {
                 var (started, message) = await SMDWin.Services.SmartctlService.StartSelfTestAsync(_selfTestDevicePath, type);
@@ -247,6 +258,10 @@ namespace SMDWin.Views
             _selfTestPollTimer.Start();
             UpdateSelfTestPanel();
         }
+
+        private string? _selfTestLogBefore;
+        private int _selfTestLogCountBefore, _selfTestNoNewEntry;
+        private static string Sig(SMDWin.Services.SmartctlSelfTestEntry e) => $"{e.Type}|{e.Status}|{e.LifetimeHours}";
 
         private async Task PollSelfTestProgress()
         {
@@ -280,10 +295,18 @@ namespace SMDWin.Views
                     return;
                 }
 
-                // The test finished — show the result from the log and keep it visible.
-                string resultText = report.SelfTestLog.Count > 0
-                    ? $"{report.SelfTestLog[0].Type}: {report.SelfTestLog[0].Status}"
-                    : LanguageService.S("Smart", "TestFinished");
+                // The test finished — the result is the log's NEW first entry; an unchanged log is not a result yet: polled a
+                // few more times (the drive writes the entry late), then "result unknown"
+                bool isNew = report.SelfTestLog.Count > 0
+                             && (_selfTestLogBefore == null || Sig(report.SelfTestLog[0]) != _selfTestLogBefore
+                                 || report.SelfTestLog.Count > _selfTestLogCountBefore);
+                if (!isNew)
+                {
+                    if (++_selfTestNoNewEntry < 8) return;
+                    FinishSelfTest(MainWindow.PT("The drive reports no new self-test entry — the result is not known."));
+                    return;
+                }
+                string resultText = $"{report.SelfTestLog[0].Type}: {report.SelfTestLog[0].Status}";
                 string finishedPath = _selfTestDevicePath;
                 FinishSelfTest(resultText);
                 await RefreshSmartGridAfterSelfTestAsync(finishedPath, report);
