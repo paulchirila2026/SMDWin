@@ -26,23 +26,42 @@ namespace SMDWin.Views
     ///  • <see cref="Glint"/>: a light passing over the segments (position in segments 0…14; negative = none).
     ///  • <see cref="ThickRing"/>: the 30 % thicker ring of the taskbar icon (above 30 px).
     ///  • <see cref="Spin"/>: loading mode — two opposite segments run around the arc (negative = off).
-    /// Below 30 px the simplified drawing is used (9 thicker segments, thicker pulse), like the 16/20/24 px icons.
+    /// Smaller sizes have their own drawings, like the icons: 9 thick segments (28–40 px), 7 (20–27 px) and one band in four
+    /// colour blocks under 20 px; their pulse is shorter and bolder.
     /// Geometry in a 256 × 256 box: centre (128, 150), arc from 221.25° clockwise over 262.5°.
     /// </summary>
     public class SmdLogo : FrameworkElement
     {
-        private sealed record Spec(int N, string[] Colors, double RIn, double ROut, double Gap, double PulseW);
+        /// <summary>One drawing of the logo. Corner: the rounding of the segment corners (in 256-units); Continuous: one band in
+        /// colour blocks without gaps (16 px, where gaps turn into grey mush); Pulse: the pulse line for this size (shorter on the
+        /// small drawings, so it never touches the ring); Box: the part of the 256 box shown (x, y, width) — the small drawings
+        /// are cropped tighter, so the gauge fills the icon.</summary>
+        private sealed record Spec(int N, string[] Colors, double RIn, double ROut, double Gap, double PulseW,
+                                   double Corner = 1, bool Continuous = false, Point[]? Pulse = null, double BoxX = 0, double BoxY = 1, double BoxW = 256);
 
+        // 20.12 retouch: the same gauge and pulse; the blues run evenly from cyan to blue, one violet bridge, then amber → orange
+        // → red (the last segment no longer pale); rounder corners and a slightly slimmer ring on the large drawing
         private static readonly Spec Full = new(14,
-            // S130 retouch: nine blues, one violet segment bridging blue → amber, four warm ones; the pulse ~20% thinner
-            new[] { "#22DDFF", "#24CEFF", "#25C0FF", "#27B3FF", "#29A5FF", "#2A97FF", "#2C89FF", "#2D7EFF", "#2F7BFF",
-                    "#8A6CF2", "#FFB81A", "#FF8A25", "#FF5A2E", "#FF2D3A" }, 98, 124, 3.4, 11);
-        // the ring and pulse 30 % thicker, wider gaps — only for the taskbar / tray / .ico, where the normal
+            new[] { "#1ED6FF", "#20C9FF", "#22BCFF", "#24AFFF", "#27A2FF", "#2994FF", "#2B87FF", "#2D7AFF", "#2F6DFF",
+                    "#7F63FF", "#FFC41C", "#FF9323", "#FF6133", "#FF2E4D" }, 100, 124, 3.0, 10, Corner: 3);
+        // the ring and pulse thicker, wider gaps — only for the taskbar / tray / .ico, where the normal
         // drawing looked thin next to other apps' icons; inside the program it would look heavy, so the program keeps Full
-        private static readonly Spec Thick = Full with { RIn = 124 - 26 * 1.3, Gap = 7, PulseW = 14.3 };
-        // the small drawing (under 30 px: taskbar, tray, sidebar): ten segments with wider gaps and a bolder pulse, so it stays readable
-        private static readonly Spec Simple = new(10,
-            new[] { "#22DDFF", "#25C3FF", "#28A9FF", "#2B92FF", "#2D83FF", "#2F7BFF", "#8A6CF2", "#FFB81A", "#FF6A2A", "#FF2D3A" }, 86, 126, 7, 24);
+        private static readonly Spec Thick = Full with { RIn = 94, Gap = 4.5, PulseW = 13, Corner = 3.5 };
+        // 28–40 px: nine thick segments and a bolder pulse
+        private static readonly Spec Nine = new(9,
+            new[] { "#1ED6FF", "#22BCFF", "#27A2FF", "#2B87FF", "#2F6DFF", "#7F63FF", "#FFC41C", "#FF7A26", "#FF2E4D" }, 88, 126, 8, 18,
+            Corner: 4, Pulse: new Point[] { new(62, 150), new(96, 150), new(115, 105), new(140, 200), new(160, 142), new(172, 150), new(194, 150) },
+            BoxX: 2, BoxY: 3, BoxW: 252);
+        // 20–27 px: seven segments
+        private static readonly Spec Seven = new(7,
+            new[] { "#1ED6FF", "#24B3FF", "#2990FF", "#2F6DFF", "#7F63FF", "#FFC41C", "#FF2E4D" }, 84, 128, 10, 22,
+            Corner: 4, Pulse: new Point[] { new(66, 150), new(98, 150), new(116, 104), new(140, 198), new(158, 146), new(170, 150), new(190, 150) },
+            BoxX: 2, BoxY: 3, BoxW: 252);
+        // under 20 px: one band in four colour blocks and a short, simple pulse — reads as a gauge even at 16 px
+        private static readonly Spec Tiny = new(4,
+            new[] { "#1ED6FF", "#2F6DFF", "#FFC41C", "#FF2E4D" }, 82, 128, -0.8, 24, Corner: 0, Continuous: true,
+            Pulse: new Point[] { new(74, 150), new(100, 150), new(117, 106), new(139, 196), new(157, 150), new(182, 150) },
+            BoxX: 2, BoxY: 3, BoxW: 252);
 
         private const double Cx = 128, Cy = 150, Start = 221.25, Span = 262.5;
         private static readonly Point[] PulsePts =
@@ -115,11 +134,12 @@ namespace SMDWin.Views
         {
             double size = Math.Min(ActualWidth, ActualHeight);
             if (size <= 0) return;
-            var spec = size < 30 ? Simple : ThickRing ? Thick : Full;
+            var spec = size < 20 ? Tiny : size < 27.5 ? Seven : size < 40 ? Nine : ThickRing ? Thick : Full;
             var (segs, brushes) = GetShapes(spec);
 
             dc.PushTransform(new TranslateTransform((ActualWidth - size) / 2, (ActualHeight - size) / 2));
-            dc.PushTransform(new ScaleTransform(size / 256.0, size / 256.0));
+            dc.PushTransform(new ScaleTransform(size / spec.BoxW, size / spec.BoxW));
+            dc.PushTransform(new TranslateTransform(-spec.BoxX, -spec.BoxY));
 
             // the app's resources only on the app's own thread: looked up from the splash thread (a separate one) WPF would create
             // the brush there and the main window could no longer use it
@@ -170,7 +190,7 @@ namespace SMDWin.Views
             }
 
             DrawPulse(dc, spec, spin >= 0 ? 0.35 : 1.0);   // S132: the small ring keeps its pulse too (it looked empty without)
-            dc.Pop(); dc.Pop();
+            dc.Pop(); dc.Pop(); dc.Pop();
         }
 
         private static double Tail(double head, int i, int n)
@@ -184,7 +204,8 @@ namespace SMDWin.Views
             double progress = Math.Clamp(PulseProgress, 0, 1);
             double from = Math.Clamp(PulseStart, 0, 1);
             if (progress <= from + 0.001) return;
-            var grad = new LinearGradientBrush(Color.FromRgb(0x22, 0xDD, 0xFF), Color.FromRgb(0x2F, 0x6B, 0xFF), new Point(55, 0), new Point(200, 0))
+            var PulsePts = spec.Pulse ?? SmdLogo.PulsePts;
+            var grad = new LinearGradientBrush(Color.FromRgb(0x22, 0xDD, 0xFF), Color.FromRgb(0x2F, 0x6B, 0xFF), new Point(PulsePts[0].X, 0), new Point(PulsePts[^1].X, 0))
                 { MappingMode = BrushMappingMode.Absolute };
             grad.Freeze();
             var pen = new Pen(grad, spec.PulseW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
@@ -274,19 +295,26 @@ namespace SMDWin.Views
                 for (int i = 0; i < s.N; i++)
                 {
                     double a0 = Start - i * step, a1 = a0 - (step - s.Gap);
+                    // rounded corners: the segment drawn smaller by the corner radius, then grown back with a round outline
+                    double c = Math.Max(0, s.Corner);
+                    double da = c / ((s.RIn + s.ROut) / 2) * 180 / Math.PI;
+                    double ri = s.RIn + c, ro = s.ROut - c, b0 = a0 - da, b1 = a1 + da;
                     var g = new StreamGeometry();
                     using (var ctx = g.Open())
                     {
-                        ctx.BeginFigure(Pt(s.ROut, a0), true, true);
-                        ctx.ArcTo(Pt(s.ROut, a1), new Size(s.ROut, s.ROut), 0, false, SweepDirection.Clockwise, true, true);
-                        ctx.LineTo(Pt(s.RIn, a1), true, true);
-                        ctx.ArcTo(Pt(s.RIn, a0), new Size(s.RIn, s.RIn), 0, false, SweepDirection.Counterclockwise, true, true);
+                        ctx.BeginFigure(Pt(ro, b0), true, true);
+                        ctx.ArcTo(Pt(ro, b1), new Size(ro, ro), 0, false, SweepDirection.Clockwise, true, true);
+                        ctx.LineTo(Pt(ri, b1), true, true);
+                        ctx.ArcTo(Pt(ri, b0), new Size(ri, ri), 0, false, SweepDirection.Counterclockwise, true, true);
                     }
-                    // soften the corners a little, like the icon (a thin outline in the same colour, round joins)
-                    var pen = new Pen(Brushes.Black, 2) { LineJoin = PenLineJoin.Round };
-                    var widened = System.Windows.Media.Geometry.Combine(g, g.GetWidenedPathGeometry(pen), GeometryCombineMode.Union, null);
-                    widened.Freeze();
-                    segs[i] = widened;
+                    Geometry shape = g;
+                    if (c > 0)
+                    {
+                        var pen = new Pen(Brushes.Black, 2 * c) { LineJoin = PenLineJoin.Round };
+                        shape = System.Windows.Media.Geometry.Combine(g, g.GetWidenedPathGeometry(pen), GeometryCombineMode.Union, null);
+                    }
+                    shape.Freeze();
+                    segs[i] = shape;
                     var b = (SolidColorBrush)new BrushConverter().ConvertFromString(s.Colors[i])!;
                     b.Freeze();
                     brushes[i] = b;
