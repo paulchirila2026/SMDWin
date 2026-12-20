@@ -656,7 +656,9 @@ namespace SMDWin.Views
             }
             cc.Headline.Visibility = cc.Lines.Children.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             int ok = judged.Count(r => r.Severity == Sev.Ok);
-            cc.Value.Text = st == "busy" ? "…" : judged.Count == 0 ? "—" : $"{ok}/{judged.Count}";
+            // 20.12 (report): "—" said nothing — a category with nothing judged says why
+            cc.Value.Text = st == "busy" ? "…" : judged.Count == 0 ? (st == "none" ? P("Not tested") : P("Unavailable")) : $"{ok}/{judged.Count}";
+            cc.Value.FontSize = judged.Count == 0 && st != "busy" ? Ui.FontS : Ui.FontL;
             cc.Value.SetResourceReference(TextBlock.ForegroundProperty, st is "bad" or "warn" ? brush : "TextPrimaryBrush");
 
             // the tooltip: every check of the card, with what to do for the ones that are not fine

@@ -483,7 +483,7 @@ namespace SMDWin.Views
                 else if (i == _liveStageIndex)
                 {
                     chip.Text = "● " + baseText; chip.FontWeight = FontWeights.SemiBold;
-                    chip.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                    chip.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 }
                 else
                 {

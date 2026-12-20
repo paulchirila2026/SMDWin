@@ -374,7 +374,7 @@
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Text="Active plan" Style="{StaticResource DashRowCaption}"/>
                       <TextBlock x:Name="TxtLabelActivePowerPlan" Visibility="Collapsed" Text="Active power plan" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
-                             Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="0,0,0,2"/><TextBlock x:Name="TxtActivePowerPlan" Text="—" Style="{StaticResource DashRowName}"/>
+                             Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="0,0,0,2"/><TextBlock x:Name="TxtActivePowerPlan" Text="—" Style="{StaticResource DashRowName}"/>
                     </StackPanel>
                   </StackPanel>
                 </DockPanel>
@@ -473,7 +473,7 @@
                     <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" x:Name="TxtLabelProcStateRange" Text="Processor State Range (Min – Max)" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                  <TextBlock x:Name="TxtProcStateRange" Grid.Column="1" Text="5% – 100%" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="TxtProcStateRange" Grid.Column="1" Text="5% – 100%" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
                 <TextBlock x:Name="TxtDescProcStateRange" Text="Limit the processor speed" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                 <Grid x:Name="ProcStateRangeTrack" Height="24" Margin="0,0,0,8" SizeChanged="ProcStateRangeTrack_SizeChanged">
@@ -558,11 +558,11 @@
                              Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="24,0" VerticalAlignment="Center">
-                  <TextBlock Text="Charge" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75"/>
+                  <TextBlock Text="Charge" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                   <TextBlock x:Name="TxtUpsCharge" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                  <TextBlock Text="Runtime" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75"/>
+                  <TextBlock Text="Runtime" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                   <TextBlock x:Name="TxtUpsRuntime" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </StackPanel>
               </Grid>

@@ -357,7 +357,7 @@ namespace SMDWin.Views
                 if (link != null && go != null)
                 {
                     var a = new TextBlock { Text = link + " →", FontSize = Ui.FontS, Cursor = System.Windows.Input.Cursors.Hand };
-                    a.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                    a.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                     a.MouseLeftButtonUp += async (_, _) => { try { await go(); } catch (Exception ex) { AppLogger.Debug(ex.Message); } };
                     sp.Children.Add(a);
                 }
@@ -652,7 +652,7 @@ namespace SMDWin.Views
             if (e != null && e.Source.Length > 0)
             {
                 var src = new TextBlock { Text = L("Source: Microsoft Learn", "Sursa: Microsoft Learn", "Quelle: Microsoft Learn", "Source : Microsoft Learn") + " ↗", FontSize = Ui.FontXS, Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(0, 6, 0, 0), ToolTip = e.Source };
-                src.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                src.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 string url = e.Source;
                 src.MouseLeftButtonUp += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception ex) { AppLogger.Debug(ex.Message); } };
                 host.Children.Add(src);

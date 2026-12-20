@@ -192,13 +192,13 @@ namespace SMDWin.Views
             // 19.12 (mockup): a word, not an unexplained dot; "Reset this section" on top puts the options back
             var dot = new TextBlock { Text = PT("Changed"), FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 1, 0, 0),
                                       VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, ToolTip = PT("Changed from the default") };
-            dot.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            dot.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             line.Children.Insert(1, dot);
 
             var link = new TextBlock { Text = PT("Default"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand,
                                        VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
                                        ToolTip = PT("Put this option back to its default") };
-            link.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            link.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             link.MouseLeftButtonUp += (_, e) => { e.Handled = true; ResetSettingToDefault(spec); };
 
             // the link goes right of the control (rows with a control column), otherwise after the title

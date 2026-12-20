@@ -1902,7 +1902,7 @@ namespace SMDWin.Models
         /// <summary>S170: "no ping" next to "Online" read as a contradiction — a device that does not answer ping but is in the
         /// network table (ARP) is "seen", one that answers is "online".</summary>
         public string StatusDisplay => Status != "Online" ? SMDWin.Views.MainWindow.PT(Status)
-            : int.TryParse(PingMs.Trim(), out _) ? SMDWin.Views.MainWindow.PT("Online") : SMDWin.Views.MainWindow.PT("Seen (ARP)");
+            : int.TryParse(PingMs.Trim(), out _) ? SMDWin.Views.MainWindow.PT("Online") : SMDWin.Views.MainWindow.PT("Seen");   // 20.12: "Văzut (ARP)" was cut in its column
         public string StatusColor  => Status == "Online" ? "#22C55E" : "#94A3B8";
     }
 

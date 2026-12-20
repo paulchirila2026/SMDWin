@@ -62,8 +62,12 @@ namespace SMDWin.Views
             if (collect)
             {
                 // the same compacting collection the app does after a large test (MemoryRelease), so the row shows what stays
-                System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                // timed: 20.12 (report) a 2 s block in the long self-test had no owner — the forced clean-up is one candidate
+                ShotPipeline.Time("memory clean-up for a probe (UI)", () =>
+                {
+                    System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                });
             }
             using var p = Process.GetCurrentProcess();
             p.Refresh();
@@ -389,6 +393,8 @@ namespace SMDWin.Views
             sb.AppendLine();
             foreach (var (theme, ms) in d.ThemeSwitch) sb.AppendLine($"Theme switch to {theme}: {ms} ms");
             sb.AppendLine($"Window blocks since start: {UiStallLogger.StallCount} (longest {UiStallLogger.LongestStallMs} ms), {UiStallLogger.StallCount - d.StallsAtStart} during the screenshots");
+            sb.AppendLine();
+            sb.Append(ShotPipeline.Text());
             sb.AppendLine();
             sb.AppendLine("Memory and Windows resources (after a clean-up), across the two tours of all pages:");
             sb.AppendLine("  when                      working  private  managed  handles  GDI  USER");

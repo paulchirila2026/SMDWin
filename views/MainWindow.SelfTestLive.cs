@@ -64,7 +64,7 @@ namespace SMDWin.Views
                 }
                 var toastWas = ToastBorder.Visibility;
                 ToastBorder.Visibility = Visibility.Collapsed;
-                UpdateLayout();
+                ShotPipeline.Time("layout (UI)", UpdateLayout);
                 try
                 {
                     string f = Path.Combine(sub, $"{++n:00}-{what}{(why != null ? "-INVALID" : "")}.png");
@@ -75,8 +75,8 @@ namespace SMDWin.Views
                         AppLogger.Info("Self-test live: picture {0} left out — {1}", what, why);
                     }
                     else
-                        CheckPicture(this, $"Live · {Path.GetFileNameWithoutExtension(f)}",
-                                     TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues);
+                        ShotPipeline.Time("text and contrast checks (UI)", () => CheckPicture(this, $"Live · {Path.GetFileNameWithoutExtension(f)}",
+                                     TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues));
                 }
                 catch (Exception ex) { AppLogger.Debug($"Self-test live shot {what}: {ex.Message}"); }
                 finally { ToastBorder.Visibility = toastWas; }

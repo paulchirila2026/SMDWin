@@ -189,7 +189,7 @@ namespace SMDWin.Views.Net
             _grid.Columns.Add(TextCol("Total", "TotalDisplay", new DataGridLength(104)));
             _grid.Columns.Add(TextCol(MainWindow.PT("Protocol"), "ProtocolDisplay", new DataGridLength(76)));
             _grid.Columns.Add(TextCol("Conns", "ConnectionCount", new DataGridLength(52)));
-            _grid.Columns.Add(TextCol("Remote", "RemoteDisplay", new DataGridLength(130), tipPath: "EndpointsTip"));
+            _grid.Columns.Add(TextCol("Remote", "RemoteDisplay", new DataGridLength(145), tipPath: "EndpointsTip"));
             _grid.Columns.Add(TextCol("Site / service", "SiteDisplay", new DataGridLength(1, DataGridLengthUnitType.Star), 170));
             _grid.Columns.Add(TextCol("State", "StateDisplay", new DataGridLength(96), tipPath: "State"));
             _grid.Columns.Add(TextCol("Location", "GeoShort", new DataGridLength(0.6, DataGridLengthUnitType.Star), 90, tipPath: "GeoDisplay"));

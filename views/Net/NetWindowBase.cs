@@ -801,7 +801,7 @@ namespace SMDWin.Views.Net
             iconBox.SetResourceReference(BackgroundProperty, "ControlFillBrush");
             var icon = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 22,
                                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            icon.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            icon.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             iconBox.Child = icon;
             g.Children.Add(iconBox);
 
@@ -832,7 +832,7 @@ namespace SMDWin.Views.Net
                 var dot = new System.Windows.Shapes.Ellipse { Width = 5, Height = 5, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
                 dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
                 var t = new TextBlock { Text = f, FontSize = Ui.FontS };
-                t.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                t.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 row.Children.Add(dot); row.Children.Add(t);
                 _facts.Children.Add(row);
             }

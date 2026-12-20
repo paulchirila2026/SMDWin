@@ -1798,6 +1798,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "unavailable": "Indisponible",
+    "seen": "Vu",
     "and": "et",
     "the_scan_was_stopped_the_rest_of_the_drive_was_not_tested": "Le scan a été arrêté : le reste du disque n’a pas été testé.",
     "stopped_at_0": "arrêté à {0}",

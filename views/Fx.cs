@@ -167,7 +167,7 @@ namespace SMDWin.Views
             var saved = new TextBlock { Text = savedText, FontSize = 12, FontWeight = FontWeights.SemiBold };
             saved.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             var open = new TextBlock { Text = openText, FontSize = 12, Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(0, 2, 0, 0) };
-            open.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            open.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             open.MouseLeftButtonUp += (_, _) => openFolder();
             var sp = new StackPanel(); sp.Children.Add(imgFrame); sp.Children.Add(saved); sp.Children.Add(open);
             var card = new Border

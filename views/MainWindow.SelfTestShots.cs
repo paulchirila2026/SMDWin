@@ -41,6 +41,7 @@ namespace SMDWin.Views
             Directory.CreateDirectory(folder);
             string environment = DescribeEnvironment() + $"Self-test: {(longMode ? "long (the tools run ~10 s each, screenshots/live)" : "short")}\r\n";
             data.StallsAtStart = UiStallLogger.StallCount;
+            ShotPipeline.Reset();
             data.Resources.Add(SampleResources("before", collect: true));
             // the steps per theme (pages + Storage tabs + Network tools + Settings › Advanced + windows), for the progress bar
             const int windowCount = 10;
@@ -83,14 +84,14 @@ namespace SMDWin.Views
                     {
                         var toastWas = ToastBorder.Visibility;
                         ToastBorder.Visibility = Visibility.Collapsed;
-                        UpdateLayout();
+                        ShotPipeline.Time("layout (UI)", UpdateLayout);
                         try
                         {
                             string f = Name(what + (invalid != null ? "-INVALID" : ""));
                             if (SaveElementPng(this, f)) files.Add(f);
                             if (invalid != null) data.InvalidShots.Add($"{theme} · {Path.GetFileNameWithoutExtension(f)}: {invalid}");
-                            else CheckPicture(this, $"{theme} · {Path.GetFileNameWithoutExtension(f)}",
-                                              TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues);
+                            else ShotPipeline.Time("text and contrast checks (UI)", () => CheckPicture(this, $"{theme} · {Path.GetFileNameWithoutExtension(f)}",
+                                              TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues));
                         }
                         finally { ToastBorder.Visibility = toastWas; }
                     }
@@ -215,6 +216,10 @@ namespace SMDWin.Views
                 catch (OperationCanceledException) { data.Cancelled = true; }
                 catch (Exception ex) { AppLogger.Warning(ex, "Self-test live tools"); }
             }
+            // every picture on disk before the report lists them and the zip takes them
+            try { await ShotPipeline.FlushAsync(); }
+            catch (Exception ex) { AppLogger.Warning(ex, "Self-test pictures: writer"); }
+            files.RemoveAll(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && !File.Exists(f));
             // the text files and the HTML report (report.html goes to the zip root, see BuildQuickSelfTestZip)
             try
             {
@@ -251,7 +256,7 @@ namespace SMDWin.Views
                 if (w is HealthCheckWindow hw)
                     for (int i = 0; i < 120 && hw.IsRunning; i++) await Task.Delay(500, ct);
                 if (SaveElementPng(w, file)) done.Add(file);
-                if (issues != null) CheckPicture(w, $"{theme} · {Path.GetFileNameWithoutExtension(file)}", pageBg ?? Brushes.White, issues);
+                if (issues != null) ShotPipeline.Time("text and contrast checks (UI)", () => CheckPicture(w, $"{theme} · {Path.GetFileNameWithoutExtension(file)}", pageBg ?? Brushes.White, issues));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLogger.Warning(ex, $"Self-test screenshot {Path.GetFileName(file)}"); }
@@ -309,12 +314,9 @@ namespace SMDWin.Views
                 dc.DrawRectangle(win.TryFindResource("BgDarkColor") is System.Windows.Media.Color bc ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(bc.R, bc.G, bc.B))
                                  : win.TryFindResource("BgDarkBrush") is SolidColorBrush sbb ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(sbb.Color.R, sbb.Color.G, sbb.Color.B))
                                  : Brushes.White, null, new Rect(0, 0, win.ActualWidth, win.ActualHeight));
-            rtb.Render(bgVisual);
-            rtb.Render(win);
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(rtb));
-            using var fs = File.Create(file);
-            enc.Save(fs);
+            ShotPipeline.Time("rendering (UI)", () => { rtb.Render(bgVisual); rtb.Render(win); rtb.Freeze(); });
+            // the encoding and the write go to a background thread (ShotPipeline); the file exists once FlushAsync has run
+            ShotPipeline.Queue(rtb, file);
             return true;
         }
     }

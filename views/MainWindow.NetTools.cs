@@ -200,7 +200,7 @@ namespace SMDWin.Views
             title.SetResourceReference(StyleProperty, "DashRowInlineSub");
             names.Children.Add(cap); names.Children.Add(title);
             var all_ = new TextBlock { Text = SMDWin.Services.LiteralTexts.Translate("All apps") + " →", FontSize = Ui.FontS, Cursor = System.Windows.Input.Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
-            all_.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            all_.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             all_.MouseLeftButtonUp += (_, _) => ShowNetTool("Apps", null);
             Grid.SetColumn(all_, 1);
             head.Children.Add(names); head.Children.Add(all_);
@@ -262,7 +262,7 @@ namespace SMDWin.Views
 
                 var ct = new TextBlock { Text = t.Count.ToString(), FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
-                ct.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                ct.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
 
                 Grid.SetColumn(texts, 1); Grid.SetColumn(ct, 2);
                 row.Children.Add(tile); row.Children.Add(texts); row.Children.Add(ct);
@@ -290,6 +290,9 @@ namespace SMDWin.Views
                 (PT("Security"), string.IsNullOrEmpty(w.Security) ? "—" : w.Security,
                     w.Security.Contains("Open", StringComparison.OrdinalIgnoreCase) || w.Security.Contains("WEP", StringComparison.OrdinalIgnoreCase) ? "StatusWarningBrush" : "TextPrimaryBrush"),
             };
+            // 20.12 (report): a fact Windows did not report is left out instead of showing "—"
+            facts.RemoveAll(f => f.Val == "—");
+            if (facts.Count == 0) { NetWifiDetails.Visibility = Visibility.Collapsed; return; }
             for (int i = 0; i < facts.Count; i++)
             {
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

@@ -64,7 +64,7 @@ namespace SMDWin.Views
                     FontSize = Ui.FontS, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2),
                     Cursor = System.Windows.Input.Cursors.Hand, HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
                 };
-                more.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                more.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 more.MouseLeftButtonUp += (_, _) => { _toolsHistoryAll = !_toolsHistoryAll; RefreshToolActivity(); };
                 ToolActivityList.Children.Add(more);
             }

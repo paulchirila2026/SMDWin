@@ -257,7 +257,7 @@ namespace SMDWin.Views
 
             var link = new TextBlock { Text = string.Format(DS("AllValuesLink", "All {0} values ›"), f.SmartCount), FontSize = Ui.FontS, Margin = new Thickness(0, 6, 0, 0),
                                        Cursor = System.Windows.Input.Cursors.Hand, HorizontalAlignment = HAlign.Left };
-            link.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            link.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             link.MouseLeftButtonUp += (_, _) => OpenSmartFor(d);
             sp.Children.Add(link);
             return sp;

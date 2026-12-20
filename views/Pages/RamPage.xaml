@@ -109,7 +109,7 @@
                         <TextBlock x:Name="TxtRamLiveInUse" Style="{StaticResource CompChartValue}" FontSize="18" Text=""/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="RamChartInUse" Grid.Row="1" MinHeight="60" Margin="0,3,0,0"/>
-                      <TextBlock x:Name="TxtRamLiveInUseNote" Grid.Row="2" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="2,3,0,0"/>
+                      <TextBlock x:Name="TxtRamLiveInUseNote" Grid.Row="2" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="2,3,0,0"/>
                     </Grid>
                     <ContentControl Grid.Column="2" Focusable="False">
                     <Grid>
@@ -119,7 +119,7 @@
                         <TextBlock x:Name="TxtRamLiveCommit" Style="{StaticResource CompChartValue}" FontSize="18" Text=""/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="RamChartCommit" Grid.Row="1" MinHeight="60" Margin="0,3,0,0"/>
-                      <TextBlock x:Name="TxtRamLiveCommitNote" Grid.Row="2" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="2,3,0,0"/>
+                      <TextBlock x:Name="TxtRamLiveCommitNote" Grid.Row="2" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="2,3,0,0"/>
                     </Grid>
                     </ContentControl>
                   </Grid>
@@ -154,7 +154,7 @@
                   <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,14,12"><TextBlock Text="Channel" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtRamChannel" Text="—" Style="{StaticResource CompInfoVal}"/></StackPanel>
                   <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,14,12"><TextBlock Text="Speed" Style="{StaticResource CompFootKey}"/><StackPanel Orientation="Horizontal"><TextBlock x:Name="TxtRamSpeedConf" Text="—" Style="{StaticResource CompInfoVal}"/><TextBlock Text=" MHz " Style="{StaticResource CompInfoVal}"/><TextBlock x:Name="TxtRamSpeedRated" Text="" Style="{StaticResource CompInfoVal}" FontWeight="Normal" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel></StackPanel>
                   <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,14,12"><TextBlock Text="Estimated timings" Style="{StaticResource CompFootKey}" ToolTip="Windows does not report the real timings: these are the usual values for this type and speed"/><TextBlock x:Name="TxtRamTimings" Text="—" Style="{StaticResource CompInfoVal}" ToolTip="CL-tRCD-tRP-tRAS — estimated from frequency and memory type (JEDEC); Windows does not expose the real SPD values."/></StackPanel>
-                  <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,14,12"><TextBlock Text="Voltage" Style="{StaticResource CompFootKey}"/><StackPanel><TextBlock x:Name="TxtRamVoltage" Text="—" Style="{StaticResource CompInfoVal}"/><TextBlock x:Name="TxtRamVoltageRange" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/></StackPanel></StackPanel>
+                  <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,14,12"><TextBlock Text="Voltage" Style="{StaticResource CompFootKey}"/><StackPanel><TextBlock x:Name="TxtRamVoltage" Text="—" Style="{StaticResource CompInfoVal}"/><TextBlock x:Name="TxtRamVoltageRange" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/></StackPanel></StackPanel>
                   <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,14,12"><TextBlock Text="ECC" Style="{StaticResource CompFootKey}"/><Border x:Name="BorderRamEcc" Background="Transparent" HorizontalAlignment="Left"><TextBlock x:Name="TxtRamEcc" Text="—" Style="{StaticResource CompInfoVal}"/></Border></StackPanel>
                   <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,14,12" Visibility="{Binding Text, ElementName=TxtRamXmp, Converter={StaticResource DashFactVis}}"><TextBlock Text="XMP / EXPO" Style="{StaticResource CompFootKey}"/><Border x:Name="BorderRamXmp" Background="Transparent" Visibility="Collapsed" HorizontalAlignment="Left"><TextBlock x:Name="TxtRamXmp" Text="—" Style="{StaticResource CompInfoVal}" TextWrapping="Wrap" ToolTip="Estimate — compares the configured speed with the module rated (SPD) speed. Windows does not say directly whether XMP/EXPO is enabled in BIOS."/></Border></StackPanel>
                   <!-- what is worth knowing (XMP off, mixed modules, Windows memory test, corrected errors): RamChecks, filled in code -->

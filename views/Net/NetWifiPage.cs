@@ -343,7 +343,7 @@ namespace SMDWin.Views.Net
             _routerPicture.Width = 132; _routerPicture.Height = 108; _routerPicture.HorizontalAlignment = HorizontalAlignment.Center;
             routerStack.Children.Add(_routerPicture);
             _routerCaption = new TextBlock { Text = SMDWin.Views.MainWindow.PT("Waiting for live data"), FontSize = Ui.FontS, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center,
-                Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };   // 20.12: the network name + signal wraps instead of being cut
             routerStack.Children.Add(_routerCaption);
             _routerName = new TextBlock { Text = SMDWin.Views.MainWindow.PT("Looking for the router…"), FontSize = Ui.FontXS, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
                 Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0, 2, 0, 0), MaxHeight = 30,

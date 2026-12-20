@@ -126,7 +126,7 @@ namespace SMDWin.Views.Net
             newText.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
             newText.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             newText.SetValue(FrameworkElement.ToolTipProperty, MainWindow.PT("First time seen on this network"));
-            newText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            newText.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
             newText.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("IsNew") { Converter = new BooleanToVisibilityConverter() });
             typeCell.AppendChild(newText);
             _grid.Columns.Add(new DataGridTemplateColumn

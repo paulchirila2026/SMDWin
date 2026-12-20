@@ -64,7 +64,8 @@ namespace SMDWin.Views
             g.Children.Add(tile);
             var st = new StackPanel();
             st.Children.Add(SideText(caption, "TextSecondaryBrush", Ui.FontXS));
-            var tt = SideText(title, "TextPrimaryBrush", Ui.FontS, bold: true); tt.ToolTip = title;
+            // 20.12 (report): long processor names ("11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz") wrap to a second line
+            var tt = SideText(title, "TextPrimaryBrush", Ui.FontS, bold: true, wrap: true); tt.ToolTip = title;
             st.Children.Add(tt);
             if (sub.Length > 0) { var s2 = SideText(sub, "TextSecondaryBrush", Ui.FontXS); s2.ToolTip = sub; st.Children.Add(s2); }
             Grid.SetColumn(st, 1); g.Children.Add(st);

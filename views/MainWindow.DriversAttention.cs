@@ -90,7 +90,7 @@ namespace SMDWin.Views
                         Text = _driversAttnExpanded ? PT("Show fewer") + " ▲" : PT("Show all ({0})", rowsAll.Count) + " ▼",
                         FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0),
                     };
-                    label.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                    label.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                     var more = new Border
                     {
                         BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 12, 0, 12), Cursor = System.Windows.Input.Cursors.Hand,

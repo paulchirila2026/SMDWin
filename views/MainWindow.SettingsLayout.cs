@@ -110,7 +110,7 @@ namespace SMDWin.Views
                 var label = new TextBlock { Text = c.Label, FontSize = Ui.FontM, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                 var count = new TextBlock { FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, ToolTip = PT("Options changed from the default") };
-                count.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                count.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 Grid.SetColumn(label, 1); Grid.SetColumn(count, 2);
                 g.Children.Add(icon); g.Children.Add(label); g.Children.Add(count);
                 var btn = new Border { Child = g, Padding = new Thickness(12, 9, 12, 9), CornerRadius = new CornerRadius(4), Cursor = Cursors.Hand,

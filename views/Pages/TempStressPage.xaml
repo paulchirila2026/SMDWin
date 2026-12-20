@@ -285,7 +285,7 @@
                       <DockPanel Style="{StaticResource CompChartHead}">
                         <TextBlock Text="Temperature" Style="{StaticResource DashChartLabel}" VerticalAlignment="Bottom"/>
                         <TextBlock x:Name="TxtStCpuTempHead" Style="{StaticResource CompChartValue}" FontSize="18" Text="—"/>
-                        <TextBlock x:Name="TxtStCpuTempNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtStCpuTempNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="StCpuChartTemp" Grid.Row="1" MinHeight="48" Margin="0,2,0,0"/>
                     </Grid>
@@ -294,7 +294,7 @@
                       <DockPanel Style="{StaticResource CompChartHead}">
                         <TextBlock Text="Load" Style="{StaticResource DashChartLabel}" VerticalAlignment="Bottom"/>
                         <TextBlock x:Name="TxtStCpuLoadHead" Style="{StaticResource CompChartValue}" FontSize="18" Text="—"/>
-                        <TextBlock x:Name="TxtStCpuLoadNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtStCpuLoadNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="StCpuChartLoad" Grid.Row="1" MinHeight="40" Margin="0,2,0,0"/>
                     </Grid>
@@ -303,7 +303,7 @@
                       <DockPanel Style="{StaticResource CompChartHead}">
                         <TextBlock Text="Clock" Style="{StaticResource DashChartLabel}" VerticalAlignment="Bottom"/>
                         <TextBlock x:Name="TxtStCpuClockHead" Style="{StaticResource CompChartValue}" FontSize="18" Text="—"/>
-                        <TextBlock x:Name="TxtStCpuClockNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtStCpuClockNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="StCpuChartClock" Grid.Row="1" MinHeight="40" Margin="0,2,0,0"/>
                     </Grid>
@@ -361,7 +361,7 @@
                       <DockPanel Style="{StaticResource CompChartHead}">
                         <TextBlock Text="Temperature" Style="{StaticResource DashChartLabel}" VerticalAlignment="Bottom"/>
                         <TextBlock x:Name="TxtStGpuTempHead" Style="{StaticResource CompChartValue}" FontSize="18" Text="—"/>
-                        <TextBlock x:Name="TxtStGpuTempNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtStGpuTempNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="StGpuChartTemp" Grid.Row="1" MinHeight="48" Margin="0,2,0,0"/>
                     </Grid>
@@ -370,7 +370,7 @@
                       <DockPanel Style="{StaticResource CompChartHead}">
                         <TextBlock Text="Load" Style="{StaticResource DashChartLabel}" VerticalAlignment="Bottom"/>
                         <TextBlock x:Name="TxtStGpuLoadHead" Style="{StaticResource CompChartValue}" FontSize="18" Text="—"/>
-                        <TextBlock x:Name="TxtStGpuLoadNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtStGpuLoadNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="StGpuChartLoad" Grid.Row="1" MinHeight="40" Margin="0,2,0,0"/>
                     </Grid>
@@ -379,7 +379,7 @@
                       <DockPanel Style="{StaticResource CompChartHead}">
                         <TextBlock Text="Clock" Style="{StaticResource DashChartLabel}" VerticalAlignment="Bottom"/>
                         <TextBlock x:Name="TxtStGpuClockHead" Style="{StaticResource CompChartValue}" FontSize="18" Text="—"/>
-                        <TextBlock x:Name="TxtStGpuClockNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.75" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtStGpuClockNote" Text="" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" Margin="8,0,0,3" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
                       </DockPanel>
                       <local:MiniLineChart x:Name="StGpuChartClock" Grid.Row="1" MinHeight="40" Margin="0,2,0,0"/>
                     </Grid>
@@ -515,7 +515,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="Temperature" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock x:Name="TxtCpuTempSensorName" Text="Package" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.65"/>
+                          <TextBlock x:Name="TxtCpuTempSensorName" Text="Package" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtStressCpuTemp"  Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" FontFamily="{DynamicResource MonoFont}"
@@ -955,7 +955,7 @@
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
                         <StackPanel>
                           <TextBlock Text="RAM Used" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                          <TextBlock x:Name="TxtKpiRamDetail" Text="—" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.7"/>
+                          <TextBlock x:Name="TxtKpiRamDetail" Text="—" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85"/>
                         </StackPanel>
                       </StackPanel>
                       <TextBlock x:Name="TxtKpiRamPct"      Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
@@ -1148,11 +1148,11 @@
                   <!-- the flowing chart (as in the CPU / GPU cards); the canvas above stays for sensors without history (fans) -->
                   <local:MiniLineChart x:Name="SlotChart1" Grid.Row="1" MinHeight="90" Margin="0,4,0,0" Visibility="Collapsed"/>
                   <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,2,0,0" Visibility="Collapsed">
-                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuTempMinS" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuTempMaxS" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuTempAvgS" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   </StackPanel>
                 </Grid>
@@ -1191,11 +1191,11 @@
                   <!-- the flowing chart (as in the CPU / GPU cards); the canvas above stays for sensors without history (fans) -->
                   <local:MiniLineChart x:Name="SlotChart2" Grid.Row="1" MinHeight="90" Margin="0,4,0,0" Visibility="Collapsed"/>
                   <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,2,0,0" Visibility="Collapsed">
-                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuFreqMin_c" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuFreqMax_c" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuFreqAvg_c" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   </StackPanel>
                 </Grid>
@@ -1234,11 +1234,11 @@
                   <!-- the flowing chart (as in the CPU / GPU cards); the canvas above stays for sensors without history (fans) -->
                   <local:MiniLineChart x:Name="SlotChart3" Grid.Row="1" MinHeight="90" Margin="0,4,0,0" Visibility="Collapsed"/>
                   <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,2,0,0" Visibility="Collapsed">
-                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuLoadMin_c" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuLoadMax_c" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtCpuLoadAvg_c" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   </StackPanel>
                 </Grid>
@@ -1277,11 +1277,11 @@
                   <!-- the flowing chart (as in the CPU / GPU cards); the canvas above stays for sensors without history (fans) -->
                   <local:MiniLineChart x:Name="SlotChart4" Grid.Row="1" MinHeight="90" Margin="0,4,0,0" Visibility="Collapsed"/>
                   <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,2,0,0" Visibility="Collapsed">
-                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="Min " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtGpuTempMinS" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Max " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtGpuTempMaxS" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.55" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="  Avg " FontSize="{StaticResource FontSizeXS}" Opacity="0.85" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <TextBlock x:Name="TxtGpuTempAvgS" Text="—" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   </StackPanel>
                 </Grid>

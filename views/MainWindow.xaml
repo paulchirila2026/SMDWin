@@ -2533,7 +2533,7 @@
                                   <Style.Triggers><DataTrigger Binding="{Binding IsRecent}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource AccentBrush}"/>
-                                <TextBlock Text="New" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                <TextBlock Text="New" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
                               </Grid>
                               <Grid Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Commonly preinstalled or promotional software — check whether the user needs it">
                                 <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/>
@@ -3552,7 +3552,7 @@
                                                   <DataTrigger Binding="{Binding IsBroken}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource AccentBrush}"/>
-                                <TextBlock Text="New" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                <TextBlock Text="New" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
                               </Grid>
                             </Grid>
                           </DataTemplate>

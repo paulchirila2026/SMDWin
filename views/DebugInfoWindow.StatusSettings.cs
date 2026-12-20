@@ -341,7 +341,7 @@ namespace SMDWin.Views
             if (valueColor != null)
                 val.Foreground = new WpfSolidBrush((WpfColor)ColorConverter.ConvertFromString(valueColor)!);
             else
-                val.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                val.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
 
             Grid.SetColumn(ico, 0); Grid.SetColumn(lbl, 1); Grid.SetColumn(val, 2);
             g.Children.Add(ico); g.Children.Add(lbl); g.Children.Add(val);
