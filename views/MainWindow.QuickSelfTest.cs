@@ -20,6 +20,8 @@ namespace SMDWin.Views
         private int _liveClicks;
         private DateTime _liveFirstClickUtc;
         private bool _quickSelfTestRunning;
+        /// <summary>Stops only the self-test (the Stop button on its progress card).</summary>
+        private CancellationTokenSource? _quickSelfTestCts;
 
         private static string QT(string key, string en) => LanguageService.S("Diag", key, en);
 
@@ -53,7 +55,15 @@ namespace SMDWin.Views
             // the progress card (a separate small window: it never shows in the screenshots); the tests take about the first 45 %,
             // the screenshots the rest
             SelfTestProgressWindow? card = null;
-            try { card = new SelfTestProgressWindow(); card.Show(); }
+            var cts = new CancellationTokenSource();
+            _quickSelfTestCts = cts;
+            var ct = cts.Token;
+            try
+            {
+                card = new SelfTestProgressWindow();
+                card.StopRequested += () => { AppLogger.Info("Quick self-test: stopped by the user"); try { cts.Cancel(); } catch (ObjectDisposedException) { } };
+                card.Show();
+            }
             catch (Exception ex) { AppLogger.Debug($"Self-test progress card: {ex.Message}"); card = null; }
             void Report(double f, string? step) => Dispatcher.InvokeAsync(() => { try { card?.Report(f, step); } catch (Exception ex) { AppLogger.Debug(ex.Message); } });
             Report(0.01, QT("SelfTestStepTests", "Tests"));
@@ -75,25 +85,41 @@ namespace SMDWin.Views
 
             try
             {
-                var run = await SelfTestRunner.RunAllAsync(this, OnProgress, CancellationToken.None);
+                // 20.12 (report): the summary was written after the first stage (1.5 of ~10 minutes); now it is written at the
+                // end, over every stage, and a stop keeps what ran
+                var run = await SelfTestRunner.RunAllAsync(this, OnProgress, ct, summaryLater: true);
+                bool stopped = run.Cancelled;
 
                 // the data checks: the same value from two sources, the sensors watched for 20 s
                 string dataLabel = QT("SelfTestStepData", "Checking the readings");
                 Report(0.38, dataLabel);
-                try { await RunDataChecksAsync(uiData.DataChecks, f => Report(0.38 + 0.07 * f, dataLabel), CancellationToken.None); }
-                catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test data checks"); }
+                if (!stopped)
+                {
+                    try { await RunDataChecksAsync(uiData.DataChecks, f => Report(0.38 + 0.07 * f, dataLabel), ct); }
+                    catch (OperationCanceledException) { stopped = true; }
+                    catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test data checks"); }
+                }
                 Report(0.45, QT("QuickSelfTestShots", "screenshots"));
 
                 // the screenshots (every page, Light and Dark, the tabs, the network tools and the windows), into the same zip
                 string shotsDir = AppPaths.Data(Path.Combine("SelfTest-Results", $"screenshots_{DateTime.Now:yyyyMMdd_HHmmss}"));
                 var shots = new System.Collections.Generic.List<string>();
-                try
+                if (!stopped)
                 {
-                    string shotsLabel = QT("QuickSelfTestShots", "screenshots");
-                    shots = await CaptureSelfTestScreenshotsAsync(shotsDir,
-                        (step, f) => Report(0.45 + 0.52 * f, $"{DisplayFormat.SentenceCase(shotsLabel)} · {step}"), CancellationToken.None, uiData, longMode);
+                    try
+                    {
+                        string shotsLabel = QT("QuickSelfTestShots", "screenshots");
+                        shots = await CaptureSelfTestScreenshotsAsync(shotsDir,
+                            (step, f) => Report(0.45 + 0.52 * f, $"{DisplayFormat.SentenceCase(shotsLabel)} · {step}"), ct, uiData, longMode);
+                        if (uiData.Cancelled) stopped = true;
+                    }
+                    catch (OperationCanceledException) { stopped = true; }
+                    catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test screenshots"); }
                 }
-                catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test screenshots"); }
+
+                // the summary over everything that ran, then the report is saved (the zip below takes it)
+                try { run = await run.FinishAsync(FinalStageLines(uiData, shots.Count, stopped), stopped); }
+                catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test summary"); }
 
                 Report(0.98, QT("SelfTestStepZip", "Saving the file"));
                 // the raw data of every disk (what smartctl says next to what SMDWin decided) and the personal data hidden
@@ -105,7 +131,12 @@ namespace SMDWin.Views
                 string zip = await Task.Run(() => BuildQuickSelfTestZip(run.SavedPath, shotsDir, shots, extras, redactor));
                 try { if (Directory.Exists(shotsDir) && zip.Length > 0) Directory.Delete(shotsDir, true); }
                 catch (Exception ex) { AppLogger.Debug($"Quick self-test: screenshot folder cleanup: {ex.Message}"); }
-                if (zip.Length > 0)
+                if (zip.Length > 0 && stopped)
+                {
+                    AppLogger.Info("Quick self-test stopped, partial results saved: {0}", zip);
+                    ShowToastInfo(string.Format(QT("QuickSelfTestStopped", "Self-test stopped · what ran is saved next to SMD Win: {0}"), Path.GetFileName(zip)), 10_000);
+                }
+                else if (zip.Length > 0)
                 {
                     AppLogger.Info("Quick self-test saved: {0}", zip);
                     ShowToastSuccess(string.Format(QT("QuickSelfTestDone", "Self-test finished · saved next to SMD Win: {0}"),
@@ -140,9 +171,28 @@ namespace SMDWin.Views
             {
                 _quickSelfTestRunning = false;
                 UiStallLogger.SelfTestActive = false;
+                _quickSelfTestCts = null;
+                cts.Dispose();
                 try { card?.Report(1, null); await Task.Delay(600); card?.Close(); }
                 catch (Exception ex) { AppLogger.Debug($"Self-test progress card close: {ex.Message}"); }
             }
+        }
+
+        /// <summary>The stages after the 7 steps, as report lines: the data checks (counted like the rest), the pictures, the
+        /// ones left out and why, whether the user stopped the run.</summary>
+        private static System.Collections.Generic.List<string> FinalStageLines(SelfTestUiData d, int pictures, bool stopped)
+        {
+            var l = new System.Collections.Generic.List<string> { "", "── 8  DATA CHECKS (two sources, sensors over 20 s) ─────────" };
+            if (d.DataChecks.Count == 0) l.Add("  ○ not run" + (stopped ? " — stopped by the user" : ""));
+            foreach (var line in d.DataChecks)
+                l.Add("  " + (line.StartsWith("✗ ", StringComparison.Ordinal) ? "✘ " + line[2..] : line));
+            l.Add("");
+            l.Add("── 9  SCREENSHOTS AND INTERFACE CHECKS ────────────────────");
+            l.Add($"  · {pictures} files, {d.Issues.Count} interface findings (details in screenshots/ui-checks.txt)");
+            foreach (var g in d.Issues.GroupBy(i => i.Kind)) l.Add($"  · {g.Key}: {g.Count()}");
+            foreach (var bad in d.InvalidShots) l.Add($"  ⚠ picture left out — {bad}");
+            if (stopped) { l.Add(""); l.Add("⏹ Stopped by the user — the stages after this point did not run."); }
+            return l;
         }
 
         /// <summary>Zip next to the exe (or in Data › SelfTest-Results if the exe folder is not writable). "" on failure.</summary>

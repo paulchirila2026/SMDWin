@@ -16,9 +16,16 @@ namespace SMDWin.Views
         {
             public string Report = "";
             public string SavedPath = "";
+            /// <summary>The user stopped the run: what ran is in the report, the rest is marked as not run.</summary>
+            public bool Cancelled;
+            /// <summary>With summaryLater: writes the summary over everything (the steps here + the stages the caller ran after
+            /// them: their lines go in first) and saves the report. Without summaryLater it has already run.</summary>
+            public Func<System.Collections.Generic.IEnumerable<string>, bool, Task<Result>> FinishAsync = (_, _) => Task.FromResult(new Result());
         }
 
-        internal static async Task<Result> RunAllAsync(MainWindow? mainWin, Action<string> progress, CancellationToken ct)
+        /// <param name="summaryLater">20.12 (report): the summary was saved after the 7 steps, before the data checks and the
+        /// screenshots (the first 1.5 of ~10 minutes) — with true the caller runs its stages and then calls FinishAsync.</param>
+        internal static async Task<Result> RunAllAsync(MainWindow? mainWin, Action<string> progress, CancellationToken ct, bool summaryLater = false)
         {
             var lines = new StringBuilder();
             object gate = new();
@@ -35,6 +42,10 @@ namespace SMDWin.Views
             P($"  Started: {DateTime.Now:dd-MM-yyyy HH:mm:ss}   Machine: {Environment.MachineName}");
             P("═══════════════════════════════════════════════════════════");
 
+            bool cancelled = false;
+            SelfTestService.SelfTestResult? backend = null;
+            try
+            {
             if (mainWin != null)
             {
                 P("");
@@ -69,16 +80,35 @@ namespace SMDWin.Views
                 P("⚠ Main window not found — skipping page sweep, CPU/GPU stress and timer heartbeat.");
             }
 
-            var backend = await SelfTestService.RunAsync(P, ct: ct);
+            backend = await SelfTestService.RunAsync(P, ct: ct);
+            }
+            catch (OperationCanceledException) when (summaryLater)
+            {
+                cancelled = true;
+                P("");
+                P("⏹ Stopped by the user — the steps after this point did not run.");
+            }
 
+            var result = new Result { Report = Text(), Cancelled = cancelled };
+            result.FinishAsync = async (extra, stopped) =>
+            {
+                foreach (var l in extra) P(l);
+                return await SummarizeAsync(stopped || cancelled);
+            };
+            if (summaryLater) return result;
+            return await SummarizeAsync(false);
+
+            async Task<Result> SummarizeAsync(bool stopped)
+            {
             sw.Stop();
             var counts = SelfTestSignalCounter.Count(Text());
             int totalWarn = counts.WarnCount, totalFail = counts.FailCount;
 
             var previousReadiness = AppReadinessHistoryService.GetPreviousEntry();
             var readiness = AppReadinessScoreCalculator.Calculate(
-                totalWarn, totalFail, backend.HwDbKnownCount, backend.HwDbTotalCount);
-            AppReadinessHistoryService.SaveResult(readiness, totalWarn, totalFail);
+                totalWarn, totalFail, backend?.HwDbKnownCount ?? 0, backend?.HwDbTotalCount ?? 0);
+            // a stopped run is not a score of the app: it is not kept in the history (the next trend compares full runs)
+            if (!stopped) AppReadinessHistoryService.SaveResult(readiness, totalWarn, totalFail);
 
             P("");
             P("── SUMMARY ────────────────────────────────────────────────");
@@ -89,13 +119,15 @@ namespace SMDWin.Views
             string hwCoverageTxt = readiness.HwCoveragePercent.HasValue
                 ? $" · hardware database knows {readiness.HwCoveragePercent.Value:F0}% of this PC's parts (not part of the score)"
                 : "";
-            P($"  App readiness score: {readiness.Score}/100 — {readiness.Rating}{trendTxt}{hwCoverageTxt}");
+            if (stopped) P("  Stopped by the user — partial run, no readiness score (not saved in the history)");
+            else P($"  App readiness score: {readiness.Score}/100 — {readiness.Rating}{trendTxt}{hwCoverageTxt}");
             P($"  Total duration: {sw.Elapsed:mm\\:ss}");
             P("═══════════════════════════════════════════════════════════");
 
             string full = Text();
             string saved = await SelfTestService.SaveReportAsync(full, P);
-            return new Result { Report = full, SavedPath = saved };
+            return new Result { Report = full, SavedPath = saved, Cancelled = stopped };
+            }
         }
     }
 }

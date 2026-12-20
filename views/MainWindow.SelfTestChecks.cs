@@ -44,6 +44,11 @@ namespace SMDWin.Views
             public readonly List<(string What, long PrivateMB, long ManagedMB)> ToolMemory = new();
             public readonly List<(string Theme, long Ms)> ThemeSwitch = new();
             public readonly List<string> DataChecks = new();
+            /// <summary>Pictures that did not show what their name says (another page, tab or state), with the reason — they
+            /// are left out of the contrast / cut-text checks (20.12 report: "Ping-after" showed Drivers).</summary>
+            public readonly List<string> InvalidShots = new();
+            /// <summary>The user stopped the self-test during the screenshots.</summary>
+            public bool Cancelled;
             public Dictionary<string, int> SwallowedAtStart = new();
             public int StallsAtStart;
         }
@@ -365,6 +370,13 @@ namespace SMDWin.Views
                 sb.AppendLine();
             }
             if (d.Issues.Count == 0) sb.AppendLine("No interface problems found.");
+            if (d.InvalidShots.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"══ Pictures left out (they did not show their page / state) — {d.InvalidShots.Count} ══");
+                foreach (var l in d.InvalidShots) sb.AppendLine("  " + l);
+            }
+            if (d.Cancelled) { sb.AppendLine(); sb.AppendLine("Stopped by the user: the pages after this point were not captured."); }
             return sb.ToString();
         }
 

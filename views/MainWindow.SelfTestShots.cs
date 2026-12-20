@@ -79,22 +79,28 @@ namespace SMDWin.Views
                     string Name(string what) => Path.Combine(sub, $"{++n:00}-{what}.png");
 
                     // the main window as it is now, without the progress toast
-                    void ShootMain(string what)
+                    void ShootMain(string what, string? invalid = null)
                     {
                         var toastWas = ToastBorder.Visibility;
                         ToastBorder.Visibility = Visibility.Collapsed;
                         UpdateLayout();
                         try
                         {
-                            string f = Name(what);
+                            string f = Name(what + (invalid != null ? "-INVALID" : ""));
                             if (SaveElementPng(this, f)) files.Add(f);
-                            CheckPicture(this, $"{theme} · {Path.GetFileNameWithoutExtension(f)}",
-                                         TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues);
+                            if (invalid != null) data.InvalidShots.Add($"{theme} · {Path.GetFileNameWithoutExtension(f)}: {invalid}");
+                            else CheckPicture(this, $"{theme} · {Path.GetFileNameWithoutExtension(f)}",
+                                              TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues);
                         }
                         finally { ToastBorder.Visibility = toastWas; }
                     }
 
-                    async Task Step(string what, int settleMs, Func<Task> show)
+                    // 20.12 (report): the picture must show its page (and network tool) — checked, shown again once, else marked
+                    string? Wrong(string? panel, string? netKey) =>
+                        panel != null && _currentPanel != panel ? $"page {_currentPanel} instead of {panel}"
+                        : netKey != null && _netToolKey != netKey ? $"network tool {_netToolKey} instead of {netKey}" : null;
+
+                    async Task Step(string what, int settleMs, Func<Task> show, string? panel = null, string? netKey = null)
                     {
                         ct.ThrowIfCancellationRequested();
                         try
@@ -109,7 +115,15 @@ namespace SMDWin.Views
                             Progress($"{theme} · {what}");
                             await Task.Delay(settleMs, ct);           // the cards fade in and the first data arrive
                             data.Times.Add(new PageTime(theme, what, openMs, UiStallLogger.StallCount - stalls0, UiStallLogger.StallTotalMs - stallMs0));
-                            ShootMain(what);
+                            string? why = Wrong(panel, netKey);
+                            if (why != null)
+                            {
+                                AppLogger.Info("Self-test: {0}/{1} showed the wrong view ({2}) — shown again", theme, what, why);
+                                await show();
+                                await Task.Delay(Math.Min(settleMs, 1200), ct);
+                                why = Wrong(panel, netKey);
+                            }
+                            ShootMain(what, why);
                         }
                         catch (OperationCanceledException) { throw; }
                         catch (Exception ex) { AppLogger.Warning(ex, $"Self-test screenshot {theme}/{what}"); }
@@ -120,12 +134,12 @@ namespace SMDWin.Views
                     {
                         // the Power page opens on its first tab (it may still show the second one from the previous pass)
                         if (page == "Battery" && _prInit) SetPowerTab("bat");
-                        await Step(page, 1400, () => NavigateTo(page));
+                        await Step(page, 1400, () => NavigateTo(page), page);
                         if (page == "Disk")
                         {
                             foreach (var (btn, tab) in new[] { ("BtnStorageTabSmart", "Smart"), ("BtnStorageTabSurface", "Surface"),
                                                                ("BtnStorageTabBench", "Bench"), ("BtnStorageTabFiles", "Files") })
-                                await Step("Disk-" + tab, 1400, () => { ClickNamed(btn); return Task.CompletedTask; });
+                                await Step("Disk-" + tab, 1400, () => { ClickNamed(btn); return Task.CompletedTask; }, "Disk");
                             ClickNamed("BtnStorageTabOverview");
                         }
                         else if (page == "Network")
@@ -133,19 +147,19 @@ namespace SMDWin.Views
                             // the tools of the Network page (Wi-Fi, ping, DNS…); some start reading by themselves when opened
                             foreach (var (key, _) in NetToolMenu)
                                 if (key != "Overview")
-                                    await Step("Network-" + key, 2200, () => { ShowNetTool(key, null); return Task.CompletedTask; });
+                                    await Step("Network-" + key, 2200, () => { ShowNetTool(key, null); return Task.CompletedTask; }, "Network", key);
                             ShowNetTool("Overview", null);
                         }
                         else if (page == "Battery" && _psLaptop)
                         {
                             // a laptop: the second tab of the Power page
-                            await Step("Battery-Sleep", 1400, () => { SetPowerTab("sleep"); return Task.CompletedTask; });
+                            await Step("Battery-Sleep", 1400, () => { SetPowerTab("sleep"); return Task.CompletedTask; }, "Battery");
                             SetPowerTab("bat");
                         }
                         else if (page == "Settings")
                         {
                             // the second Settings page (Advanced + About) gets its own picture (used for the README gallery)
-                            await Step("Settings-Advanced", 900, () => { ShowSettingsTab("Advanced"); return Task.CompletedTask; });
+                            await Step("Settings-Advanced", 900, () => { ShowSettingsTab("Advanced"); return Task.CompletedTask; }, "Settings");
                             ShowSettingsTab("General");
                         }
                     }
@@ -176,6 +190,7 @@ namespace SMDWin.Views
                     data.Resources.Add(SampleResources($"after tour {(theme == startTheme ? 1 : 2)} ({theme})", collect: true));
                 }
             }
+            catch (OperationCanceledException) { data.Cancelled = true; }   // what was captured so far is kept and reported
             finally
             {
                 // back to the user's theme, exactly as it was
@@ -190,14 +205,14 @@ namespace SMDWin.Views
                 catch (Exception ex) { AppLogger.Debug($"Self-test screenshots: back to Dashboard: {ex.Message}"); }
             }
             // the long self-test: every tool started for ~10 s, captured while it runs and after (MainWindow.SelfTestLive.cs)
-            if (longMode)
+            if (longMode && !data.Cancelled)
             {
                 try
                 {
                     await CaptureSelfTestLiveToolsAsync(folder, files, (label, f) => progress?.Invoke(label, tourShare + (1 - tourShare) * f), ct, data);
                     data.Resources.Add(SampleResources("after the running tools", collect: true));
                 }
-                catch (OperationCanceledException) { throw; }
+                catch (OperationCanceledException) { data.Cancelled = true; }
                 catch (Exception ex) { AppLogger.Warning(ex, "Self-test live tools"); }
             }
             // the text files and the HTML report (report.html goes to the zip root, see BuildQuickSelfTestZip)

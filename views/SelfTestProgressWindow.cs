@@ -25,6 +25,9 @@ namespace SMDWin.Views
         private readonly TranslateTransform _shineMove = new(-80, 0);
         private readonly Stopwatch _sw = Stopwatch.StartNew();
         private double _fraction;
+        private readonly Button _stop;
+        /// <summary>The user pressed Stop.</summary>
+        public event Action? StopRequested;
 
         private static string S(string key, string en) => LanguageService.S("Diag", key, en);
 
@@ -88,6 +91,19 @@ namespace SMDWin.Views
             var note = Txt(S("SelfTestProgressNote", "Please do not use SMD Win until it finishes."), 11.5, "TextSecondaryBrush");
             note.Opacity = 0.8; note.TextWrapping = TextWrapping.Wrap;
             sp.Children.Add(note);
+
+            // 20.12 (report): the self-test could not be stopped. Stop ends only the self-test's own work: what it started is
+            // stopped, what the user started keeps running; what ran so far is saved
+            _stop = new Button { Content = S("SelfTestStop", "Stop the self-test"), HorizontalAlignment = HorizontalAlignment.Right,
+                                 Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(12, 4, 12, 5) };
+            _stop.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
+            _stop.Click += (_, _) =>
+            {
+                _stop.IsEnabled = false;
+                _stop.Content = S("SelfTestStopping", "Stopping… saving what ran");
+                StopRequested?.Invoke();
+            };
+            sp.Children.Add(_stop);
 
             card.Child = sp;
             Content = card;

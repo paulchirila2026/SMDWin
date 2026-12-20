@@ -228,6 +228,8 @@ namespace SMDWin.Views
         public async Task RunSelfTestCpuStressAsync(Action<string> log, int seconds, CancellationToken ct)
         {
             log($"CPU Stress — {seconds}s, all cores ({Environment.ProcessorCount}):");
+            // 20.12 (report): the self-test must not stop a stress test the user started — it skips its own instead
+            if (_cpuStress.Running || AnyStressActive) { log("  ○ skipped — a stress test started by the user is running (left untouched)"); return; }
             double maxLoad = 0, sumLoad = 0; int samples = 0;
             double maxUiLagMs = 0, sumUiLagMs = 0; int uiSamples = 0;
             try
@@ -332,6 +334,7 @@ namespace SMDWin.Views
         public async Task RunSelfTestGpuStressAsync(Action<string> log, int seconds, CancellationToken ct)
         {
             log($"GPU Stress — {seconds}s:");
+            if (_gpuStress.IsRunning || AnyStressActive) { log("  ○ skipped — a stress test started by the user is running (left untouched)"); return; }
             var gpuTestStartUtc = DateTime.UtcNow;
             double maxLoad = 0, sumLoad = 0; int loadSamples = 0;
             double maxUiLagMs = 0;
@@ -397,43 +400,63 @@ namespace SMDWin.Views
         {
             log("Internal timers — state + real heartbeat:");
 
-            var timers = new (string Name, System.Windows.Threading.DispatcherTimer Timer)[]
+            // 20.12 (report): two of the four penalties were timers that are meant to be stopped — _trafficTimer is no longer
+            // used (the Network page has _netPageTimer) and the battery timer runs only on the Battery page. A timer that
+            // belongs to a page is now checked on that page; the page the user was on is opened again at the end.
+            var timers = new (string Name, Func<System.Windows.Threading.DispatcherTimer?> Timer, string? Page)[]
             {
-                ("_tempTimer (sensors)",          _tempTimer),
-                ("_procTimer (processes)",        _procTimer),
-                ("_trafficTimer (network)",       _trafficTimer),
-                ("_bgMonitorTimer (background)",  _bgMonitorTimer),
-                ("_smoothRenderTimer (rendering)",_smoothRenderTimer),
-                ("_clockTimer (clock)",           _clockTimer),
-                ("_batTimer (battery)",           _batTimer),
+                ("_tempTimer (sensors)",           () => _tempTimer,         null),
+                ("_bgMonitorTimer (background)",   () => _bgMonitorTimer,    null),
+                ("_smoothRenderTimer (rendering)", () => _smoothRenderTimer, null),
+                ("_clockTimer (clock)",            () => _clockTimer,        null),
+                ("_procTimer (processes)",         () => _procTimer,         "Processes"),
+                ("_netPageTimer (network)",        () => _netPageTimer,      "Network"),
+                ("_batTimer (battery)",            () => _batTimer,          "Battery"),
             };
-
-            foreach (var (name, timer) in timers)
+            string startPanel = _currentPanel;
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                if (timer == null) { log($"  ✘ {name,-30} — instance is null"); continue; }
-                if (!timer.IsEnabled)
+                foreach (var (name, get, page) in timers)
                 {
-                    log($"  ⚠ {name,-30} — STOPPED (IsEnabled=false) — normal only if the related feature isn't in use right now");
-                    continue;
-                }
+                    ct.ThrowIfCancellationRequested();
+                    if (page != null && _currentPanel != page)
+                    {
+                        await NavigateTo(page);
+                        await Task.Delay(1500, ct);   // the page starts its timer after its first load
+                    }
+                    var timer = get();
+                    if (timer == null || !timer.IsEnabled)
+                    {
+                        bool noBattery = page == "Battery" && System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus
+                                             .HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery);
+                        if (noBattery) log($"  ○ {name,-30} — not checked: this PC has no battery");
+                        else if (page != null) log($"  ⚠ {name,-30} — STOPPED on its own page ({page}) — that page should refresh by itself");
+                        else log($"  ⚠ {name,-30} — STOPPED (IsEnabled=false)");
+                        continue;
+                    }
 
-                // Real pulse — only for short-interval timers, so the test does not take whole minutes waiting for a long-interval timer.
-                if (timer.Interval.TotalSeconds > 0 && timer.Interval.TotalSeconds <= 2)
-                {
-                    int ticks = 0;
-                    void OnTick(object? s, EventArgs e) => ticks++;
-                    timer.Tick += OnTick;
-                    try { await Task.Delay(timer.Interval + TimeSpan.FromMilliseconds(600), ct); }
-                    finally { timer.Tick -= OnTick; }
+                    // Real pulse — only for short-interval timers, so the test does not take whole minutes waiting for a long-interval timer.
+                    if (timer.Interval.TotalSeconds > 0 && timer.Interval.TotalSeconds <= 2)
+                    {
+                        int ticks = 0;
+                        void OnTick(object? s, EventArgs e) => ticks++;
+                        timer.Tick += OnTick;
+                        try { await Task.Delay(timer.Interval + TimeSpan.FromMilliseconds(600), ct); }
+                        finally { timer.Tick -= OnTick; }
 
-                    if (ticks > 0) log($"  ✔ {name,-30} — active, {ticks} tick(s) in {timer.Interval.TotalSeconds + 0.6:F1}s expected");
-                    else log($"  ✘ {name,-30} — IsEnabled=true but NO Tick fired — possibly stuck/frozen");
+                        if (ticks > 0) log($"  ✔ {name,-30} — active{(page != null ? $" on {page}" : "")}, {ticks} tick(s) in {timer.Interval.TotalSeconds + 0.6:F1}s expected");
+                        else log($"  ✘ {name,-30} — IsEnabled=true but NO Tick fired — possibly stuck/frozen");
+                    }
+                    else
+                    {
+                        log($"  ✔ {name,-30} — active{(page != null ? $" on {page}" : "")} (interval {timer.Interval.TotalSeconds:F0}s, too long for a heartbeat check in this test)");
+                    }
                 }
-                else
-                {
-                    log($"  ✔ {name,-30} — active (interval {timer.Interval.TotalSeconds:F0}s, too long for a heartbeat check in this test)");
-                }
+            }
+            finally
+            {
+                if (startPanel.Length > 0 && _currentPanel != startPanel)
+                    try { await NavigateTo(startPanel); } catch (Exception ex) { AppLogger.Debug($"Self-test timers: back to {startPanel}: {ex.Message}"); }
             }
         }
 

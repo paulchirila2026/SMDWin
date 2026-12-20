@@ -31,25 +31,62 @@ namespace SMDWin.Views
             Directory.CreateDirectory(sub);
             int n = 0, done = 0;
             string label = PT("Tools running");
+            // 20.12 (report): only what the self-test started is stopped at the end — a test the user had running stays on
+            var startedNet = new HashSet<string>();
+            bool startedStress = false, startedBench = false;
 
-            void Shoot(string what)
+            // What a picture must show: the page, the network tool (if any) and, for "-running", that the tool still runs.
+            // 20.12 (report): "Ping-after" showed Drivers and "Traceroute" showed Settings — the name did not prove the state.
+            string? Mismatch(string panel, string? netKey, Func<bool>? running)
             {
+                if (_currentPanel != panel) return $"page {(_currentPanel.Length > 0 ? _currentPanel : "(none)")} instead of {panel}";
+                if (netKey != null && _netToolKey != netKey) return $"network tool {_netToolKey} instead of {netKey}";
+                if (running != null && !running()) return "the tool had already stopped";
+                return null;
+            }
+
+            // checked → if wrong, the page is put back and checked once more → if still wrong, the picture is kept with
+            // "-INVALID" in its name, the reason goes in the report, and it is left out of the text / contrast checks
+            async Task Shoot(string what, string panel, string? netKey = null, Func<bool>? running = null)
+            {
+                string? why = Mismatch(panel, netKey, running);
+                if (why != null && !why.StartsWith("the tool", StringComparison.Ordinal))   // a stopped tool is not brought back
+                {
+                    try
+                    {
+                        if (_currentPanel != panel) await NavigateTo(panel);
+                        if (netKey != null && _netToolKey != netKey) ShowNetTool(netKey, null);
+                        await Task.Delay(700, ct);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex) { AppLogger.Debug($"Self-test live: put back {panel}/{netKey}: {ex.Message}"); }
+                    why = Mismatch(panel, netKey, running);
+                }
                 var toastWas = ToastBorder.Visibility;
                 ToastBorder.Visibility = Visibility.Collapsed;
                 UpdateLayout();
                 try
                 {
-                    string f = Path.Combine(sub, $"{++n:00}-{what}.png");
+                    string f = Path.Combine(sub, $"{++n:00}-{what}{(why != null ? "-INVALID" : "")}.png");
                     if (SaveElementPng(this, f)) files.Add(f);
-                    CheckPicture(this, $"Live · {Path.GetFileNameWithoutExtension(f)}",
-                                 TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues);
+                    if (why != null)
+                    {
+                        data.InvalidShots.Add($"{Path.GetFileNameWithoutExtension(f)}: {why}");
+                        AppLogger.Info("Self-test live: picture {0} left out — {1}", what, why);
+                    }
+                    else
+                        CheckPicture(this, $"Live · {Path.GetFileNameWithoutExtension(f)}",
+                                     TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues);
                 }
                 catch (Exception ex) { AppLogger.Debug($"Self-test live shot {what}: {ex.Message}"); }
                 finally { ToastBorder.Visibility = toastWas; }
             }
 
-            // start → run → picture while running → stop → picture after; a step that fails is logged and the next one runs
-            async Task Step(string what, Func<Task<bool>> start, Action stop, int runMs)
+            // start → run → picture while running → stop → picture after; a step that fails is logged and the next one runs.
+            // shotMs: when the "running" picture is taken (the speed test is captured mid-way, then left to finish: 20.12, both
+            // its pictures showed the final values); runMs: how long it runs in total.
+            async Task Step(string what, string panel, string? netKey, Func<Task<bool>> start, Action stop, int runMs,
+                            Func<bool>? running = null, int shotMs = -1)
             {
                 ct.ThrowIfCancellationRequested();
                 progress?.Invoke($"{label} · {what}", done / (double)LiveStepCount);
@@ -57,9 +94,11 @@ namespace SMDWin.Views
                 try
                 {
                     started = await start();
-                    if (!started) { AppLogger.Info("Self-test live: {0} skipped (not available)", what); return; }
-                    await Task.Delay(runMs, ct);
-                    Shoot(what + "-running");
+                    if (!started) { AppLogger.Info("Self-test live: {0} skipped (not available or already running)", what); return; }
+                    int first = shotMs > 0 ? Math.Min(shotMs, runMs) : runMs;
+                    await Task.Delay(first, ct);
+                    await Shoot(what + "-running", panel, netKey, running);
+                    if (runMs > first) await Task.Delay(runMs - first, ct);
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex) { AppLogger.Warning(ex, $"Self-test live {what}"); }
@@ -74,7 +113,7 @@ namespace SMDWin.Views
                 if (started)
                 {
                     await Task.Delay(1500, ct);
-                    Shoot(what + "-after");
+                    await Shoot(what + "-after", panel, netKey);
                     try
                     {
                         var r = SampleResources("after " + what, collect: true);
@@ -89,21 +128,26 @@ namespace SMDWin.Views
             {
                 ShowNetTool(key, null);
                 await Task.Delay(openMs, ct);
-                return _netToolPages.TryGetValue(key, out var page) && page.SelfTestStart();
+                bool ok = _netToolPages.TryGetValue(key, out var page) && page.SelfTestStart();
+                if (ok) startedNet.Add(key);
+                return ok;
             }
-            void StopNet(string key) { if (_netToolPages.TryGetValue(key, out var page)) page.SelfTestStop(); }
+            void StopNet(string key) { if (_netToolPages.TryGetValue(key, out var page)) page.SelfTestStop(); startedNet.Remove(key); }
 
             try
             {
                 await NavigateTo("Network");
-                // the speed test runs to the end (download + upload ≈ 45 s), so its "after" picture shows real results
-                foreach (var (key, ms) in new[] { ("SpeedTest", 50000), ("Ping", 10000), ("Traceroute", 10000), ("Dns", 5000),
-                                                  ("Ports", 10000), ("Lan", 10000), ("Wifi", 10000) })
-                    await Step("Network-" + key, () => StartNet(key), () => StopNet(key), ms);
+                foreach (var (key, ms, shot) in new[] { ("SpeedTest", 50000, 15000), ("Ping", 10000, -1), ("Traceroute", 10000, -1), ("Dns", 5000, -1),
+                                                        ("Ports", 10000, -1), ("Lan", 10000, -1), ("Wifi", 10000, -1) })
+                {
+                    if (_currentPanel != "Network") await NavigateTo("Network");
+                    await Step("Network-" + key, "Network", key, () => StartNet(key), () => StopNet(key), ms, shotMs: shot);
+                }
                 ShowNetTool("Overview", null);
 
                 // the surface scan only reads the disk
-                await Step("Disk-Surface", async () =>
+                bool selfScan = false;
+                await Step("Disk-Surface", "Disk", null, async () =>
                 {
                     await NavigateTo("Disk");
                     ClickNamed("BtnStorageTabSurface");
@@ -111,22 +155,27 @@ namespace SMDWin.Views
                     if (_surfaceScanCts != null && !_surfaceScanCts.IsCancellationRequested) return false;   // the user's own scan runs
                     if (CbSurfaceDisk != null && CbSurfaceDisk.SelectedIndex < 0 && _allDisks.Count > 0) CbSurfaceDisk.SelectedIndex = 0;
                     SurfaceScan_Start_Click(this, new RoutedEventArgs());
+                    selfScan = true;
                     return true;
-                }, () => { if (_surfaceScanCts != null && !_surfaceScanCts.IsCancellationRequested) _surfaceScanCts.Cancel(); }, 10000);
+                }, () => { if (selfScan && _surfaceScanCts != null && !_surfaceScanCts.IsCancellationRequested) _surfaceScanCts.Cancel(); selfScan = false; },
+                10000, running: () => _surfaceScanCts != null && !_surfaceScanCts.IsCancellationRequested);
                 ClickNamed("BtnStorageTabOverview");
 
                 // the basic RAM test (memory only), stopped after 10 s
-                await Step("Ram-Test", async () =>
+                bool selfRam = false;
+                await Step("Ram-Test", "Ram", null, async () =>
                 {
                     await NavigateTo("Ram");
                     await Task.Delay(700, ct);
                     if (_ramSequenceCts != null && !_ramSequenceCts.IsCancellationRequested) return false;
                     RunBasicRamTests_Click(this, new RoutedEventArgs());
+                    selfRam = true;
                     return true;
-                }, () => _ramSequenceCts?.Cancel(), 10000);
+                }, () => { if (selfRam) _ramSequenceCts?.Cancel(); selfRam = false; },
+                10000, running: () => _ramSequenceCts != null && !_ramSequenceCts.IsCancellationRequested);
 
                 // CPU + GPU stress, long enough for the dials to fill
-                await Step("Stress-CpuGpu", async () =>
+                await Step("Stress-CpuGpu", "Stress", null, async () =>
                 {
                     await NavigateTo("Stress");
                     await Task.Delay(700, ct);
@@ -134,8 +183,9 @@ namespace SMDWin.Views
                     StartCpuStress();
                     StartGpuStress();
                     UpdateStressPlanUi();
+                    startedStress = true;
                     return true;
-                }, StopStressFromPlan, 15000);
+                }, () => { StopStressFromPlan(); startedStress = false; }, 15000, running: () => AnyStressActive);
 
                 // the Benchmark page, a full run (~2 min): its record (raw values, sensor timeline) goes into the zip
                 ct.ThrowIfCancellationRequested();
@@ -154,14 +204,16 @@ namespace SMDWin.Views
                         quiet = BenchRecentCpuLoad() is float benchLoad && benchLoad < 15 ? quiet + 1 : 0;
                     }
                     AppLogger.Info($"Self-test: benchmark starts after {calm.Elapsed.TotalSeconds:0} s of waiting for a quiet processor (quiet: {quiet >= 5})");
+                    startedBench = true;
                     var run = RunBenchmarkAsync();
                     await Task.Delay(20000, ct);
-                    Shoot("Benchmark-running");
+                    await Shoot("Benchmark-running", "Benchmark", running: () => _benchRunning);
                     var finished = await Task.WhenAny(run, Task.Delay(TimeSpan.FromMinutes(6), ct));
                     if (finished != run) { _benchCts?.Cancel(); await run; }
+                    startedBench = false;
                     // the finale: each part pulses, then the general mark counts up (~3 s) — the picture shows the final numbers
                     await Task.Delay(4500, ct);
-                    Shoot("Benchmark-done");
+                    await Shoot("Benchmark-done", "Benchmark");
                     try
                     {
                         var r = SampleResources("after Benchmark", collect: true);
@@ -173,10 +225,11 @@ namespace SMDWin.Views
             }
             finally
             {
-                // whatever happened, nothing keeps running after the self-test
-                try { if (AnyStressActive) StopStressFromPlan(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                try { _benchCts?.Cancel(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                try { foreach (var page in _netToolPages.Values) page.SelfTestStop(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                // only what this self-test started is stopped; the user's own tests keep running
+                try { if (startedStress && AnyStressActive) StopStressFromPlan(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                try { if (startedBench) _benchCts?.Cancel(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                foreach (var key in new List<string>(startedNet))
+                    try { StopNet(key); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 try { await NavigateTo("Dashboard"); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
             }
             progress?.Invoke(label, 1);
