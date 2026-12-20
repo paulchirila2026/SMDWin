@@ -36,6 +36,14 @@ namespace SMDWin.Tests
         }
 
         [Fact]
+        public void FailurePrediction_WithoutATable_IsStillFailing()
+        {
+            // storage audit P1.11: smartctl exit bit 3 (8) and no attributes → critical, not "unknown"
+            var v = DriveVerdict.Of(new DiskHealthEntry { Kind = "NVMe SSD", SmartctlExitStatus = 8 });
+            Assert.Equal(DriveVerdict.State.Failing, v.Level);
+        }
+
+        [Fact]
         public void LifeLeft_IsNotLoweredByAWarning()
         {
             // storage audit P1.10: 98 % life left with a warning stays 98 % — the warning is the state, not a lower figure

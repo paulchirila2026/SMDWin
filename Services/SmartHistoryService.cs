@@ -22,6 +22,9 @@ namespace SMDWin.Services
         public long     TbwGB            { get; set; }  // Total Bytes Written in GB
         public int      WearLevel        { get; set; }  // 0-100, -1 = N/A
         public long     SurfaceScanBadSectors { get; set; } = -1;
+        /// <summary>20.12 (storage audit P1.12): a surface-scan result only — its counters were copied from the reading before,
+        /// they are not a new measurement and are left out of trends and forecasts.</summary>
+        public bool     ScanOnly { get; set; }
     }
 
     public class SmartDiskHistory
@@ -113,10 +116,11 @@ namespace SMDWin.Services
             {
                 var tbwAttr = S(241);
                 if (tbwAttr != null) tbwGB = (long)Math.Max(0, SsdLifeDetector.AttributeToGB(tbwAttr));
-
-                var wearAttr = S(177) ?? S(231) ?? S(232) ?? S(233);
-                if (wearAttr != null) wearPct = (int)wearAttr.CurrentValue;
             }
+            // 20.12 (storage audit P1.12): the life left saved is the one every screen shows (DriveVerdict.LifeLeftOf) — the old
+            // pick of 177/231/232/233 saved 100 for the Phison S11 (its E7 is not life) while the card said 98
+            if (DriveVerdict.LifeLeftOf(disk) is int lifeNow) wearPct = Math.Clamp(lifeNow, 0, 100);
+            else if (report == null || !report.IsNvme) wearPct = -1;
 
             lock (_fileLock)
             {
@@ -222,7 +226,8 @@ namespace SMDWin.Services
                         PendingSectors        = last?.PendingSectors ?? 0,
                         TbwGB                 = last?.TbwGB ?? 0,
                         WearLevel             = last?.WearLevel ?? -1,
-                        SurfaceScanBadSectors = badSectorCount
+                        SurfaceScanBadSectors = badSectorCount,
+                        ScanOnly              = true,
                     });
 
                     if (history.Snapshots.Count > MaxSnapshots)
@@ -274,12 +279,15 @@ namespace SMDWin.Services
             if (history.Snapshots.Count < 2)
                 return new SmartDegradationAlert { HasAlert = false };
 
-            var latest = history.Snapshots[^1];
+            // measurements only (a surface-scan entry copies the counters of the reading before it)
+            var measured = history.Snapshots.Where(s => !s.ScanOnly).ToList();
+            if (measured.Count == 0) measured = history.Snapshots;
+            var latest = measured[^1];
             var windowStart = latest.Timestamp.AddDays(-30);
-            var reference = history.Snapshots
+            var reference = measured
                 .Where(s => s.Timestamp >= windowStart && s.Timestamp < latest.Timestamp.AddHours(-1))
                 .OrderBy(s => s.Timestamp)
-                .FirstOrDefault() ?? history.Snapshots[0];
+                .FirstOrDefault() ?? measured[0];
 
             var scanSnapshots = history.Snapshots.Where(s => s.SurfaceScanBadSectors >= 0)
                 .OrderByDescending(s => s.Timestamp).ToList();
@@ -339,14 +347,17 @@ namespace SMDWin.Services
         /// life left, %). Years left = data written per 1 % of wear × % left ÷ data written per day. False when there is not
         /// enough to go on (a new history, no wear counter, under 1 % worn, nothing written) — never a made-up figure.
         /// </summary>
+        public const double MinForecastDays = 7;
+
         public static bool TryEnduranceForecast(IReadOnlyList<SmartSnapshot> snaps, out double gbPerDay, out double yearsLeft)
         {
             gbPerDay = 0; yearsLeft = 0;
-            var pts = snaps.Where(s => s.TbwGB > 0).OrderBy(s => s.Timestamp).ToList();
+            var pts = snaps.Where(s => s.TbwGB > 0 && !s.ScanOnly).OrderBy(s => s.Timestamp).ToList();
             if (pts.Count < 2) return false;
             var first = pts[0]; var last = pts[^1];
             double days = (last.Timestamp - first.Timestamp).TotalDays;
-            if (days < 3 || last.TbwGB <= first.TbwGB) return false;
+            // one rule for every screen: a pace needs at least a week of readings (the Storage page used 7, this used 3)
+            if (days < MinForecastDays || last.TbwGB <= first.TbwGB) return false;
             gbPerDay = (last.TbwGB - first.TbwGB) / days;
             int left = last.WearLevel;
             if (left < 0 || left > 99) return false;          // no wear counter, or still under 1 % worn
@@ -390,7 +401,18 @@ namespace SMDWin.Services
             // "2 GB written" in 2,549 hours (Kingston SNS4151S332G of 14.12): Windows alone writes more — the unit is unknown, so
             // the value is not shown rather than shown wrong
             // S171: the same for the data read (Samsung PM871b: "1.3 GB read" in 1,654 hours — the disk itself says 41 TB)
-            if (b > 0 && (e.Id == 0xF1 || e.Id == 0xF2) && e.DiskPowerOnHours > 500 && b < e.DiskPowerOnHours * 5e6) return -1;
+            if (b > 0 && (e.Id == 0xF1 || e.Id == 0xF2) && e.DiskPowerOnHours > 500 && b < e.DiskPowerOnHours * 5e6)
+            {
+                // 20.12 (storage audit P1.08): a drive that counts GiB crossed the raw value where the sector reading takes over
+                // (195,313 → 209.7 TB became 100 MB). When the name gives no unit and the GiB reading is plausible for this
+                // drive, it is kept — the unit does not change with the value
+                string n = (e.SmartctlName ?? "").ToLowerInvariant();
+                bool unitInName = System.Text.RegularExpressions.Regex.IsMatch(n, "mib|gib|tib|_gb|_mb|_tb");
+                double asGiB = e.RawValue * 1_073_741_824.0;
+                double max = e.DiskCapacityBytes > 0 ? e.DiskCapacityBytes * LifetimeData.MaxDriveWrites : 2e16;
+                if (!unitInName && !e.NvmeDataUnits && asGiB <= max && asGiB >= e.DiskPowerOnHours * 5e6) return asGiB;
+                return -1;
+            }
             return b;
         }
 

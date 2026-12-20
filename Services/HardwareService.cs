@@ -357,7 +357,9 @@ namespace SMDWin.Services
                 var t1 = Task.Run(() => SmartFetchFailurePrediction(disks, pnpMap));
                 var t2 = Task.Run(() => SmartFetchAtaData(disks, pnpMap));
                 var t3 = Task.Run(() => SmartFetchDevicePaths(disks));
-                var t4 = Task.Run(() => SmartFetchAtaThresholds(disks, pnpMap));
+                // 20.12 (storage audit P1.01): the thresholds are applied to the attribute list, which t2 empties and fills —
+                // run in parallel, thresholds that came first had nothing to land on (and the list could change while read)
+                var t4 = t2.ContinueWith(_ => SmartFetchAtaThresholds(disks, pnpMap), TaskScheduler.Default);
                 bool completed = Task.WaitAll(new[] { t1, t2, t3, t4 }, TimeSpan.FromSeconds(6));
 
                 // Note: if completed == false, WMI tasks may still be running in the background.
@@ -365,15 +367,17 @@ namespace SMDWin.Services
                 // overlapping call from launching in the meantime.
                 if (completed)
                 {
-                    FinalizeSmartData(disks);
-                    System.Threading.Interlocked.Exchange(ref _smartRunning, 0);
+                    try { FinalizeSmartData(disks); }
+                    finally { System.Threading.Interlocked.Exchange(ref _smartRunning, 0); }
                 }
                 else
                     // Reset flag asynchronously once all tasks finish (or are abandoned)
                     Task.WhenAll(t1, t2, t3, t4).ContinueWith(_ =>
                     {
-                        FinalizeSmartData(disks);
-                        System.Threading.Interlocked.Exchange(ref _smartRunning, 0);
+                        // the flag is let go whatever happens (a failure here left it set and blocked every later read)
+                        try { FinalizeSmartData(disks); }
+                        catch (Exception ex) { AppLogger.Warning(ex, "HardwareService.FinalizeSmartData (late)"); }
+                        finally { System.Threading.Interlocked.Exchange(ref _smartRunning, 0); }
                     });
             }
             catch (Exception ex)
@@ -606,7 +610,7 @@ namespace SMDWin.Services
                 }
                 AppLogger.Debug("SMART source for disk {Idx} ({Model}): {Src}, overall {Health}",
                     targets[i].DiskIndex, targets[i].Model, replaced ? "smartctl" : (report.IsNvme ? "smartctl (NVMe, no ATA table)" : "WMI"),
-                    report.OverallHealthPassed ? "PASSED" : "FAILED");
+                    !report.OverallHealthReported ? "UNKNOWN (not reported)" : report.OverallHealthPassed ? "PASSED" : "FAILED");
             }
         }
 

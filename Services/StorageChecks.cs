@@ -238,25 +238,10 @@ namespace SMDWin.Services
 
             // 2. Windows disk errors (last 30 days)
             LoadEvents();
-            if (_events != null && _events.TryGetValue(d.DiskIndex, out var ev))
+            var ev = EventsFor(d);
+            if (ev != null)
             {
-                // USB / SD drives: Windows numbers the disks in the order they are connected, so "Harddisk1" in last month's log may
-                // have been another stick or card reader; and a stick pulled out without "Eject" also leaves "bad block" entries.
-                // So for them it is a warning about read / write errors in the log, not a count of the drive's bad blocks.
-                bool removable = (d.Bus ?? "") is "USB" or "SD" || d.Kind is "USB stick" or "SD card" or "External HDD" or "External SSD" or "External drive";
-                if (removable)
-                {
-                    // 19.12: only what was logged on THIS connection (its DR number, since Windows started). The 30-day count
-                    // mixed in every stick that ever had the same disk number (133 errors on a stick that had none of its own).
-                    int dr = CurrentDr(d.DiskIndex);
-                    DateTime boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
-                    var mine = ev.Items.Where(x => x.T >= boot && (dr < 0 || x.Dr == dr)).ToList();
-                    ev = new DiskEvents
-                    {
-                        BadBlock = mine.Count(x => x.Id == 7), Controller = mine.Count(x => x.Id == 11), Paging = mine.Count(x => x.Id == 51),
-                        Retried = mine.Count(x => x.Id == 153), HardFail = mine.Count(x => x.Id == 154),
-                    };
-                }
+                bool removable = IsRemovable(d);
                 if (ev.BadBlock + ev.HardFail > 0 && removable)
                     list.Add(new(DiskFinding.Level.Warn, PT("{0} read / write errors since it was connected", ev.BadBlock + ev.HardFail),
                         PT("Since this drive was connected, Windows logged {0} failed reads or writes on it. On USB drives they can come from a loose connection or a worn stick. Run a Surface scan to check it.", ev.BadBlock + ev.HardFail)));
@@ -272,15 +257,7 @@ namespace SMDWin.Services
             }
             if (_ntfsByVolume != null)
             {
-                bool removableFs = (d.Bus ?? "") is "USB" or "SD" || d.Kind is "USB stick" or "SD card" or "External HDD" or "External SSD" or "External drive";
-                DateTime bootFs = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
-                // a USB drive's letter was used by other drives too: only what was logged since Windows started
-                int fs = d.Partitions.Sum(p =>
-                {
-                    string v = (p.Letter ?? "").TrimEnd('\\', ':');
-                    if (!removableFs) return _ntfsByVolume.TryGetValue(v, out int c) ? c : 0;
-                    return _ntfsTimes != null && _ntfsTimes.TryGetValue(v, out var tl) ? tl.Count(t => t >= bootFs) : 0;
-                });
+                int fs = FileSystemErrorsFor(d);
                 if (fs > 0)
                     list.Add(new(DiskFinding.Level.Warn, PT("File system errors"),
                         PT("Windows found damage in the file system of this drive {0} times in the last 30 days. Tools → Check disk repairs it at the next restart.", fs)));
@@ -306,6 +283,43 @@ namespace SMDWin.Services
             return list;
         }
 
+        private static bool IsRemovable(DiskHealthEntry d) =>
+            (d.Bus ?? "") is "USB" or "SD" || d.Kind is "USB stick" or "SD card" or "External HDD" or "External SSD" or "External drive";
+
+        /// <summary>The Windows log entries that belong to this drive. USB / SD drives: Windows numbers the disks in the order they
+        /// are connected, so "Harddisk1" in last month's log may have been another stick — for them only what was logged on THIS
+        /// connection (its DR number, since Windows started) counts. Used by the card and by the verdict alike.</summary>
+        private static DiskEvents? EventsFor(DiskHealthEntry d)
+        {
+            var all = _events;
+            if (all == null || !all.TryGetValue(d.DiskIndex, out var ev)) return null;
+            if (!IsRemovable(d)) return ev;
+            int dr = CurrentDr(d.DiskIndex);
+            DateTime boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
+            var mine = ev.Items.Where(x => x.T >= boot && (dr < 0 || x.Dr == dr)).ToList();
+            return new DiskEvents
+            {
+                BadBlock = mine.Count(x => x.Id == 7), Controller = mine.Count(x => x.Id == 11), Paging = mine.Count(x => x.Id == 51),
+                Retried = mine.Count(x => x.Id == 153), HardFail = mine.Count(x => x.Id == 154),
+            };
+        }
+
+        /// <summary>File system damage logged on the volumes of this drive (a USB drive's letter was used by other drives too:
+        /// only what was logged since Windows started).</summary>
+        private static int FileSystemErrorsFor(DiskHealthEntry d)
+        {
+            var byVol = _ntfsByVolume;
+            if (byVol == null) return 0;
+            bool removable = IsRemovable(d);
+            DateTime boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
+            return d.Partitions.Sum(p =>
+            {
+                string v = (p.Letter ?? "").TrimEnd('\\', ':');
+                if (!removable) return byVol.TryGetValue(v, out int c) ? c : 0;
+                return _ntfsTimes != null && _ntfsTimes.TryGetValue(v, out var tl) ? tl.Count(t => t >= boot) : 0;
+            });
+        }
+
         /// <summary>For the self-test / report: forget the cached results.</summary>
         /// <summary>Errors Windows logged for this drive in the last 30 days, from the log already read by the Storage page
         /// (nothing is read here): failed / retried reads and writes, and file system damage on its partitions.</summary>
@@ -313,11 +327,11 @@ namespace SMDWin.Services
         {
             try
             {
-                int rw = 0, fs = 0;
-                var ev = _events; var ntfs = _ntfsByVolume;
-                if (ev != null && ev.TryGetValue(d.DiskIndex, out var e)) rw = e.BadBlock + e.HardFail + e.Controller;
-                if (ntfs != null) fs = d.Partitions.Sum(p => ntfs.TryGetValue((p.Letter ?? "").TrimEnd('\\', ':'), out int c) ? c : 0);
-                return (rw, fs);
+                // 20.12 (storage audit P1.05): the same selection as the card above — on a USB / SD drive only what was logged on
+                // this connection, so the errors of the stick that had this disk number before do not warn about this one
+                var e = EventsFor(d);
+                int rw = e == null ? 0 : e.BadBlock + e.HardFail + e.Controller;
+                return (rw, FileSystemErrorsFor(d));
             }
             catch (Exception ex) { AppLogger.Debug($"StorageChecks.KnownErrors: {ex.Message}"); return (0, 0); }
         }

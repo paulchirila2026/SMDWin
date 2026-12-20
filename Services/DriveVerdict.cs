@@ -72,6 +72,12 @@ namespace SMDWin.Services
             // a stick never shows "Health 100 %" (self-tests 18.12 — "VendorCo ProductCode" 59 GB). External USB disks report
             // "External hard disk media" and keep their SMART.
             if (d.MediaType.Contains("Removable", StringComparison.OrdinalIgnoreCase) && d.NvmeHealthRows.Count == 0) hasData = false;
+            // 20.12 (storage audit P1.11): the drive's own failure prediction is checked before "no data" — a drive that
+            // says "failing" (smartctl exit bit 3, or Windows' predict-failure flag) with no table of values is still failing
+            bool predictsFailure = (d.Status ?? "").StartsWith("\u26a0", StringComparison.Ordinal)
+                                   || (d.SmartctlExitStatus > 0 && (d.SmartctlExitStatus & 8) != 0);
+            if (!hasData && predictsFailure)
+                return new DriveVerdict { HasData = true, Percent = 0, Score = 0, Level = State.Failing, Problems = new List<string> { "SMART failure prediction" } };
             if (!hasData) return new DriveVerdict { HasData = false, Level = State.Unknown };
 
             var red = new List<string>();

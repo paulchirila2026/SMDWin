@@ -237,12 +237,12 @@ namespace SMDWin.Views
                 // readings saved by older builds may hold a wrong unit: only values the disk could really have written count
                 double capGb = disk.SizeBytes > 0 ? disk.SizeBytes / 1e9 : 0;
                 double maxGb = capGb > 0 ? capGb * LifetimeData.MaxDriveWrites : double.MaxValue;
-                var snaps = h?.Snapshots.Where(x => x.TbwGB > 0 && x.TbwGB <= maxGb).OrderBy(x => x.Timestamp).ToList();
+                var snaps = h?.Snapshots.Where(x => x.TbwGB > 0 && x.TbwGB <= maxGb && !x.ScanOnly).OrderBy(x => x.Timestamp).ToList();
                 if (snaps == null || snaps.Count < 2) return "";
                 var first = snaps[0]; var last = snaps[^1];
                 double days = (last.Timestamp - first.Timestamp).TotalDays;
                 // a pace needs at least a week of readings; a few hours of a busy day give absurd years
-                if (days < 7 || last.TbwGB <= first.TbwGB) return "";
+                if (days < SmartHistoryService.MinForecastDays || last.TbwGB <= first.TbwGB) return "";
                 double perDay = (last.TbwGB - first.TbwGB) / days;
                 if (capGb > 0 && perDay > capGb * 3) return "";   // more than 3 full disks a day: the readings do not match
                 double used = 100 - life;

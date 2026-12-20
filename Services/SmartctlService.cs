@@ -96,12 +96,18 @@ namespace SMDWin.Services
         public int?  DevStatPercentUsed { get; set; }
         public long? DevStatCmdResets { get; set; }
         public long? DevStatUncorrectable { get; set; }
-        public int   LogicalSectorSize { get; set; } = 512;
+        /// <summary>The sector size the device statistics answer gave (0 = it gave none). 20.12 (storage audit P1.09): when it
+        /// gave none, the size from the main report is used — a 4Kn drive was counted with 512 and showed 8× less written.</summary>
+        public int   LogicalSectorSize { get; set; }
+        private int StatsSector => LogicalSectorSize is 512 or 4096 ? LogicalSectorSize : LogicalBlockSize is 512 or 4096 ? LogicalBlockSize : 512;
         /// <summary>Bytes written, from the device statistics (null = not available).</summary>
-        public long? DevStatBytesWritten => DevStatSectorsWritten * LogicalSectorSize;
-        public long? DevStatBytesRead => DevStatSectorsRead * LogicalSectorSize;
+        public long? DevStatBytesWritten => DevStatSectorsWritten * StatsSector;
+        public long? DevStatBytesRead => DevStatSectorsRead * StatsSector;
 
         public bool OverallHealthPassed { get; set; } = true;
+        /// <summary>20.12 (storage audit P1.03): true only when smartctl really gave smart_status.passed — an answer with just
+        /// the model / serial (a USB bridge without SMART) is "unknown", not PASSED.</summary>
+        public bool OverallHealthReported { get; set; }
         public List<SmartctlSelfTestEntry> SelfTestLog { get; set; } = new();
         public bool SelfTestInProgress { get; set; }
         public int SelfTestPercentRemaining { get; set; }
@@ -402,6 +408,7 @@ namespace SMDWin.Services
                 // someone else may have read it meanwhile, while we waited for the lock
                 if (!forceFresh && TryGetCached(gate, out var cachedLate)) return cachedLate!;
 
+                if (forceFresh) ForgetDeviceStatistics(devicePath);   // an explicit refresh reads everything again (audit P1.04)
                 var report = await ReadCoreAsync(exe, devicePath, gate).ConfigureAwait(false);
                 if (report.Success)
                 {
@@ -481,17 +488,29 @@ namespace SMDWin.Services
         {
             try
             {
+                // 20.12 (storage audit P1.04): the cache belongs to the drive (model + serial read just now), not to the place
+                // \\.\PhysicalDriveN — disk B put in the place of disk A no longer gets A's totals. An empty or broken answer is
+                // not kept (a temporary error is not remembered for 10 minutes).
+                string key = $"{devicePath}|{report.ModelName}|{report.SerialNumber}";
                 string json;
-                if (_devStatCache.TryGetValue(devicePath, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(10)) json = c.Json;
+                if (_devStatCache.TryGetValue(key, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(10)) json = c.Json;
                 else
                 {
                     var (o, _, _) = await RunProcessAsync(exe, $"-l devstat -j {TargetArgs(gate)}", 8000).ConfigureAwait(false);
                     json = o ?? "";
-                    _devStatCache[devicePath] = (DateTime.UtcNow, json);
+                    if (json.Contains("\"ata_device_statistics\"", StringComparison.Ordinal))
+                        _devStatCache[key] = (DateTime.UtcNow, json);
                 }
                 ParseDeviceStatistics(json, report);
             }
             catch (Exception ex) { AppLogger.Debug($"smartctl devstat {devicePath}: {ex.Message}"); }
+        }
+
+        /// <summary>Forgets the device statistics of every drive seen at this place.</summary>
+        public static void ForgetDeviceStatistics(string devicePath)
+        {
+            foreach (var k in _devStatCache.Keys)
+                if (k.StartsWith(devicePath + "|", StringComparison.OrdinalIgnoreCase)) _devStatCache.TryRemove(k, out _);
         }
 
         /// <summary>Reads ata_device_statistics.pages[].table[] by name (the offsets are the same, the names are clearer).</summary>
@@ -979,7 +998,10 @@ namespace SMDWin.Services
 
             if (TryProp(root, "smart_status", out var ss) && TryProp(ss, "passed", out var passed)
                 && (passed.ValueKind == JsonValueKind.True || passed.ValueKind == JsonValueKind.False))
+            {
                 report.OverallHealthPassed = passed.GetBoolean();
+                report.OverallHealthReported = true;
+            }
 
             if (TryProp(root, "ata_smart_data", out var asd) && TryProp(asd, "self_test", out var stt) && TryProp(stt, "status", out var sts)
                 && TryProp(sts, "passed", out var stp) && (stp.ValueKind == JsonValueKind.True || stp.ValueKind == JsonValueKind.False))
@@ -1068,7 +1090,10 @@ namespace SMDWin.Services
                     // Some makers pack several counters in the 48-bit raw value (Seagate: Power-On Hours "64530 (233 172 0)",
                     // Command Timeout "4 4 4" = 0x400040004): smartctl's text starts with the real number, the raw value read as one
                     // number gave 213,708,982,778,898 hours. The leading number of the text wins when it is smaller.
-                    var lead = System.Text.RegularExpressions.Regex.Match(a.RawString ?? "", @"^\s*(\d+)");
+                    // 20.12 (storage audit P1.06): only a plain leading number followed by a space, "(" or the end — a hex text
+                    // ("0x012e011c012e", WD Green attribute 230) or a pair ("0/12", Kingston A400) is not a number to take, it
+                    // turned a counter into 0
+                    var lead = System.Text.RegularExpressions.Regex.Match(a.RawString ?? "", @"^\s*(\d+)(?=\s|\(|$)");
                     if (lead.Success && long.TryParse(lead.Groups[1].Value, out long decoded) && decoded < a.RawValue)
                         a.RawValue = decoded;
                 }

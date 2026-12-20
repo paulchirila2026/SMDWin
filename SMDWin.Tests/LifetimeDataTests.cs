@@ -1,4 +1,5 @@
 using System.Globalization;
+using SMDWin.Models;
 using SMDWin.Services;
 using Xunit;
 
@@ -86,5 +87,15 @@ namespace SMDWin.Tests
         [InlineData(12e6, "12 MB")]
         public void Format_PicksTheUnit(double bytes, string expected)
             => Assert.Equal(expected, LifetimeData.Format(bytes, Inv));
+
+        [Fact]
+        public void GiBCounter_DoesNotDropAtTheSectorThreshold()
+        {
+            // storage audit P1.08: 195,312 and 195,313 on a 512 GB SSD used for 6,000 h are both GiB (≈ 209.7 TB), never 100 MB
+            SmartAttributeEntry A(long raw) => new() { Id = 0xF1, RawValue = raw, SmartctlName = "Total_LBAs_Written", SectorBytes = 512,
+                                                         DiskCapacityBytes = 512_000_000_000, DiskPowerOnHours = 6000 };
+            double a = SsdLifeDetector.AttributeToBytes(A(195_312)), b = SsdLifeDetector.AttributeToBytes(A(195_313));
+            Assert.True(a > 2e14 && b > a);
+        }
     }
 }

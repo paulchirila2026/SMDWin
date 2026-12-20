@@ -22,6 +22,16 @@ namespace SMDWin.Tests
         }
 
         [Fact]
+        public void SurfaceScanEntries_AreNotMeasurements()
+        {
+            // storage audit P1.12: a scan entry copies the counters before it; it must not stretch the time span
+            var t0 = new DateTime(2026, 11, 1);
+            var list = new List<SmartSnapshot> { S(t0, 100, 90), S(t0.AddDays(2), 200, 90), S(t0.AddDays(10), 200, 90) };
+            list[2].ScanOnly = true;
+            Assert.False(SmartHistoryService.TryEnduranceForecast(list, out _, out _));
+        }
+
+        [Fact]
         public void ShortHistory_GivesNothing()
         {
             var t0 = new DateTime(2026, 11, 1);
