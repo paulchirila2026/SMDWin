@@ -1508,10 +1508,13 @@ namespace SMDWin.Views
                 _benchRec.Timeline.Add(string.Join(",",
                     _benchClock.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture), _benchStep,
                     BenchmarkRecord.Num(snap?.CpuTemp), BenchmarkRecord.Num(snap?.CpuFreqMHz), BenchmarkRecord.Num(snap?.CpuLoadPct), BenchmarkRecord.Num(snap?.CpuPowerW, "0.0"),
-                    BenchmarkRecord.Num(snap?.GpuTemp), BenchmarkRecord.Num(snap?.GpuFreqMHz), BenchmarkRecord.Num(snap?.GpuLoadPct), BenchmarkRecord.Num(snap?.GpuPowerW, "0.0")));
+                    // an integrated chip without its own sensor reports the processor's temperature: left empty, not copied
+                    BenchmarkRecord.Num(snap?.GpuTempIsCpu == true ? null : snap?.GpuTemp), BenchmarkRecord.Num(snap?.GpuFreqMHz), BenchmarkRecord.Num(snap?.GpuLoadPct), BenchmarkRecord.Num(snap?.GpuPowerW, "0.0")));
             if (snap?.CpuTemp is float ct && ct > _benchMaxCpuTemp) _benchMaxCpuTemp = ct;
             if (snap?.CpuFreqMHz is float anyMhz && anyMhz > _benchCpuMhzSeen) _benchCpuMhzSeen = anyMhz;
-            if (snap?.GpuTemp is float gt && gt > _benchMaxGpuTemp) _benchMaxGpuTemp = gt;
+            // 19.12 report: with the processor's temperature standing in for the graphics chip, the "graphics card max" was the
+            // processor's max again — only a reading of its own counts
+            if (snap?.GpuTempIsCpu != true && snap?.GpuTemp is float gt && gt > _benchMaxGpuTemp) _benchMaxGpuTemp = gt;
             // the processor clock during the processor step (after 3 s): a big drop under load = slowed down from heat / power
             if (_benchStep == 0 && _benchClock != null && _benchClock.Elapsed.TotalSeconds - _benchStepStart > 3 && snap?.CpuFreqMHz is float mhz && mhz > 100)
             {
@@ -1532,7 +1535,7 @@ namespace SMDWin.Views
                     _benchHudRight = string.Join(" · ", new[]
                     {
                         snap?.GpuFreqMHz is float g && g > 50 ? $"{g:0} MHz" : "",
-                        temp(snap?.GpuTemp),
+                        temp(snap?.GpuTempIsCpu == true ? null : snap?.GpuTemp),
                         snap?.GpuLoadPct is float l && l > 0 ? $"{l:0}%" : "",
                     }.Where(x => x.Length > 0));
                     break;
@@ -1552,9 +1555,10 @@ namespace SMDWin.Views
         internal static readonly int[] BenchOrder = { 0, 1, 3, 2 };
         private static int BenchPos(int component) => Array.IndexOf(BenchOrder, component);
 
-        private void BenchSetStep(int step, string sub)
+        private void BenchSetStep(int step, string sub, string? phase = null)
         {
-            BenchCloseStep();
+            // the phase timed is not the card shown: the cooling pause shows on the graphics card but is its own phase
+            _benchTimeline?.Begin(phase ?? BenchStepNames[step]);
             _benchStep = step;
             _benchStepStart = _benchClock?.Elapsed.TotalSeconds ?? 0;
             _benchSub = sub;
@@ -1564,12 +1568,16 @@ namespace SMDWin.Views
             UpdateBenchRunning();
         }
 
-        /// <summary>The time of the step that just ended, into the record.</summary>
-        private void BenchCloseStep()
+        private BenchTimeline? _benchTimeline;
+
+        /// <summary>Closes the phase that runs and writes every phase's time into the record (BenchTimeline).</summary>
+        private void BenchCloseStep(bool complete = true)
         {
-            if (_benchRec != null && _benchClock != null && _benchStep >= 0 && _benchStep < 4
-                && _benchRec.Durations.All(d => d.Step != BenchStepNames[_benchStep]))
-                _benchRec.Durations.Add((BenchStepNames[_benchStep], _benchClock.Elapsed.TotalSeconds - _benchStepStart));
+            if (_benchTimeline == null) return;
+            _benchTimeline.Close(complete);
+            if (_benchRec == null) return;
+            _benchRec.Durations.Clear();
+            _benchRec.Durations.AddRange(_benchTimeline.Totals());
         }
 
         private async Task RunBenchmarkAsync()
@@ -1595,6 +1603,7 @@ namespace SMDWin.Views
             _benchDoneChips.Clear();
             _benchMaxCpuTemp = _benchMaxGpuTemp = _benchCpuMhzMax = _benchCpuMhzMinLate = _benchCpuMhzSeen = 0;
             _benchClock = Stopwatch.StartNew();
+            { var clk = _benchClock; _benchTimeline = new BenchTimeline(() => clk.Elapsed.TotalSeconds); }
             _benchStep = -1;
             _benchTickCount = 0;
             var s0 = _summary;
@@ -1704,7 +1713,7 @@ namespace SMDWin.Views
 
                 // ── a 10 s pause: the processor test heats the CPU, and an integrated graphics chip shares its cooler and its
                 // power limit — without the pause its mark would come out lower than it is
-                BenchSetStep(3, PT("Cooling down"));
+                BenchSetStep(3, PT("Cooling down"), "Cooldown");
                 for (int cd = 10; cd > 0; cd--)
                 {
                     _benchSub = PT("Cooling down · {0} s", cd);
@@ -1814,7 +1823,7 @@ namespace SMDWin.Views
                 BenchTurboRestore();
                 MemoryRelease.AfterLargeTest("the benchmark");
                 _benchTicker?.Stop();
-                BenchCloseStep();
+                BenchCloseStep(!cancelled);
                 _benchRunning = false;
                 SetNavTaskBadge("TaskBadgeBench", false);
                 _benchStep = -1;
@@ -1846,7 +1855,7 @@ namespace SMDWin.Views
                     _benchRec.Cancelled = cancelled;
                     _benchRec.CalcErrors = errors;
                     _benchRec.Took = took;
-                    _benchRec.Notes = $"Highest temperatures: CPU {_benchMaxCpuTemp:0} °C · GPU {_benchMaxGpuTemp:0} °C · CPU clock in the processor step {_benchCpuMhzMinLate:0}–{_benchCpuMhzMax:0} MHz · slowed down: {(slowed ? "yes" : "no")} · drive {_benchDrive}";
+                    _benchRec.Notes = $"Highest temperatures: CPU {(_benchMaxCpuTemp > 0 ? $"{_benchMaxCpuTemp:0} °C" : "not read")} · GPU {(_benchMaxGpuTemp > 0 ? $"{_benchMaxGpuTemp:0} °C" : "no sensor of its own (integrated graphics read through the processor)")} · CPU clock in the processor step {_benchCpuMhzMinLate:0}–{_benchCpuMhzMax:0} MHz · slowed down: {(slowed ? "yes" : "no")} · drive {_benchDrive}";
                     LastBenchmarkFile = _benchRec.Save();
                     AppLogger.Info("Benchmark record ({0}):\n{1}", LastBenchmarkFile ?? "not saved", _benchRec.ToText());
                 }

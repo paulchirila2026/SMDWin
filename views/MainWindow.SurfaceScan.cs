@@ -783,6 +783,7 @@ namespace SMDWin.Views
                 brushKey = "StatusSuccessBrush";
             }
             TxtSurfaceVerdict.Text = text;
+            TxtSurfaceVerdict.ToolTip = state == SurfaceScanState.Stopped ? PT("The scan was stopped: the rest of the drive was not tested.") : null;
             TxtSurfaceVerdict.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
             // Coloured label: the same tone as the text, very transparent
             if (TryFindResource(brushKey) is SolidColorBrush vb)
@@ -1215,7 +1216,7 @@ namespace SMDWin.Views
                 SetTaskbarProgress(null);   // back to the moving band while something else runs, otherwise nothing
                 TxtSurfacePhase.Text = disconnected ? PT("Drive disconnected") : stopped ? PT("Stopped") : PT("Complete");
                 if (!stopped) Fx.Done(this, finalBad > 0 ? PT("Surface scan finished — {0} unreadable blocks", finalBad) : PT("Surface scan finished — no unreadable blocks"), problems: finalBad > 0);
-                TxtSurfaceEta.Text   = stopped ? $"stopped at {finalPct:F0}%" : "done";   // stopped: how much was scanned, not an empty box
+                TxtSurfaceEta.Text   = stopped ? PT("stopped at {0}", finalPct >= 99.95 ? "100%" : $"{finalPct:F1}%") : PT("done");   // the same 0.9 % as the bar and the summary   // stopped: how much was scanned, not an empty box
                 SetSurfaceVerdict(finalBad, finalSlow, stopped ? SurfaceScanState.Stopped : SurfaceScanState.Complete);
                 if (TxtSurfaceScanned != null)
                 {

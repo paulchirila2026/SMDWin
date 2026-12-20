@@ -54,8 +54,13 @@ namespace SMDWin.Views
             var c = (System.Windows.Media.Color)ColorConverter.ConvertFromString(hex);
             var tile = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(7), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VAlign.Top,
                                     Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x2A, c.R, c.G, c.B)) };
+            // 20.12 (report): the light tints (sky, yellow, violet, pink) on their own soft tile read 1.4–1.8 : 1 on the light
+            // theme — there the icon is the same colour, darkened to about 3 : 1 against the tile
+            var ic = IsLightThemeActive()
+                ? System.Windows.Media.Color.FromRgb((byte)(c.R * 0.55), (byte)(c.G * 0.55), (byte)(c.B * 0.55))
+                : c;
             tile.Child = new TextBlock { Text = glyph, FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 14,
-                                         Foreground = new SolidColorBrush(c), HorizontalAlignment = HAlign.Center, VerticalAlignment = VAlign.Center };
+                                         Foreground = new SolidColorBrush(ic), HorizontalAlignment = HAlign.Center, VerticalAlignment = VAlign.Center };
             g.Children.Add(tile);
             var st = new StackPanel();
             st.Children.Add(SideText(caption, "TextSecondaryBrush", Ui.FontXS));

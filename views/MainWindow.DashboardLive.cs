@@ -1279,6 +1279,7 @@ namespace SMDWin.Views
                         var b2 = two ? MiniLineChart.BarBrush(pen2!.Brush) : null;
                         long FloorDivB(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
                         int iN = n - 1;
+                        long gN = FloorDivB(head - 1, stepB);
                         while (iN >= 0)
                         {
                             long g = FloorDivB(head - 1 - (n - 1 - iN), stepB);
@@ -1291,7 +1292,8 @@ namespace SMDWin.Views
                                 int k2 = i + off2;
                                 if (two && k2 >= 0 && k2 < raw2!.Length && float.IsFinite(raw2[k2])) v2 = float.IsFinite(v2) ? Math.Max(v2, raw2[k2]) : raw2[k2];
                             }
-                            double x = pL + left + (double)iN / (n - 1) * cWb;
+                            // a fixed place per group, from the right edge (no bar glued to the one before at 3 s readings)
+                            double x = pL + left + cWb - (gN - g) * slot * stepB;
                             if (float.IsFinite(v))
                             {
                                 double y = pT + cH - Math.Clamp((v - yMin) / range, 0.0, 1.0) * cH;

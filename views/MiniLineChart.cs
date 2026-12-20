@@ -280,6 +280,10 @@ namespace SMDWin.Views
         /// chart point covers several seconds (their peak), so the drawing stays light; seconds without a read stay gaps.
         /// <paramref name="secondSeries"/> = the second line (grey), −1 = none.
         /// </summary>
+        /// <summary>How often this chart gets a reading, when it is not the app's refresh interval (the Processes page has its
+        /// own: 20.12, its bars were one per second while readings came every 2 s, so they jumped and walked).</summary>
+        public double ReadIntervalSec { get; set; }
+
         public void ShowHistory(SMDWin.Services.SecondHistory history, int windowSeconds, int series, int secondSeries = -1,
                                 int markSeriesA = -1, int markSeriesB = -1)
         {
@@ -497,7 +501,7 @@ namespace SMDWin.Views
                 // bars stood glued together (19.12) — the bar covers the seconds of one reading
                 if (_bucketSec > 0)
                 {
-                    double readSec = SMDWin.Services.SettingsService.Current?.RefreshInterval ?? 1;
+                    double readSec = ReadIntervalSec > 0 ? ReadIntervalSec : SMDWin.Services.SettingsService.Current?.RefreshInterval ?? 1;
                     step = Math.Max(step, (int)Math.Round(Math.Max(1, readSec) / _bucketSec));
                 }
                 double bw = Math.Max(1.5, slot * step * 0.72);
@@ -524,6 +528,7 @@ namespace SMDWin.Views
                 bool hot = double.IsFinite(WarnLine);
                 var brushWarn = BarBrush(res.Warn); var brushHot = BarBrush(res.Crit);
                 int iNewest = n - 1;
+                long gNewest = FloorDiv(_seq, step);
                 while (iNewest >= 0)
                 {
                     long g = FloorDiv(_seq - (n - 1 - iNewest), step);
@@ -536,7 +541,10 @@ namespace SMDWin.Views
                         if (two && j2 >= 0 && j2 < _vals2.Count && double.IsFinite(_vals2[j2])) v2 = double.IsFinite(v2) ? Math.Max(v2, _vals2[j2]) : _vals2[j2];
                         if (tint && Marked(_marksA, i)) red = true;
                     }
-                    double x = X(iNewest, n);
+                    // each group has a fixed place counted from the right edge: the bars stand still and move one place when a
+                    // new group starts (20.12: placed at their newest point, at 3 s readings the bar coming in sat glued to the
+                    // one before it, and on narrow charts the bars walked a little with every reading)
+                    double x = X(n - 1, n) - (gNewest - g) * slot * step;
                     if (double.IsFinite(v))
                     {
                         double y = Y(v);

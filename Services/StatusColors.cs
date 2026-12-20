@@ -27,6 +27,13 @@ namespace SMDWin.Services
             string h = hex.Trim();
             if (LegacyToKey.TryGetValue(h, out var key) && System.Windows.Application.Current?.TryFindResource(key) is WpfBrush themed)
                 return themed;
+            // 20.12 (report): the "Error" orange and the info grey were too pale on white — on the light theme (dark text) a
+            // darker shade of the same colour, the grey from the theme's secondary text
+            bool light = System.Windows.Application.Current?.TryFindResource("TextPrimaryBrush") is System.Windows.Media.SolidColorBrush tp
+                         && tp.Color.R + tp.Color.G + tp.Color.B < 300;
+            if (light && h.Equals("#F97316", StringComparison.OrdinalIgnoreCase)) h = "#C2410C";
+            if (h.Equals("#94A3B8", StringComparison.OrdinalIgnoreCase) && System.Windows.Application.Current?.TryFindResource("TextSecondaryBrush") is WpfBrush sec)
+                return sec;
             try { return new System.Windows.Media.SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(h)!); }
             catch (FormatException) { return WpfBrushes.Gray; }
         }

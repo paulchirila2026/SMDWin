@@ -264,7 +264,7 @@ namespace SMDWin.Views
             }
             catch (OperationCanceledException)
             {
-                if (statusTb != null) statusTb.Text = "⚪ Stopped";
+                if (statusTb != null) statusTb.Text = "⚪ " + PT("Stopped");
             }
             finally
             {

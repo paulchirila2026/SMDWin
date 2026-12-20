@@ -1603,6 +1603,13 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "and": "and",
+    "the_scan_was_stopped_the_rest_of_the_drive_was_not_tested": "The scan was stopped: the rest of the drive was not tested.",
+    "stopped_at_0": "stopped at {0}",
+    "estimated_timings": "Estimated timings",
+    "windows_does_not_report_the_real_timings_these_are_the_usual": "Windows does not report the real timings: these are the usual values for this type and speed",
+    "a_second_module_of_the_same_kind_can_turn_on_dual_channel_fo": "A second module of the same kind can turn on Dual Channel, for more memory bandwidth.",
+    "a_module_on_the_other_channel_can_turn_on_dual_channel_the_m": "A module on the other channel can turn on Dual Channel. The motherboard manual shows which slots pair up.",
     "blocked_on_0": "Blocked on {0}",
     "checking_blue_screens_and_shutdowns": "Checking blue screens and shutdowns…",
     "0_read_write_errors_since_it_was_connected": "{0} read / write errors since it was connected",

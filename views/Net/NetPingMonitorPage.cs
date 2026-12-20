@@ -743,7 +743,8 @@ namespace SMDWin.Views.Net
         /// </summary>
         private void SlideData(long newPings, double stepPx, double sinceLastMs)
         {
-            bool animate = SettingsService.Current.EnableAnimations && IsVisible && newPings > 0 && newPings <= 5 && stepPx > 0.05;
+            // 20.12: with bars the chart stands still (bars move one place, they do not glide, as on the other charts)
+            bool animate = !MiniLineChart.Bars && SettingsService.Current.EnableAnimations && IsVisible && newPings > 0 && newPings <= 5 && stepPx > 0.05;
             if (!animate)
             {
                 _slide.BeginAnimation(TranslateTransform.XProperty, null);

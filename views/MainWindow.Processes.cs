@@ -174,6 +174,8 @@ namespace SMDWin.Views
                     diskKBs, netKBs, GpuLoadNow ?? float.NaN,
                 });
                 int sumWindow = ProcSummaryWindowSec();
+                foreach (var pc in new[] { ProcGpuChart, ProcCpuChart, ProcRamChart, ProcDiskChart, ProcNetChart })
+                    if (pc != null) pc.ReadIntervalSec = Math.Max(1, SettingsService.Current.ProcessRefreshSec);
                 ProcGpuChart.ShowHistory(_procSumHist, sumWindow, 4);
                 ProcCpuChart.ShowHistory(_procSumHist, sumWindow, 0);
                 ProcRamChart.ShowHistory(_procSumHist, sumWindow, 1);
@@ -183,7 +185,11 @@ namespace SMDWin.Views
                 static string Rate(float kbs) => kbs >= 1024 ? $"{kbs / 1024f:F1} MB/s" : $"{kbs:F0} KB/s";
                 void Top(TextBlock name, TextBlock val, ProcessEntry? p, string v, string? prefix = null)
                 {
-                    name.Text = p == null ? "" : (prefix ?? PT("Most:")) + " " + SelfLabel(p.Name);
+                    // 20.12 (report): the "Most:" prefix repeated on every card cut the process name — the name alone, the
+                    // meaning in the tooltip
+                    name.Text = p == null ? "" : SelfLabel(p.Name);
+                    name.ToolTip = p == null ? null : (prefix ?? PT("Most:")) + " " + SelfLabel(p.Name) + (v.Length > 0 ? " · " + v : "");
+                    name.TextTrimming = TextTrimming.CharacterEllipsis;
                     val.Text  = p == null ? "" : v;
                 }
                 var all = snap.AllProcesses;

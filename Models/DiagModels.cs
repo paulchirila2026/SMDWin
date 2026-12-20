@@ -352,8 +352,11 @@ namespace SMDWin.Models
             {
                 // SMDWin itself names 0xE7 "SSD Life Left" and 0xE9 "Media Wearout Indicator" by ID, so only the name from
                 // smartctl's drive database tells what the attribute is on this model
-                string n = (SmartctlName ?? "").Length > 0 && !(SmartctlName ?? "").StartsWith("Unknown", StringComparison.OrdinalIgnoreCase)
-                    ? SmartctlName : (Id == 0xE7 ? "SSD_Life_Left" : "");
+                // 20.12 (report): smartctl saying "Unknown_SSD_Attribute" is not a licence to read 0xE7 as life left (Phison S11:
+                // normalized 100, raw 97, the drive's own statistics 2 % used) — only with no smartctl name at all is 0xE7 taken
+                // as life left
+                string sn = SmartctlName ?? "";
+                string n = sn.Length > 0 ? (sn.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase) ? "" : sn) : (Id == 0xE7 ? "SSD_Life_Left" : "");
                 return n.IndexOf("life_left", StringComparison.OrdinalIgnoreCase) >= 0
                     || n.IndexOf("remaining_life", StringComparison.OrdinalIgnoreCase) >= 0
                     || n.IndexOf("lifetime_remain", StringComparison.OrdinalIgnoreCase) >= 0

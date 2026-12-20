@@ -784,7 +784,11 @@ namespace SMDWin.Views
                 ic.Margin = new Thickness(0, 0, 5, 0);
                 sp.Children.Add(ic);
             }
-            sp.Children.Add(HeroText(text, Ui.FontXS, brushKey, semibold: brushKey != "TextSecondaryBrush"));
+            // 20.12 (report): "Viață rămasă 98%" needed 105 px and got 101 — a pill keeps its whole text (it wraps to the next
+            // line of the WrapPanel instead of being cut)
+            var pt = HeroText(text, Ui.FontXS, brushKey, semibold: brushKey != "TextSecondaryBrush");
+            pt.TextTrimming = TextTrimming.None; pt.MaxWidth = double.PositiveInfinity;
+            sp.Children.Add(pt);
             return new Border
             {
                 CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 2, 9, 3), Margin = new Thickness(0, 0, 6, 0), Child = sp,

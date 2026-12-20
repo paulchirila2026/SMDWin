@@ -1603,6 +1603,13 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "and": "și",
+    "the_scan_was_stopped_the_rest_of_the_drive_was_not_tested": "Scanarea a fost oprită: restul discului nu a fost testat.",
+    "stopped_at_0": "oprit la {0}",
+    "estimated_timings": "Timpi estimați",
+    "windows_does_not_report_the_real_timings_these_are_the_usual": "Windows nu raportează timpii reali: acestea sunt valorile obișnuite pentru acest tip și această viteză",
+    "a_second_module_of_the_same_kind_can_turn_on_dual_channel_fo": "Un al doilea modul de același fel poate porni Dual Channel, pentru o memorie mai rapidă.",
+    "a_module_on_the_other_channel_can_turn_on_dual_channel_the_m": "Un modul pe celălalt canal poate porni Dual Channel. Manualul plăcii de bază arată ce sloturi merg în pereche.",
     "blocked_on_0": "Blocat pe {0}",
     "checking_blue_screens_and_shutdowns": "Se verifică ecranele albastre și opririle…",
     "0_read_write_errors_since_it_was_connected": "{0} erori de citire / scriere de când e conectat",

@@ -246,6 +246,7 @@ namespace SMDWin.Views
             score.Children.Add(track);
             _scoreText = Txt(P("Checking…"), "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold);
             _scoreText.Margin = new Thickness(14, 0, 0, 0); _scoreText.TextTrimming = TextTrimming.None;
+            _scoreText.TextWrapping = TextWrapping.Wrap; _scoreText.MaxWidth = 620;   // the names of what was not tested can make it long
             Grid.SetColumn(_scoreText, 1); score.Children.Add(_scoreText);
             Grid.SetRow(score, 1); root.Children.Add(score);
 
@@ -325,8 +326,14 @@ namespace SMDWin.Views
                 if (bad > 0) pct = Math.Min(pct, 49);
                 // S173: the colour follows the score, not the worst row — 97 % with one pending update is green, not orange
                 brush = bad > 0 || pct < 50 ? "StatusCritBrush" : pct < 75 ? "StatusWarnBrush" : pct < 90 ? "*lime" : "StatusOkBrush";
-                text = P("Health {0}%", pct) + "  ·  " + P("{0} of {1} fine", ok, rows.Count)
-                     + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + (bad > 0 ? "  ·  " + P("{0} problems", bad) : "");
+                // 20.12 (report): the header says what was left out by name — "16 fine · 2 to check · Memory and Graphics not tested"
+                var untested = cards.Where(c => StateOf(c) == "none").Select(c => P(c.Cat.Title)).ToList();
+                string untestedText = untested.Count == 0 ? ""
+                    : "  ·  " + P("{0} not tested", untested.Count == 1 ? untested[0]
+                        : string.Join(", ", untested.Take(untested.Count - 1)) + " " + P("and") + " " + untested[^1]);
+                text = P("Health {0}%", pct) + "  ·  " + P("{0} fine", ok)
+                     + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + (bad > 0 ? "  ·  " + P("{0} problems", bad) : "")
+                     + untestedText;
             }
             AnimateScoreTo(pct);
             if (brush == "*lime")
@@ -407,12 +414,20 @@ namespace SMDWin.Views
             g.Children.Add(cc.IconTile);
 
             var mid = new StackPanel { VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 10, 0) };
-            var tl = new StackPanel { Orientation = Orientation.Horizontal };
-            tl.Children.Add(Txt(P(cat.Title), "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold));
-            cc.Mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VAlign.Center, Visibility = Visibility.Collapsed };
+            // 20.12 (report): "Actualizări și recuperare" needs 126 px and had 99 — the title and the line under it wrap to a
+            // second line instead of being cut (the font is not made smaller)
+            var tl = new Grid();
+            tl.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            tl.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var title = Txt(P(cat.Title), "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold);
+            title.TextTrimming = TextTrimming.None; title.TextWrapping = TextWrapping.Wrap;
+            tl.Children.Add(title);
+            cc.Mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VAlign.Top, Visibility = Visibility.Collapsed };
+            Grid.SetColumn(cc.Mark, 1);
             tl.Children.Add(cc.Mark);
             mid.Children.Add(tl);
             cc.Headline = Txt(P("Waiting…"), "TextSecondaryBrush", Ui.FontS);
+            cc.Headline.TextTrimming = TextTrimming.None; cc.Headline.TextWrapping = TextWrapping.Wrap;
             cc.Headline.Margin = new Thickness(0, 2, 0, 0);
             mid.Children.Add(cc.Headline);
             cc.Lines = new StackPanel { Margin = new Thickness(0, 3, 0, 0) };

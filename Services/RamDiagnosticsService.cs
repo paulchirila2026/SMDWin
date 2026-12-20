@@ -101,7 +101,7 @@ namespace SMDWin.Services
                 {
                     Status = DualChannelStatus.SingleChannel,
                     Description = "Single channel — only 1 module installed.",
-                    Advice = totalSlots >= 2 ? "A second matching module would turn on Dual Channel: up to twice the memory transfer speed." : "",
+                    Advice = totalSlots >= 2 ? "A second module of the same kind can turn on Dual Channel, for more memory bandwidth." : "",
                     BandwidthMultiplier = 1.0,
                 };
 
@@ -115,7 +115,7 @@ namespace SMDWin.Services
                     {
                         Status = DualChannelStatus.SingleChannel,
                         Description = $"Single channel — all modules are on channel {channels[0]} ({where}).",
-                        Advice = "Moving one module to the other channel would double the memory speed. Check the motherboard manual for the slot order.",
+                        Advice = "A module on the other channel can turn on Dual Channel. The motherboard manual shows which slots pair up.",
                         BandwidthMultiplier = 1.0,
                     };
                 if (distinct >= 4)

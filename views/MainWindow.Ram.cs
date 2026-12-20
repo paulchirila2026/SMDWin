@@ -138,7 +138,7 @@ namespace SMDWin.Views
                         if (TxtRamTimings != null)
                         {
                             TxtRamTimings.Text = ramTimings != null && ramTimings.CL > 0
-                                ? $"CL{ramTimings.CL}-{ramTimings.TRCD}-{ramTimings.TRP}-{ramTimings.TRAS}"
+                                ? $"≈ CL{ramTimings.CL}-{ramTimings.TRCD}-{ramTimings.TRP}-{ramTimings.TRAS}"
                                 : "—";
                         }
                         if (firstMod != null)
