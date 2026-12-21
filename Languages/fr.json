@@ -1801,6 +1801,16 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Usure (indiquée par la batterie) : {0} % — capacité pleine {1} Wh sur {2} Wh à neuf",
+    "wear_the_battery_does_not_report_its_capacity": "Usure : la batterie n’indique pas sa capacité",
+    "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "Mesuré pendant ce test : {0} Wh tirés pour {1} % de charge — environ {2} Wh pour une charge complète",
+    "the_battery_gives_clearly_less_than_it_reports_its_charge_ga": "La batterie fournit nettement moins qu’elle n’indique — la jauge est fausse ou une cellule est faible",
+    "measured_capacity_needs_at_least_10_of_discharge_in_the_test": "Capacité mesurée : il faut au moins 10 % de décharge pendant le test",
+    "lowest_voltage_under_load_0_v": "Tension la plus basse en charge : {0} V",
+    "low_for_this_battery_it_sags_under_load": "basse pour cette batterie (elle chute en charge)",
+    "average_draw_0_w": "Consommation moyenne : {0} W",
+    "works_it_powers_the_laptop_without_the_charger": "Fonctionne : alimente le portable sans chargeur",
+    "under_40_of_its_capacity_when_new_it_should_be_replaced": "Moins de 40 % de sa capacité à neuf — à remplacer",
     "no_hardware_graphics_card_was_found_only_the_software_render": "Aucune carte graphique matérielle trouvée — seulement le rendu logiciel, qui testerait la mémoire système à la place.",
     "video_memory_test": "Test de la mémoire vidéo",
     "which_graphics_card_should_be_tested": "Quelle carte graphique tester ?",

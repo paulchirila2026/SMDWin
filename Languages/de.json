@@ -1801,6 +1801,16 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Verschleiß (vom Akku gemeldet): {0} % — volle Kapazität {1} Wh von {2} Wh im Neuzustand",
+    "wear_the_battery_does_not_report_its_capacity": "Verschleiß: der Akku meldet seine Kapazität nicht",
+    "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "In diesem Test gemessen: {0} Wh für {1} % Ladung entnommen — etwa {2} Wh für eine volle Ladung",
+    "the_battery_gives_clearly_less_than_it_reports_its_charge_ga": "Der Akku liefert deutlich weniger als gemeldet — die Ladeanzeige ist falsch oder eine Zelle ist schwach",
+    "measured_capacity_needs_at_least_10_of_discharge_in_the_test": "Gemessene Kapazität: mindestens 10 % Entladung im Test nötig",
+    "lowest_voltage_under_load_0_v": "Niedrigste Spannung unter Last: {0} V",
+    "low_for_this_battery_it_sags_under_load": "niedrig für diesen Akku (er bricht unter Last ein)",
+    "average_draw_0_w": "Durchschnittliche Leistung: {0} W",
+    "works_it_powers_the_laptop_without_the_charger": "Funktioniert: versorgt den Laptop ohne Ladegerät",
+    "under_40_of_its_capacity_when_new_it_should_be_replaced": "Unter 40 % der Neukapazität — sollte ersetzt werden",
     "no_hardware_graphics_card_was_found_only_the_software_render": "Keine Hardware-Grafikkarte gefunden — nur der Software-Renderer, der stattdessen den Systemspeicher testen würde.",
     "video_memory_test": "Grafikspeichertest",
     "which_graphics_card_should_be_tested": "Welche Grafikkarte soll getestet werden?",

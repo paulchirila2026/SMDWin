@@ -586,8 +586,38 @@ namespace SMDWin
         // ── BATTERY READ ──────────────────────────────────────────────────────
         private void BatTick(object? s, EventArgs e) => ReadBattery();
 
+        // 21.12: kept apart — what the controller says (wear, full capacity) and what this test measured (energy really taken
+        // out per % of charge, the lowest voltage under load)
+        private int _startRemainingMWh = -1, _lastRemainingMWh = -1;
+        private double _minVoltageV = double.MaxValue, _sumDischargeW; private int _nDischarge;
+
+        private void ReadLive()
+        {
+            try
+            {
+                using var srch = SMDWin.Services.WmiHelper.Searcher(new ManagementScope(@"root\WMI"),
+                    new ObjectQuery("SELECT RemainingCapacity,Voltage,DischargeRate FROM BatteryStatus"), TimeSpan.FromSeconds(10));
+                using var col = srch.Get();
+                foreach (ManagementObject o in col)
+                {
+                    using (o)
+                    {
+                        int rem = Convert.ToInt32(o["RemainingCapacity"] ?? 0);
+                        double v = Convert.ToDouble(o["Voltage"] ?? 0) / 1000.0;
+                        double w = Convert.ToDouble(o["DischargeRate"] ?? 0) / 1000.0;
+                        if (rem > 0) { if (_startRemainingMWh < 0) _startRemainingMWh = rem; _lastRemainingMWh = rem; }
+                        if (v > 1 && w > 0.5) _minVoltageV = Math.Min(_minVoltageV, v);   // under load only
+                        if (w > 0.5) { _sumDischargeW += w; _nDischarge++; }
+                    }
+                    break;
+                }
+            }
+            catch (Exception ex) { SMDWin.Services.AppLogger.Debug($"Battery test live: {ex.Message}"); }
+        }
+
         private void ReadBattery()
         {
+            if (_running) ReadLive();
             try
             {
                 using var srch = SMDWin.Services.WmiHelper.Searcher("SELECT * FROM Win32_Battery", System.TimeSpan.FromSeconds(10));
@@ -675,6 +705,7 @@ namespace SMDWin
         private void StartTest()
         {
             _running = true; _startTime = DateTime.Now; _batHistory.Clear(); _startBatPct = -1; _particles.Clear();
+            _startRemainingMWh = -1; _lastRemainingMWh = -1; _minVoltageV = double.MaxValue; _sumDischargeW = 0; _nDischarge = 0;
             if (BtnToggleTest != null) { BtnToggleTest.Content = L("⏹  Stop Test", "⏹  Oprește Test", "⏹  Test stoppen", "⏹  Arrêter le test"); BtnToggleTest.Background = new SolidColorBrush(WpfColor.FromRgb(0xDC, 0x26, 0x26)); }
             if (TxtTestStatus   != null) TxtTestStatus.Text   = L("Test active — unplug the charger.", "Test activ — lăsați laptopul fără încărcător.", "Test aktiv — Ladegerät trennen.", "Test actif — débranchez le chargeur.");
             if (TxtTestSubtitle != null) TxtTestSubtitle.Text = L("Test running… do not plug in the charger.", "Test în curs… nu conectați încărcătorul.", "Test läuft… Ladegerät nicht anschließen.", "Test en cours… ne branchez pas le chargeur.");
@@ -683,12 +714,48 @@ namespace SMDWin
 
         private void StopTest()
         {
+            if (_running) ReadLive();
             _running = false; _batTimer.Stop(); _clockTimer.Stop();
             if (BtnToggleTest != null) { BtnToggleTest.Content = L("▶  Start Test", "▶  Pornește Test", "▶  Test starten", "▶  Démarrer le test"); BtnToggleTest.Background = new SolidColorBrush(WpfColor.FromRgb(0x05, 0x96, 0x69)); }
             var elapsed = DateTime.Now - _startTime;
             int drained = _startBatPct > 0 && _currentBatPct > 0 ? _startBatPct - _currentBatPct : 0;
             if (TxtTestStatus   != null) TxtTestStatus.Text   = L($"Test stopped. Elapsed: {elapsed:hh\\:mm\\:ss}  |  Drained: {drained}%", $"Test oprit. Timp: {elapsed:hh\\:mm\\:ss}  |  Consumat: {drained}%", $"Test gestoppt. Dauer: {elapsed:hh\\:mm\\:ss}  |  Verbraucht: {drained}%", $"Test arrêté. Durée : {elapsed:hh\\:mm\\:ss}  |  Consommé : {drained}%");
             if (TxtTestSubtitle != null) TxtTestSubtitle.Text = L("Test complete.", "Test finalizat.", "Test abgeschlossen.", "Test terminé.");
+            ShowSeparatedResult(drained, elapsed);
+        }
+
+        private async void ShowSeparatedResult(int drainedPct, TimeSpan elapsed)
+        {
+          try {
+            var info = await new SMDWin.Services.BatteryService().GetBatteryInfoAsync();
+            var lines = new List<string>();
+            string P(string en, params object[] a) => string.Format(SMDWin.Services.LiteralTexts.Translate(en), a);
+            if (info.WearPct is int wear && info.DesignCapacityMWh > 0)
+                lines.Add(P("Wear (reported by the battery): {0}% — full capacity {1} Wh of {2} Wh when new", wear,
+                    (info.FullCapacityMWh / 1000.0).ToString("0.0"), (info.DesignCapacityMWh / 1000.0).ToString("0.0")));
+            else lines.Add(P("Wear: the battery does not report its capacity"));
+            int usedMWh = _startRemainingMWh > 0 && _lastRemainingMWh > 0 ? _startRemainingMWh - _lastRemainingMWh : 0;
+            if (drainedPct >= 10 && usedMWh > 0)
+            {
+                double measuredWh = usedMWh / 1000.0 / (drainedPct / 100.0);
+                lines.Add(P("Measured in this test: {0} Wh taken out for {1}% of charge — about {2} Wh for a full charge", (usedMWh / 1000.0).ToString("0.0"), drainedPct, measuredWh.ToString("0.0")));
+                if (info.FullCapacityMWh > 0 && measuredWh < info.FullCapacityMWh / 1000.0 * 0.8)
+                    lines.Add("⚠ " + P("The battery gives clearly less than it reports — its charge gauge is off or a cell is weak"));
+            }
+            else lines.Add(P("Measured capacity: needs at least 10% of discharge in the test"));
+            if (_minVoltageV < double.MaxValue)
+            {
+                string vText = P("Lowest voltage under load: {0} V", _minVoltageV.ToString("0.00"));
+                if (info.DesignVoltageV > 0 && _minVoltageV < info.DesignVoltageV * 0.85) vText += " — " + P("low for this battery (it sags under load)");
+                lines.Add(vText);
+            }
+            if (_nDischarge > 0) lines.Add(P("Average draw: {0} W", (_sumDischargeW / _nDischarge).ToString("0.0")));
+            bool functional = drainedPct >= 0 && info.Present && !(info.FullCapacityMWh > 0 && info.DesignCapacityMWh > 0 && info.FullCapacityMWh < info.DesignCapacityMWh * 0.4);
+            lines.Add(functional ? "✓ " + P("Works: it powers the laptop without the charger") : "✘ " + P("Under 40% of its capacity when new — it should be replaced"));
+            SMDWin.Services.AppLogger.Info("Battery test result ({0}):\n  {1}", elapsed.ToString(@"hh\:mm\:ss"), string.Join("\n  ", lines));
+            if (TxtTestStatus != null) TxtTestStatus.Text += "\n" + string.Join("\n", lines);
+          }
+          catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "Battery test result"); }
         }
 
         private void CloseTest_Click(object sender, RoutedEventArgs e) => Close();

@@ -1609,6 +1609,16 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Wear (reported by the battery): {0}% — full capacity {1} Wh of {2} Wh when new",
+    "wear_the_battery_does_not_report_its_capacity": "Wear: the battery does not report its capacity",
+    "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "Measured in this test: {0} Wh taken out for {1}% of charge — about {2} Wh for a full charge",
+    "the_battery_gives_clearly_less_than_it_reports_its_charge_ga": "The battery gives clearly less than it reports — its charge gauge is off or a cell is weak",
+    "measured_capacity_needs_at_least_10_of_discharge_in_the_test": "Measured capacity: needs at least 10% of discharge in the test",
+    "lowest_voltage_under_load_0_v": "Lowest voltage under load: {0} V",
+    "low_for_this_battery_it_sags_under_load": "low for this battery (it sags under load)",
+    "average_draw_0_w": "Average draw: {0} W",
+    "works_it_powers_the_laptop_without_the_charger": "Works: it powers the laptop without the charger",
+    "under_40_of_its_capacity_when_new_it_should_be_replaced": "Under 40% of its capacity when new — it should be replaced",
     "no_hardware_graphics_card_was_found_only_the_software_render": "No hardware graphics card was found — only the software renderer, which would test the system memory instead.",
     "video_memory_test": "Video memory test",
     "which_graphics_card_should_be_tested": "Which graphics card should be tested?",

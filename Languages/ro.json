@@ -1609,6 +1609,16 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Uzură (raportată de baterie): {0}% — capacitate plină {1} Wh din {2} Wh când era nouă",
+    "wear_the_battery_does_not_report_its_capacity": "Uzură: bateria nu își raportează capacitatea",
+    "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "Măsurat în acest test: {0} Wh consumați pentru {1}% din încărcare — cam {2} Wh la o încărcare completă",
+    "the_battery_gives_clearly_less_than_it_reports_its_charge_ga": "Bateria dă clar mai puțin decât raportează — indicatorul de încărcare e decalibrat sau o celulă e slabă",
+    "measured_capacity_needs_at_least_10_of_discharge_in_the_test": "Capacitate măsurată: e nevoie de cel puțin 10% descărcare în test",
+    "lowest_voltage_under_load_0_v": "Cea mai mică tensiune sub sarcină: {0} V",
+    "low_for_this_battery_it_sags_under_load": "mică pentru această baterie (scade sub sarcină)",
+    "average_draw_0_w": "Consum mediu: {0} W",
+    "works_it_powers_the_laptop_without_the_charger": "Funcționează: alimentează laptopul fără încărcător",
+    "under_40_of_its_capacity_when_new_it_should_be_replaced": "Sub 40% din capacitatea de când era nouă — trebuie înlocuită",
     "no_hardware_graphics_card_was_found_only_the_software_render": "Nu s-a găsit nicio placă video hardware — doar randarea software, care ar testa memoria sistemului în loc.",
     "video_memory_test": "Test memorie video",
     "which_graphics_card_should_be_tested": "Ce placă video se testează?",
