@@ -75,6 +75,41 @@ namespace SMDWin.Services
             return list;
         }
 
+        /// <summary>SMDWin's own crashes (Application Error 1000, .NET Runtime 1026) and hangs (Application Hang 1002) of the last
+        /// 30 days: time, version, faulting module, exception code and the .NET exception text.</summary>
+        public static string OwnCrashesText()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"SMDWin {System.Reflection.Assembly.GetExecutingAssembly().GetName().Version} — own crashes and hangs, last 30 days");
+            sb.AppendLine();
+            int n = 0;
+            try
+            {
+                const string q = "*[System[(EventID=1000 or EventID=1002 or EventID=1026) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]";
+                using var reader = new System.Diagnostics.Eventing.Reader.EventLogReader(
+                    new System.Diagnostics.Eventing.Reader.EventLogQuery("Application", System.Diagnostics.Eventing.Reader.PathType.LogName, q) { ReverseDirection = true });
+                while (reader.ReadEvent() is { } e && n < 50)
+                {
+                    using (e)
+                    {
+                        string msg;
+                        try { msg = e.FormatDescription() ?? ""; } catch { msg = ""; }
+                        if (msg.Length == 0)
+                            try { msg = string.Join(" | ", e.Properties.Select(p => p.Value?.ToString() ?? "")); } catch { msg = ""; }
+                        if (msg.IndexOf("SMDWin", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        n++;
+                        string kind = e.Id switch { 1000 => "crash", 1002 => "hang", _ => ".NET exception" };
+                        sb.AppendLine($"── {e.TimeCreated:yyyy-MM-dd HH:mm:ss} · {kind} (event {e.Id}, {e.ProviderName})");
+                        sb.AppendLine(msg.Trim());
+                        sb.AppendLine();
+                    }
+                }
+            }
+            catch (Exception ex) { sb.AppendLine("Could not read the Application log: " + ex.Message); }
+            if (n == 0) sb.AppendLine("No crash or hang of SMDWin in the last 30 days.");
+            return sb.ToString();
+        }
+
         /// <summary>What SMDWin made of the disk: the verdict and every value that went into it.</summary>
         public static string VerdictText(DiskHealthEntry d)
         {

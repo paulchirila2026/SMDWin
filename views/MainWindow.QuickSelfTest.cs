@@ -127,6 +127,9 @@ namespace SMDWin.Views
                 var extras = new System.Collections.Generic.List<(string Entry, string Text)>();
                 try { extras = await SelfTestArchive.StorageAsync(disks).WaitAsync(TimeSpan.FromSeconds(90)); }
                 catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test storage data"); }
+                // 21.12: SMDWin's own crashes and hangs (Application log 1000 / 1002 / 1026 for SMDWin.exe, last 30 days)
+                try { extras.Add(("app/smdwin-crashes.txt", await Task.Run(SelfTestArchive.OwnCrashesText))); }
+                catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test own crashes"); }
                 var redactor = new SelfTestArchive.Redactor(disks.Select(d => d.SerialNumber));
                 string zip = await Task.Run(() => BuildQuickSelfTestZip(run.SavedPath, shotsDir, shots, extras, redactor));
                 try { if (Directory.Exists(shotsDir) && zip.Length > 0) Directory.Delete(shotsDir, true); }

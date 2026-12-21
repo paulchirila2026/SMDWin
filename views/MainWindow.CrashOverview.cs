@@ -425,7 +425,7 @@ namespace SMDWin.Views
                         bool low = usable < inst * 0.75;
                         grid.Children.Add(Sign(L("Usable RAM", "RAM utilizabil", "Nutzbarer RAM", "RAM utilisable"), $"{usable:0.#} / {inst:0.#} GB",
                             low ? L("Windows does not use all the RAM", "Windows nu folosește tot RAM-ul", "Windows nutzt nicht den ganzen RAM", "Windows n'utilise pas toute la RAM")
-                                : L("all the memory is used", "toată memoria e folosită", "der ganze Speicher wird genutzt", "toute la mémoire est utilisée"), low ? "StatusCheckBrush" : "TextPrimaryBrush"));
+                                : L("Windows can use all the installed RAM", "Windows poate folosi tot RAM-ul instalat", "Windows kann den ganzen eingebauten RAM nutzen", "Windows peut utiliser toute la RAM installée"), low ? "StatusCheckBrush" : "TextPrimaryBrush"));
                     }
                 }
             }
@@ -707,11 +707,11 @@ namespace SMDWin.Views
             }
             if (apps.Count > 0)
                 body.Children.Add(Wrap(Txt(_crashIncidents.Count == 0
-                    ? L("Programs that closed on their own. They do not affect the stability of Windows.", "Programe care s-au închis singure. Nu afectează stabilitatea Windows.", "Programme, die sich selbst beendet haben. Sie beeinträchtigen die Stabilität von Windows nicht.", "Programmes qui se sont fermés seuls. Ils n'affectent pas la stabilité de Windows.")
+                    ? L("Programs that crashed or stopped responding. They did not bring Windows down.", "Programe care s-au blocat sau nu au mai răspuns. Nu au oprit Windows.", "Programme, die abgestürzt sind oder nicht mehr reagierten. Windows selbst lief weiter.", "Programmes qui ont planté ou cessé de répondre. Windows n'a pas été arrêté.")
                     : L("Not related to the system crashes above.", "Nu au legătură cu blocările de sistem de mai sus.", "Kein Bezug zu den Systemabstürzen oben.", "Sans rapport avec les plantages système ci-dessus."), Ui.FontXS, "TextSecondaryBrush")));
             var ex = new Expander
             {
-                Header = L($"Programs that close by themselves · {apps.Count}", $"Programe care se opresc singure · {apps.Count}", $"Programme, die sich selbst beenden · {apps.Count}", $"Programmes qui se ferment seuls · {apps.Count}"),
+                Header = L($"Application crashes and hangs · {apps.Count}", $"Blocări și înghețări de aplicații · {apps.Count}", $"Abstürze und Hänger von Anwendungen · {apps.Count}", $"Plantages et blocages d'applications · {apps.Count}"),
                 Content = body, IsExpanded = false, IsEnabled = apps.Count > 0,
             };
             ex.SetResourceReference(Control.ForegroundProperty, "TextPrimaryBrush");

@@ -1341,7 +1341,21 @@ namespace SMDWin.Services
             r.Details["MaxTemp"] = $"{TempUnit.Fmt(t.MaxTempC, 0, true)}";
             r.Details["AvgTemp"] = $"{TempUnit.Fmt(t.AvgTempC, 0, true)}";
             r.Details["IntegrityErrors"] = t.IntegrityErrors.ToString();
+            if (t.KnownAnswerChecks > 0) r.Details["KnownAnswerChecks"] = t.KnownAnswerChecks.ToString();
+            if (t.StalledWorkers > 0) r.Details["StalledWorkers"] = t.StalledWorkers.ToString();
             if ((DateTime.Now - t.When).TotalDays >= TestStaleDays) r.Details["Stale"] = "1";
+        }
+
+        private static double? _cpuTjMax;
+        /// <summary>The processor's maximum temperature from the hardware database; 100 °C when not known.</summary>
+        internal static double CpuTjMax()
+        {
+            if (_cpuTjMax is double v) return v;
+            double tj = 100;
+            try { if (HardwareDatabaseService.LookupCpu(NoWmiFallback.CpuName())?.TjMaxC is double d && d >= 60 && d <= 125) tj = d; }
+            catch (Exception ex) { AppLogger.Debug($"CpuTjMax: {ex.Message}"); }
+            _cpuTjMax = tj;
+            return tj;
         }
 
         /// <summary>Processor: the latest CPU stress test — maximum temperature and calculation errors.</summary>
@@ -1353,8 +1367,18 @@ namespace SMDWin.Services
             AddStressDetails(r, t);
             string when = Tx("{0} test on {1}", Dur(t.DurationSec), TestAge(t.When));
             if (t.IntegrityErrors > 0) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("{0} calculation errors under load · {1}", t.IntegrityErrors, when); }
-            else if (t.MaxTempC >= 95) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("Reached {0} under load — cooling can't keep up · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }
-            else if (t.MaxTempC >= 90) { r.Severity = DiagnosticSeverity.Warning; r.Summary = Tx("Hot under load: {0} · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }
+            else if (t.StalledWorkers > 0) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("{0} test threads stopped working under load — the processor or the system froze · {1}", t.StalledWorkers, when); }
+            // 21.12: the limit is this processor's own TjMax (from the hardware database; 100 °C when unknown), not a fixed 95 °C.
+            // Processors built to run at their limit (TjMax under 100 °C, e.g. Ryzen 7000 at 95 °C) only get a warning there.
+            else if (t.MaxTempC >= CpuTjMax() - 1)
+            {
+                double tj = CpuTjMax();
+                r.Severity = tj >= 100 ? DiagnosticSeverity.Critical : DiagnosticSeverity.Warning;
+                r.Summary = Tx("Reached {0} under load — the processor's limit is {1}, it slows itself down · {2}",
+                               TempUnit.Fmt(t.MaxTempC, 0, true), TempUnit.Fmt(tj, 0, true), when);
+                r.Details["TjMax"] = TempUnit.Fmt(tj, 0, true);
+            }
+            else if (t.MaxTempC >= CpuTjMax() - 10) { r.Severity = DiagnosticSeverity.Warning; r.Summary = Tx("Hot under load: {0} · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }
             else { r.Severity = DiagnosticSeverity.Ok; r.Summary = Tx("Stable, max {0} · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }
             return r;
         }

@@ -17,6 +17,53 @@ namespace SMDWin.Services
         private static int _integrityErrorCount;
         public static int IntegrityErrorCount => _integrityErrorCount;
 
+        // ── 21.12: heartbeat and known-answer checks per worker ─────────────────────────────────────────────────────────────
+        // Each worker counts the work blocks it finishes (heartbeat) and its own errors. A worker whose count stops moving for
+        // 5 s while the test runs is STALLED (a frozen thread or core — never reported as "stable"). The known-answer check runs
+        // a fixed chain of multiply-adds / a SHA-256 of fixed data about once a second and compares it bit for bit with the
+        // answer computed when the test started (cold): FMA on IEEE floats is exact, so any difference is a calculation error.
+        private static long[] _beats = Array.Empty<long>();
+        private static int[]  _workerErrors = Array.Empty<int>();
+        private static long[] _lastBeatTick = Array.Empty<long>();
+        private static long   _checksRun;
+        public static long KnownAnswerChecks => System.Threading.Interlocked.Read(ref _checksRun);
+        /// <summary>Errors per worker (index = worker number).</summary>
+        public static int[] WorkerErrors => (int[])_workerErrors.Clone();
+        /// <summary>Workers with no finished work block in the last 5 s (while running at full intensity).</summary>
+        public static int StalledWorkers
+        {
+            get
+            {
+                long now = Environment.TickCount64; int n = 0;
+                var last = _lastBeatTick;
+                for (int i = 0; i < last.Length; i++) if (last[i] > 0 && now - last[i] > 5000) n++;
+                return n;
+            }
+        }
+        private static float[]? _fmaGolden;
+        private static byte[]?  _shaGoldenData, _shaGolden;
+
+        private static float[] FmaCheckBlock()
+        {
+            var a = Vector256.Create(1.0000001f); var b = Vector256.Create(0.0000001f);
+            var x = Vector256.Create(1.10f, 1.21f, 1.32f, 1.43f, 1.54f, 1.65f, 1.76f, 1.87f);
+            var y = Vector256.Create(1.98f, 2.09f, 2.20f, 2.31f, 0.5f, 0.75f, 0.9f, 1.05f);
+            for (int i = 0; i < 20_000; i++) { x = Fma.MultiplyAdd(x, a, b); y = Fma.MultiplyAdd(y, a, b); }
+            var r = new float[16];
+            for (int i = 0; i < 8; i++) { r[i] = x.GetElement(i); r[8 + i] = y.GetElement(i); }
+            return r;
+        }
+        private static bool SameBits(float[] p, float[] q)
+        {
+            for (int i = 0; i < p.Length; i++) if (BitConverter.SingleToInt32Bits(p[i]) != BitConverter.SingleToInt32Bits(q[i])) return false;
+            return true;
+        }
+        private static void WorkerError(int w)
+        {
+            System.Threading.Interlocked.Increment(ref _integrityErrorCount);
+            var e = _workerErrors; if (w >= 0 && w < e.Length) System.Threading.Interlocked.Increment(ref e[w]);
+        }
+
         public bool Running
         {
             get
@@ -52,15 +99,26 @@ namespace SMDWin.Services
                 StressPriorityCoordinator.NotifyStressStarted();
                 workers = Math.Max(1, Math.Min(workers, Environment.ProcessorCount) - Math.Max(0, reserveCores));
                 System.Threading.Interlocked.Exchange(ref _integrityErrorCount, 0);
+                _beats = new long[workers]; _workerErrors = new int[workers]; _lastBeatTick = new long[workers];
+                System.Threading.Interlocked.Exchange(ref _checksRun, 0);
+                try
+                {
+                    if (Fma.IsSupported) _fmaGolden = FmaCheckBlock();
+                    _shaGoldenData = new byte[64 * 1024];
+                    new Random(12345).NextBytes(_shaGoldenData);
+                    _shaGolden = SHA256.HashData(_shaGoldenData);
+                }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[StressCpu] golden: {ex.Message}"); }
                 _cts = new CancellationTokenSource();
                 _threads.Clear();
                 for (int i = 0; i < workers; i++)
                 {
                     var token = _cts.Token;
-                    int rampMs = i * 150;   // cores join one by one: the load rises in ~1 s, the interface is not starved at the start
+                    int rampMs = i * 150;
+                    int wi = i;   // cores join one by one: the load rises in ~1 s, the interface is not starved at the start
                     try
                     {
-                        var t = new Thread(() => { if (rampMs > 0) token.WaitHandle.WaitOne(rampMs); if (!token.IsCancellationRequested) BurnLoop(token); })
+                        var t = new Thread(() => { if (rampMs > 0) token.WaitHandle.WaitOne(rampMs); if (!token.IsCancellationRequested) BurnLoop(token, wi); })
                         {
                             IsBackground = true,
                             Priority     = ThreadPriority.Lowest,   // below the rest of the system: the stress uses all free time, but does not take the processor from Windows services and the interface
@@ -79,6 +137,7 @@ namespace SMDWin.Services
 
         public void Stop()
         {
+            Array.Clear(_lastBeatTick);
             CancellationTokenSource? oldCts;
             List<Thread> workersToJoin;
             lock (_stateLock)
@@ -148,7 +207,7 @@ namespace SMDWin.Services
             }
         }
 
-        private static void BurnLoop(CancellationToken token)
+        private static void BurnLoop(CancellationToken token, int worker = -1)
         {
             try
             {
@@ -193,9 +252,25 @@ namespace SMDWin.Services
                 }
 
                 var slice = new System.Diagnostics.Stopwatch();
+                long nextCheck = Environment.TickCount64 + 1000;
+                var beats = _beats; var lastTick = _lastBeatTick;
                 while (!token.IsCancellationRequested)
                 {
                     int pct = _intensityPct;
+                    // heartbeat: one finished slice (only counted for stall detection at full intensity — sleeping is not stalling)
+                    if (worker >= 0 && worker < beats.Length)
+                    {
+                        beats[worker]++;
+                        lastTick[worker] = pct >= 100 ? Environment.TickCount64 : 0;
+                    }
+                    // known-answer check about once a second
+                    if (Environment.TickCount64 >= nextCheck)
+                    {
+                        nextCheck = Environment.TickCount64 + 1000;
+                        System.Threading.Interlocked.Increment(ref _checksRun);
+                        if (useFma && _fmaGolden != null && !SameBits(FmaCheckBlock(), _fmaGolden)) WorkerError(worker);
+                        if (_shaGoldenData != null && _shaGolden != null && !SHA256.HashData(_shaGoldenData).AsSpan().SequenceEqual(_shaGolden)) WorkerError(worker);
+                    }
 
                     // The integer check runs 2 s of every 30 s: it verifies another part of the processor, but it is much lighter
                     // than the vector work — at half of the time (as before) the power and the temperature kept dropping every 20 s.
@@ -215,7 +290,7 @@ namespace SMDWin.Services
                             if (intBufA[i] != intBufB[i]) { mismatch = true; break; }
                         if (mismatch)
                         {
-                            System.Threading.Interlocked.Increment(ref _integrityErrorCount);
+                            WorkerError(worker);
                             // Resynchronize both copies on A (resynchronizing on A is enough: the error has already been recorded and the test
                             // continues, exactly as with the FMA kernel).
                             Array.Copy(intBufA, intBufB, IntKernelBufLen);
@@ -255,7 +330,7 @@ namespace SMDWin.Services
                                 HasRealCorruption(v4) || HasRealCorruption(v5) || HasRealCorruption(v6) || HasRealCorruption(v7) ||
                                 HasRealCorruption(v8) || HasRealCorruption(v9) || HasRealCorruption(v10) || HasRealCorruption(v11))
                             {
-                                System.Threading.Interlocked.Increment(ref _integrityErrorCount);
+                                WorkerError(worker);
                             }
                             v0 = Vector256.Create(1.10f); v1 = Vector256.Create(1.21f);
                             v2 = Vector256.Create(1.32f); v3 = Vector256.Create(1.43f);

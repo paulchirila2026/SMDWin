@@ -17,6 +17,10 @@ namespace SMDWin.Services
         /// <summary>The most frequent throttle reason ("Thermal", "PowerLimit"…), empty if it did not throttle.</summary>
         public string ThrottleReason { get; set; } = "";
         public int IntegrityErrors { get; set; }
+        /// <summary>21.12: the most test threads seen not finishing work at the same time (CPU only).</summary>
+        public int StalledWorkers { get; set; }
+        /// <summary>21.12: known-answer checks run (FMA / SHA-256 compared bit for bit with the cold result).</summary>
+        public long KnownAnswerChecks { get; set; }
     }
 
     /// <summary>A memory test started from the RAM page.</summary>

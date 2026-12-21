@@ -325,11 +325,12 @@ namespace SMDWin.Views
                     {
                         Text = crashes > 0 ? $"⚡{crashes}" : $"{uptime:0.0}h",
                         FontSize = 9,
+                        // 21.12: the hours sit on the green cell — grey at 85 % was lost on it in Dark; full text colour, semibold
                         Foreground = crashes > 0 ? new SolidColorBrush(WpfColor.FromRgb(239, 68, 68))
-                                   : Res("TextSecondaryBrush"),
+                                   : Res("TextPrimaryBrush"),
+                        FontWeight = FontWeights.SemiBold,
                         VerticalAlignment = VerticalAlignment.Bottom,
-                        HorizontalAlignment = HorizontalAlignment.Left,
-                        Opacity = 0.85
+                        HorizontalAlignment = HorizontalAlignment.Left
                     };
                     Grid.SetRow(upTb, 1); cellGrid.Children.Add(upTb);
                 }

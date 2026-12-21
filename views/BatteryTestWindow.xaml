@@ -72,7 +72,7 @@
               <TextBlock x:Name="TxtElapsedLabel" Text="Elapsed" FontSize="{StaticResource FontSizeXS}"
                          Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="TxtElapsed" Text="00:00:00" FontSize="{StaticResource FontSizeTitleLg}" FontWeight="Bold"
-                         Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
+                         Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
             </StackPanel>
           </Border>
           <Border Background="{DynamicResource BgHoverBrush}" CornerRadius="8" Padding="12,6">

@@ -16,6 +16,7 @@ namespace SMDWin.Views
         {
             public DateTime Start = DateTime.Now;
             public float MaxT;
+            public int MaxStalled;
             public double SumT;
             public int N, ThrottledN;
             public int ErrorsAtStart;
@@ -41,6 +42,8 @@ namespace SMDWin.Views
                 if (_cpuRun != null && float.IsFinite(cpuTemp) && cpuTemp > 0)
                 {
                     _cpuRun.MaxT = Math.Max(_cpuRun.MaxT, cpuTemp); _cpuRun.SumT += cpuTemp; _cpuRun.N++;
+                    // 21.12: a worker that stops finishing work while the test runs (frozen thread / core)
+                    if ((DateTime.Now - _cpuRun.Start).TotalSeconds > 10) _cpuRun.MaxStalled = Math.Max(_cpuRun.MaxStalled, CpuStressor.StalledWorkers);
                     if (t?.IsThrottled == true)
                     {
                         _cpuRun.ThrottledN++;
@@ -123,7 +126,12 @@ namespace SMDWin.Views
                     ThrottlePct = gpu ? 0 : (int)Math.Round(100.0 * r.ThrottledN / r.N),
                     ThrottleReason = r.Reasons.Count == 0 ? "" : r.Reasons.OrderByDescending(kv => kv.Value).First().Key,
                     IntegrityErrors = Math.Max(0, (gpu ? GpuStressService.IntegrityErrorCount : CpuStressor.IntegrityErrorCount) - r.ErrorsAtStart),
+                    StalledWorkers = gpu ? 0 : r.MaxStalled,
+                    KnownAnswerChecks = gpu ? 0 : CpuStressor.KnownAnswerChecks,
                 };
+                if (!gpu)
+                    AppLogger.Info("CPU stress record: {0} s · errors {1} (per worker: {2}) · known-answer checks {3} · stalled workers {4}",
+                        sec, rec.IntegrityErrors, string.Join(",", CpuStressor.WorkerErrors), rec.KnownAnswerChecks, rec.StalledWorkers);
                 if (gpu) TestResultStore.SaveGpu(rec); else TestResultStore.SaveCpu(rec);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "EndStressRun"); }
