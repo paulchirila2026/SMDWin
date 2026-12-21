@@ -41,12 +41,47 @@ namespace SMDWin.Views
 {
     public partial class MainWindow
     {
+        /// <summary>21.12: under each test, what it checks (one line each) — written once, translated.</summary>
+        private void FillRamTestInfo()
+        {
+            void Fill(string host, (string Name, string What)[] items)
+            {
+                if (FindName(host) is not StackPanel sp || sp.Children.Count > 0) return;
+                foreach (var (name, what) in items)
+                {
+                    var tb = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = Ui.FontS, Margin = new Thickness(0, 0, 0, 6) };
+                    var n = new System.Windows.Documents.Run(name + "  ") { FontWeight = FontWeights.SemiBold };
+                    n.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextPrimaryBrush");
+                    var w = new System.Windows.Documents.Run(what);
+                    w.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextSecondaryBrush");
+                    tb.Inlines.Add(n); tb.Inlines.Add(w);
+                    sp.Children.Add(tb);
+                }
+            }
+            Fill("RamBasicInfo", new[]
+            {
+                (PT("Bandwidth"), PT("how fast the memory reads and writes")),
+                (PT("Latency"), PT("how long one access waits")),
+                (PT("Integrity"), PT("known values written and read back")),
+                (PT("Walking bit"), PT("each bit on its own — finds stuck or linked bits")),
+            });
+            Fill("RamAdvInfo", new[]
+            {
+                (PT("All basic tests"), PT("as on the left")),
+                (PT("Free memory scan"), PT("all memory Windows can spare, in blocks")),
+                (PT("Several patterns"), PT("own address, random data, moving inversions")),
+                (PT("Retention"), PT("values left alone 30 s, then read again")),
+                (PT("Coverage"), PT("how much of the installed memory was checked")),
+            });
+        }
+
         /// <summary>21.12 (UI refinement): the Diagnostics card header — the state in words (Not tested / Passed / Errors
         /// found / Incomplete) and the last test (date and type), kept between sessions.</summary>
         internal void UpdateRamDiagHeader()
         {
             try
             {
+                FillRamTestInfo();
                 if (FindName("TxtRamDiagState") is not TextBlock st || FindName("TxtRamDiagLast") is not TextBlock last
                     || FindName("RamDiagDot") is not System.Windows.Shapes.Ellipse dot) return;
                 var r = TestResultStore.Load().Ram;

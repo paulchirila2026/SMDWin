@@ -203,9 +203,9 @@
                     </StackPanel>
                   </StackPanel>
                 </DockPanel>
-                <Grid Grid.Row="1" Margin="0,4,0,12" VerticalAlignment="Top">
+                <Grid Grid.Row="1" Margin="0,4,0,14" VerticalAlignment="Stretch">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Border Grid.Column="0" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource CardFootLineBrush}" Padding="14,10,14,10">
                 <StackPanel>
                 
@@ -241,6 +241,8 @@
                           ToolTip="Bandwidth + Latency + Integrity + Walking Bit — a few minutes">Run</ui:Button>
                 </Grid>
                 <ProgressBar x:Name="PbRamBasicSeq" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="0,8,0,0"/>
+                <!-- 21.12: what the test checks, filled from code (translated) — the box no longer stands half empty -->
+                <StackPanel x:Name="RamBasicInfo" Margin="0,12,0,0"/>
                 </StackPanel>
                 </Border>
                 <Border Grid.Column="2" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource CardFootLineBrush}" Padding="14,10,14,10">
@@ -273,6 +275,7 @@
                           ToolTip="Basic tests + full scan of currently free RAM — can take a few minutes, depends on free memory">Run</ui:Button>
                 </Grid>
                 <ProgressBar x:Name="PbRamAdvSeq" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="0,8,0,0"/>
+                <StackPanel x:Name="RamAdvInfo" Margin="0,12,0,0"/>
                 </StackPanel>
                 </Border>
                 <!-- A distinct banner for real warnings (e.g. a skipped scan — not enough free RAM for a safe test) — visually separate

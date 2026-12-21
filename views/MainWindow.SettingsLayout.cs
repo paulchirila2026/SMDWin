@@ -60,7 +60,8 @@ namespace SMDWin.Views
                 if (FindName("SetOverview") is not Grid ov) return;
                 if (!_setBuilt) BuildSettingsCategories(ov);
                 // full width up to 1050, on the left (Stretch with a MaxWidth would centre it)
-                double w = Math.Min(1050, Math.Max(320, content.ActualWidth - ov.Margin.Left - ov.Margin.Right));
+                // 21.12 (Paul, screenshot): the whole width, like the other pages — the 1050 column left a third of the window empty
+                double w = Math.Max(320, content.ActualWidth - ov.Margin.Left - ov.Margin.Right);
                 if (Math.Abs(ov.Width - w) > 0.5 || double.IsNaN(ov.Width)) ov.Width = w;
                 // 21.12 (Modern Studio): the categories are a tab strip on top at every width (no second vertical menu)
                 bool vertical = false;
@@ -92,7 +93,7 @@ namespace SMDWin.Views
             // 21.12 (Modern Studio): one column of at most 1050, on the left — rows of a 1900 px window kept the control far
             // from its label
             ov.HorizontalAlignment = HorizontalAlignment.Left;
-            ov.MaxWidth = 1050;
+            ov.MaxWidth = double.PositiveInfinity;
             if (FindName("SettingsPageContent") is FrameworkElement spcMax) spcMax.MaxWidth = double.PositiveInfinity;
 
             // ── the menu ──
