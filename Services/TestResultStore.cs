@@ -21,6 +21,8 @@ namespace SMDWin.Services
         public int StalledWorkers { get; set; }
         /// <summary>21.12: known-answer checks run (FMA / SHA-256 compared bit for bit with the cold result).</summary>
         public long KnownAnswerChecks { get; set; }
+        /// <summary>21.12: how the test ended (Passed / Failed / ThermalStop / Unavailable = temperature lost).</summary>
+        public SMDWin.Models.TestOutcome Outcome { get; set; } = SMDWin.Models.TestOutcome.Passed;
     }
 
     /// <summary>A memory test started from the RAM page.</summary>

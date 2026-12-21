@@ -1801,6 +1801,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "stress_test_stopped_the_processor_temperature_could_not_be_r": "Test de stress arrêté : la température du processeur n’a pas pu être lue pendant 30 s.",
+    "the_last_stress_test_was_stopped_by_the_temperature_guard_0": "Le dernier test de stress a été arrêté par la protection thermique · {0}",
+    "the_last_stress_test_stopped_the_temperature_could_not_be_re": "Le dernier test de stress s’est arrêté : la température était illisible · {0}",
     "stop_the_stress_test_first": "Arrêtez d’abord le test de stress",
     "core_0_of_1_stop": "Cœur {0} sur {1} · arrêter",
     "stopped_0_of_1_cores_tested": "Arrêté — {0} cœurs testés sur {1}.",

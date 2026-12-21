@@ -1609,6 +1609,9 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "stress_test_stopped_the_processor_temperature_could_not_be_r": "Test de stres oprit: temperatura procesorului nu a putut fi citită 30 s.",
+    "the_last_stress_test_was_stopped_by_the_temperature_guard_0": "Ultimul test de stres a fost oprit de protecția la temperatură · {0}",
+    "the_last_stress_test_stopped_the_temperature_could_not_be_re": "Ultimul test de stres s-a oprit: temperatura nu a putut fi citită · {0}",
     "stop_the_stress_test_first": "Oprește întâi testul de stres",
     "core_0_of_1_stop": "Nucleul {0} din {1} · oprește",
     "stopped_0_of_1_cores_tested": "Oprit — {0} din {1} nuclee testate.",

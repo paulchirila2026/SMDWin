@@ -17,6 +17,7 @@ namespace SMDWin.Views
             public DateTime Start = DateTime.Now;
             public float MaxT;
             public int MaxStalled;
+            public SMDWin.Models.TestOutcome? StopReason;
             public double SumT;
             public int N, ThrottledN;
             public int ErrorsAtStart;
@@ -73,6 +74,7 @@ namespace SMDWin.Views
         // the last temperature safety stop (the self-test does not count a stopped test as a failed one)
         private DateTime _lastThermalStopUtc = DateTime.MinValue;
         private string _lastThermalStopText = "";
+        private int _stressNoTempReads;
 
         private void CheckStressThermalStop(float cpuTemp, float gpuTemp)
         {
@@ -83,6 +85,23 @@ namespace SMDWin.Views
                 var s = SettingsService.Current;
                 float cpuStop = s.TempWarnCpu + StressThermalMarginC;
                 float gpuStop = s.TempWarnGpu + StressThermalMarginC;
+                // 21.12: no processor temperature for 30 s while the stress runs — the guard is blind, so the test stops
+                // (it never runs unwatched); the record says the temperature was lost
+                // only when it WAS read in this run and then got lost: a PC with no temperature sensor at all is not stopped
+                if (_cpuStress.Running && _cpuRun is { N: > 0 } && !(float.IsFinite(cpuTemp) && cpuTemp > 0))
+                {
+                    if (++_stressNoTempReads >= 30)
+                    {
+                        _stressNoTempReads = 0;
+                        AppLogger.Warning("Stress: no CPU temperature for 30 s — stopped");
+                        if (_cpuRun != null) _cpuRun.StopReason = SMDWin.Models.TestOutcome.Unavailable;
+                        try { StopAllStress(); } catch (Exception ex) { AppLogger.Warning(ex, "Telemetry stop"); }
+                        try { StopCpuStress(); } catch (Exception ex) { AppLogger.Warning(ex, "Telemetry stop CPU"); }
+                        ShowToast(PT("Stress test stopped: the processor temperature could not be read for 30 s."), "⚠", 8000, ToastKind.Warning);
+                        return;
+                    }
+                }
+                else _stressNoTempReads = 0;
                 bool cpuHot = float.IsFinite(cpuTemp) && cpuTemp >= cpuStop && cpuTemp < 125;   // above 125 °C = a misread sensor
                 bool gpuHot = float.IsFinite(gpuTemp) && gpuTemp >= gpuStop && gpuTemp < 125;
                 if (!cpuHot && !gpuHot) { _stressHotReads = 0; return; }
@@ -95,6 +114,8 @@ namespace SMDWin.Views
                 AppLogger.Warning("Stress: safety stop, {0} at {1:F0} °C (limit {2:F0} °C + {3:F0})", part, temp, limit, StressThermalMarginC);
                 _lastThermalStopUtc = DateTime.UtcNow;
                 _lastThermalStopText = $"{part} at {temp:F0} °C";
+                if (_cpuRun != null) _cpuRun.StopReason = SMDWin.Models.TestOutcome.ThermalStop;
+                if (_gpuRun != null) _gpuRun.StopReason = SMDWin.Models.TestOutcome.ThermalStop;
                 try { StopCpuStress(); } catch (Exception ex) { AppLogger.Warning(ex, "ThermalStop CPU"); }
                 try { StopGpuStress(); } catch (Exception ex) { AppLogger.Warning(ex, "ThermalStop GPU"); }
                 try { StopAllStress(); } catch (Exception ex) { AppLogger.Warning(ex, "ThermalStop all"); }
@@ -127,6 +148,8 @@ namespace SMDWin.Views
                     ThrottleReason = r.Reasons.Count == 0 ? "" : r.Reasons.OrderByDescending(kv => kv.Value).First().Key,
                     IntegrityErrors = Math.Max(0, (gpu ? GpuStressService.IntegrityErrorCount : CpuStressor.IntegrityErrorCount) - r.ErrorsAtStart),
                     StalledWorkers = gpu ? 0 : r.MaxStalled,
+                    Outcome = r.StopReason ?? ((gpu ? 0 : r.MaxStalled) > 0 || Math.Max(0, (gpu ? GpuStressService.IntegrityErrorCount : CpuStressor.IntegrityErrorCount) - r.ErrorsAtStart) > 0
+                              ? SMDWin.Models.TestOutcome.Failed : SMDWin.Models.TestOutcome.Passed),
                     KnownAnswerChecks = gpu ? 0 : CpuStressor.KnownAnswerChecks,
                 };
                 if (!gpu)

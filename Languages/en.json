@@ -1609,6 +1609,9 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "stress_test_stopped_the_processor_temperature_could_not_be_r": "Stress test stopped: the processor temperature could not be read for 30 s.",
+    "the_last_stress_test_was_stopped_by_the_temperature_guard_0": "The last stress test was stopped by the temperature guard · {0}",
+    "the_last_stress_test_stopped_the_temperature_could_not_be_re": "The last stress test stopped: the temperature could not be read · {0}",
     "stop_the_stress_test_first": "Stop the stress test first",
     "core_0_of_1_stop": "Core {0} of {1} · stop",
     "stopped_0_of_1_cores_tested": "Stopped — {0} of {1} cores tested.",

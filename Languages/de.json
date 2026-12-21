@@ -1801,6 +1801,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "stress_test_stopped_the_processor_temperature_could_not_be_r": "Stresstest gestoppt: die Prozessortemperatur war 30 s lang nicht lesbar.",
+    "the_last_stress_test_was_stopped_by_the_temperature_guard_0": "Der letzte Stresstest wurde vom Temperaturschutz gestoppt · {0}",
+    "the_last_stress_test_stopped_the_temperature_could_not_be_re": "Der letzte Stresstest stoppte: die Temperatur war nicht lesbar · {0}",
     "stop_the_stress_test_first": "Zuerst den Stresstest beenden",
     "core_0_of_1_stop": "Kern {0} von {1} · stoppen",
     "stopped_0_of_1_cores_tested": "Gestoppt — {0} von {1} Kernen getestet.",

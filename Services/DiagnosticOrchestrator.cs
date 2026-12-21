@@ -1367,6 +1367,8 @@ namespace SMDWin.Services
             AddStressDetails(r, t);
             string when = Tx("{0} test on {1}", Dur(t.DurationSec), TestAge(t.When));
             if (t.IntegrityErrors > 0) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("{0} calculation errors under load · {1}", t.IntegrityErrors, when); }
+            else if (t.Outcome == SMDWin.Models.TestOutcome.ThermalStop) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("The last stress test was stopped by the temperature guard · {0}", when); }
+            else if (t.Outcome == SMDWin.Models.TestOutcome.Unavailable) { r.Severity = DiagnosticSeverity.Warning; r.Summary = Tx("The last stress test stopped: the temperature could not be read · {0}", when); }
             else if (t.StalledWorkers > 0) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("{0} test threads stopped working under load — the processor or the system froze · {1}", t.StalledWorkers, when); }
             // 21.12: the limit is this processor's own TjMax (from the hardware database; 100 °C when unknown), not a fixed 95 °C.
             // Processors built to run at their limit (TjMax under 100 °C, e.g. Ryzen 7000 at 95 °C) only get a warning there.
