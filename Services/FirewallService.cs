@@ -34,7 +34,21 @@ namespace SMDWin.Services
         }
 
         /// <summary>Everything that decides what the rule does: two rules with the same key are exact duplicates.</summary>
-        public string DuplicateKey => string.Join("|", Name, AppPath.ToLowerInvariant(), Direction, Action, Protocol, LocalPorts, RemotePorts, Profile, Enabled ? "1" : "0");
+        // 21.12: every condition of the rule — two rules alike in name / program / ports but different in addresses, service,
+        // network type, app package, ICMP type or edge traversal do different jobs and are NOT duplicates
+        public string LocalAddress   { get; set; } = "";
+        public string RemoteAddress  { get; set; } = "";
+        public string Service        { get; set; } = "";
+        public string InterfaceType  { get; set; } = "";
+        public string Package        { get; set; } = "";
+        public string IcmpType       { get; set; } = "";
+        public string EdgeTraversal  { get; set; } = "";
+        public string Owner          { get; set; } = "";
+        /// <summary>False when one of the conditions could not be read — such a rule is never offered as a duplicate.</summary>
+        public bool   FullyRead      { get; set; }
+        public string DuplicateKey => string.Join("|", Name, AppPath.ToLowerInvariant(), Direction, Action, Protocol, LocalPorts, RemotePorts, Profile,
+                                                  Enabled ? "1" : "0", LocalAddress, RemoteAddress, Service.ToLowerInvariant(), InterfaceType,
+                                                  Package, IcmpType, EdgeTraversal, Owner);
 
         // ── grouping by program (Firewall page) ──
         /// <summary>The program's full path, or the rule name for rules without a program (services, ports).</summary>
@@ -87,13 +101,22 @@ namespace SMDWin.Services
                     $rules = Get-NetFirewallRule
                     $ports = Get-NetFirewallPortFilter
                     $apps  = Get-NetFirewallApplicationFilter
+                    $addrs = Get-NetFirewallAddressFilter
+                    $svcs  = Get-NetFirewallServiceFilter
+                    $ifts  = Get-NetFirewallInterfaceTypeFilter
                     $portById = @{}
                     foreach ($p in $ports) { $portById[$p.InstanceID] = $p }
                     $appById = @{}
                     foreach ($a in $apps) { $appById[$a.InstanceID] = $a }
+                    $addrById = @{}; foreach ($x in $addrs) { $addrById[$x.InstanceID] = $x }
+                    $svcById  = @{}; foreach ($x in $svcs)  { $svcById[$x.InstanceID]  = $x }
+                    $iftById  = @{}; foreach ($x in $ifts)  { $iftById[$x.InstanceID]  = $x }
                     $out = foreach ($r in $rules) {
                         $p = $portById[$r.InstanceID]
                         $a = $appById[$r.InstanceID]
+                        $ad = $addrById[$r.InstanceID]
+                        $sv = $svcById[$r.InstanceID]
+                        $it = $iftById[$r.InstanceID]
                         [PSCustomObject]@{
                             Name        = $r.DisplayName
                             Id          = $r.Name
@@ -105,6 +128,14 @@ namespace SMDWin.Services
                             LocalPort   = if ($p) { ($p.LocalPort  -join ',') } else { '' }
                             RemotePort  = if ($p) { ($p.RemotePort -join ',') } else { '' }
                             AppPath     = if ($a) { $a.Program } else { '' }
+                            Package     = if ($a) { [string]$a.Package } else { '' }
+                            LocalAddr   = if ($ad) { ($ad.LocalAddress -join ',') } else { $null }
+                            RemoteAddr  = if ($ad) { ($ad.RemoteAddress -join ',') } else { $null }
+                            Service     = if ($sv) { [string]$sv.Service } else { $null }
+                            IfType      = if ($it) { [string]$it.InterfaceType } else { $null }
+                            Icmp        = if ($p) { ($p.IcmpType -join ',') } else { '' }
+                            Edge        = [string]$r.EdgeTraversalPolicy
+                            Owner       = [string]$r.Owner
                         }
                     }
                     $out | ConvertTo-Json -Compress -Depth 3
@@ -190,6 +221,18 @@ namespace SMDWin.Services
                         RemotePorts = S(e, "RemotePort"),
                         Profile     = S(e, "Profile"),
                         AppPath     = appPath,
+                        LocalAddress  = S(e, "LocalAddr"),
+                        RemoteAddress = S(e, "RemoteAddr"),
+                        Service       = S(e, "Service"),
+                        InterfaceType = S(e, "IfType"),
+                        Package       = S(e, "Package"),
+                        IcmpType      = S(e, "Icmp"),
+                        EdgeTraversal = S(e, "Edge"),
+                        Owner         = S(e, "Owner"),
+                        // the address, service and network-type filters must all have been read (null = not read)
+                        FullyRead     = e.TryGetProperty("LocalAddr", out var la) && la.ValueKind == System.Text.Json.JsonValueKind.String
+                                        && e.TryGetProperty("Service", out var sv) && sv.ValueKind == System.Text.Json.JsonValueKind.String
+                                        && e.TryGetProperty("IfType", out var it) && it.ValueKind == System.Text.Json.JsonValueKind.String,
                     };
                     if (!string.IsNullOrEmpty(appPath) && !appPath.Equals("System", StringComparison.OrdinalIgnoreCase))
                     {
@@ -204,6 +247,30 @@ namespace SMDWin.Services
         }
 
 
+        /// <summary>The backup made before the last removal (empty if none).</summary>
+        public static string LastBackupPath { get; private set; } = "";
+
+        /// <summary>Exports the firewall policy to Data\FirewallBackups\firewall-yyyyMMdd-HHmmss.wfw. Empty string on failure.</summary>
+        public static string BackupPolicy()
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(AppContext.BaseDirectory, "Data", "FirewallBackups");
+                System.IO.Directory.CreateDirectory(dir);
+                string file = System.IO.Path.Combine(dir, $"firewall-{DateTime.Now:yyyyMMdd-HHmmss}.wfw");
+                var psi = new ProcessStartInfo("netsh.exe", $"advfirewall export \"{file}\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                using var p = Process.Start(psi);
+                if (p == null) return "";
+                _ = p.StandardOutput.ReadToEnd();
+                if (!p.WaitForExit(30000)) { try { p.Kill(); } catch { } return ""; }
+                bool ok = p.ExitCode == 0 && System.IO.File.Exists(file) && new System.IO.FileInfo(file).Length > 0;
+                AppLogger.Info("Firewall backup {0}: {1}", ok ? "saved" : "FAILED", file);
+                return ok ? file : "";
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "Firewall backup"); return ""; }
+        }
+
         /// <summary>Removes the rules with these Windows ids (Remove-NetFirewallRule -Name). Returns how many are gone afterwards.
         /// Used for exact duplicates only: one copy of each rule always stays.</summary>
         public async Task<int> RemoveRulesByIdAsync(IReadOnlyCollection<string> ids)
@@ -213,6 +280,10 @@ namespace SMDWin.Services
             return await Task.Run(() =>
             {
                 int removed = 0;
+                // 21.12: the whole firewall policy is exported first (netsh advfirewall export, a .wfw file Windows can import back
+                // with "netsh advfirewall import" or the Firewall console) — no backup, no deletion
+                LastBackupPath = BackupPolicy();
+                if (LastBackupPath.Length == 0) { AppLogger.Warning("Firewall: backup failed — no rule was removed"); return 0; }
                 try
                 {
                     // in batches, so the command line stays short; single quotes doubled inside the PowerShell string

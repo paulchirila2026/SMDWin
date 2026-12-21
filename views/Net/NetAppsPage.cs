@@ -330,7 +330,10 @@ namespace SMDWin.Views.Net
                 {
                     ProcessName = top.ProcessName, ProcessPath = top.ProcessPath, Pid = top.Pid,
                     Instances = rows.Select(e => e.Pid).Distinct().Count(),
-                    Protocol = string.Join("+", rows.Select(e => e.Protocol).Distinct()),
+                    // 21.12: rows can already be grouped ("UDP+TCP"): split into single protocols before Distinct, sorted — not
+                    // "UDP, TCP, TCP, UDP"
+                    Protocol = string.Join("+", rows.SelectMany(e => (e.Protocol ?? "").Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.Ordinal)),
                     LocalEndpoint = top.LocalEndpoint,
                     RemoteEndpoint = remotes > 1 ? $"{top.RemoteEndpoint} (+{remotes - 1})" : top.RemoteEndpoint,
                     State = rows.Any(e => e.State == "ESTABLISHED") ? "ESTABLISHED" : top.State,

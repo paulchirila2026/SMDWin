@@ -49,10 +49,28 @@ namespace SMDWin.Services
             public long   ErrorCount;
             public string StatusText  = "";
             public bool   IsFinished;
-            public bool   Passed => IsFinished && ErrorCount == 0;
+            /// <summary>21.12: the run did not cover what it planned (stopped by the user, or memory ran out) — never a pass,
+            /// whatever the error count. The errors found before the stop are kept.</summary>
+            public bool   Incomplete;
+            /// <summary>How much memory was really verified (GB) and what share of the installed memory that is.</summary>
+            public double VerifiedGB;
+            public double CoveragePct;
+            public bool   Passed => IsFinished && !Incomplete && ErrorCount == 0;
             /// <summary>Set ONLY when a sector has just finished — the UI adds it to the sector map (WrapPanel of coloured squares)
             /// without keeping a separate history.</summary>
             public ChunkResult? FinishedChunk;
+        }
+
+        /// <summary>The share of the installed memory that a test covered (Windows itself and the programs keep the rest).</summary>
+        public static double Coverage(double testedMB)
+        {
+            try
+            {
+                var ms = new MEMORYSTATUSEX { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MEMORYSTATUSEX>() };
+                if (GlobalMemoryStatusEx(ref ms) && ms.ullTotalPhys > 0) return Math.Min(100, testedMB * 1048576.0 * 100 / ms.ullTotalPhys);
+            }
+            catch { }
+            return 0;
         }
 
         /// <summary>How many MB are free NOW according to Windows (not the .NET GC — GlobalMemoryStatusEx reflects real physical
@@ -127,10 +145,12 @@ namespace SMDWin.Services
                         {
                             ChunkIndex = chunk, TotalChunks = totalChunks,
                             TargetTotalMB = (int)targetMB, ErrorCount = totalErrors,
-                            IsFinished = true,
+                            IsFinished = true, Incomplete = true,
+                            VerifiedGB = chunk * ChunkSizeMB / 1024.0, CoveragePct = Coverage(chunk * (double)ChunkSizeMB),
                             StatusText = string.Format(
                                 LanguageService.Get("Ram", "FullScanOom", "⚠ Insufficient memory at sector {0}/{1} — scan stopped, {2} sector(s) verified OK."),
                                 chunk + 1, totalChunks, chunk)
+                                + (totalErrors > 0 ? "  " + string.Format(LanguageService.Get("Ram", "FullScanErrorsSoFar", "Errors found before the stop: {0}"), totalErrors) : "")
                         });
                         return;
                     }
@@ -221,18 +241,22 @@ namespace SMDWin.Services
                 }
 
                 bool cancelled = ct.IsCancellationRequested;
-                double gbTested = totalChunks * ChunkSizeMB / 1024.0;
+                // the sectors really finished (a stop leaves the list short), not the planned number
+                int done = liveBuffers.Count;
+                double gbTested = done * ChunkSizeMB / 1024.0;
                 progress.Report(new FullScanProgress
                 {
-                    ChunkIndex = totalChunks, TotalChunks = totalChunks,
+                    ChunkIndex = done, TotalChunks = totalChunks,
                     TargetTotalMB = (int)targetMB,
-                    PercentDone = 100,
-                    ErrorCount = cancelled ? 0 : totalErrors,
-                    IsFinished = true,
+                    PercentDone = cancelled ? done * 60.0 / totalChunks : 100,
+                    ErrorCount = totalErrors,   // 21.12: errors found before a stop are kept (they were reset to 0)
+                    IsFinished = true, Incomplete = cancelled,
+                    VerifiedGB = gbTested, CoveragePct = Coverage(done * (double)ChunkSizeMB),
                     StatusText = cancelled
-                        ? LanguageService.Get("Ram", "FullScanCancelled", "⚪ Scan cancelled")
+                        ? LanguageService.Get("Ram", "FullScanCancelled", "⚪ Scan cancelled") + " — " + string.Format(LanguageService.Get("Ram", "FullScanVerifiedSoFar", "{0} GB verified, {1} error(s)"), $"{gbTested:F1}", totalErrors)
                         : totalErrors == 0
                             ? string.Format(LanguageService.Get("Ram", "FullScanPassedFmt", "✅ PASSED — {0} GB verified, 0 errors"), $"{gbTested:F1}")
+                              + "  " + string.Format(LanguageService.Get("Ram", "FullScanCoverage", "(about {0}% of the installed memory — the rest is used by Windows and programs)"), Coverage(done * (double)ChunkSizeMB).ToString("0"))
                             : string.Format(LanguageService.Get("Ram", "FullScanFailedFmt", "❌ FAILED — {0} error(s) in {1} GB tested"), totalErrors, $"{gbTested:F1}")
                 });
             }, ct);

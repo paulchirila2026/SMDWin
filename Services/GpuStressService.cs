@@ -42,6 +42,11 @@ namespace SMDWin.Services
 
         /// <summary>True if the GPU driver was reset (TDR / device removed) during the last run.</summary>
         public bool DriverResetDetected { get; private set; }
+        /// <summary>21.12: the test ran on WARP (Windows' software renderer, on the processor) — it did not test the graphics
+        /// card, so it can never be a "stable GPU" result.</summary>
+        public bool UsedSoftwareRenderer { get; private set; }
+        /// <summary>Compute dispatches really sent in the last second (only frames where the compute pass ran).</summary>
+        public long ComputeDispatchesLastSecond { get; private set; }
 
         private static void ReleasePriorityOnce(RunState run)
         {
@@ -246,6 +251,7 @@ namespace SMDWin.Services
                         device = new D3D11Device(DriverType.Warp, DeviceCreationFlags.None);
                         StatusText = "Running (WARP — driver issue)";
                         usedWarp   = true;
+                        UsedSoftwareRenderer = true;
                     }
                     preferredAdapter = null;
                 }
@@ -433,11 +439,13 @@ namespace SMDWin.Services
                 // one dispatch = 16 M threads, each with 8 independent chains of 4-wide multiply-adds (the units never wait for the
                 // previous result) and a read + write in the big buffer. It starts with one dispatch + one draw per frame and the work
                 // per frame doubles while frames are short — slow cards stay far from the 2 s limit after which Windows resets the driver.
-                int dispatchGroups   = onWarp ? 512 : 65536;
+                // 21.12: Direct3D 11 allows at most 65,535 thread groups per dimension (D3D11_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION)
+                // — 65,536 was over the limit, so the compute pass could be dropped while the card still looked busy from drawing
+                int dispatchGroups   = onWarp ? 512 : 65535;
                 int dispatchesPerFrm = 1;
                 int maxPerFrame      = sharedMemoryGpu ? 2 : 64;
 
-                long count = 0;
+                long count = 0, computeCount = 0;
                 var  timer = DateTime.UtcNow;
                 int  frame = 0, framesThisSecond = 0;
                 var  verifyTimer = System.Diagnostics.Stopwatch.StartNew();
@@ -460,6 +468,7 @@ namespace SMDWin.Services
                             {
                                 if (run.StopRequested) goto stressLoopExit;
                                 ctx.Dispatch(dispatchGroups, 1, 1);
+                                computeCount++;   // only dispatches really sent count as compute work
                             }
                             ctx.ComputeShader.Set(null);
                             ctx.ComputeShader.SetUnorderedAccessView(0, null);
@@ -516,8 +525,11 @@ namespace SMDWin.Services
                     var now = DateTime.UtcNow;
                     if ((now - timer).TotalSeconds >= 1.0)
                     {
-                        DispatchHz = count;
-                        count = 0;
+                        // per second of the real window (the window is ≥ 1 s, not exactly 1 s)
+                        double secs = Math.Max(1.0, (now - timer).TotalSeconds);
+                        DispatchHz = (long)(count / secs);
+                        ComputeDispatchesLastSecond = (long)(computeCount / secs);
+                        count = 0; computeCount = 0;
                         timer = now;
                         // frames are too short (fast card): more work is put into one frame until a frame takes ~25-50 ms.
                         // Still well under the 2 s limit after which Windows resets the driver.

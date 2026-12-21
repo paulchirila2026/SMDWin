@@ -834,9 +834,11 @@ namespace SMDWin.Services
                     int unknown = disks.Count - judged.Count;
                     if (judged.Count == 0)
                     {
+                        // 21.12: no data is "not checked", not "fine" — it is left out of the OK count
                         result.Severity = DiagnosticSeverity.Ok;
-                        result.Success = true;
-                        result.Summary = Tx("No disk reports health data (SMART) here");
+                        result.Success = false;
+                        result.Details["NotTested"] = "1";
+                        result.Summary = Tx("Could not check — no disk reports health data (SMART) here");
                     }
                     else
                     {
@@ -1149,9 +1151,11 @@ namespace SMDWin.Services
                 catch (Exception ex)
                 {
                     AppLogger.Debug($"RunHardwareErrorsPhaseAsync: {ex.Message}");
+                    // 21.12: a log that could not be read proves nothing — "not checked", never "no errors"
                     result.Severity = DiagnosticSeverity.Ok;
-                    result.Success = true;
-                    result.Summary = Tx("No hardware errors in the last 30 days");
+                    result.Success = false;
+                    result.Details["NotTested"] = "1";
+                    result.Summary = Tx("Could not read the hardware error log (WHEA)");
                 }
             }, ct);
             PhaseProgress?.Invoke(DiagnosticPhase.HardwareErrors, 1.0);
@@ -1448,7 +1452,7 @@ namespace SMDWin.Services
             using var gpu = new GpuStressService();
             gpu.Start();
             var sw = Stopwatch.StartNew();
-            long maxDispatchHz = 0;
+            long maxDispatchHz = 0, maxCompute = 0;
             try
             {
                 while (sw.Elapsed.TotalSeconds < seconds)
@@ -1456,23 +1460,37 @@ namespace SMDWin.Services
                     ct.ThrowIfCancellationRequested();
                     await Task.Delay(250, ct);
                     if (gpu.DispatchHz > maxDispatchHz) maxDispatchHz = gpu.DispatchHz;
+                    if (gpu.ComputeDispatchesLastSecond > maxCompute) maxCompute = gpu.ComputeDispatchesLastSecond;
                     PhaseProgress?.Invoke(DiagnosticPhase.Gpu, Math.Min(1.0, sw.Elapsed.TotalSeconds / seconds));
                 }
             }
             finally { gpu.Stop(); }
 
+            // 21.12: "stable" needs proof — compute work really sent, on the real card (not WARP), no wrong results, no reset
             bool hadError = !string.IsNullOrEmpty(gpu.LastError);
-            bool ranAtAll = maxDispatchHz > 0;
+            bool ranAtAll = maxCompute > 0;
+            int wrong = GpuStressService.IntegrityErrorCount;
+            bool software = gpu.UsedSoftwareRenderer;
             var result = new DiagnosticPhaseResult
             {
                 Phase = DiagnosticPhase.Gpu,
-                Success = !hadError && ranAtAll,
-                Summary = hadError
-                    ? Tx("GPU stress failed: {0}", gpu.LastError)
+                Success = !hadError && ranAtAll && wrong == 0 && !software && !gpu.DriverResetDetected,
+                Severity = software || !ranAtAll ? DiagnosticSeverity.Warning
+                         : hadError || wrong > 0 || gpu.DriverResetDetected ? DiagnosticSeverity.Critical : DiagnosticSeverity.Ok,
+                Summary = software
+                    ? Tx("Hardware GPU test unavailable — only Windows' software renderer could run (the graphics card was not tested)")
+                    : gpu.DriverResetDetected
+                        ? Tx("The graphics driver was reset during the test (TDR) — the card or its driver is not stable")
+                    : wrong > 0
+                        ? Tx("The graphics card returned {0} wrong results — not stable under load", wrong)
+                    : hadError
+                        ? Tx("GPU stress failed: {0}", gpu.LastError)
                     : !ranAtAll
                         ? Tx("GPU stress did not report any compute activity — driver or adapter issue")
-                        : Tx("GPU compute stable — {0}s D3D11 compute shader stress, no errors", seconds),
+                        : Tx("GPU compute stable — {0}s D3D11 compute shader stress, results checked, no errors", seconds),
             };
+            result.Details["IntegrityErrors"] = wrong.ToString();
+            result.Details["SoftwareRenderer"] = software ? "yes" : "no";
             result.Details["DurationSec"] = seconds.ToString();
             result.Details["MaxDispatchHz"] = maxDispatchHz.ToString();
             return result;

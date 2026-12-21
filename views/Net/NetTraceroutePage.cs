@@ -316,8 +316,16 @@ namespace SMDWin.Views.Net
             string verdict = last?.Ms is double ms && ms > 150 ? MainWindow.PT("The route is slow.") : MainWindow.PT("The route is fine.");
             if (jump is { } j && j.Delta >= 15)
             {
+                // 21.12: a jump counts only when it PERSISTS to the destination. A router that answers this test slowly but passes
+                // traffic on fast (its later hops and the destination are quicker) is just slow to reply, not a delay on the route.
                 var to = hops.FirstOrDefault(h => h.Hop == j.To);
-                verdict += " " + MainWindow.PT("Most of the delay is added at hop {0} ({1}, +{2} ms).", j.To, to?.Role ?? "", j.Delta.ToString("0"));
+                double destMs = last?.Ms ?? 0;
+                var after = hops.Where(h => h.Hop > j.To && h.Ms is double).Select(h => h.Ms!.Value).ToList();
+                bool persists = to?.Ms is double atJump && destMs >= atJump * 0.8 && (after.Count == 0 || after.Min() >= atJump * 0.7);
+                if (persists)
+                    verdict += " " + MainWindow.PT("Most of the delay is added at hop {0} ({1}, +{2} ms).", j.To, to?.Role ?? "", j.Delta.ToString("0"));
+                else
+                    verdict += " " + MainWindow.PT("Hop {0} answers slowly, but the hops after it are faster — that router only replies slowly to this test; it does not slow the route.", j.To);
             }
             return verdict;
         }

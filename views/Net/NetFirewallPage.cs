@@ -266,7 +266,7 @@ namespace SMDWin.Views.Net
 
         /// <summary>The copies to remove: in each set of identical rules all but the first.</summary>
         private static List<FirewallRule> FindDuplicates(IEnumerable<FirewallRule> rules) =>
-            rules.Where(r => !string.IsNullOrEmpty(r.Id))
+            rules.Where(r => !string.IsNullOrEmpty(r.Id) && r.FullyRead)   // 21.12: a rule not read in full is never a duplicate
                  .GroupBy(r => r.DuplicateKey)
                  .Where(g => g.Count() > 1)
                  .SelectMany(g => g.Skip(1))
@@ -560,7 +560,12 @@ namespace SMDWin.Views.Net
             {
                 int removed = await _firewallSvc.RemoveRulesByIdAsync(list.Select(r => r.Id).ToList());
                 if (removed == 0)
-                    NetWindowHelper.ShowInfo(MainWindow.PT("The duplicates could not be deleted — administrator rights are needed."), "Firewall", this);
+                    NetWindowHelper.ShowInfo(FirewallService.LastBackupPath.Length == 0
+                        ? MainWindow.PT("No rule was deleted: the firewall backup could not be made first (administrator rights are needed).")
+                        : MainWindow.PT("The duplicates could not be deleted — administrator rights are needed."), "Firewall", this);
+                else
+                    NetWindowHelper.ShowInfo(MainWindow.PT("{0} duplicate rules deleted. A backup of the whole firewall was saved first: {1} — it can be restored with: netsh advfirewall import \"{1}\"",
+                        removed, FirewallService.LastBackupPath), "Firewall", this);
                 LoadFirewallRules_Click(this, new RoutedEventArgs());
             }
             finally { _btnDupes.IsEnabled = true; }

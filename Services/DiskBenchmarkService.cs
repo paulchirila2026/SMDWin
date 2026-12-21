@@ -51,6 +51,11 @@ namespace SMDWin.Services
         public double WriteMaxMBps  => WritePassMBps.Count > 0 ? WritePassMBps.Max() : 0;
         public double ReadMinMBps   => ReadPassMBps.Count  > 0 ? ReadPassMBps.Min()  : 0;
         public double ReadMaxMBps   => ReadPassMBps.Count  > 0 ? ReadPassMBps.Max()  : 0;
+        /// <summary>21.12: the passes disagree a lot (the slowest under half of the fastest, ignoring the first write pass):
+        /// the average hides it (359 and 5 MB/s showed "182 MB/s"). The result is shown with its range and a note to repeat.</summary>
+        public bool WriteUnstable => Unstable(WritePassMBps.Count > 1 ? WritePassMBps.Skip(1).ToList() : WritePassMBps);
+        public bool ReadUnstable  => Unstable(ReadPassMBps.Count > 1 ? ReadPassMBps.Skip(1).ToList() : ReadPassMBps);
+        private static bool Unstable(List<double> v) => v.Count >= 2 && v.Max() > 0 && v.Min() < v.Max() * 0.5;
 
         // 4K Random
         public long   ReadIOPS      { get; set; }

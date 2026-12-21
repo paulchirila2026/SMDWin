@@ -1628,6 +1628,7 @@ namespace SMDWin.Views
             AppLogger.Info("Benchmark page: started");
             int errors = 0;
             bool cancelled = false;
+            string? runError = null;
             try
             {
                 // ── processor ─────────────────────────────────────────────────────────────────────────────────────
@@ -1816,10 +1817,12 @@ namespace SMDWin.Views
                 if (!string.IsNullOrEmpty(dr.CacheWarning)) rec.Details.Add("Storage warning: " + dr.CacheWarning);
                 if (!string.IsNullOrEmpty(dr.ErrorWarning)) rec.Details.Add("Storage errors: " + dr.ErrorWarning);
                 if (dr.FailedOps > 0) rec.Details.Add($"Storage failed operations (not counted): {dr.FailedOps}");
+                rec.Details.Add($"Storage passes: write {string.Join(" / ", dr.WritePassMBps.Select(v => v.ToString("F0")))} MB/s · read {string.Join(" / ", dr.ReadPassMBps.Select(v => v.ToString("F0")))} MB/s"
+                                + (dr.WriteUnstable || dr.ReadUnstable ? " — UNSTABLE between passes" : ""));
                 if (!string.IsNullOrEmpty(dr.WriteWarning)) rec.Details.Add("Storage warning: " + dr.WriteWarning);
             }
             catch (OperationCanceledException) { cancelled = true; }
-            catch (Exception ex) { AppLogger.Warning(ex, "Benchmark page run"); }
+            catch (Exception ex) { AppLogger.Warning(ex, "Benchmark page run"); runError = ex.Message; }
             finally
             {
                 BenchTurboRestore();
@@ -1830,7 +1833,17 @@ namespace SMDWin.Views
                 SetNavTaskBadge("TaskBadgeBench", false);
                 _benchStep = -1;
                 var took = _benchClock?.Elapsed ?? TimeSpan.Zero;
-                _benchDoneText = cancelled ? PT("Test stopped") : PT("Test finished in {0}", $"{(int)took.TotalMinutes}:{took.Seconds:00}");
+                // 21.12: one explicit outcome. A part that gave no mark (it failed or was skipped) makes the run PARTIAL — the
+                // general mark of the parts that ran is not a full result; an exception makes it FAILED.
+                int missing = _benchComps.Count(c => c.Mark == null);
+                string outcome = cancelled ? "Cancelled" : runError != null ? "Failed" : missing > 0 ? "Partial" : "Completed";
+                _benchDoneText = outcome switch
+                {
+                    "Cancelled" => PT("Test stopped"),
+                    "Failed"    => PT("Test failed — {0}", runError ?? ""),
+                    "Partial"   => PT("Test finished in {0} — partial: {1} of 4 parts gave no result", $"{(int)took.TotalMinutes}:{took.Seconds:00}", missing),
+                    _           => PT("Test finished in {0}", $"{(int)took.TotalMinutes}:{took.Seconds:00}"),
+                };
                 // the chips of the final banner: highest temperatures, slowed down from heat or not, problems
                 _benchDoneChips.Clear();
                 if (_benchMaxCpuTemp > 0) _benchDoneChips.Add((PT("Processor max {0} °C", _benchMaxCpuTemp.ToString("0")), null));
@@ -1855,6 +1868,7 @@ namespace SMDWin.Views
                 {
                     _benchRec.General = BenchmarkScore.Mean(_benchComps.Select(c => c.Mark));
                     _benchRec.Cancelled = cancelled;
+                    _benchRec.Outcome = outcome;
                     _benchRec.CalcErrors = errors;
                     _benchRec.Took = took;
                     _benchRec.Notes = $"Highest temperatures: CPU {(_benchMaxCpuTemp > 0 ? $"{_benchMaxCpuTemp:0} °C" : "not read")} · GPU {(_benchMaxGpuTemp > 0 ? $"{_benchMaxGpuTemp:0} °C" : "no sensor of its own (integrated graphics read through the processor)")} · CPU clock in the processor step {_benchCpuMhzMinLate:0}–{_benchCpuMhzMax:0} MHz · slowed down: {(slowed ? "yes" : "no")} · drive {_benchDrive}";
@@ -1870,7 +1884,7 @@ namespace SMDWin.Views
                     ("Took",      took.ToString(@"m\:ss")), ("Cancelled", cancelled), ("Calc errors", errors));
                 _benchCts?.Dispose(); _benchCts = null;
                 RefreshBenchmarkView();
-                if (!cancelled) Fx.Done(this, _benchDoneText, problems: errors > 0);
+                if (outcome == "Completed") Fx.Done(this, _benchDoneText, problems: errors > 0);
             }
         }
     }

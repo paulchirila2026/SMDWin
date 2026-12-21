@@ -35,6 +35,7 @@ namespace SMDWin.Services
         {
             public string Report = "";
             public int WarnCount;
+            public int SystemFindings;   // findings about the computer (◆), not counted against the app
             public int FailCount;
             public int HwDbKnownCount;
             public int HwDbTotalCount;
@@ -65,6 +66,10 @@ namespace SMDWin.Services
             void Ok(string label, string detail = "") => Log($"  ✔ {label}" + (detail.Length > 0 ? $"  —  {detail}" : ""));
             void Warn(string label, string detail = "") { warnCount++; Log($"  ⚠ {label}" + (detail.Length > 0 ? $"  —  {detail}" : "")); }
             void Fail(string label, string detail = "") { failCount++; Log($"  ✘ {label}" + (detail.Length > 0 ? $"  —  {detail}" : "")); }
+            // 21.12: a finding about THIS computer (low disk space, old Windows, missing driver…), not about SMD Win — written
+            // with ◆, kept out of the app's warning count and its readiness score
+            int sysCount = 0;
+            void Sys(string label, string detail = "") { sysCount++; Log($"  ◆ System: {label}" + (detail.Length > 0 ? $"  —  {detail}" : "")); }
 
             void Expect(string label, double actual, double expected, double tolerance, string unit = "")
             {
@@ -104,7 +109,7 @@ namespace SMDWin.Services
                 using var id = System.Security.Principal.WindowsIdentity.GetCurrent();
                 bool isAdmin = new System.Security.Principal.WindowsPrincipal(id)
                     .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-                if (isAdmin) Ok("Admin", "Elevated"); else Warn("Admin", "Running without elevation — some features (SMART, driver install) may be missing data");
+                if (isAdmin) Ok("Admin", "Elevated"); else Sys("Admin", "Running without elevation — some features (SMART, driver install) may be missing data");
             }
             catch (Exception ex) { Fail("Admin check failed", ex.Message); }
 
@@ -140,7 +145,7 @@ namespace SMDWin.Services
             try
             {
                 bool pawnIo = PawnIOService.IsInstalled();
-                if (pawnIo) Ok("PawnIO driver", "installed"); else Warn("PawnIO driver", "NOT installed — CPU/GPU sensors may be missing data");
+                if (pawnIo) Ok("PawnIO driver", "installed"); else Sys("PawnIO driver", "NOT installed — CPU/GPU sensors may be missing data");
             }
             catch (Exception ex) { Fail("PawnIOService.IsInstalled() threw an exception", ex.Message); }
 
@@ -150,7 +155,7 @@ namespace SMDWin.Services
                 if (missing.Count == 0) Ok("Missing devices (Device Manager)", "none");
                 else
                 {
-                    Warn($"Missing/errored devices: {missing.Count}");
+                    Sys($"Missing/errored devices: {missing.Count}");
                     foreach (var d in missing.Take(15))
                     {
                         bool looksUsb = d.DeviceClass?.Contains("USB", StringComparison.OrdinalIgnoreCase) == true;
@@ -167,7 +172,7 @@ namespace SMDWin.Services
             {
                 var unsigned = await driverSvc.GetUnsignedDriversAsync().WaitAsync(TimeSpan.FromSeconds(15), ct);
                 if (unsigned.Count == 0) Ok("Unsigned drivers", "none");
-                else Warn($"Unsigned drivers found: {unsigned.Count}", string.Join(", ", unsigned.Take(5).Select(d => d.DisplayName)));
+                else Sys($"Unsigned drivers found: {unsigned.Count}", string.Join(", ", unsigned.Take(5).Select(d => d.DisplayName)));
             }
             catch (Exception ex) { Fail("GetUnsignedDriversAsync threw an exception", ex.Message); }
 
@@ -233,7 +238,7 @@ namespace SMDWin.Services
                     {
                         Log($"      - #{d.DiskIndex} {d.Model,-30} {d.TypeText}{(d.UsbLinkText.Length > 0 ? " · " + d.UsbLinkText : "")}" +
                             $"   [kind {d.Kind}, bus {d.Bus}, form {(d.FormFactor.Length > 0 ? d.FormFactor : "?")}, rpm {d.RotationRpm}]");
-                        if (d.UsbSlowLink) Warn($"{d.Model}: USB 3 device running at {d.UsbConnected} — USB 2 port, cable or hub");
+                        if (d.UsbSlowLink) Sys($"{d.Model}: USB 3 device running at {d.UsbConnected} — USB 2 port, cable or hub");
                     }
                 }
             }
@@ -249,8 +254,8 @@ namespace SMDWin.Services
                 double freePct = 100.0 * driveInfo.AvailableFreeSpace / driveInfo.TotalSize;
                 string detail = $"{freeGB:F1} GB free / {totalGB:F0} GB ({freePct:F0}%)";
                 // a large disk with lots of free GB is fine even under 10 % (2 TB at 8 % = 160 GB free)
-                if (freePct < 10 && freeGB < 40) Warn($"System drive ({sysDrive}) low on space", $"{detail} — under 10% free can cause Windows Update failures, pagefile issues, and general slowdowns");
-                else if (freePct < 15 && freeGB < 40) Warn($"System drive ({sysDrive}) getting full", $"{detail} — under the commonly recommended 15% free threshold");
+                if (freePct < 10 && freeGB < 40) Sys($"System drive ({sysDrive}) low on space", $"{detail} — under 10% free can cause Windows Update failures, pagefile issues, and general slowdowns");
+                else if (freePct < 15 && freeGB < 40) Sys($"System drive ({sysDrive}) getting full", $"{detail} — under the commonly recommended 15% free threshold");
                 else Ok($"System drive ({sysDrive})", detail);
             }
             catch (Exception ex) { Log($"  · Free disk space check unavailable: {ex.Message}"); }
@@ -278,7 +283,7 @@ namespace SMDWin.Services
                         var latest = parsed[0];
                         int daysAgo = Math.Max(0, (int)(DateTime.Now - latest.Date!.Value).TotalDays);
                         string upd = $"{latest.Id} — {latest.Date:dd-MM-yyyy} ({daysAgo} day(s) ago)";
-                        if (daysAgo > 90) Warn("Most recent update is old", upd + " — Windows normally installs an update every month");
+                        if (daysAgo > 90) Sys("Most recent update is old", upd + " — Windows normally installs an update every month");
                         else Ok("Most recent update", upd);
                         if (daysAgo <= 3)
                             Log("      · Installed very recently — if problems started around this time, this update is a reasonable first suspect");
@@ -291,7 +296,7 @@ namespace SMDWin.Services
                 var life = WindowsLifecycle.ThisPc();
                 if (life.Level == WindowsLifecycle.Level.Unknown) Log("  · Windows support end: not in Data/WindowsLifecycle.json (preview or unknown build)");
                 else if (life.Level == WindowsLifecycle.Level.Supported) Ok("Windows support", WindowsLifecycle.Describe(life));
-                else Warn("Windows support", WindowsLifecycle.Describe(life));
+                else Sys("Windows support", WindowsLifecycle.Describe(life));
             }
             catch (Exception ex) { Log($"  · Windows support end: {ex.Message}"); }
 
@@ -303,7 +308,7 @@ namespace SMDWin.Services
                 using var __wmiPf = pfSearcher.Get();
                 var pageFiles = __wmiPf.Cast<System.Management.ManagementObject>().ToList();
                 if (pageFiles.Count == 0)
-                    Warn("No pagefile configured", "system-managed virtual memory is off — can cause instability under memory pressure, especially with 8GB RAM or less");
+                    Sys("No pagefile configured", "system-managed virtual memory is off — can cause instability under memory pressure, especially with 8GB RAM or less");
                 else
                 {
                     long totalMB = pageFiles.Sum(p => Convert.ToInt64(p["AllocatedBaseSize"] ?? 0L));
@@ -367,7 +372,7 @@ namespace SMDWin.Services
                         if (hasWarning)
                         {
                             warnedCount++;
-                            Warn($"{friendly} ({busLabel}) reliability", detail);
+                            Sys($"{friendly} ({busLabel}) reliability", detail);
                         }
                         else
                         {
@@ -431,7 +436,7 @@ namespace SMDWin.Services
                     else if (SMDWin.Services.HardwareDatabaseService.LookupStorage(d.Model) == null)
                     {
                         TrackHwDb(known: false);
-                        Warn($"Disk {d.DiskIndex} not in hardware database", $"model=\"{d.Model}\" — add to Data/HardwareDB/storage.json in a future session");
+                        Sys($"Disk {d.DiskIndex} not in hardware database", $"model=\"{d.Model}\" — add to Data/HardwareDB/storage.json in a future session");
                     }
                     else TrackHwDb(known: true);
                 }
@@ -445,11 +450,11 @@ namespace SMDWin.Services
                 if (string.IsNullOrWhiteSpace(gpuName))
                     Log("  · No GPU name resolved by SystemSummary — skipping database check.");
                 else if (gpuName.Contains("Basic Display", StringComparison.OrdinalIgnoreCase) || gpuName.Contains("Basic Render", StringComparison.OrdinalIgnoreCase))
-                    Warn("No graphics driver", $"\"{gpuName}\" is Windows' stand-in driver — the real video driver is not installed");
+                    Sys("No graphics driver", $"\"{gpuName}\" is Windows' stand-in driver — the real video driver is not installed");
                 else if (SMDWin.Services.HardwareDatabaseService.LookupGpu(gpuName) == null)
                 {
                     TrackHwDb(known: false);
-                    Warn("GPU not in hardware database", $"model=\"{gpuName}\" — add to Data/HardwareDB/gpu.json in a future session");
+                    Sys("GPU not in hardware database", $"model=\"{gpuName}\" — add to Data/HardwareDB/gpu.json in a future session");
                 }
                 else
                 {
@@ -469,7 +474,7 @@ namespace SMDWin.Services
                     else if (SMDWin.Services.HardwareDatabaseService.LookupRam(m.PartNumber) == null)
                     {
                         TrackHwDb(known: false);
-                        Warn($"RAM module {m.BankLabel} not in hardware database", $"part=\"{m.PartNumber}\" — add to Data/HardwareDB/ram.json in a future session");
+                        Sys($"RAM module {m.BankLabel} not in hardware database", $"part=\"{m.PartNumber}\" — add to Data/HardwareDB/ram.json in a future session");
                     }
                     else
                     {
@@ -491,7 +496,7 @@ namespace SMDWin.Services
                 if (!string.IsNullOrWhiteSpace(cpuName) && SMDWin.Services.HardwareDatabaseService.LookupCpu(cpuName) == null)
                 {
                     TrackHwDb(known: false);
-                    Warn("CPU not in hardware database", $"model=\"{cpuName}\" — add to Data/HardwareDB/cpu.json in a future session");
+                    Sys("CPU not in hardware database", $"model=\"{cpuName}\" — add to Data/HardwareDB/cpu.json in a future session");
                 }
                 else if (!string.IsNullOrWhiteSpace(cpuName))
                 {
@@ -549,7 +554,7 @@ namespace SMDWin.Services
                     if (bat.WearPct.HasValue)
                         Ok("Health (wear-based)", $"{100 - bat.WearPct.Value}%  (design={bat.DesignCapacityMWh / 1000.0:F1} Wh, full={bat.FullCapacityMWh / 1000.0:F1} Wh)");
                     else
-                        Warn("Health", "no WearPct available — DesignCapacity/FullCapacity missing from WMI on this system");
+                        Sys("Health", "no WearPct available — DesignCapacity/FullCapacity missing from WMI on this system");
 
                     // Capacity Now = 0 Wh while on AC with a normal health percentage is a contradictory combination (either fully
                     // discharged on AC — legitimate only if ChargePercent is 0 too — or a bad CAPACITY_INFORMATION read).
@@ -558,7 +563,7 @@ namespace SMDWin.Services
                         Fail("Battery capacity now", $"computed {capNowWh:F1} Wh but ChargePercent={bat.ChargePercent}% — contradictory reading");
 
                     if (bat.DesignCapacityMWh > 0 && bat.FullCapacityMWh > bat.DesignCapacityMWh * 1.10)
-                        Warn("Battery capacity", $"FullCapacity ({bat.FullCapacityMWh} mWh) is >10% ABOVE DesignCapacity ({bat.DesignCapacityMWh} mWh) — implausible, check WMI source");
+                        Sys("Battery capacity", $"FullCapacity ({bat.FullCapacityMWh} mWh) is >10% ABOVE DesignCapacity ({bat.DesignCapacityMWh} mWh) — implausible, check WMI source");
                 }
             }
             catch (Exception ex) { Fail("BatteryService.GetBatteryInfoAsync threw an exception", ex.Message); }
@@ -616,7 +621,7 @@ namespace SMDWin.Services
                     wiredCount++;
                     double speedMbps = speedBps / 1_000_000.0;
                     if (speedMbps < 100)
-                        Warn($"{name} negotiated at only {speedMbps:F0} Mbps",
+                        Sys($"{name} negotiated at only {speedMbps:F0} Mbps",
                             "well below typical Ethernet (100/1000 Mbps) — often a bad cable, damaged port, or an old switch forcing a low speed (a common indirect sign of duplex mismatch)");
                     else
                         Ok(name, $"{speedMbps:F0} Mbps");
@@ -635,14 +640,14 @@ namespace SMDWin.Services
                     await System.Net.Dns.GetHostAddressesAsync("cloudflare.com").WaitAsync(TimeSpan.FromSeconds(5), ct);
                     dnsSw.Stop();
                     long ms = dnsSw.ElapsedMilliseconds;
-                    if (ms > 500) Warn("DNS resolution slow", $"{ms}ms for cloudflare.com — over 200-300ms is noticeably slow for DNS; could explain \"internet feels slow\" complaints even when download speed tests fine");
+                    if (ms > 500) Sys("DNS resolution slow", $"{ms}ms for cloudflare.com — over 200-300ms is noticeably slow for DNS; could explain \"internet feels slow\" complaints even when download speed tests fine");
                     else Ok("DNS resolution time", $"{ms}ms");
                 }
                 catch (Exception ex)
                 {
                     // no network at all (Wi-Fi down, cable out): the DNS cannot answer — that is not a DNS problem
                     if (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) Log("  · DNS not tested: the PC is offline (no network connected)");
-                    else Warn("DNS resolution failed", ex.Message);
+                    else Sys("DNS resolution failed", ex.Message);
                 }
             }
             catch (Exception ex) { Log($"  · DNS check unavailable: {ex.Message}"); }
@@ -676,7 +681,7 @@ namespace SMDWin.Services
                 if (recent.Count == 0) Ok($"No BSOD in the last {options.CrashLookbackDays} days");
                 else
                 {
-                    Warn($"BSODs in the last {options.CrashLookbackDays} days: {recent.Count}");
+                    Sys($"BSODs in the last {options.CrashLookbackDays} days: {recent.Count}");
                     foreach (var c in recent.Take(10))
                         Log($"      - {c.CrashTime:dd-MM-yyyy HH:mm}  {c.StopCode}  module: {c.FaultingModule}");
                 }
@@ -841,12 +846,22 @@ namespace SMDWin.Services
                         string idXPath = eventIds != null
                             ? " and (" + string.Join(" or ", eventIds.Select(id => $"EventID={id}")) + ")"
                             : "";
-                        string xpath = $"*[System[({providerXPath}){idXPath} and TimeCreated[@SystemTime>='{cutoff30}']]]";
+                        // 21.12: only critical / error / warning entries (Level 1–3) — the count included informational ones
+                        string xpath = $"*[System[({providerXPath}){idXPath} and (Level=1 or Level=2 or Level=3) and TimeCreated[@SystemTime>='{cutoff30}']]]";
                         using var reader = new System.Diagnostics.Eventing.Reader.EventLogReader(
                             new System.Diagnostics.Eventing.Reader.EventLogQuery(logName,
                                 System.Diagnostics.Eventing.Reader.PathType.LogName, xpath));
                         int count = 0;
-                        while (reader.ReadEvent() is { } cntRec && count < 1000) { using (cntRec) count++; }
+                        while (reader.ReadEvent() is { } cntRec && count < 1000)
+                        {
+                            using (cntRec)
+                            {
+                                // the first ten are listed, so the report shows WHAT was counted
+                                if (count < 10)
+                                    Log($"      {cntRec.TimeCreated:yyyy-MM-dd HH:mm} · {cntRec.ProviderName} · ID {cntRec.Id} · {(cntRec.Level switch { 1 => "critical", 2 => "error", 3 => "warning", _ => "level " + cntRec.Level })}");
+                                count++;
+                            }
+                        }
                         return count;
                     }
                     catch { return -1; } // provider/log not available on this system — not an error
@@ -857,7 +872,7 @@ namespace SMDWin.Services
                     int n = CountProviderEvents("System", providers, eventIds);
                     if (n < 0) return; // not available, nothing reported (not a problem)
                     if (n == 0) Ok(label, "none in the last 30 days");
-                    else Warn($"{label}: {n} events in the last 30 days",
+                    else Sys($"{label}: {n} events in the last 30 days",
                         "see \"Generate AI Diagnostic Package\" → Critical Event Providers for full details");
                 }
 
@@ -1014,6 +1029,7 @@ namespace SMDWin.Services
             {
                 Report = sb.ToString(),
                 WarnCount = warnCount,
+                SystemFindings = sysCount,
                 FailCount = failCount,
                 HwDbKnownCount = hwDbKnown,
                 HwDbTotalCount = hwDbTotal,

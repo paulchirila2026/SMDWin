@@ -112,7 +112,11 @@ namespace SMDWin.Views
 
             P("");
             P("── SUMMARY ────────────────────────────────────────────────");
-            P($"  Warnings: {totalWarn}   Errors: {totalFail}");
+            P($"  Warnings: {totalWarn}   Errors: {totalFail}   (the app only)");
+            // 21.12: four separate measures — the app, its interface, this computer, the hardware database
+            int sysFindings = Text().Split('\n').Count(l => l.TrimStart().StartsWith("◆", StringComparison.Ordinal));
+            P($"  This computer: {sysFindings} finding(s) about the PC itself (◆ — not counted against the app)");
+            P($"  Hardware database: {(backend?.HwDbTotalCount > 0 ? $"{backend.HwDbKnownCount}/{backend.HwDbTotalCount} components recognised" : "not checked")}");
             string trendTxt = previousReadiness != null
                 ? $" ({previousReadiness.Score} → {readiness.Score})"
                 : " (first recorded run on this machine)";

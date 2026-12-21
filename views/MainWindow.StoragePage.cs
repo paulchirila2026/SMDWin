@@ -247,10 +247,16 @@ namespace SMDWin.Views
                 if (capGb > 0 && perDay > capGb * 3) return "";   // more than 3 full disks a day: the readings do not match
                 double used = 100 - life;
                 double totalGb = last.TbwGB / (used / 100.0);            // what the drive can take, at the wear seen so far
+                // 21.12: a few % of wear gives a huge extrapolation (3 % used → "20+ years"). When the maker's rated TBW is known it
+                // is used too, and the SHORTER of the two is shown — with what it rests on. Neither is a guaranteed lifetime.
+                double? byTbw = HardwareProfiles.StorageRef(disk.Model)?.Tbw is double tbw && tbw > 0 ? (tbw * 1000 - last.TbwGB) / perDay / 365.25 : null;
                 double years = (totalGb - last.TbwGB) / perDay / 365.0;
+                bool fromTbw = byTbw is double bt && bt > 0 && (!double.IsFinite(years) || bt < years);
+                if (fromTbw) years = byTbw!.Value;
                 if (!double.IsFinite(years) || years <= 0) return "";
                 string y = years >= 20 ? "20+" : years >= 2 ? years.ToString("F0") : years.ToString("F1");
-                return PT("About {0} GB written per day — at this pace about {1} years of life left.", perDay.ToString(perDay >= 10 ? "F0" : "F1"), y);
+                string basis = fromTbw ? PT("by the maker's rated endurance") : used < 10 ? PT("by the wear so far — little wear yet, a rough figure") : PT("by the wear so far");
+                return PT("About {0} GB written per day — at this pace about {1} years of life left.", perDay.ToString(perDay >= 10 ? "F0" : "F1"), y) + " (" + basis + ")";
             }
             catch (Exception ex) { AppLogger.Debug($"SsdLifeEstimate: {ex.Message}"); return ""; }
         }

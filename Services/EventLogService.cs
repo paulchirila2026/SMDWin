@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
 using System.Threading.Tasks;
@@ -24,6 +25,9 @@ namespace SMDWin.Services
 
     public class EventLogService
     {
+        // provider|ID pairs whose description text Windows cannot give (missing message file)
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _noDescription = new();
+
         private static readonly string[] WatchedLogs = { "System", "Application" };
 
         /// <summary>How many events from a log get their full text (the newest).</summary>
@@ -253,8 +257,28 @@ namespace SMDWin.Services
                                                 message = $"{(int)upSpan.TotalHours}h {upSpan.Minutes:D2}m — {message}".TrimEnd(' ', '·');
                                             }
                                         }
+                                        // 21.12: a provider / ID whose description could not be found once is not asked again
+                                        // (674 identical exceptions in one self-test); its raw values stand in for the text
+                                        string descKey = record.ProviderName + "|" + record.Id;
+                                        if (string.IsNullOrEmpty(message) && !_noDescription.ContainsKey(descKey))
+                                        {
+                                            try { message = record.FormatDescription() ?? ""; }
+                                            catch (System.Diagnostics.Eventing.Reader.EventLogException)
+                                            {
+                                                if (_noDescription.TryAdd(descKey, 0))
+                                                    SMDWin.Services.AppLogger.Debug($"Event log: no description text for {descKey} (shown from its values)");
+                                            }
+                                        }
                                         if (string.IsNullOrEmpty(message))
-                                            message = record.FormatDescription() ?? "";
+                                        {
+                                            try
+                                            {
+                                                var vals = record.Properties?.Select(p => p?.Value?.ToString() ?? "").Where(v => v.Length > 0).Take(8).ToList();
+                                                if (vals != null && vals.Count > 0)
+                                                    message = "(" + "no description from the provider" + ") " + string.Join(" · ", vals);
+                                            }
+                                            catch { }
+                                        }
                                     }
                                     catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); /* corrupt provider — leave the message empty */ }
 

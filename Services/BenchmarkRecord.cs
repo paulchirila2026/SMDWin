@@ -27,6 +27,8 @@ namespace SMDWin.Services
         public List<string> Timeline { get; } = new();
         public double? General { get; set; }
         public bool Cancelled { get; set; }
+        /// <summary>21.12: Completed / Cancelled / Partial (a part gave no mark) / Failed (the run stopped on an error).</summary>
+        public string Outcome { get; set; } = "Completed";
         public int CalcErrors { get; set; }
         public TimeSpan Took { get; set; }
         public string Notes { get; set; } = "";
@@ -44,7 +46,7 @@ namespace SMDWin.Services
             sb.AppendLine($"SMD Win benchmark — {Started:yyyy-MM-dd HH:mm:ss} · build {AppVersionInfo.Build}");
             if (Pc.Length > 0) sb.AppendLine(Pc);
             string gen = General is double g ? $"{g.ToString("0.0", Inv)} ({BenchmarkScore.TierOf(g).Name})" : "—";
-            sb.AppendLine($"General mark: {gen} · took {Took:m\\:ss} · cancelled: {(Cancelled ? "yes" : "no")} · calculation errors: {CalcErrors}");
+            sb.AppendLine($"General mark: {gen} · took {Took:m\\:ss} · outcome: {Outcome} · calculation errors: {CalcErrors}");
             if (Notes.Length > 0) sb.AppendLine(Notes);
             sb.AppendLine("Scale: mark = 6 + log(value / reference) / log(step), clamped to 1–10 (latency: reference / value)");
             sb.AppendLine();

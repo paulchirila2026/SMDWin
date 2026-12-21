@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,6 +22,7 @@ namespace SMDWin.Views
         {
             public SolidColorBrush Brush = null!;
             public Color Target;
+            public string Key = "";
         }
 
         private static readonly ConditionalWeakTable<TextBlock, State> _states = new();
@@ -33,9 +35,41 @@ namespace SMDWin.Views
             return e;
         }
 
+        // 21.12: a theme change re-applies every coloured value at once, without waiting for its next reading — the Dashboard
+        // figures kept the Dark theme's white on the Light theme until the value changed (white on white)
+        private static readonly List<WeakReference<TextBlock>> _tracked = new();
+        private static bool _hooked;
+        private static void HookTheme()
+        {
+            if (_hooked) return;
+            _hooked = true;
+            ThemeManager.ThemeChanged += () =>
+            {
+                try
+                {
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+                    {
+                        foreach (var w in _tracked.ToArray())
+                        {
+                            if (!w.TryGetTarget(out var t)) { _tracked.Remove(w); continue; }
+                            if (!_states.TryGetValue(t, out var st) || st.Key.Length == 0) continue;
+                            if (t.TryFindResource(st.Key) is SolidColorBrush b)
+                            {
+                                st.Brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+                                st.Brush.Color = b.Color;
+                                st.Target = b.Color;
+                            }
+                        }
+                    }, System.Windows.Threading.DispatcherPriority.Render);
+                }
+                catch (Exception ex) { AppLogger.Debug($"ColorFx theme: {ex.Message}"); }
+            };
+        }
+
         public static void Foreground(TextBlock? tb, string brushKey)
         {
             if (tb == null) return;
+            HookTheme();
             try
             {
                 if (tb.TryFindResource(brushKey) is not SolidColorBrush target)
@@ -53,7 +87,9 @@ namespace SMDWin.Views
                     st = new State { Brush = new SolidColorBrush(from), Target = from };
                     _states.AddOrUpdate(tb, st);
                     tb.Foreground = st.Brush;
+                    _tracked.Add(new WeakReference<TextBlock>(tb));
                 }
+                st.Key = brushKey;
                 if (st.Target == to) return;
                 st.Target = to;
 

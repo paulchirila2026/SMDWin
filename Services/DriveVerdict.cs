@@ -54,7 +54,8 @@ namespace SMDWin.Services
             State.Good => DriveHealthState.Good, State.Watch => DriveHealthState.Watch, State.Failing => DriveHealthState.Failing, _ => DriveHealthState.Unknown,
         };
         /// <summary>"93 %" or "—".</summary>
-        public string PercentText => HasData && Percent > 0 ? Percent.ToString(CultureInfo.InvariantCulture) + "%" : "—";
+        // 21.12: a real 0 % (worn out, or failing) is shown as 0 %, not as "—" (that means "no data")
+        public string PercentText => HasData && (Percent > 0 || IsLifeLeft || Level == State.Failing) ? Percent.ToString(CultureInfo.InvariantCulture) + "%" : "—";
 
         private const string Green = "#22C55E", Red = "#EF4444";
 

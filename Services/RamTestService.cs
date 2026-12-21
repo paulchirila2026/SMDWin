@@ -14,7 +14,9 @@ namespace SMDWin.Services
         public long   ErrorCount   { get; set; }
         public string StatusText   { get; set; } = "";
         public bool   IsFinished   { get; set; }
-        public bool   Passed       => IsFinished && ErrorCount == 0;
+        /// <summary>21.12: stopped before the end — never a pass; the errors found so far are kept.</summary>
+        public bool   Incomplete   { get; set; }
+        public bool   Passed       => IsFinished && !Incomplete && ErrorCount == 0;
     }
 
     public class RamTestService
@@ -41,8 +43,8 @@ namespace SMDWin.Services
                     (0xFFFFFFFF, "All Ones"),
                     (0xAAAAAAAA, "Alternating 10"),
                     (0x55555555, "Alternating 01"),
-                    (0xDEADBEEF, "Random Pattern"),
-                    (0x12345678, "Sequential"),
+                    (0xDEADBEEF, "Fixed pattern 0xDEADBEEF"),
+                    (0x12345678, "Fixed pattern 0x12345678"),
                 };
 
                 // Total progress steps: each pattern is tested on each chunk.
@@ -151,7 +153,8 @@ namespace SMDWin.Services
                 progress.Report(new RamTestProgress
                 {
                     IsFinished   = true,
-                    ErrorCount   = ct.IsCancellationRequested ? 0 : errors,
+                    Incomplete   = ct.IsCancellationRequested,
+                    ErrorCount   = errors,
                     PercentDone  = 100,
                     StatusText   = finalStatus
                 });

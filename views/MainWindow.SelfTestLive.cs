@@ -85,8 +85,10 @@ namespace SMDWin.Views
             // start → run → picture while running → stop → picture after; a step that fails is logged and the next one runs.
             // shotMs: when the "running" picture is taken (the speed test is captured mid-way, then left to finish: 20.12, both
             // its pictures showed the final values); runMs: how long it runs in total.
+            // resultOnly: tools that finish in a few seconds (traceroute, DNS, LAN) — a "running" picture could not show them
+            // running (21.12: running and after were the same picture), so they get one picture of the result
             async Task Step(string what, string panel, string? netKey, Func<Task<bool>> start, Action stop, int runMs,
-                            Func<bool>? running = null, int shotMs = -1)
+                            Func<bool>? running = null, int shotMs = -1, bool resultOnly = false)
             {
                 ct.ThrowIfCancellationRequested();
                 progress?.Invoke($"{label} · {what}", done / (double)LiveStepCount);
@@ -97,7 +99,7 @@ namespace SMDWin.Views
                     if (!started) { AppLogger.Info("Self-test live: {0} skipped (not available or already running)", what); return; }
                     int first = shotMs > 0 ? Math.Min(shotMs, runMs) : runMs;
                     await Task.Delay(first, ct);
-                    await Shoot(what + "-running", panel, netKey, running);
+                    if (!resultOnly) await Shoot(what + "-running", panel, netKey, running);
                     if (runMs > first) await Task.Delay(runMs - first, ct);
                 }
                 catch (OperationCanceledException) { throw; }
@@ -113,10 +115,12 @@ namespace SMDWin.Views
                 if (started)
                 {
                     await Task.Delay(1500, ct);
-                    await Shoot(what + "-after", panel, netKey);
+                    await Shoot(what + (resultOnly ? "-result" : "-after"), panel, netKey);
                     try
                     {
-                        var r = SampleResources("after " + what, collect: true);
+                        // 21.12: natural memory after each tool (no forced clean-up — that blocked the window 4 s in total and is
+                        // not what the user's PC does); the forced clean-up stays only at the start, the end of each tour and the end
+                        var r = SampleResources("after " + what, collect: false);
                         data.ToolMemory.Add((what, r.PrivateMB, r.ManagedMB));
                     }
                     catch (Exception ex) { AppLogger.Debug($"Self-test tool memory {what}: {ex.Message}"); }
@@ -141,7 +145,8 @@ namespace SMDWin.Views
                                                         ("Ports", 10000, -1), ("Lan", 10000, -1), ("Wifi", 10000, -1) })
                 {
                     if (_currentPanel != "Network") await NavigateTo("Network");
-                    await Step("Network-" + key, "Network", key, () => StartNet(key), () => StopNet(key), ms, shotMs: shot);
+                    await Step("Network-" + key, "Network", key, () => StartNet(key), () => StopNet(key), ms, shotMs: shot,
+                               resultOnly: key is "Traceroute" or "Dns" or "Lan");
                 }
                 ShowNetTool("Overview", null);
 
@@ -216,7 +221,7 @@ namespace SMDWin.Views
                     await Shoot("Benchmark-done", "Benchmark");
                     try
                     {
-                        var r = SampleResources("after Benchmark", collect: true);
+                        var r = SampleResources("after Benchmark", collect: false);
                         data.ToolMemory.Add(("Benchmark", r.PrivateMB, r.ManagedMB));
                     }
                     catch (Exception ex) { AppLogger.Debug($"Self-test tool memory Benchmark: {ex.Message}"); }
