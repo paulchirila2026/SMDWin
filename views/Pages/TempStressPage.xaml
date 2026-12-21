@@ -222,6 +222,14 @@
                 </StackPanel>
               </ui:Button>
 
+              <ui:Button x:Name="BtnVramTest" Appearance="Secondary" Margin="0,0,10,4" Padding="10,5"
+                      Click="VramTest_Click"
+                      ToolTip="Video memory test — fills most of the graphics card's memory with known patterns, has the card copy them and checks every word">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtBtnVramTest" Text="Video memory test" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}"/>
+                </StackPanel>
+              </ui:Button>
+
               <ui:Button x:Name="BtnEnduranceMode" Appearance="Secondary" Margin="0,0,10,4" Padding="10,5"
                       Click="ToggleEnduranceMode_Click"
                       ToolTip="Endurance mode — runs stress at a sustained 80% instead of 100%, for long-duration stability testing (hours, not minutes) without pushing full thermal/power limits constantly."

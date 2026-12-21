@@ -1864,8 +1864,34 @@ namespace SMDWin.Views
                 if (!cancelled && GpuPackage.IsBasicDriver(_benchComps[3].Device))
                     _benchDoneChips.Add(("⚠ " + PT("The video card driver is not installed — the graphics test cannot measure it"), "StatusProblemBrush"));
                 else if (_benchComps[3].Mark == null && !cancelled) _benchDoneChips.Add((PT("the graphics test could not run"), "StatusCheckBrush"));
+                // 21.12: marks for three kinds of use, the part that holds the PC back, and this run against earlier runs here
+                var marks4 = _benchComps.Select(c => c.Mark).ToArray();
+                var uses = BenchmarkProfiles.Uses(marks4[0], marks4[1], marks4[2], marks4[3]);
+                string UseTxt(double? v) => v is double d ? BNum(d) : "—";
+                if (outcome is "Completed" or "Partial" && (uses.Office ?? uses.Gaming ?? uses.Workstation) != null)
+                    _benchDoneChips.Add((PT("Office {0} · Gaming {1} · Workstation {2}", UseTxt(uses.Office), UseTxt(uses.Gaming), UseTxt(uses.Workstation)), null));
+                int neck = outcome == "Completed" ? BenchmarkProfiles.Bottleneck(marks4) : -1;
+                string[] partNames = { PT("the processor"), PT("the memory"), PT("the storage"), PT("the graphics card") };
+                if (neck >= 0) _benchDoneChips.Add((PT("Holds the PC back: {0}", partNames[neck]), "StatusCheckBrush"));
+                double? general = BenchmarkScore.Mean(marks4);
+                string cpuName = _benchComps[0].Device, gpuName = _benchComps[3].Device;
+                var earlier = outcome == "Completed" ? BenchmarkProfiles.Comparable(cpuName, gpuName) : new List<BenchmarkProfiles.Run>();
+                if (earlier.Count > 0 && general is double gNow && earlier[^1].General is double gPrev && gPrev > 0)
+                {
+                    double d = (gNow - gPrev) / gPrev * 100;
+                    _benchDoneChips.Add((Math.Abs(d) < 3 ? PT("Same as the last run ({0})", BNum(gPrev))
+                                         : d > 0 ? PT("{0}% better than the last run", d.ToString("0")) : PT("{0}% lower than the last run", (-d).ToString("0")),
+                                         d < -10 ? "StatusCheckBrush" : null));
+                    var vari = BenchmarkProfiles.VariationPct(earlier.Select(r => r.General!.Value).Append(gNow));
+                    if (vari is double v && v > 8) _benchDoneChips.Add(("⚠ " + PT("Results vary {0}% between runs — background work or heat; the marks are less certain", v.ToString("0")), "StatusCheckBrush"));
+                }
+                if (outcome is "Completed" or "Partial")
+                    BenchmarkProfiles.Add(new BenchmarkProfiles.Run { When = DateTime.Now, Version = BenchmarkProfiles.FormulaVersion, Outcome = outcome,
+                                                                       General = general, Marks = marks4, Cpu = cpuName, Gpu = gpuName });
                 if (_benchRec != null)
                 {
+                    _benchRec.Details.Add($"Formula version {BenchmarkProfiles.FormulaVersion} · use marks: office {UseTxt(uses.Office)} · gaming {UseTxt(uses.Gaming)} · workstation {UseTxt(uses.Workstation)}"
+                                          + (neck >= 0 ? $" · bottleneck: component {neck}" : "") + $" · earlier comparable runs: {earlier.Count}");
                     _benchRec.General = BenchmarkScore.Mean(_benchComps.Select(c => c.Mark));
                     _benchRec.Cancelled = cancelled;
                     _benchRec.Outcome = outcome;

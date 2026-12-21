@@ -588,6 +588,53 @@ namespace SMDWin.Views
             }
         }
 
+        private System.Threading.CancellationTokenSource? _vramCts;
+        /// <summary>21.12: the video memory test (VramTestService); with several graphics cards it asks which one.</summary>
+        internal async void VramTest_Click(object sender, RoutedEventArgs e)
+        {
+            if (_vramCts != null) { _vramCts.Cancel(); return; }
+            if (_cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning)
+            { ShowToast(PT("Stop the stress test first"), "", 3000); return; }
+            var cards = GpuStressService.HardwareAdapters();
+            if (cards.Count == 0)
+            { AppDialog.Show(PT("No hardware graphics card was found — only the software renderer, which would test the system memory instead."), PT("Video memory test"), AppDialog.Kind.Warning, this); return; }
+            string? chosen = cards[0].Name;
+            if (cards.Count > 1)
+            {
+                int pick = AppDialog.Choose(PT("Which graphics card should be tested?"), PT("Video memory test"), LanguageService.S("Common", "Cancel"),
+                    cards.Select(c => c.VramMB > 0 ? $"{c.Name} · {c.VramMB} MB" : c.Name).ToArray());
+                if (pick < 0) return;
+                chosen = cards[Math.Min(pick, cards.Count - 1)].Name;
+                GpuStressService.ChosenAdapter = chosen;   // the GPU stress test uses the same card from now on
+            }
+            var btnText = FindName("TxtBtnVramTest") as TextBlock;
+            _vramCts = new System.Threading.CancellationTokenSource();
+            var prog = new Progress<(long DoneMB, long TotalMB)>(p => { if (btnText != null) btnText.Text = PT("{0}% · stop", p.TotalMB > 0 ? 100 * p.DoneMB / p.TotalMB : 0); });
+            try
+            {
+                var r = await VramTestService.RunAsync(chosen, prog, _vramCts.Token);
+                string text;
+                AppDialog.Kind kind;
+                if (r.Unavailable != null) { text = PT("The video memory test could not run: {0}", r.Unavailable); kind = AppDialog.Kind.Warning; }
+                else if (r.Errors > 0)
+                {
+                    text = PT("{0} wrong values in the video memory of {1} ({2} MB tested). The video memory or the card is faulty, or the card is overclocked.", r.Errors, r.Adapter, r.TestedMB)
+                           + "\n\n" + string.Join("\n", r.FirstErrors);
+                    kind = AppDialog.Kind.Error;
+                }
+                else if (r.Cancelled) { text = PT("Stopped — {0} MB checked so far, no errors.", r.TestedMB); kind = AppDialog.Kind.Info; }
+                else { text = PT("{0} MB of video memory on {1} checked in {2} passes — no errors.", r.TestedMB, r.Adapter, r.Passes); kind = AppDialog.Kind.Success; }
+                ToolActivityLog.Add("Video memory test", text, r.Errors > 0 ? "error" : r.Passed ? "info" : "warn");
+                AppDialog.Show(text, PT("Video memory test"), kind, this);
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "VRAM test"); }
+            finally
+            {
+                _vramCts?.Dispose(); _vramCts = null;
+                if (btnText != null) btnText.Text = PT("Video memory test");
+            }
+        }
+
         internal void ToggleMaxLoad_Click(object sender, RoutedEventArgs e)
         {
             if (_cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning) StopAllStress();

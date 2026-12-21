@@ -61,6 +61,28 @@ namespace SMDWin.Services
         public string StatusText { get; private set; } = "Idle";
         public string LastError  { get; private set; } = "";
         public volatile bool EnduranceMode = false;
+        /// <summary>21.12: the graphics card to test, by its name (empty = the one with the most dedicated memory).</summary>
+        public static string? ChosenAdapter { get; set; }
+
+        /// <summary>The hardware graphics cards (software / Basic Display adapters left out): name and dedicated memory in MB.</summary>
+        public static List<(string Name, long VramMB)> HardwareAdapters()
+        {
+            var list = new List<(string, long)>();
+            try
+            {
+                using var f = new SharpDX.DXGI.Factory1();
+                for (int i = 0; i < f.GetAdapterCount1(); i++)
+                {
+                    using var a = f.GetAdapter1(i);
+                    var d = a.Description1;
+                    if ((d.Flags & AdapterFlags.Software) != 0 || d.VendorId == 0x1414) continue;
+                    list.Add((d.Description.Trim(), (long)d.DedicatedVideoMemory / (1024 * 1024)));
+                }
+            }
+            catch (Exception ex) { AppLogger.Debug($"HardwareAdapters: {ex.Message}"); }
+            return list;
+        }
+
         private static int _gpuIntegrityErrorCount;
         public static int IntegrityErrorCount => _gpuIntegrityErrorCount;
 
@@ -166,6 +188,9 @@ namespace SMDWin.Services
                         var a = factory1.GetAdapter1(i);
                         if ((a.Description1.Flags & AdapterFlags.Software) != 0) { a.Dispose(); continue; } // sarim WARP/Basic
                         long vram = (long)a.Description1.DedicatedVideoMemory;
+                        // 21.12: the card the user picked (VRAM test / several cards) wins over the one with the most memory
+                        if (ChosenAdapter is string want && want.Length > 0 && string.Equals(a.Description1.Description.Trim(), want, StringComparison.OrdinalIgnoreCase))
+                            vram = long.MaxValue / 2;
                         AppLogger.Debug($"GpuStressService: adaptor #{i} '{a.Description1.Description}' — VRAM dedicat {vram / 1024 / 1024} MB");
                         if (vram > bestVram)
                         {
