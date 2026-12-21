@@ -903,12 +903,7 @@
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
     <!-- the card can be opened: a faint highlight under the mouse (the Windows way), instead of arrows everywhere -->
-    <!-- 21.12: a discreet edge under the mouse (the whole card opens its page) -->
-    <Style.Triggers>
-      <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="BorderBrush" Value="{DynamicResource CardEdgeHoverBrush}"/>
-      </Trigger>
-    </Style.Triggers>
+    <!-- no hover effect (21.12, Paul: distracting, and not on every card): the hand cursor shows the card opens a page -->
   </Style>
   <!-- footer band: stuck to the card edges (cancels the side / bottom padding) -->
   <Style x:Key="CompFootBand" TargetType="Border">
