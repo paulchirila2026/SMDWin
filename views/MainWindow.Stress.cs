@@ -548,6 +548,46 @@ namespace SMDWin.Views
         // PSU Stress handler kept as compat stub (button is now hidden in XAML)
         internal void TogglePsuStress_Click(object sender, RoutedEventArgs e) { /* replaced by ToggleMaxLoad */ }
 
+        private System.Threading.CancellationTokenSource? _coreCheckCts;
+        /// <summary>21.12: the per-core check (CpuCoreCheck) — 3 s per logical core; pressing again stops it.</summary>
+        internal async void CoreCheck_Click(object sender, RoutedEventArgs e)
+        {
+            if (_coreCheckCts != null) { _coreCheckCts.Cancel(); return; }
+            if (_cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning)
+            { ShowToast(PT("Stop the stress test first"), "", 3000); return; }
+            var btnText = FindName("TxtBtnCoreCheck") as TextBlock;
+            _coreCheckCts = new System.Threading.CancellationTokenSource();
+            var prog = new Progress<(int Core, int Total)>(p => { if (btnText != null) btnText.Text = PT("Core {0} of {1} · stop", p.Core, p.Total); });
+            try
+            {
+                var res = await CpuCoreCheck.RunAsync(3.0, prog, _coreCheckCts.Token);
+                bool stopped = _coreCheckCts.IsCancellationRequested;
+                var tested = res.Where(r => !r.Skipped && r.OpsPerSec > 0).ToList();
+                var bad = tested.Where(r => r.Errors > 0).ToList();
+                var slow = tested.Where(r => r.Slow && r.Errors == 0).ToList();
+                string Name(CpuCoreCheck.CoreResult r) => r.Kind.Length > 0 ? $"#{r.Index} ({r.Kind})" : $"#{r.Index}";
+                var lines = new List<string>
+                {
+                    stopped ? PT("Stopped — {0} of {1} cores tested.", tested.Count, res.Count)
+                            : PT("{0} cores tested, 3 s each (calculations with known answers + cache test).", tested.Count),
+                };
+                if (bad.Count > 0) lines.Add("✘ " + PT("Wrong results on core {0} — this core is unstable (overclock, too low voltage or a defect).", string.Join(", ", bad.Select(Name))));
+                if (slow.Count > 0) lines.Add("⚠ " + PT("Slower than the other cores of its kind: {0} — often heat, a power limit or background work; repeat to confirm.", string.Join(", ", slow.Select(Name))));
+                if (bad.Count == 0 && slow.Count == 0 && tested.Count > 0) lines.Add("✓ " + PT("Every core gave the right results at a similar speed."));
+                int skipped = res.Count(r => r.Skipped);
+                if (skipped > 0) lines.Add(PT("{0} cores could not be tested alone (more than 64 logical cores).", skipped));
+                ToolActivityLog.Add("Per-core check", string.Join(" ", lines), bad.Count > 0 ? "error" : slow.Count > 0 ? "warn" : "info");
+                AppDialog.Show(string.Join("\n\n", lines), PT("Per-core check"),
+                    bad.Count > 0 ? AppDialog.Kind.Error : slow.Count > 0 ? AppDialog.Kind.Warning : AppDialog.Kind.Success, this);
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "Per-core check"); }
+            finally
+            {
+                _coreCheckCts?.Dispose(); _coreCheckCts = null;
+                if (btnText != null) btnText.Text = PT("Per-core check");
+            }
+        }
+
         internal void ToggleMaxLoad_Click(object sender, RoutedEventArgs e)
         {
             if (_cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning) StopAllStress();

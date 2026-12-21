@@ -43,7 +43,7 @@ namespace SMDWin.Services
         private static float[]? _fmaGolden;
         private static byte[]?  _shaGoldenData, _shaGolden;
 
-        private static float[] FmaCheckBlock()
+        internal static float[] FmaCheckBlock()
         {
             var a = Vector256.Create(1.0000001f); var b = Vector256.Create(0.0000001f);
             var x = Vector256.Create(1.10f, 1.21f, 1.32f, 1.43f, 1.54f, 1.65f, 1.76f, 1.87f);
@@ -53,7 +53,7 @@ namespace SMDWin.Services
             for (int i = 0; i < 8; i++) { r[i] = x.GetElement(i); r[8 + i] = y.GetElement(i); }
             return r;
         }
-        private static bool SameBits(float[] p, float[] q)
+        internal static bool SameBits(float[] p, float[] q)
         {
             for (int i = 0; i < p.Length; i++) if (BitConverter.SingleToInt32Bits(p[i]) != BitConverter.SingleToInt32Bits(q[i])) return false;
             return true;

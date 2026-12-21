@@ -214,6 +214,14 @@
                 </StackPanel>
               </ui:Button>
 
+              <ui:Button x:Name="BtnCoreCheck" Appearance="Secondary" Margin="0,0,10,4" Padding="10,5"
+                      Click="CoreCheck_Click"
+                      ToolTip="Per-core check — tests each processor core alone, with known-answer calculations and a cache test, to find one bad or slow core">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtBtnCoreCheck" Text="Per-core check" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}"/>
+                </StackPanel>
+              </ui:Button>
+
               <ui:Button x:Name="BtnEnduranceMode" Appearance="Secondary" Margin="0,0,10,4" Padding="10,5"
                       Click="ToggleEnduranceMode_Click"
                       ToolTip="Endurance mode — runs stress at a sustained 80% instead of 100%, for long-duration stability testing (hours, not minutes) without pushing full thermal/power limits constantly."

@@ -1801,6 +1801,15 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "stop_the_stress_test_first": "Arrêtez d’abord le test de stress",
+    "core_0_of_1_stop": "Cœur {0} sur {1} · arrêter",
+    "stopped_0_of_1_cores_tested": "Arrêté — {0} cœurs testés sur {1}.",
+    "0_cores_tested_3_s_each_calculations_with_known_answers_cach": "{0} cœurs testés, 3 s chacun (calculs à résultat connu + test du cache).",
+    "wrong_results_on_core_0_this_core_is_unstable_overclock_too": "Résultats faux sur le cœur {0} — ce cœur est instable (overclocking, tension trop basse ou défaut).",
+    "slower_than_the_other_cores_of_its_kind_0_often_heat_a_power": "Plus lent que les autres cœurs du même type : {0} — souvent la chaleur, une limite de puissance ou du travail en arrière-plan ; refaire pour confirmer.",
+    "every_core_gave_the_right_results_at_a_similar_speed": "Tous les cœurs ont donné des résultats justes à une vitesse semblable.",
+    "0_cores_could_not_be_tested_alone_more_than_64_logical_cores": "{0} cœurs n’ont pas pu être testés seuls (plus de 64 cœurs logiques).",
+    "per_core_check": "Vérification par cœur",
     "0_critical_problems": "{0} problèmes critiques",
     "checked_0": "vérifié {0} %",
     "cause_confirmed": "cause confirmée",
