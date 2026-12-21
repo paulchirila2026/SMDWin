@@ -240,7 +240,7 @@ namespace SMDWin.Views
         {
             var tile = new Border
             {
-                CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, lastInRow ? 0 : 12, 0),
             };
             tile.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
@@ -327,6 +327,20 @@ namespace SMDWin.Views
                         : LanguageService.S("Ram", "SlotFreeSub", "Free slot"),
                     Ui.FontS, "TextSecondaryBrush", 0.8));
                 tile.ToolTip = LanguageService.S("Ram", "SlotEmptyTip", "Empty slot — a memory module can be added here.");
+                // 21.12 (UI refinement): a free slot is quieter than a populated one — a dashed edge, no fill, softer text
+                tile.BorderBrush = null;
+                var dash = new System.Windows.Shapes.Rectangle { RadiusX = 8, RadiusY = 8, StrokeThickness = 1, StrokeDashArray = new System.Windows.Media.DoubleCollection { 4, 3 } };
+                dash.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "CardBorderBrush");
+                tile.BorderThickness = new Thickness(0);
+                var holder = new Grid();
+                tile.Child = null;
+                holder.Children.Add(dash);
+                holder.Children.Add(sp);
+                tile.Child = holder;
+                sp.Opacity = 0.85;
+                tile.Padding = new Thickness(0);
+                sp.Margin = new Thickness(14, 12, 14, 12);   // the dashed edge on the tile's edge, the text where it was
+                e.FontSize = 18;
             }
             return tile;
         }
