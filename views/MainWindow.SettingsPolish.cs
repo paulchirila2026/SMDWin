@@ -147,19 +147,20 @@ namespace SMDWin.Views
                 {
                     var tile = new Border
                     {
-                        Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 14, 0),
-                        VerticalAlignment = VerticalAlignment.Center, Background = SummaryTint("AccentBrush", 24),
+                        // 21.12 (Modern Studio): a plain outline icon, no coloured tile under it
+                        Width = 22, Height = 22, Margin = new Thickness(0, 0, 14, 0),
+                        VerticalAlignment = VerticalAlignment.Center, Background = System.Windows.Media.Brushes.Transparent,
                     };
                     DockPanel.SetDock(tile, Dock.Left);
                     bool stroke = data.StartsWith("S:");
-                    var p = new Path { Data = Geometry.Parse(stroke ? data[2..] : data), Stretch = Stretch.Uniform, Width = 16, Height = 16 };
+                    var p = new Path { Data = Geometry.Parse(stroke ? data[2..] : data), Stretch = Stretch.Uniform, Width = 18, Height = 18 };
                     if (stroke)
                     {
                         p.StrokeThickness = 1.5; p.StrokeLineJoin = PenLineJoin.Round;
                         p.StrokeStartLineCap = p.StrokeEndLineCap = PenLineCap.Round;
-                        p.SetResourceReference(Shape.StrokeProperty, "AccentBrush");
+                        p.SetResourceReference(Shape.StrokeProperty, "TextSecondaryBrush");
                     }
-                    else p.SetResourceReference(Shape.FillProperty, "AccentBrush");
+                    else p.SetResourceReference(Shape.FillProperty, "TextSecondaryBrush");
                     tile.Child = p;
                     dock.Children.Insert(0, tile);
                 }
@@ -189,10 +190,12 @@ namespace SMDWin.Views
             }
             if (spec == null) return;
 
-            // 19.12 (mockup): a word, not an unexplained dot; "Reset this section" on top puts the options back
-            var dot = new TextBlock { Text = PT("Changed"), FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 1, 0, 0),
-                                      VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, ToolTip = PT("Changed from the default") };
-            dot.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
+            // 21.12 (Modern Studio): a small accent dot with a tooltip instead of the word "Changed" next to every title;
+            // the "Default" link beside the control and "Reset this section" on top put the options back
+            var dot = new TextBlock { Text = "●", FontSize = 8, Margin = new Thickness(8, 1, 0, 0),
+                                      VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, ToolTip = PT("Different from default") };
+            System.Windows.Automation.AutomationProperties.SetName(dot, PT("Different from default"));
+            dot.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             line.Children.Insert(1, dot);
 
             var link = new TextBlock { Text = PT("Default"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand,

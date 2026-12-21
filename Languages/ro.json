@@ -1609,6 +1609,9 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "different_from_default": "Diferit de valoarea implicită",
+    "puts_this_section_s_options_back_to_their_defaults": "Readuce opțiunile acestei secțiuni la valorile implicite",
+    "nothing_here_differs_from_the_defaults": "Nimic de aici nu diferă de valorile implicite",
     "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Uzură (raportată de baterie): {0}% — capacitate plină {1} Wh din {2} Wh când era nouă",
     "wear_the_battery_does_not_report_its_capacity": "Uzură: bateria nu își raportează capacitatea",
     "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "Măsurat în acest test: {0} Wh consumați pentru {1}% din încărcare — cam {2} Wh la o încărcare completă",

@@ -1801,6 +1801,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "different_from_default": "Différent de la valeur par défaut",
+    "puts_this_section_s_options_back_to_their_defaults": "Remet les options de cette section à leurs valeurs par défaut",
+    "nothing_here_differs_from_the_defaults": "Rien ici ne diffère des valeurs par défaut",
     "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Usure (indiquée par la batterie) : {0} % — capacité pleine {1} Wh sur {2} Wh à neuf",
     "wear_the_battery_does_not_report_its_capacity": "Usure : la batterie n’indique pas sa capacité",
     "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "Mesuré pendant ce test : {0} Wh tirés pour {1} % de charge — environ {2} Wh pour une charge complète",

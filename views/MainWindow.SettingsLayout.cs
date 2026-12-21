@@ -59,7 +59,11 @@ namespace SMDWin.Views
                 if (FindName("SettingsPageContent") is not FrameworkElement content || content.ActualWidth <= 0) return;
                 if (FindName("SetOverview") is not Grid ov) return;
                 if (!_setBuilt) BuildSettingsCategories(ov);
-                bool vertical = content.ActualWidth >= 760;
+                // full width up to 1050, on the left (Stretch with a MaxWidth would centre it)
+                double w = Math.Min(1050, Math.Max(320, content.ActualWidth - ov.Margin.Left - ov.Margin.Right));
+                if (Math.Abs(ov.Width - w) > 0.5 || double.IsNaN(ov.Width)) ov.Width = w;
+                // 21.12 (Modern Studio): the categories are a tab strip on top at every width (no second vertical menu)
+                bool vertical = false;
                 if (_setNavVertical == vertical || _setNav == null || _setContent == null) return;
                 _setNavVertical = vertical;
                 // the menu: a column on the left, or a row on top on a narrow window
@@ -69,8 +73,8 @@ namespace SMDWin.Views
                 Grid.SetRow(navHost, 0); Grid.SetColumn(navHost, vertical ? 0 : 2);
                 Grid.SetRow(_setContent, vertical ? 0 : 1); Grid.SetColumn(_setContent, 2);
                 if (_setNav is WrapPanel wp) wp.Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal;
-                navHost.Margin = vertical ? new Thickness(0) : new Thickness(0, 0, 0, 12);
-                foreach (var (btn, _) in _setNavItems.Values) btn.Width = vertical ? 210 : double.NaN;
+                navHost.Margin = new Thickness(0, 0, 0, 20);
+                foreach (var (btn, _) in _setNavItems.Values) btn.Width = double.NaN;
             }
             catch (Exception ex) { AppLogger.Warning(ex, "LayoutSettingsColumns"); }
         }
@@ -85,14 +89,28 @@ namespace SMDWin.Views
             ov.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             ov.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
             // 19.12: the whole width of the window, like the other pages (a 920 px column left half the screen empty)
-            ov.HorizontalAlignment = HorizontalAlignment.Stretch;
+            // 21.12 (Modern Studio): one column of at most 1050, on the left — rows of a 1900 px window kept the control far
+            // from its label
+            ov.HorizontalAlignment = HorizontalAlignment.Left;
+            ov.MaxWidth = 1050;
             if (FindName("SettingsPageContent") is FrameworkElement spcMax) spcMax.MaxWidth = double.PositiveInfinity;
 
             // ── the menu ──
-            var nav = new WrapPanel { Orientation = Orientation.Vertical };
+            var nav = new WrapPanel { Orientation = Orientation.Horizontal };
             _setNav = nav;
-            var navHost = new StackPanel();
+            var navHost = new Grid();
+            navHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            navHost.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var navLine = new Border { BorderThickness = new Thickness(0, 0, 0, 1), VerticalAlignment = VerticalAlignment.Bottom, Height = 1 };
+            navLine.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
+            Grid.SetColumnSpan(navLine, 2);
+            navHost.Children.Add(navLine);
             navHost.Children.Add(nav);
+            // the settings are written as they change (SettingsService): said once, plainly — no Save button
+            var saved = new TextBlock { Text = PT("Changes are saved automatically"), FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 2) };
+            saved.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            Grid.SetColumn(saved, 1);
+            navHost.Children.Add(saved);
             // the version is in About (19.12), not under the categories
             foreach (var c in SetCategories())
             {
@@ -107,18 +125,33 @@ namespace SMDWin.Views
                     VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left,
                 };
                 icon.SetResourceReference(Shape.StrokeProperty, "TextSecondaryBrush");
-                var label = new TextBlock { Text = c.Label, FontSize = Ui.FontM, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+                icon.Visibility = Visibility.Collapsed;   // tabs: text only
+                g.ColumnDefinitions[0].Width = new GridLength(0);
+                var label = new TextBlock { Text = c.Label, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center };
                 label.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-                var count = new TextBlock { FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, ToolTip = PT("Options changed from the default") };
+                var count = new TextBlock { FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, ToolTip = PT("Options changed from the default"), Visibility = Visibility.Collapsed };
                 count.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
                 Grid.SetColumn(label, 1); Grid.SetColumn(count, 2);
                 g.Children.Add(icon); g.Children.Add(label); g.Children.Add(count);
-                var btn = new Border { Child = g, Padding = new Thickness(12, 9, 12, 9), CornerRadius = new CornerRadius(4), Cursor = Cursors.Hand,
-                                       Background = Brushes.Transparent, Margin = new Thickness(0, 0, 4, 2), Width = 210, Focusable = true };
+                var btn = new Border { Child = g, Padding = new Thickness(14, 0, 14, 0), Height = 40, CornerRadius = new CornerRadius(4, 4, 0, 0), Cursor = Cursors.Hand,
+                                       Background = Brushes.Transparent, Margin = new Thickness(0, 0, 2, 0), Focusable = true,
+                                       BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = Brushes.Transparent };
+                System.Windows.Automation.AutomationProperties.SetAutomationId(btn, "SettingsTab" + c.Tag);
                 System.Windows.Automation.AutomationProperties.SetName(btn, c.Label);
                 string tag = c.Tag;
                 btn.MouseLeftButtonUp += (_, _) => SelectSettingsCategory(tag);
-                btn.KeyDown += (_, e) => { if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space) SelectSettingsCategory(tag); };
+                btn.KeyDown += (_, e) =>
+                {
+                    if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space) SelectSettingsCategory(tag);
+                    // arrows move between the tabs, as in any tab strip
+                    else if (e.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Right)
+                    {
+                        var cats = SetCategories().Select(x => x.Tag).ToList();
+                        int k = cats.IndexOf(tag) + (e.Key == System.Windows.Input.Key.Right ? 1 : -1);
+                        if (k >= 0 && k < cats.Count && _setNavItems.TryGetValue(cats[k], out var nb)) { SelectSettingsCategory(cats[k]); nb.Btn.Focus(); }
+                        e.Handled = true;
+                    }
+                };
                 btn.MouseEnter += (_, _) => { if (_setCat != tag) btn.SetResourceReference(Border.BackgroundProperty, "BgHoverBrush"); };
                 btn.MouseLeave += (_, _) => { if (_setCat != tag) btn.Background = Brushes.Transparent; };
                 nav.Children.Add(btn);
@@ -132,13 +165,16 @@ namespace SMDWin.Views
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            _setHeadTitle = new TextBlock { FontSize = Ui.FontXL, FontWeight = FontWeights.SemiBold };
+            _setHeadTitle = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold };
             _setHeadTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             _setHeadDesc = new TextBlock { FontSize = Ui.FontS, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap };
             _setHeadDesc.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             titles.Children.Add(_setHeadTitle); titles.Children.Add(_setHeadDesc);
-            _setResetBtn = new Wpf.Ui.Controls.Button { Content = PT("Reset this section"), Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
-                                                        Padding = new Thickness(12, 5, 12, 5), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            // 21.12: a discreet text button; disabled (with a reason) when nothing differs from the defaults
+            _setResetBtn = new Wpf.Ui.Controls.Button { Content = PT("Reset this section"), Appearance = Wpf.Ui.Controls.ControlAppearance.Transparent,
+                                                        Padding = new Thickness(10, 4, 10, 4), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+                                                        ToolTip = PT("Puts this section's options back to their defaults") };
+            ToolTipService.SetShowOnDisabled(_setResetBtn, true);
             _setResetBtn.Click += (_, _) => ResetSettingsSection(_setCat);
             Grid.SetColumn(_setResetBtn, 1);
             head.Children.Add(titles); head.Children.Add(_setResetBtn);
@@ -231,8 +267,14 @@ namespace SMDWin.Views
             foreach (var (t, (btn, _)) in _setNavItems)
             {
                 bool on = t == tag;
-                if (on) btn.Background = SummaryTint("AccentBrush", 30); else btn.Background = Brushes.Transparent;
-                if (btn.Child is Grid g && g.Children.OfType<TextBlock>().FirstOrDefault() is TextBlock lbl) lbl.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+                btn.Background = Brushes.Transparent;
+                if (on) btn.SetResourceReference(Border.BorderBrushProperty, "AccentBrush"); else btn.BorderBrush = Brushes.Transparent;
+                if (btn.Child is Grid g && g.Children.OfType<TextBlock>().FirstOrDefault() is TextBlock lbl)
+                {
+                    lbl.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+                    lbl.SetResourceReference(TextBlock.ForegroundProperty, on ? "TextPrimaryBrush" : "TextSecondaryBrush");
+                }
+                System.Windows.Automation.AutomationProperties.SetItemStatus(btn, on ? "selected" : "");
             }
             UpdateSettingsCategoryCounts();
             if (FindName("PanelSettings") is ScrollViewer sv) sv.ScrollToTop();
@@ -248,7 +290,11 @@ namespace SMDWin.Views
                     counts[t] = counts.TryGetValue(t, out var n) ? n + 1 : 1;
             foreach (var (t, (_, count)) in _setNavItems)
                 count.Text = counts.TryGetValue(t, out var n) && n > 0 ? n.ToString() : "";
-            if (_setResetBtn != null) _setResetBtn.IsEnabled = counts.TryGetValue(_setCat, out var m) && m > 0;
+            if (_setResetBtn != null)
+            {
+                _setResetBtn.IsEnabled = counts.TryGetValue(_setCat, out var m) && m > 0;
+                _setResetBtn.ToolTip = _setResetBtn.IsEnabled ? PT("Puts this section's options back to their defaults") : PT("Nothing here differs from the defaults");
+            }
         }
 
         private void ResetSettingsSection(string tag)

@@ -1801,6 +1801,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "different_from_default": "Abweichend vom Standard",
+    "puts_this_section_s_options_back_to_their_defaults": "Setzt die Optionen dieses Bereichs auf die Standardwerte zurück",
+    "nothing_here_differs_from_the_defaults": "Hier weicht nichts vom Standard ab",
     "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Verschleiß (vom Akku gemeldet): {0} % — volle Kapazität {1} Wh von {2} Wh im Neuzustand",
     "wear_the_battery_does_not_report_its_capacity": "Verschleiß: der Akku meldet seine Kapazität nicht",
     "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "In diesem Test gemessen: {0} Wh für {1} % Ladung entnommen — etwa {2} Wh für eine volle Ladung",

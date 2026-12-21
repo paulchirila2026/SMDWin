@@ -711,7 +711,9 @@
   <Style x:Key="SetRow" TargetType="Border">
     <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
     <Setter Property="BorderThickness" Value="0,1,0,0"/>
-    <Setter Property="Padding" Value="0,12,0,12"/>
+    <!-- 21.12 (Modern Studio): rows at least 64 tall, the text centred in them -->
+    <Setter Property="Padding" Value="0,13,0,13"/>
+    <Setter Property="MinHeight" Value="64"/>
     <Setter Property="Background" Value="Transparent"/>
   </Style>
   <Style x:Key="SetRowIcon" TargetType="Viewbox">
@@ -722,13 +724,13 @@
     <Setter Property="DockPanel.Dock" Value="Left"/>
   </Style>
   <Style x:Key="SetRowTitle" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="{StaticResource FontSizeM}"/>
+    <Setter Property="FontSize" Value="14"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style x:Key="SetRowDesc" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="{StaticResource FontSizeM}"/>
+    <Setter Property="FontSize" Value="12.5"/>
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
     <Setter Property="Margin" Value="0,2,0,0"/>
@@ -846,7 +848,7 @@
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FontSize" Value="{StaticResource FontSizeS}"/>
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-    <Setter Property="Margin" Value="0,0,8,0"/>
+    <Setter Property="Margin" Value="0,0,14,0"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">

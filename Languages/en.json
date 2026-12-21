@@ -1609,6 +1609,9 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "different_from_default": "Different from default",
+    "puts_this_section_s_options_back_to_their_defaults": "Puts this section's options back to their defaults",
+    "nothing_here_differs_from_the_defaults": "Nothing here differs from the defaults",
     "wear_reported_by_the_battery_0_full_capacity_1_wh_of_2_wh_wh": "Wear (reported by the battery): {0}% — full capacity {1} Wh of {2} Wh when new",
     "wear_the_battery_does_not_report_its_capacity": "Wear: the battery does not report its capacity",
     "measured_in_this_test_0_wh_taken_out_for_1_of_charge_about_2": "Measured in this test: {0} Wh taken out for {1}% of charge — about {2} Wh for a full charge",
