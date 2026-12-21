@@ -38,6 +38,14 @@ namespace SMDWin.Services
             public long Errors;
         }
 
+        /// <summary>21.12: the first wrong words found (sector, offset in the sector, read / expected, test) — at most 10.</summary>
+        public static System.Collections.Concurrent.ConcurrentQueue<string> FirstErrors { get; } = new();
+        private static void Rec(int sector, long word, uint got, uint want, string test)
+        {
+            if (FirstErrors.Count >= 10) return;
+            FirstErrors.Enqueue($"sector {sector} (+{ChunkSizeMB} MB × {sector}) offset 0x{word * 4:X8}: read 0x{got:X8}, expected 0x{want:X8}, bits 0x{got ^ want:X8} · {test}");
+        }
+
         public class FullScanProgress
         {
             public int ChunkIndex;      // the current sector (0-based), or the number of finished sectors when IsFinished
@@ -114,6 +122,7 @@ namespace SMDWin.Services
 
                 int totalChunks = (int)Math.Max(1, targetMB / ChunkSizeMB);
                 long totalErrors = 0;
+                while (FirstErrors.TryDequeue(out _)) { }
                 int count = (ChunkSizeMB * 1024 * 1024) / sizeof(uint);
 
                 // Patterns per sector — a subset chosen for a reasonable speed over many sectors (the full walking-bit stays in the
@@ -175,7 +184,7 @@ namespace SMDWin.Services
                             buf[i] = pat;
                         Thread.MemoryBarrier();
                         for (int i = 0; i < count && !ct.IsCancellationRequested; i++)
-                            if (buf[i] != pat) chunkErrors++;
+                            if (buf[i] != pat) { chunkErrors++; Rec(chunk, i, buf[i], pat, name); }
                         Thread.MemoryBarrier();
                     }
 
@@ -222,11 +231,17 @@ namespace SMDWin.Services
                         // own address
                         Report("own address", 62);
                         Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; for (int i = 0; i < x.Length; i++) x[i] = Own(b, i); });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) if (x[i] != Own(b, i)) e++; if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Own(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "own address"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        // 21.12: retention — the same values left alone for 30 s, read again (a cell that leaks its charge
+                        // passes a write-then-read test but loses the value when it waits)
+                        Report("retention (30 s idle)", 70);
+                        ct.WaitHandle.WaitOne(30_000);
+                        ct.ThrowIfCancellationRequested();
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Own(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "retention 30 s"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
                         // random data
                         Report("random data", 75);
                         Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; for (int i = 0; i < x.Length; i++) x[i] = Rnd(b, i); });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) if (x[i] != Rnd(b, i)) e++; if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Rnd(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "random data"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
                         // moving inversions
                         Report("moving inversions", 88);
                         const uint P = 0x5A5A5A5Au;
@@ -240,6 +255,7 @@ namespace SMDWin.Services
                     if (p2Errors > 0) AppLogger.Warning($"RAM full scan: {p2Errors} error(s) in the all-threads phase");
                 }
 
+                if (!FirstErrors.IsEmpty) AppLogger.Warning("RAM full scan — first wrong words:\n  " + string.Join("\n  ", FirstErrors));
                 bool cancelled = ct.IsCancellationRequested;
                 // the sectors really finished (a stop leaves the list short), not the planned number
                 int done = liveBuffers.Count;

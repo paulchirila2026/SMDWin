@@ -75,6 +75,55 @@ namespace SMDWin.Services
             return list;
         }
 
+        /// <summary>21.12: the self-test report as data — per stage ("── 2/7  CPU STRESS …" headers and the stages that follow),
+        /// the count of ✘ failures, ⚠ warnings and ◆ PC findings, and the stage outcome (Passed / Failed / Partial when
+        /// warnings only / Cancelled when the run was stopped there).</summary>
+        public static string ResultsJson(string report, bool stopped)
+        {
+            var stages = new List<Dictionary<string, object>>();
+            Dictionary<string, object>? cur = null;
+            int f = 0, w = 0, sys = 0, lines = 0;
+            void Close()
+            {
+                if (cur == null) return;
+                cur["fail"] = f; cur["warn"] = w; cur["system"] = sys; cur["lines"] = lines;
+                cur["outcome"] = f > 0 ? "Failed" : w > 0 ? "Partial" : "Passed";
+                stages.Add(cur);
+            }
+            foreach (var raw in report.Split('\n'))
+            {
+                string line = raw.TrimEnd('\r');
+                string t = line.TrimStart();
+                if (t.StartsWith("── ") && t.Length > 4)
+                {
+                    Close();
+                    string name = t.Substring(3).TrimEnd('─', ' ');
+                    cur = new Dictionary<string, object> { ["stage"] = name };
+                    f = w = sys = lines = 0;
+                    continue;
+                }
+                if (cur == null) continue;
+                lines++;
+                if (t.StartsWith("✘")) f++;
+                else if (t.StartsWith("⚠")) w++;
+                else if (t.StartsWith("◆")) sys++;
+            }
+            Close();
+            if (stopped && stages.Count > 0) stages[^1]["outcome"] = "Cancelled";
+            var root = new Dictionary<string, object>
+            {
+                ["app"] = "SMDWin",
+                ["version"] = AppVersionInfo.Long,
+                ["when"] = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+                ["stopped"] = stopped,
+                ["outcome"] = stopped ? "Cancelled" : stages.Any(x => (string)x["outcome"] == "Failed") ? "Failed"
+                              : stages.Any(x => (string)x["outcome"] == "Partial") ? "Partial" : "Passed",
+                ["stages"] = stages,
+            };
+            return System.Text.Json.JsonSerializer.Serialize(root, new System.Text.Json.JsonSerializerOptions { WriteIndented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        }
+
         /// <summary>SMDWin's own crashes (Application Error 1000, .NET Runtime 1026) and hangs (Application Hang 1002) of the last
         /// 30 days: time, version, faulting module, exception code and the .NET exception text.</summary>
         public static string OwnCrashesText()
