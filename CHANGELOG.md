@@ -5,6 +5,8 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+## [0.4.8 Beta] — 21.12.2026
+
 ### Added
 - Per-core check: each processor core alone, with calculations whose answers are known and a cache test — names an unstable or slow core (P / E cores compared separately).
 - Video memory test: most of the graphics card's memory filled with known patterns, copied by the card and checked word by word; the card can be chosen when there are several.
@@ -17,6 +19,8 @@ Dates are in day.month.year format.
 - Self-test: results.json, SMDWin's own crash log, PC findings kept apart from the app's own results.
 
 ### Changed
+- Settings: tabs across the top instead of a second menu, larger theme and style previews, a small dot for changed options, "N of 8 selected" for the notification area icons.
+- Cards: 8 px corners and a visible edge in Dark; "Busy" in blue for heavy use; the Dashboard says "Low space" apart from the drive's health; System Info in three groups (Hardware · Connectivity · Windows and security); the RAM Diagnostics card is compact, says what each test checks and keeps the last result.
 - "Could not check" is never shown as OK: no SMART data, an unreadable hardware error log, a stopped or out-of-memory RAM test, the software renderer in the GPU test.
 - Health Check: the processor limit comes from its own TjMax; no 49 % cap — critical problems are shown first and separately, with the share of checks really made; throttling says whether its cause is confirmed, probable or unknown.
 - Max Load is recorded like the other stress tests and is not presented as a power supply certification; a stress test stops if the processor temperature is lost for 30 s.
