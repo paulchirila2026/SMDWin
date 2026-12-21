@@ -215,6 +215,11 @@ namespace SMDWin.Views
             {
                 ("Temperature", pk.CpuMin.HasValue && pk.CpuMax.HasValue ? $"{TNum(pk.CpuMin)} – {Temp(pk.CpuMax)}" : Temp(pk.CpuMax)),
                 ("Load (peak)", pk.CpuLoadMax > 0 ? $"{pk.CpuLoadMax:F0} %" : "—"),
+                // 21.12: why the peak is not 100 %: the test keeps a thread free so the readings stay live; Task Manager also
+                // counts turbo clock in its figure, so it shows more than this busy-time percentage
+                ("Test threads", CpuStressor.LastWorkers > 0
+                    ? $"{CpuStressor.LastWorkers} of {Environment.ProcessorCount} (the rest kept free for the readings)"
+                    : "—"),
                 ("Clock min · avg · max", pk.CpuFreqMax > 0 ? $"{Ghz(pk.CpuFreqMin)} · {Ghz(cpuFreqAvg)} · {Ghz(pk.CpuFreqMax)} GHz" : "—"),
                 ("Base · turbo clock", cpuBase),
                 ("Power (peak)", pk.CpuPowerMax > 0 ? $"{pk.CpuPowerMax:F1} W" : "not reported"),

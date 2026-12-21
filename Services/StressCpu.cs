@@ -77,6 +77,10 @@ namespace SMDWin.Services
         public DateTime? StartedUtc { get { lock (_stateLock) return _startedUtc; } }
 
         private static volatile int _intensityPct = 100;
+        /// <summary>21.12: threads the last test used (the report says it: with one of 4 threads kept free the load tops out
+        /// near 75–80 %, which looked like an under-loaded processor).</summary>
+        public static int LastWorkers { get; private set; }
+
         public int IntensityPct
         {
             get => _intensityPct;
@@ -98,6 +102,7 @@ namespace SMDWin.Services
                 _startedUtc = DateTime.UtcNow;
                 StressPriorityCoordinator.NotifyStressStarted();
                 workers = Math.Max(1, Math.Min(workers, Environment.ProcessorCount) - Math.Max(0, reserveCores));
+                LastWorkers = workers;
                 System.Threading.Interlocked.Exchange(ref _integrityErrorCount, 0);
                 _beats = new long[workers]; _workerErrors = new int[workers]; _lastBeatTick = new long[workers];
                 System.Threading.Interlocked.Exchange(ref _checksRun, 0);

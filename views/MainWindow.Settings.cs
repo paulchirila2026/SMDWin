@@ -1050,6 +1050,11 @@ namespace SMDWin.Views
                 c.ToolTip = blocked ? (ro ? $"Maximum {TrayIconLimit} iconițe în tray" : $"Up to {TrayIconLimit} tray icons")
                                     : LiveMetricFullName((string)c.Tag, ro);
             }
+            // 21.12 (Modern Studio): how many are chosen, and why the others are greyed out at the limit
+            if (TxtTraySensorsDesc != null)
+                TxtTraySensorsDesc.Text = n >= TrayIconLimit
+                    ? PT("{0} of {1} selected — the limit; clear one to choose another", n, TrayIconLimit)
+                    : PT("{0} of {1} selected · hover an icon for details", n, TrayIconLimit);
         }
 
         private void OnMetricsMatrixChanged()

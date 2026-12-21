@@ -1609,6 +1609,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} of {1} selected — the limit; clear one to choose another",
+    "0_of_1_selected_hover_an_icon_for_details": "{0} of {1} selected · hover an icon for details",
     "different_from_default": "Different from default",
     "puts_this_section_s_options_back_to_their_defaults": "Puts this section's options back to their defaults",
     "nothing_here_differs_from_the_defaults": "Nothing here differs from the defaults",

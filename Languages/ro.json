@@ -1609,6 +1609,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} din {1} alese — limita; debifează una ca să alegi alta",
+    "0_of_1_selected_hover_an_icon_for_details": "{0} din {1} alese · ține mouse-ul pe o iconiță pentru detalii",
     "different_from_default": "Diferit de valoarea implicită",
     "puts_this_section_s_options_back_to_their_defaults": "Readuce opțiunile acestei secțiuni la valorile implicite",
     "nothing_here_differs_from_the_defaults": "Nimic de aici nu diferă de valorile implicite",

@@ -110,7 +110,7 @@ namespace SMDWin.Views
             var saved = new TextBlock { Text = PT("Changes are saved automatically"), FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 2) };
             saved.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             Grid.SetColumn(saved, 1);
-            navHost.Children.Add(saved);
+            saved.Visibility = Visibility.Collapsed;   // the page header already says it (21.12, screenshots)
             // the version is in About (19.12), not under the categories
             foreach (var c in SetCategories())
             {
@@ -169,6 +169,8 @@ namespace SMDWin.Views
             _setHeadTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             _setHeadDesc = new TextBlock { FontSize = Ui.FontS, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap };
             _setHeadDesc.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            _setHeadTitle.Visibility = Visibility.Collapsed;   // the active tab already names the section (21.12, screenshots)
+            _setHeadDesc.Margin = new Thickness(0);
             titles.Children.Add(_setHeadTitle); titles.Children.Add(_setHeadDesc);
             // 21.12: a discreet text button; disabled (with a reason) when nothing differs from the defaults
             _setResetBtn = new Wpf.Ui.Controls.Button { Content = PT("Reset this section"), Appearance = Wpf.Ui.Controls.ControlAppearance.Transparent,

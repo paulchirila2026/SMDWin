@@ -1801,6 +1801,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} sur {1} choisis — la limite ; décochez-en un pour en choisir un autre",
+    "0_of_1_selected_hover_an_icon_for_details": "{0} sur {1} choisis · survolez une icône pour les détails",
     "different_from_default": "Différent de la valeur par défaut",
     "puts_this_section_s_options_back_to_their_defaults": "Remet les options de cette section à leurs valeurs par défaut",
     "nothing_here_differs_from_the_defaults": "Rien ici ne diffère des valeurs par défaut",
