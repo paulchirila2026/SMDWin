@@ -5,6 +5,28 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+### Added
+- Per-core check: each processor core alone, with calculations whose answers are known and a cache test — names an unstable or slow core (P / E cores compared separately).
+- Video memory test: most of the graphics card's memory filled with known patterns, copied by the card and checked word by word; the card can be chosen when there are several.
+- CPU stress: every test thread checks known answers about once a second and reports a stalled thread.
+- Benchmark: Office / Gaming / Workstation marks, the part that holds the PC back, comparison with the last run on this PC and the run-to-run variation; a clear outcome (completed / stopped / partial / failed) and unstable drive speeds flagged with their range.
+- Battery test: wear as reported, capacity really measured, lowest voltage under load and a plain working / replace verdict, kept apart.
+- RAM full scan: 30 s retention step and the first wrong addresses.
+- Firewall: a full backup (.wfw) is saved before duplicates are deleted; duplicates compare every condition of a rule.
+- HardwareDB 1.0 (processors, memory, graphics cards, drives) for limits and product sheets; SSD life also from the rated endurance (TBW).
+- Self-test: results.json, SMDWin's own crash log, PC findings kept apart from the app's own results.
+
+### Changed
+- "Could not check" is never shown as OK: no SMART data, an unreadable hardware error log, a stopped or out-of-memory RAM test, the software renderer in the GPU test.
+- Health Check: the processor limit comes from its own TjMax; no 49 % cap — critical problems are shown first and separately, with the share of checks really made; throttling says whether its cause is confirmed, probable or unknown.
+- Max Load is recorded like the other stress tests and is not presented as a power supply certification; a stress test stops if the processor temperature is lost for 30 s.
+- Storage: surface scan, SMART reading and verdicts reworked (incomplete scans, late smartctl answers, 0 % life shown, failure prediction first).
+
+### Fixed
+- GPU stress dispatched past the Direct3D limit and counted work that never ran.
+- Dashboard figures stayed white on the Light theme until the next reading.
+- Several texts cut, low contrast in Dark (Power History hours, battery timer) and unclear wording.
+
 ## [0.4.7 Beta] — 15.12.2026
 
 ### Added
