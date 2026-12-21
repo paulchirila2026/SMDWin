@@ -1801,6 +1801,12 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "0_critical_problems": "{0} problèmes critiques",
+    "checked_0": "vérifié {0} %",
+    "cause_confirmed": "cause confirmée",
+    "probable_cause": "cause probable",
+    "cause_unknown": "cause inconnue",
+    "this_is_a_load_test_not_a_power_supply_certification": "C’est un test de charge, pas une certification de l’alimentation.",
     "0_test_threads_stopped_working_under_load_the_processor_or_t": "{0} fils de test se sont arrêtés en charge — le processeur ou le système s’est figé · {1}",
     "reached_0_under_load_the_processor_s_limit_is_1_it_slows_its": "{0} atteints en charge — la limite du processeur est {1}, il ralentit de lui-même · {2}",
     "unstable_speed_0_1_2_mb_s_between_passes_repeat_the_test_wit": "Vitesse instable — {0} : {1}–{2} Mo/s entre les passes. Refaites le test sans autre programme ouvert ; si cela persiste, le disque ralentit à l’écriture (cache plein, chaleur ou usure).",

@@ -1801,6 +1801,12 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "0_critical_problems": "{0} kritische Probleme",
+    "checked_0": "geprüft {0} %",
+    "cause_confirmed": "Ursache bestätigt",
+    "probable_cause": "wahrscheinliche Ursache",
+    "cause_unknown": "Ursache unbekannt",
+    "this_is_a_load_test_not_a_power_supply_certification": "Dies ist ein Lasttest, keine Zertifizierung des Netzteils.",
     "0_test_threads_stopped_working_under_load_the_processor_or_t": "{0} Testthreads haben unter Last aufgehört zu arbeiten — Prozessor oder System eingefroren · {1}",
     "reached_0_under_load_the_processor_s_limit_is_1_it_slows_its": "{0} unter Last erreicht — die Grenze des Prozessors ist {1}, er drosselt sich selbst · {2}",
     "unstable_speed_0_1_2_mb_s_between_passes_repeat_the_test_wit": "Instabile Geschwindigkeit — {0}: {1}–{2} MB/s zwischen den Durchläufen. Den Test ohne andere Programme wiederholen; bleibt es so, wird das Laufwerk beim Schreiben langsamer (Cache voll, Hitze oder Verschleiß).",

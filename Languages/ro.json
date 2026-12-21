@@ -1609,6 +1609,12 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "0_critical_problems": "{0} probleme critice",
+    "checked_0": "verificat {0}%",
+    "cause_confirmed": "cauză confirmată",
+    "probable_cause": "cauză probabilă",
+    "cause_unknown": "cauză necunoscută",
+    "this_is_a_load_test_not_a_power_supply_certification": "Este un test de sarcină, nu o certificare a sursei de alimentare.",
     "0_test_threads_stopped_working_under_load_the_processor_or_t": "{0} fire de test s-au oprit sub sarcină — procesorul sau sistemul a înghețat · {1}",
     "reached_0_under_load_the_processor_s_limit_is_1_it_slows_its": "A ajuns la {0} sub sarcină — limita procesorului e {1}, se încetinește singur · {2}",
     "unstable_speed_0_1_2_mb_s_between_passes_repeat_the_test_wit": "Viteză instabilă — {0}: {1}–{2} MB/s între treceri. Repetă testul fără alte programe pornite; dacă rămâne așa, discul încetinește la scriere (cache plin, căldură sau uzură).",

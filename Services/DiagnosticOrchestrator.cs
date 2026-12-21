@@ -1411,8 +1411,21 @@ namespace SMDWin.Services
                 // only overheating is critical; a fixed clock or PROCHOT from the charger is slow but not a danger
                 bool severe = snap.Reason is ThrottleReason.Thermal;
                 r.Severity = severe ? DiagnosticSeverity.Critical : DiagnosticSeverity.Warning;
-                r.Summary = Tx("Slowed down right now: {0} — {1:F0} MHz ({2:F0}% of max)", snap.ReasonLabel, snap.FreqMHz, snap.FreqRatio * 100);
+                // 21.12: how sure. Confirmed = the clock really dropped AND the cause is backed by a reading (temperature at the
+                // limit, battery saver / charger flag, power circuit); Probable = the clock dropped but the cause is inferred;
+                // Unknown = the cause could not be told.
+                bool tempBacked = !float.IsNaN(snap.CpuTempC) && snap.CpuTempC >= CpuTjMax() - 5;
+                string certainty = snap.Reason switch
+                {
+                    ThrottleReason.Thermal => tempBacked && snap.HasFrequency ? "Confirmed" : "Probable",
+                    ThrottleReason.BatterySaver or ThrottleReason.FixedFrequency => "Confirmed",
+                    ThrottleReason.None => "Unknown",
+                    _ => snap.HasFrequency ? "Probable" : "Unknown",
+                };
+                r.Summary = Tx("Slowed down right now: {0} — {1:F0} MHz ({2:F0}% of max)", snap.ReasonLabel, snap.FreqMHz, snap.FreqRatio * 100)
+                            + " · " + (certainty == "Confirmed" ? Tx("cause confirmed") : certainty == "Probable" ? Tx("probable cause") : Tx("cause unknown"));
                 r.Details["Reason"] = snap.Reason.ToString();
+                r.Details["Certainty"] = certainty;
             }
             else if (t != null && t.ThrottlePct >= 20)
             {

@@ -323,7 +323,11 @@ namespace SMDWin.Views
                 if (rows.Count == 0) { _scoreText.Text = P("Nothing could be checked"); return; }
                 int ok = rows.Count(r => r.Severity == Sev.Ok), warn = rows.Count(r => r.Severity == Sev.Warning), bad = rows.Count(r => r.Severity == Sev.Critical);
                 pct = Math.Round(100.0 * (ok + 0.5 * warn) / rows.Count);
-                if (bad > 0) pct = Math.Min(pct, 49);
+                // 21.12: no 49 % cap any more — the score says how much is fine, and a critical problem is shown on its own
+                // (red colour + "N problems" + "critical problem" first). The cap made one pending event look like a dying PC.
+                // Coverage: how many of the checks could really be made (not tested / unavailable rows count against it).
+                var allRows = cards.SelectMany(c => c.Rows).Where(r => !r.Skip && !r.Info).ToList();
+                int coverage = allRows.Count == 0 ? 0 : (int)Math.Round(100.0 * rows.Count / allRows.Count);
                 // S173: the colour follows the score, not the worst row — 97 % with one pending update is green, not orange
                 brush = bad > 0 || pct < 50 ? "StatusCritBrush" : pct < 75 ? "StatusWarnBrush" : pct < 90 ? "*lime" : "StatusOkBrush";
                 // 20.12 (report): the header says what was left out by name — "16 fine · 2 to check · Memory and Graphics not tested"
@@ -331,9 +335,9 @@ namespace SMDWin.Views
                 string untestedText = untested.Count == 0 ? ""
                     : "  ·  " + P("{0} not tested", untested.Count == 1 ? untested[0]
                         : string.Join(", ", untested.Take(untested.Count - 1)) + " " + P("and") + " " + untested[^1]);
-                text = P("Health {0}%", pct) + "  ·  " + P("{0} fine", ok)
-                     + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + (bad > 0 ? "  ·  " + P("{0} problems", bad) : "")
-                     + untestedText;
+                text = (bad > 0 ? "⚠ " + P("{0} critical problems", bad) + "  ·  " : "")
+                     + P("Health {0}%", pct) + "  ·  " + P("checked {0}%", coverage) + "  ·  " + P("{0} fine", ok)
+                     + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + untestedText;
             }
             AnimateScoreTo(pct);
             if (brush == "*lime")

@@ -1609,6 +1609,12 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "0_critical_problems": "{0} critical problems",
+    "checked_0": "checked {0}%",
+    "cause_confirmed": "cause confirmed",
+    "probable_cause": "probable cause",
+    "cause_unknown": "cause unknown",
+    "this_is_a_load_test_not_a_power_supply_certification": "This is a load test, not a power supply certification.",
     "0_test_threads_stopped_working_under_load_the_processor_or_t": "{0} test threads stopped working under load — the processor or the system froze · {1}",
     "reached_0_under_load_the_processor_s_limit_is_1_it_slows_its": "Reached {0} under load — the processor's limit is {1}, it slows itself down · {2}",
     "unstable_speed_0_1_2_mb_s_between_passes_repeat_the_test_wit": "Unstable speed — {0}: {1}–{2} MB/s between passes. Repeat the test with nothing else running; if it stays like this, the drive slows down under writing (cache full, heat or wear).",

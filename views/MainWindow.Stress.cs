@@ -564,6 +564,10 @@ namespace SMDWin.Views
             if (!(cpuOn || gpuOn || ramDiskOn || _gpuStressUiRunning)) return;
             _gpuStressUiRunning = false;
             // Stop all
+            // 21.12: a Max Load run is recorded like the separate CPU / GPU tests (it was not: Max Load left no record and the
+            // Health Check kept showing an older or no stress result)
+            if (cpuOn) EndStressRun(gpu: false);
+            if (gpuOn) EndStressRun(gpu: true);
             if (cpuOn)
             {
                 _cpuStress.Stop();
@@ -600,12 +604,14 @@ namespace SMDWin.Views
             // one for the RAM and disk work
             _cpuStress.IntensityPct = _stressIntensityPct;
             _cpuStress.Start(Environment.ProcessorCount, reserveCores: 2);
+            BeginStressRun(gpu: false);
             SetStressButtonState(BtnStressCpu, TxtBtnStressCpu,
                 "M6,6 H18 V18 H6 Z",
                 _LS("Stress", "StopCpuStress"), "RedButtonStyle", fillIcon: true);
             if (FindName("CpuStressIndicator") is Border ci2) ci2.Visibility = Visibility.Visible;
 
             _gpuStress.Start();
+            BeginStressRun(gpu: true);
             _gpuStressUiRunning = true;
             SetStressButtonState(BtnStressGpu, TxtBtnStressGpu,
                 "M6,6 H18 V18 H6 Z",
@@ -619,7 +625,8 @@ namespace SMDWin.Views
                 "M6,6 H18 V18 H6 Z",
                 "Stop Max Load", "RedButtonStyle", fillIcon: true);
 
-            ShowToast(_LS("Stress", "MaxLoadActiveWarning"),
+            // 21.12: it loads everything at once; it does not certify the power supply — said once, plainly
+            ShowToast(_LS("Stress", "MaxLoadActiveWarning") + " " + PT("This is a load test, not a power supply certification."),
                 "🔥", 5000, ToastKind.Warning);
             SetNavTaskBadge("TaskBadgeStress", _cpuStress.Running || _gpuStress.IsRunning);
             UpdateStressBanner();
