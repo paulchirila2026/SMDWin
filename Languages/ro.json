@@ -1609,6 +1609,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "errors_found": "Erori găsite",
+    "last_test_0_1": "Ultimul test: {0} · {1}",
+    "errors_in_0": "Erori la: {0}",
+    "did_not_finish_0": "Nu s-a terminat: {0}",
     "low_space": "Spațiu puțin",
     "0_is_1_full_2_free": "{0} e plin {1}% — {2} liberi",
     "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} din {1} alese — limita; debifează una ca să alegi alta",

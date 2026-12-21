@@ -41,6 +41,32 @@ namespace SMDWin.Views
 {
     public partial class MainWindow
     {
+        /// <summary>21.12 (UI refinement): the Diagnostics card header — the state in words (Not tested / Passed / Errors
+        /// found / Incomplete) and the last test (date and type), kept between sessions.</summary>
+        internal void UpdateRamDiagHeader()
+        {
+            try
+            {
+                if (FindName("TxtRamDiagState") is not TextBlock st || FindName("TxtRamDiagLast") is not TextBlock last
+                    || FindName("RamDiagDot") is not System.Windows.Shapes.Ellipse dot) return;
+                var r = TestResultStore.Load().Ram;
+                string brush;
+                if (r == null) { st.Text = PT("Not tested"); last.Text = ""; brush = "TextSecondaryBrush"; }
+                else
+                {
+                    if (r.Failed.Count > 0) { st.Text = PT("Errors found"); brush = "StatusProblemBrush"; }
+                    else if (r.Incomplete.Count > 0) { st.Text = PT("Incomplete"); brush = "StatusCheckBrush"; }
+                    else { st.Text = PT("Passed"); brush = "StatusGoodBrush"; }
+                    last.Text = PT("Last test: {0} · {1}", r.When.ToString("dd.MM.yyyy HH:mm"), r.Advanced ? PT("Advanced") : PT("Basic"));
+                    last.ToolTip = r.Failed.Count > 0 ? PT("Errors in: {0}", string.Join(", ", r.Failed))
+                                 : r.Incomplete.Count > 0 ? PT("Did not finish: {0}", string.Join(", ", r.Incomplete)) : null;
+                }
+                st.SetResourceReference(TextBlock.ForegroundProperty, brush == "StatusGoodBrush" ? "TextPrimaryBrush" : brush);
+                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brush);
+            }
+            catch (Exception ex) { AppLogger.Debug($"UpdateRamDiagHeader: {ex.Message}"); }
+        }
+
         internal void RunBasicRamTests_Click(object s, RoutedEventArgs e) => _ = RunRamSequence(includeFullScan: false);
         internal void RunAdvancedRamTests_Click(object s, RoutedEventArgs e) => _ = RunRamSequence(includeFullScan: true);
 
@@ -247,6 +273,7 @@ namespace SMDWin.Views
                     Incomplete = summary.Where(x => x.Value is "Test failed" or "Scan failed").Select(x => x.Name).ToList(),
                 });
 
+                UpdateRamDiagHeader();
                 bool anyFailed = summary.Any(x => x.Passed == false);
                 if (statusTb != null)
                 {

@@ -247,6 +247,7 @@ namespace SMDWin.Views
                             break;
                         case "Ram":
                             await LoadRamPageAsync();
+                            UpdateRamDiagHeader();
                             break;
                         case "Benchmark":
                             EnsureBenchmarkPage();

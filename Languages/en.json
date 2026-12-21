@@ -1609,6 +1609,10 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "errors_found": "Errors found",
+    "last_test_0_1": "Last test: {0} · {1}",
+    "errors_in_0": "Errors in: {0}",
+    "did_not_finish_0": "Did not finish: {0}",
     "low_space": "Low space",
     "0_is_1_full_2_free": "{0} is {1}% full — {2} free",
     "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} of {1} selected — the limit; clear one to choose another",
