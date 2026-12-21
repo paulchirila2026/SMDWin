@@ -43,7 +43,7 @@ namespace SMDWin.Views
         {
             if (_hooked) return;
             _hooked = true;
-            ThemeManager.ThemeChanged += () =>
+            ThemeManager.ThemeChanged += () =>   // [app-lifetime] hooked once for the whole app
             {
                 try
                 {
