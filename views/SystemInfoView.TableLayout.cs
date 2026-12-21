@@ -93,19 +93,24 @@ namespace SMDWin.Views
 
             var rows = new List<TableRowData>();
             void Add(TableRowData? r) { if (r != null) rows.Add(r); }
-            if (TableGroups) rows.Add(new TableRowData { IsGroupHeader = true, Caption = SI("GroupHardware", "Hardware") });
+            // 21.12 (UI refinement): three quiet groups in every table layout — Hardware · Connectivity · Windows and security;
+            // the state column stays (it was dropped in the TableGroups variant)
+            rows.Add(new TableRowData { IsGroupHeader = true, Caption = SI("GroupHardware", "Hardware") });
             Add(RowCpu(parts));
             Add(RowMemory(parts));
             Add(RowStorage(parts));
             Add(RowGraphics(parts));
             Add(RowDisplays(parts));
-            if (!TableGroups) Add(RowPower(parts));
+            Add(RowPower(parts));
+            rows.Add(new TableRowData { IsGroupHeader = true, Caption = SI("GroupConnectivity", "Connectivity") });
             Add(RowNetwork(parts));
             Add(RowPeripherals(parts));
-            if (TableGroups) rows.Add(new TableRowData { IsGroupHeader = true, Caption = SI("GroupWindows", "Windows and security") });
+            rows.Add(new TableRowData { IsGroupHeader = true, Caption = SI("GroupWindows", "Windows and security") });
             Add(RowWindows(parts));
             Add(RowProtection(parts));
-            if (TableGroups) Add(RowPower(parts));
+            // a group left with no row loses its heading
+            for (int gi = rows.Count - 1; gi >= 0; gi--)
+                if (rows[gi].IsGroupHeader && (gi == rows.Count - 1 || rows[gi + 1].IsGroupHeader)) rows.RemoveAt(gi);
 
             // S170: "To check · N" counts every row shown in orange / red (it said 1 with 3 orange rows) — the rows whose problem
             // is not already in the list (disk space, Windows updates and the protections are)
@@ -163,8 +168,9 @@ namespace SMDWin.Views
 
                 if (r.IsGroupHeader)
                 {
-                    var g = HeroText(r.Caption.ToUpperInvariant(), Ui.FontXS, "TextSecondaryBrush", semibold: true);
-                    var gh = new Border { Tag = "Group", Child = g, Padding = new Thickness(4, i == 0 ? 0 : 6, 0, 6) };
+                    // sentence case (capitals are for the sidebar groups only), a little larger
+                    var g = HeroText(r.Caption, Ui.FontS, "TextSecondaryBrush", semibold: true);
+                    var gh = new Border { Tag = "Group", Child = g, Padding = new Thickness(4, i == 0 ? 0 : 10, 0, 6) };
                     Grid.SetRow(gh, i);
                     table.Children.Add(gh);
                     continue;
@@ -173,7 +179,7 @@ namespace SMDWin.Views
                 // Tag = the component key: FocusCard (a click from the Dashboard) finds the row
                 var card = new Border
                 {
-                    Tag = r.Tag, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
+                    Tag = r.Tag, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
                     Padding = new Thickness(18, 10, 18, 10), Margin = new Thickness(0, 0, 0, last ? 0 : TableRowGap), ToolTip = r.Tip,
                 };
                 card.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
@@ -187,7 +193,7 @@ namespace SMDWin.Views
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = TableGroups ? new GridLength(0) : new GridLength(TableStatusW) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(TableStatusW) });
                 card.Child = row;
                 rowGrids.Add(row);
 
@@ -227,7 +233,7 @@ namespace SMDWin.Views
                     }
                 }
 
-                if (!TableGroups && r.Status != null)
+                if (r.Status != null)
                 {
                     var pill = StatusPill(r.Status, r.StatusBrush);
                     if (r.StatusTip != null) pill.ToolTip = r.StatusTip;
@@ -241,7 +247,7 @@ namespace SMDWin.Views
         private static void AlignTableColumns(Grid table, List<Grid> rows)
         {
             // the card: 1 px border and 18 px padding on each side; the fixed columns: icon, name, state
-            double fixedW = TableIconBox + 16 + TableNameW + (TableGroups ? 0 : TableStatusW);
+            double fixedW = TableIconBox + 16 + TableNameW + TableStatusW;
             double avail = table.ActualWidth - 2 - 36 - fixedW;
             if (avail < 150) return;
             double unit = avail / 3.3;

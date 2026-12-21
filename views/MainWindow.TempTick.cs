@@ -41,6 +41,11 @@ namespace SMDWin.Views
 {
     public partial class MainWindow
     {
+        /// <summary>21.12: the processor load for the stress report and its chart — Task Manager's figure ("% Processor
+        /// Utility", turbo included) when Windows has it, else the busy time, else the sensor's.</summary>
+        private float ReportCpuPct(SMDWin.Services.TempSnapshot snap) =>
+            _cachedCpuUtilPct >= 0 ? _cachedCpuUtilPct : _cachedCpuPct >= 0 ? _cachedCpuPct : (snap.CpuLoadPct ?? float.NaN);
+
         private async void OnTempTick(object? sender, EventArgs e)
         {
             if (_monitoringPausedForScan) return;
@@ -393,7 +398,7 @@ namespace SMDWin.Views
             var histNow = DateTime.Now;
             TrackStressSpan(histNow);
             if (_cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning)   // the report's peaks: only while a test runs, never reset by the chart range
-                _stressPeaks.Note(snap, _cachedCpuPct >= 0 ? _cachedCpuPct : (snap.CpuLoadPct ?? float.NaN), GpuLoadNow ?? float.NaN);
+                _stressPeaks.Note(snap, ReportCpuPct(snap), GpuLoadNow ?? float.NaN);
             if ((histNow - _sessHistLastSample).TotalSeconds >= 5)
             {
                 _sessHistLastSample = histNow;
@@ -403,7 +408,7 @@ namespace SMDWin.Views
                         histNow,
                         snap.CpuTemp    ?? float.NaN,
                         snap.GpuTemp    ?? float.NaN,
-                        _cachedCpuPct >= 0 ? _cachedCpuPct : float.NaN,
+                        ReportCpuPct(snap),
                         GpuLoadNow ?? float.NaN));
                     // Cap memory: at 5s/sample, 17280 = 24h. Beyond that drop oldest.
                     if (_sessHist.Count > 17280) _sessHist.RemoveAt(0);

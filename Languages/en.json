@@ -1609,6 +1609,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "low_space": "Low space",
+    "0_is_1_full_2_free": "{0} is {1}% full — {2} free",
     "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} of {1} selected — the limit; clear one to choose another",
     "0_of_1_selected_hover_an_icon_for_details": "{0} of {1} selected · hover an icon for details",
     "different_from_default": "Different from default",
@@ -4773,6 +4775,7 @@
     "Today": "today",
     "Yesterday": "yesterday",
     "GroupHardware": "Hardware",
+    "GroupConnectivity": "Connectivity",
     "GroupWindows": "Windows and security",
     "HdrPower": "Power",
     "HdrUptime": "Running for",

@@ -513,10 +513,22 @@ namespace SMDWin.Views
             float diskMax = Math.Max(diskRead, diskWrite);
             if (FindName("DiskStatusPill") is Border dsp && FindName("DiskStatusText") is TextBlock dst)
             {
-                SetStateLabel(dst, CapStatus(diskMax < 1 ? "idle" : diskMax > 500 ? "high" : "active"),
-                    diskMax > 500 ? _brOrange
-                    : diskMax < 1 ? (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
-                    : _brGreen);
+                // 21.12 (UI refinement): a nearly full drive is said on the card, apart from the disk's health; heavy activity
+                // is "Busy" in blue (normal use, not a fault — it was orange "High")
+                var full = DashFullDrives();
+                if (full.Count > 0)
+                {
+                    SetStateLabel(dst, PT("Low space"), _brOrange);
+                    dst.ToolTip = string.Join("\n", full.Select(f => PT("{0} is {1}% full — {2} free", f.Name, f.Pct, f.Free)));
+                }
+                else
+                {
+                    dst.ToolTip = null;
+                    SetStateLabel(dst, diskMax > 500 ? LanguageService.S("Dashboard", "StateBusy", "Busy") : CapStatus(diskMax < 1 ? "idle" : "active"),
+                        diskMax > 500 ? (System.Windows.Media.Brush)FindResource("DataBrush")
+                        : diskMax < 1 ? (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
+                        : _brGreen);
+                }
             }
 
             if (!float.IsNaN(cpuTemp) && FindName("CpuTempPill") is Border ctp && FindName("CpuTempPillText") is TextBlock ctpt)
@@ -1482,6 +1494,32 @@ namespace SMDWin.Views
                 if (DashboardSkeleton != null) DashboardSkeleton.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
             }
         }
+        private DateTime _dashFullCheckedAt = DateTime.MinValue;
+        private List<(string Name, int Pct, string Free)> _dashFull = new();
+        /// <summary>Fixed drives 90 % full or more (checked once a minute; the Storage page warns from 85 %).</summary>
+        private List<(string Name, int Pct, string Free)> DashFullDrives()
+        {
+            if ((DateTime.Now - _dashFullCheckedAt).TotalSeconds < 60) return _dashFull;
+            _dashFullCheckedAt = DateTime.Now;
+            var list = new List<(string, int, string)>();
+            try
+            {
+                foreach (var d in System.IO.DriveInfo.GetDrives())
+                {
+                    try
+                    {
+                        if (d.DriveType != System.IO.DriveType.Fixed || !d.IsReady || d.TotalSize <= 0) continue;
+                        int pct = (int)Math.Round(100.0 * (d.TotalSize - d.AvailableFreeSpace) / d.TotalSize);
+                        if (pct >= 90) list.Add((d.Name.TrimEnd('\\'), pct, $"{d.AvailableFreeSpace / 1e9:F0} GB"));
+                    }
+                    catch (Exception exd) { AppLogger.Debug($"DashFullDrives {d.Name}: {exd.Message}"); }
+                }
+            }
+            catch (Exception ex) { AppLogger.Debug($"DashFullDrives: {ex.Message}"); }
+            _dashFull = list;
+            return list;
+        }
+
         private static string CapStatus(string s)
         {
             if (string.IsNullOrEmpty(s)) return s;

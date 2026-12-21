@@ -218,7 +218,7 @@ namespace SMDWin.Views
                 // 21.12: why the peak is not 100 %: the test keeps a thread free so the readings stay live; Task Manager also
                 // counts turbo clock in its figure, so it shows more than this busy-time percentage
                 ("Test threads", CpuStressor.LastWorkers > 0
-                    ? $"{CpuStressor.LastWorkers} of {Environment.ProcessorCount} (the rest kept free for the readings)"
+                    ? $"{CpuStressor.LastWorkers} of {Environment.ProcessorCount} · load as Task Manager shows it"
                     : "—"),
                 ("Clock min · avg · max", pk.CpuFreqMax > 0 ? $"{Ghz(pk.CpuFreqMin)} · {Ghz(cpuFreqAvg)} · {Ghz(pk.CpuFreqMax)} GHz" : "—"),
                 ("Base · turbo clock", cpuBase),

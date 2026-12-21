@@ -1609,6 +1609,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "low_space": "Spațiu puțin",
+    "0_is_1_full_2_free": "{0} e plin {1}% — {2} liberi",
     "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} din {1} alese — limita; debifează una ca să alegi alta",
     "0_of_1_selected_hover_an_icon_for_details": "{0} din {1} alese · ține mouse-ul pe o iconiță pentru detalii",
     "different_from_default": "Diferit de valoarea implicită",
@@ -4773,6 +4775,7 @@
     "Today": "azi",
     "Yesterday": "ieri",
     "GroupHardware": "Hardware",
+    "GroupConnectivity": "Conectivitate",
     "GroupWindows": "Windows și securitate",
     "HdrPower": "Alimentare",
     "HdrUptime": "Pornit de",

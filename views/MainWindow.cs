@@ -235,6 +235,11 @@ namespace SMDWin.Views
 
         // Cached results written by background thread, read by UI thread (volatile = no lock needed)
         private volatile float _cachedCpuPct    = -1f;
+        // 21.12: "% Processor Utility" — the figure Task Manager shows (busy time weighted by the real clock, turbo included);
+        // used for the stress report's load so it matches Task Manager. -1 = not available (old Windows)
+        private volatile float _cachedCpuUtilPct = -1f;
+        private System.Diagnostics.PerformanceCounter? _cpuUtilCounter;
+        private bool _cpuUtilTried;
         private volatile float _cachedCpuBusyPct = -1f;
         private bool _cpuTempEverSeen;
         private string? _noCpuTempReason;

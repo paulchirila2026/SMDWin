@@ -358,6 +358,22 @@ namespace SMDWin.Views
 
                     try
                     {
+                        if (!_cpuUtilTried)
+                        {
+                            _cpuUtilTried = true;
+                            try { _cpuUtilCounter = new System.Diagnostics.PerformanceCounter("Processor Information", "% Processor Utility", "_Total", true); _cpuUtilCounter.NextValue(); }
+                            catch (Exception exU) { _cpuUtilCounter = null; AppLogger.Debug($"% Processor Utility unavailable: {exU.Message}"); }
+                        }
+                        else if (_cpuUtilCounter != null)
+                        {
+                            try { _cachedCpuUtilPct = Math.Max(0f, Math.Min(100f, _cpuUtilCounter.NextValue())); }
+                            catch (Exception exU) { _cachedCpuUtilPct = -1f; AppLogger.Debug($"% Processor Utility: {exU.Message}"); }
+                        }
+                    }
+                    catch (Exception exUt) { AppLogger.Debug(exUt.Message); }
+
+                    try
+                    {
                         // CPU usage
                         if (_cpuPerfCounter != null && _cpuCounterPrimed)
                         {

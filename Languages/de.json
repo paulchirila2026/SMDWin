@@ -1801,6 +1801,8 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "low_space": "Wenig Platz",
+    "0_is_1_full_2_free": "{0} ist zu {1} % voll — {2} frei",
     "0_of_1_selected_the_limit_clear_one_to_choose_another": "{0} von {1} ausgewählt — das Limit; eines abwählen, um ein anderes zu wählen",
     "0_of_1_selected_hover_an_icon_for_details": "{0} von {1} ausgewählt · für Details mit der Maus auf ein Symbol zeigen",
     "different_from_default": "Abweichend vom Standard",
@@ -4958,6 +4960,7 @@
     "Today": "heute",
     "Yesterday": "gestern",
     "GroupHardware": "Hardware",
+    "GroupConnectivity": "Konnektivität",
     "GroupWindows": "Windows und Sicherheit",
     "HdrPower": "Stromversorgung",
     "HdrUptime": "Läuft seit",
