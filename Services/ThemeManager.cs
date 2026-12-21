@@ -555,7 +555,9 @@ namespace SMDWin.Services
             // BgCard stays opaque, for popups, menus and dialogs that sit over other content.
             // Windows 11 card: CardBackgroundFillColorDefault / CardStrokeColorDefault (a faint fill and a fine edge, no shadow)
             SetColor("CardSurface",  isLight ? "#B3FFFFFF" : "#0DFFFFFF");
-            SetColor("CardEdge",     isLight ? "#0F000000" : "#33000000");
+            // 21.12: Dark — a fine light edge (a black one vanished on the dark page); hover a little stronger
+            SetColor("CardEdge",     isLight ? "#14000000" : "#14FFFFFF");
+            SetColor("CardEdgeHover", isLight ? "#26000000" : "#2AFFFFFF");
             SetColor("CardFoot",     isLight ? "#06000000" : "#06FFFFFF");
             SetColor("CardFootLine", isLight ? "#0F000000" : "#0FFFFFFF");
             SetColor("CardHover",    isLight ? "#D9FFFFFF" : "#14FFFFFF");

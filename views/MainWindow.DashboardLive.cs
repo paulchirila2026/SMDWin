@@ -1503,7 +1503,7 @@ namespace SMDWin.Views
             else if (hasTemp && tempC >= tempLimit - 10)
                 SetStateLabel(label, LanguageService.S("Dashboard", "StateWarm", "Warm"), _brOrange);
             else if (loadPct >= busyAt)
-                SetStateLabel(label, LanguageService.S("Dashboard", "StateBusy", "Busy"), (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"));
+                SetStateLabel(label, LanguageService.S("Dashboard", "StateBusy", "Busy"), (System.Windows.Media.Brush)FindResource("DataBrush"));   // 21.12: blue mark like Idle — heavy use, not a fault
             else if (loadPct < idleBelow)
                 SetStateLabel(label, LanguageService.S("Dashboard", "StateIdle", "Idle"), (System.Windows.Media.Brush)FindResource("DataBrush"));   // DataBrush: stays blue with a red/orange accent (red "Idle" looked like a problem)
             else
