@@ -1,0 +1,805 @@
+[
+ {
+  "icon": "info",
+  "title": {
+   "en": "Overview",
+   "ro": "Prezentare",
+   "de": "Überblick",
+   "fr": "Présentation"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "What SMD Win does",
+     "ro": "Ce face SMD Win",
+     "de": "Was SMD Win macht",
+     "fr": "Ce que fait SMD Win"
+    },
+    "b": {
+     "en": "It shows how a PC is doing: temperatures, load, disk and battery health, drivers, crashes and the network. It can also put the PC under load, to find problems that appear only then.",
+     "ro": "Arată în ce stare este un PC: temperaturi, încărcare, sănătatea discului și a bateriei, drivere, blocări și rețea. Poate pune PC-ul și la treabă grea, ca să iasă la iveală problemele care apar doar atunci.",
+     "de": "Es zeigt, wie es einem PC geht: Temperaturen, Auslastung, Zustand von Laufwerk und Akku, Treiber, Abstürze und Netzwerk. Es kann den PC auch belasten, um Fehler zu finden, die nur dann auftreten.",
+     "fr": "Il montre l'état d'un PC : températures, charge, santé du disque et de la batterie, pilotes, plantages et réseau. Il peut aussi mettre le PC en charge pour trouver les problèmes qui n'apparaissent qu'alors."
+    }
+   },
+   {
+    "h": {
+     "en": "Where the numbers come from",
+     "ro": "De unde vin valorile",
+     "de": "Woher die Werte kommen",
+     "fr": "D'où viennent les valeurs"
+    },
+    "b": {
+     "en": "From the sensors of the PC, from the drives themselves and from Windows. A dash (—) means that this PC does not report that value. It is not an error.",
+     "ro": "De la senzorii PC-ului, chiar de la discuri și de la Windows. O liniuță (—) înseamnă că acest PC nu raportează valoarea respectivă. Nu este o eroare.",
+     "de": "Von den Sensoren des PCs, von den Laufwerken selbst und von Windows. Ein Strich (—) bedeutet: Dieser PC liefert den Wert nicht. Das ist kein Fehler.",
+     "fr": "Des capteurs du PC, des disques eux-mêmes et de Windows. Un tiret (—) signifie que ce PC ne fournit pas cette valeur. Ce n'est pas une erreur."
+    }
+   },
+   {
+    "h": {
+     "en": "What it changes on the PC",
+     "ro": "Ce modifică în PC",
+     "de": "Was es am PC ändert",
+     "fr": "Ce qu'il modifie sur le PC"
+    },
+    "b": {
+     "en": "Reading values changes nothing. Cleaning, services, the power plan, network settings and drivers do change things — each of them says what it will do and asks first.",
+     "ro": "Citirea valorilor nu modifică nimic. Curățarea, serviciile, planul de energie, setările de rețea și driverele modifică — fiecare spune ce urmează să facă și întreabă întâi.",
+     "de": "Das Ablesen ändert nichts. Bereinigung, Dienste, Energieplan, Netzwerkeinstellungen und Treiber ändern etwas — jede dieser Funktionen sagt vorher, was sie tut, und fragt nach.",
+     "fr": "La lecture des valeurs ne modifie rien. Le nettoyage, les services, le mode d'alimentation, les réglages réseau et les pilotes modifient le système — chaque fonction dit ce qu'elle va faire et demande d'abord."
+    }
+   },
+   {
+    "h": {
+     "en": "Search",
+     "ro": "Căutarea",
+     "de": "Suche",
+     "fr": "Recherche"
+    },
+    "b": {
+     "en": "The box at the top of the menu finds pages, tools and settings by name. Ctrl+F puts the cursor in the search of the page or, if it has none, in this one.",
+     "ro": "Caseta de sus din meniu găsește pagini, instrumente și setări după nume. Ctrl+F mută cursorul în căutarea paginii sau, dacă pagina nu are, în aceasta.",
+     "de": "Das Feld oben im Menü findet Seiten, Werkzeuge und Einstellungen nach Namen. Strg+F setzt den Cursor in die Suche der Seite oder, falls sie keine hat, in diese.",
+     "fr": "Le champ en haut du menu trouve les pages, outils et réglages par leur nom. Ctrl+F place le curseur dans la recherche de la page ou, à défaut, dans celle-ci."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "home",
+  "title": {
+   "en": "Dashboard",
+   "ro": "Dashboard",
+   "de": "Dashboard",
+   "fr": "Tableau de bord"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "The cards",
+     "ro": "Cardurile",
+     "de": "Die Karten",
+     "fr": "Les cartes"
+    },
+    "b": {
+     "en": "One card for each main part, with live values. A click on a card opens its page. The mark in the corner sums up the state: OK, something to check or a problem.",
+     "ro": "Câte un card pentru fiecare componentă importantă, cu valori în timp real. Un clic pe card deschide pagina lui. Semnul din colț rezumă starea: în regulă, de verificat sau problemă.",
+     "de": "Eine Karte für jedes wichtige Bauteil, mit Live-Werten. Ein Klick öffnet die passende Seite. Das Zeichen in der Ecke fasst den Zustand zusammen: OK, prüfen oder Problem.",
+     "fr": "Une carte par composant important, avec des valeurs en direct. Un clic ouvre sa page. Le signe dans le coin résume l'état : OK, à vérifier ou problème."
+    }
+   },
+   {
+    "h": {
+     "en": "The charts",
+     "ro": "Graficele",
+     "de": "Die Diagramme",
+     "fr": "Les graphiques"
+    },
+    "b": {
+     "en": "Right-click a chart to change how much time it shows. Moving the mouse over it shows the value at that moment.",
+     "ro": "Clic dreapta pe un grafic schimbă perioada afișată. Cu mouse-ul deasupra apare valoarea din acel moment.",
+     "de": "Rechtsklick auf ein Diagramm ändert den gezeigten Zeitraum. Mit der Maus darüber erscheint der Wert zu diesem Zeitpunkt.",
+     "fr": "Un clic droit sur un graphique change la durée affichée. La souris au-dessus montre la valeur à cet instant."
+    }
+   },
+   {
+    "h": {
+     "en": "Health",
+     "ro": "Sănătate",
+     "de": "Zustand",
+     "fr": "État"
+    },
+    "b": {
+     "en": "The Health button at the top checks the whole PC in under a minute and gives a report that can be copied or saved for the client.",
+     "ro": "Butonul Sănătate, de sus, verifică tot PC-ul în mai puțin de un minut și dă un raport care se poate copia sau salva pentru client.",
+     "de": "Die Schaltfläche Zustand oben prüft den ganzen PC in weniger als einer Minute und liefert einen Bericht zum Kopieren oder für den Kunden.",
+     "fr": "Le bouton État, en haut, vérifie tout le PC en moins d'une minute et donne un rapport à copier ou à enregistrer pour le client."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "temperature",
+  "title": {
+   "en": "Temp & Stress",
+   "ro": "Temp & Stress",
+   "de": "Temp & Stress",
+   "fr": "Temp & Stress"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "The stress test",
+     "ro": "Testul de stres",
+     "de": "Der Stresstest",
+     "fr": "Le test de charge"
+    },
+    "b": {
+     "en": "It keeps the processor, the graphics card or both at full load. At the start, 10 minutes are enough to see whether the cooling copes. The test stops by itself if the temperature gets too high.",
+     "ro": "Ține procesorul, placa video sau pe amândouă la sarcină maximă. Pentru început, 10 minute ajung ca să se vadă dacă răcirea face față. Testul se oprește singur dacă temperatura crește prea mult.",
+     "de": "Er hält Prozessor, Grafikkarte oder beide unter voller Last. Für den Anfang reichen 10 Minuten, um zu sehen, ob die Kühlung mithält. Bei zu hoher Temperatur stoppt der Test von selbst.",
+     "fr": "Il maintient le processeur, la carte graphique ou les deux à pleine charge. Au début, 10 minutes suffisent pour voir si le refroidissement tient. Le test s'arrête seul si la température monte trop."
+    }
+   },
+   {
+    "h": {
+     "en": "What to look for",
+     "ro": "La ce se uită",
+     "de": "Worauf achten",
+     "fr": "Que regarder"
+    },
+    "b": {
+     "en": "The temperature should level off, not keep rising. “Slowdown” means that the processor lowers its speed because of heat or a power limit. Calculation errors are serious: the hardware gives wrong results.",
+     "ro": "Temperatura trebuie să se oprească din crescut după un timp. „Încetinire” înseamnă că procesorul își scade viteza din cauza căldurii sau a unei limite de consum. Erorile de calcul sunt grave: componenta dă rezultate greșite.",
+     "de": "Die Temperatur soll sich einpendeln und nicht immer weiter steigen. „Drosselung“ heißt: Der Prozessor senkt sein Tempo wegen Hitze oder einer Leistungsgrenze. Rechenfehler sind ernst: Die Hardware liefert falsche Ergebnisse.",
+     "fr": "La température doit se stabiliser et non monter sans cesse. Un « ralentissement » veut dire que le processeur baisse sa vitesse à cause de la chaleur ou d'une limite de puissance. Les erreurs de calcul sont graves : le matériel donne de faux résultats."
+    }
+   },
+   {
+    "h": {
+     "en": "The sensor table",
+     "ro": "Tabelul cu senzori",
+     "de": "Die Sensortabelle",
+     "fr": "Le tableau des capteurs"
+    },
+    "b": {
+     "en": "A click on a sensor opens its chart. Reset Min/Max starts the lowest and highest values again from now.",
+     "ro": "Un clic pe un senzor îi deschide graficul. Reset Min/Max reia de acum valorile minime și maxime.",
+     "de": "Ein Klick auf einen Sensor öffnet sein Diagramm. Min/Max zurücksetzen beginnt die Tiefst- und Höchstwerte neu.",
+     "fr": "Un clic sur un capteur ouvre son graphique. Réinitialiser Min/Max recommence les valeurs minimales et maximales."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "gauge",
+  "title": {
+   "en": "Benchmark",
+   "ro": "Benchmark",
+   "de": "Benchmark",
+   "fr": "Benchmark"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "The marks",
+     "ro": "Notele",
+     "de": "Die Noten",
+     "fr": "Les notes"
+    },
+    "b": {
+     "en": "The processor, memory, graphics card and storage each get a mark from 1 to 10. The marks compare PCs with each other; an older PC with small marks can be in perfect working order.",
+     "ro": "Procesorul, memoria, placa video și stocarea primesc fiecare o notă de la 1 la 10. Notele compară PC-urile între ele; un PC mai vechi, cu note mici, poate funcționa perfect.",
+     "de": "Prozessor, Speicher, Grafikkarte und Laufwerk erhalten je eine Note von 1 bis 10. Die Noten vergleichen PCs miteinander; ein älterer PC mit kleinen Noten kann völlig in Ordnung sein.",
+     "fr": "Le processeur, la mémoire, la carte graphique et le stockage reçoivent chacun une note de 1 à 10. Les notes comparent les PC entre eux ; un PC ancien avec de petites notes peut fonctionner parfaitement."
+    }
+   },
+   {
+    "h": {
+     "en": "For a fair result",
+     "ro": "Pentru un rezultat corect",
+     "de": "Für ein faires Ergebnis",
+     "fr": "Pour un résultat juste"
+    },
+    "b": {
+     "en": "Close the other programs, plug in the charger and choose a normal or high performance power plan. If the page says that the processor is busy, it is worth waiting a minute.",
+     "ro": "Se închid celelalte programe, se conectează încărcătorul și se alege un plan de energie normal sau de performanță. Dacă pagina spune că procesorul e ocupat, merită așteptat un minut.",
+     "de": "Andere Programme schließen, das Netzteil anschließen und einen normalen oder leistungsstarken Energieplan wählen. Meldet die Seite einen ausgelasteten Prozessor, lohnt es sich, eine Minute zu warten.",
+     "fr": "Fermer les autres programmes, brancher le chargeur et choisir un mode d'alimentation normal ou performant. Si la page indique que le processeur est occupé, mieux vaut attendre une minute."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "hard_drive",
+  "title": {
+   "en": "Storage",
+   "ro": "Stocare",
+   "de": "Speicher",
+   "fr": "Stockage"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "SMART",
+     "ro": "SMART",
+     "de": "SMART",
+     "fr": "SMART"
+    },
+    "b": {
+     "en": "The drive's own record of its health. The most important values: sectors replaced, sectors waiting and read errors — they should be 0. “Life left” is for SSDs and comes from the drive.",
+     "ro": "Evidența pe care discul și-o ține singur despre starea lui. Cele mai importante valori: sectoare înlocuite, sectoare în așteptare și erori de citire — trebuie să fie 0. „Viață rămasă” e pentru SSD-uri și vine de la disc.",
+     "de": "Das eigene Gesundheitsprotokoll des Laufwerks. Am wichtigsten: ersetzte Sektoren, wartende Sektoren und Lesefehler — sie sollten 0 sein. „Restlebensdauer“ gilt für SSDs und kommt vom Laufwerk.",
+     "fr": "Le relevé de santé tenu par le disque lui-même. Les valeurs les plus importantes : secteurs remplacés, secteurs en attente et erreurs de lecture — elles doivent être à 0. La « vie restante » concerne les SSD et vient du disque."
+    }
+   },
+   {
+    "h": {
+     "en": "Surface scan",
+     "ro": "Scanarea suprafeței",
+     "de": "Oberflächentest",
+     "fr": "Analyse de surface"
+    },
+    "b": {
+     "en": "Reads the whole drive and shows the slow or unreadable areas. It only reads: no file is touched. On a large hard disk it takes a few hours.",
+     "ro": "Citește tot discul și arată zonele lente sau care nu se pot citi. Doar citește: niciun fișier nu e atins. Pe un hard disk mare durează câteva ore.",
+     "de": "Liest das ganze Laufwerk und zeigt langsame oder unlesbare Bereiche. Es wird nur gelesen, keine Datei wird berührt. Bei einer großen Festplatte dauert es einige Stunden.",
+     "fr": "Lit tout le disque et montre les zones lentes ou illisibles. Lecture seule : aucun fichier n'est touché. Sur un gros disque dur, cela prend quelques heures."
+    }
+   },
+   {
+    "h": {
+     "en": "Speed test and used space",
+     "ro": "Test de viteză și spațiu ocupat",
+     "de": "Geschwindigkeitstest und belegter Platz",
+     "fr": "Test de vitesse et espace occupé"
+    },
+    "b": {
+     "en": "The speed test writes a temporary file and deletes it at the end. “Used space” shows which folders fill the drive; files chosen for deletion go to the Recycle Bin.",
+     "ro": "Testul de viteză scrie un fișier temporar și îl șterge la final. „Spațiu ocupat” arată ce foldere umplu discul; fișierele alese pentru ștergere merg în Coșul de reciclare.",
+     "de": "Der Geschwindigkeitstest schreibt eine temporäre Datei und löscht sie am Ende. „Belegter Platz“ zeigt, welche Ordner das Laufwerk füllen; gelöschte Dateien landen im Papierkorb.",
+     "fr": "Le test de vitesse écrit un fichier temporaire et l'efface à la fin. « Espace occupé » montre quels dossiers remplissent le disque ; les fichiers supprimés vont dans la Corbeille."
+    }
+   },
+   {
+    "h": {
+     "en": "When a drive has problems",
+     "ro": "Când un disc are probleme",
+     "de": "Wenn ein Laufwerk Probleme hat",
+     "fr": "Quand un disque a des problèmes"
+    },
+    "b": {
+     "en": "Copy the important files first, then test. A scan puts the drive to work, and a failing drive can stop during it.",
+     "ro": "Întâi se copiază fișierele importante, apoi se testează. Scanarea pune discul la treabă, iar un disc pe ducă se poate opri în timpul ei.",
+     "de": "Zuerst wichtige Dateien sichern, dann testen. Ein Test belastet das Laufwerk, und ein sterbendes Laufwerk kann dabei ausfallen.",
+     "fr": "Copier d'abord les fichiers importants, puis tester. Une analyse fait travailler le disque, et un disque mourant peut s'arrêter pendant celle-ci."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "memory",
+  "title": {
+   "en": "RAM Memory",
+   "ro": "Memorie RAM",
+   "de": "RAM-Speicher",
+   "fr": "Mémoire RAM"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "Modules and channels",
+     "ro": "Module și canale",
+     "de": "Module und Kanäle",
+     "fr": "Barrettes et canaux"
+    },
+    "b": {
+     "en": "The page shows what is in each slot. Two equal modules work together (Dual Channel), which helps most with built-in graphics.",
+     "ro": "Pagina arată ce se află în fiecare slot. Două module egale lucrează împreună (Dual Channel), lucru care ajută cel mai mult la plăcile video integrate.",
+     "de": "Die Seite zeigt, was in jedem Steckplatz steckt. Zwei gleiche Module arbeiten zusammen (Dual Channel) — das hilft vor allem bei integrierter Grafik.",
+     "fr": "La page montre ce qu'il y a dans chaque emplacement. Deux barrettes égales travaillent ensemble (Dual Channel), ce qui aide surtout les cartes graphiques intégrées."
+    }
+   },
+   {
+    "h": {
+     "en": "Memory tests",
+     "ro": "Testele de memorie",
+     "de": "Speichertests",
+     "fr": "Tests de mémoire"
+    },
+    "b": {
+     "en": "The basic test takes 1–3 minutes, the advanced one checks most of the free memory. Windows keeps some memory for itself, so a full check is done with Windows Memory Diagnostic, at restart. Any error means that a module or a slot is faulty.",
+     "ro": "Testul de bază durează 1–3 minute, cel avansat verifică cea mai mare parte din memoria liberă. Windows își păstrează o parte din memorie, așa că verificarea completă se face cu Windows Memory Diagnostic, la repornire. Orice eroare înseamnă un modul sau un slot defect.",
+     "de": "Der Basistest dauert 1–3 Minuten, der erweiterte prüft den größten Teil des freien Speichers. Einen Teil behält Windows für sich; vollständig prüft die Windows-Speicherdiagnose beim Neustart. Jeder Fehler deutet auf ein defektes Modul oder einen defekten Steckplatz.",
+     "fr": "Le test de base dure 1 à 3 minutes, le test avancé vérifie la plus grande partie de la mémoire libre. Windows en garde une partie ; la vérification complète se fait avec le Diagnostic de mémoire Windows, au redémarrage. Toute erreur indique une barrette ou un emplacement défectueux."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "battery_5",
+  "title": {
+   "en": "Power",
+   "ro": "Alimentare",
+   "de": "Energie",
+   "fr": "Alimentation"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "Battery health",
+     "ro": "Sănătatea bateriei",
+     "de": "Akkuzustand",
+     "fr": "Santé de la batterie"
+    },
+    "b": {
+     "en": "How much the battery still holds compared with when it was new. Under about 60 % the running time gets noticeably short.",
+     "ro": "Cât mai ține bateria față de când era nouă. Sub aproximativ 60 % autonomia scade vizibil.",
+     "de": "Wie viel der Akku im Vergleich zum Neuzustand noch speichert. Unter etwa 60 % wird die Laufzeit spürbar kurz.",
+     "fr": "Ce que la batterie retient encore par rapport à l'état neuf. En dessous de 60 % environ, l'autonomie baisse nettement."
+    }
+   },
+   {
+    "h": {
+     "en": "Power plan and sleep",
+     "ro": "Planul de energie și repausul",
+     "de": "Energieplan und Standby",
+     "fr": "Mode d'alimentation et veille"
+    },
+    "b": {
+     "en": "One place for the screen, sleep and hibernation times, separately for the charger and for the battery. “What keeps the PC awake” shows which program or device does not let it sleep.",
+     "ro": "Un singur loc pentru timpii de stingere a ecranului, repaus și hibernare, separat pentru priză și pentru baterie. „Ce ține PC-ul treaz” arată ce program sau dispozitiv nu îl lasă să intre în repaus.",
+     "de": "Ein Ort für die Zeiten von Bildschirm, Standby und Ruhezustand, getrennt für Netzteil und Akku. „Was den PC wach hält“ zeigt, welches Programm oder Gerät den Standby verhindert.",
+     "fr": "Un seul endroit pour les délais d'écran, de veille et de veille prolongée, séparément sur secteur et sur batterie. « Ce qui garde le PC éveillé » montre quel programme ou appareil empêche la veille."
+    }
+   },
+   {
+    "h": {
+     "en": "Fast Startup",
+     "ro": "Pornire rapidă",
+     "de": "Schnellstart",
+     "fr": "Démarrage rapide"
+    },
+    "b": {
+     "en": "With it on, “Shut down” does not close Windows completely. If drivers or devices misbehave, turning it off gives a clean start each time.",
+     "ro": "Cât e activă, „Închidere” nu oprește Windows complet. Dacă driverele sau dispozitivele fac probleme, oprirea ei dă o pornire curată de fiecare dată.",
+     "de": "Ist er an, fährt „Herunterfahren“ Windows nicht ganz herunter. Bei Problemen mit Treibern oder Geräten bringt das Ausschalten jedes Mal einen sauberen Start.",
+     "fr": "Quand il est activé, « Arrêter » ne ferme pas complètement Windows. Si des pilotes ou appareils posent problème, le désactiver donne à chaque fois un démarrage propre."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "wifi_1",
+  "title": {
+   "en": "Network",
+   "ro": "Rețea",
+   "de": "Netzwerk",
+   "fr": "Réseau"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "Where the problem is",
+     "ro": "Unde este problema",
+     "de": "Wo das Problem liegt",
+     "fr": "Où est le problème"
+    },
+    "b": {
+     "en": "The chain at the top checks every step: this PC, Wi-Fi or cable, router, DNS, internet. The first step that is not green is the place to start.",
+     "ro": "Lanțul de sus verifică fiecare pas: acest PC, Wi-Fi sau cablu, router, DNS, internet. Primul pas care nu e verde este locul de unde se începe.",
+     "de": "Die Kette oben prüft jeden Schritt: dieser PC, WLAN oder Kabel, Router, DNS, Internet. Der erste nicht grüne Schritt ist der Ausgangspunkt.",
+     "fr": "La chaîne en haut vérifie chaque étape : ce PC, Wi-Fi ou câble, routeur, DNS, Internet. La première étape qui n'est pas verte est le point de départ."
+    }
+   },
+   {
+    "h": {
+     "en": "The tools",
+     "ro": "Instrumentele",
+     "de": "Die Werkzeuge",
+     "fr": "Les outils"
+    },
+    "b": {
+     "en": "Speed test, continuous ping, the route to a site, devices in the local network, open ports, saved Wi-Fi networks and channels, firewall rules and traffic per program.",
+     "ro": "Test de viteză, ping continuu, drumul până la un site, dispozitivele din rețeaua locală, porturi deschise, rețele Wi-Fi salvate și canale, reguli de firewall și traficul fiecărui program.",
+     "de": "Geschwindigkeitstest, Dauer-Ping, Weg zu einer Website, Geräte im lokalen Netz, offene Ports, gespeicherte WLANs und Kanäle, Firewallregeln und Datenverkehr pro Programm.",
+     "fr": "Test de vitesse, ping continu, chemin vers un site, appareils du réseau local, ports ouverts, réseaux Wi-Fi enregistrés et canaux, règles de pare-feu et trafic par programme."
+    }
+   },
+   {
+    "h": {
+     "en": "Settings with a way back",
+     "ro": "Setări cu întoarcere",
+     "de": "Einstellungen mit Rückweg",
+     "fr": "Réglages avec retour"
+    },
+    "b": {
+     "en": "Before each change of address or DNS, the old settings are saved and can be put back with one click.",
+     "ro": "Înainte de fiecare schimbare de adresă sau DNS, setările vechi se salvează și pot fi puse la loc cu un clic.",
+     "de": "Vor jeder Änderung von Adresse oder DNS werden die alten Einstellungen gesichert und lassen sich mit einem Klick zurückholen.",
+     "fr": "Avant chaque changement d'adresse ou de DNS, les anciens réglages sont enregistrés et peuvent être rétablis d'un clic."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "apps_list",
+  "title": {
+   "en": "Applications",
+   "ro": "Aplicații",
+   "de": "Programme",
+   "fr": "Applications"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "The list",
+     "ro": "Lista",
+     "de": "Die Liste",
+     "fr": "La liste"
+    },
+    "b": {
+     "en": "All installed programs, the largest first. The filters show the recent ones, the unused ones and those that often come preinstalled and are not needed.",
+     "ro": "Toate programele instalate, cele mai mari primele. Filtrele arată programele recente, cele nefolosite și cele care vin adesea preinstalate și nu sunt necesare.",
+     "de": "Alle installierten Programme, die größten zuerst. Die Filter zeigen neue, ungenutzte und oft vorinstallierte, nicht benötigte Programme.",
+     "fr": "Tous les programmes installés, les plus gros d'abord. Les filtres montrent les récents, les inutilisés et ceux souvent préinstallés et inutiles."
+    }
+   },
+   {
+    "h": {
+     "en": "Uninstalling",
+     "ro": "Dezinstalarea",
+     "de": "Deinstallieren",
+     "fr": "Désinstaller"
+    },
+    "b": {
+     "en": "The program's own uninstaller is used. Then SMD Win can look for what was left behind.",
+     "ro": "Se folosește dezinstalatorul programului. Apoi SMD Win poate căuta ce a rămas în urmă.",
+     "de": "Es wird das eigene Deinstallationsprogramm verwendet. Danach kann SMD Win nach Resten suchen.",
+     "fr": "Le désinstallateur du programme est utilisé. Ensuite, SMD Win peut chercher ce qui est resté."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "layer",
+  "title": {
+   "en": "Windows Services",
+   "ro": "Servicii Windows",
+   "de": "Windows-Dienste",
+   "fr": "Services Windows"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "What they are",
+     "ro": "Ce sunt",
+     "de": "Was das ist",
+     "fr": "Ce que c'est"
+    },
+    "b": {
+     "en": "Programs that run in the background, without a window. The Risk column says which can be stopped safely; the ones with a lock are needed by Windows.",
+     "ro": "Programe care rulează în fundal, fără fereastră. Coloana Risc spune care pot fi oprite fără grijă; cele cu lacăt sunt necesare pentru Windows.",
+     "de": "Programme, die ohne Fenster im Hintergrund laufen. Die Spalte Risiko zeigt, welche sich gefahrlos stoppen lassen; die mit Schloss braucht Windows.",
+     "fr": "Des programmes qui tournent en arrière-plan, sans fenêtre. La colonne Risque indique lesquels peuvent être arrêtés sans danger ; ceux avec un cadenas sont nécessaires à Windows."
+    }
+   },
+   {
+    "h": {
+     "en": "Before a change",
+     "ro": "Înainte de o schimbare",
+     "de": "Vor einer Änderung",
+     "fr": "Avant un changement"
+    },
+    "b": {
+     "en": "When a service is turned off, SMD Win makes a restore point if Windows allows it. If something stops working, the service can be turned on again from the same place.",
+     "ro": "La oprirea unui serviciu, SMD Win face un punct de restaurare, dacă Windows permite. Dacă ceva nu mai merge, serviciul se pornește din nou de aici.",
+     "de": "Beim Abschalten eines Dienstes legt SMD Win einen Wiederherstellungspunkt an, wenn Windows es zulässt. Funktioniert etwas nicht mehr, lässt sich der Dienst an derselben Stelle wieder einschalten.",
+     "fr": "À l'arrêt d'un service, SMD Win crée un point de restauration si Windows le permet. Si quelque chose ne marche plus, le service se réactive au même endroit."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "pulse",
+  "title": {
+   "en": "Process Monitor",
+   "ro": "Monitor procese",
+   "de": "Prozessmonitor",
+   "fr": "Moniteur de processus"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "What uses the PC now",
+     "ro": "Ce folosește PC-ul acum",
+     "de": "Was den PC gerade nutzt",
+     "fr": "Ce qui utilise le PC maintenant"
+    },
+    "b": {
+     "en": "A click on a column header sorts the list: processor, memory, disk, network, graphics card. SMD Win itself appears here too, with its real use.",
+     "ro": "Un clic pe capul unei coloane sortează lista: procesor, memorie, disc, rețea, placă video. Și SMD Win apare aici, cu consumul lui real.",
+     "de": "Ein Klick auf eine Spaltenüberschrift sortiert die Liste: Prozessor, Speicher, Laufwerk, Netzwerk, Grafikkarte. Auch SMD Win selbst erscheint mit seinem echten Verbrauch.",
+     "fr": "Un clic sur un en-tête trie la liste : processeur, mémoire, disque, réseau, carte graphique. SMD Win y apparaît aussi, avec sa consommation réelle."
+    }
+   },
+   {
+    "h": {
+     "en": "Before ending a process",
+     "ro": "Înainte de a închide un proces",
+     "de": "Vor dem Beenden eines Prozesses",
+     "fr": "Avant de fermer un processus"
+    },
+    "b": {
+     "en": "Unsaved work in that program is lost. The panel on the right says who made the program and where it is — a program with no maker, started from an unusual folder, deserves an antivirus scan.",
+     "ro": "Se pierde ce nu a fost salvat în acel program. Panoul din dreapta spune cine a făcut programul și unde se află — un program fără producător, pornit dintr-un folder neobișnuit, merită scanat cu un antivirus.",
+     "de": "Nicht gespeicherte Arbeit geht verloren. Rechts steht, von wem das Programm stammt und wo es liegt — ohne Hersteller und aus einem ungewöhnlichen Ordner gestartet, sollte es mit einem Virenscanner geprüft werden.",
+     "fr": "Le travail non enregistré est perdu. Le panneau de droite indique l'éditeur et l'emplacement — un programme sans éditeur, lancé d'un dossier inhabituel, mérite une analyse antivirus."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "rocket",
+  "title": {
+   "en": "Startup Manager",
+   "ro": "Manager de pornire",
+   "de": "Autostart-Manager",
+   "fr": "Gestionnaire de démarrage"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "A faster start",
+     "ro": "O pornire mai rapidă",
+     "de": "Schneller starten",
+     "fr": "Un démarrage plus rapide"
+    },
+    "b": {
+     "en": "The switch only stops the automatic start; the program stays installed and opens normally. Start with those marked “High”.",
+     "ro": "Comutatorul oprește doar pornirea automată; programul rămâne instalat și se deschide normal. Se începe cu cele marcate „Ridicat”.",
+     "de": "Der Schalter stoppt nur den automatischen Start; das Programm bleibt installiert und öffnet normal. Mit den als „Hoch“ markierten beginnen.",
+     "fr": "L'interrupteur arrête seulement le lancement automatique ; le programme reste installé et s'ouvre normalement. Commencer par ceux marqués « Élevé »."
+    }
+   },
+   {
+    "h": {
+     "en": "Broken entries",
+     "ro": "Intrări stricate",
+     "de": "Defekte Einträge",
+     "fr": "Entrées cassées"
+    },
+    "b": {
+     "en": "“File not found” means that the program no longer exists. The entry can be removed; a copy is kept in the backup folder.",
+     "ro": "„Fișier negăsit” înseamnă că programul nu mai există. Intrarea poate fi ștearsă; o copie rămâne în folderul de backup.",
+     "de": "„Datei nicht gefunden“ heißt, dass das Programm nicht mehr existiert. Der Eintrag kann entfernt werden; eine Kopie bleibt im Sicherungsordner.",
+     "fr": "« Fichier introuvable » signifie que le programme n'existe plus. L'entrée peut être supprimée ; une copie reste dans le dossier de sauvegarde."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "wrench_screwdriver",
+  "title": {
+   "en": "Tools",
+   "ro": "Instrumente",
+   "de": "Werkzeuge",
+   "fr": "Outils"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "Repairing Windows",
+     "ro": "Repararea Windows",
+     "de": "Windows reparieren",
+     "fr": "Réparer Windows"
+    },
+    "b": {
+     "en": "The usual order: check the system files (SFC); if it finds what it cannot repair, repair the image (DISM), then SFC once more.",
+     "ro": "Ordinea obișnuită: verificarea fișierelor de sistem (SFC); dacă găsește ceva ce nu poate repara, se repară imaginea (DISM), apoi din nou SFC.",
+     "de": "Die übliche Reihenfolge: Systemdateien prüfen (SFC); findet es nicht Reparierbares, das Abbild reparieren (DISM), dann noch einmal SFC.",
+     "fr": "L'ordre habituel : vérifier les fichiers système (SFC) ; s'il trouve de l'irréparable, réparer l'image (DISM), puis SFC à nouveau."
+    }
+   },
+   {
+    "h": {
+     "en": "Before a reinstall",
+     "ro": "Înainte de reinstalare",
+     "de": "Vor einer Neuinstallation",
+     "fr": "Avant une réinstallation"
+    },
+    "b": {
+     "en": "Save the drivers in a folder and check BitLocker: without the recovery key, the files on a protected drive cannot be opened again.",
+     "ro": "Se salvează driverele într-un folder și se verifică BitLocker: fără cheia de recuperare, fișierele de pe un disc protejat nu se mai pot deschide.",
+     "de": "Treiber in einen Ordner sichern und BitLocker prüfen: Ohne Wiederherstellungsschlüssel lassen sich die Dateien eines geschützten Laufwerks nicht mehr öffnen.",
+     "fr": "Enregistrer les pilotes dans un dossier et vérifier BitLocker : sans la clé de récupération, les fichiers d'un disque protégé ne pourront plus être ouverts."
+    }
+   },
+   {
+    "h": {
+     "en": "Diagnostic package",
+     "ro": "Pachetul de diagnostic",
+     "de": "Diagnosepaket",
+     "fr": "Paquet de diagnostic"
+    },
+    "b": {
+     "en": "Everything about the PC in one file, to send to someone who helps. It contains names, serial numbers and logs of the PC, so it is only for people who are trusted.",
+     "ro": "Totul despre PC într-un singur fișier, de trimis cuiva care ajută. Conține nume, serii și jurnale ale PC-ului, deci se dă doar persoanelor de încredere.",
+     "de": "Alles über den PC in einer Datei, für jemanden, der hilft. Sie enthält Namen, Seriennummern und Protokolle — also nur an vertrauenswürdige Personen geben.",
+     "fr": "Tout sur le PC dans un seul fichier, à envoyer à une personne qui aide. Il contient des noms, numéros de série et journaux : à ne donner qu'à des personnes de confiance."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "document_text",
+  "title": {
+   "en": "Event Viewer",
+   "ro": "Event Viewer",
+   "de": "Ereignisanzeige",
+   "fr": "Observateur d'événements"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "What it shows",
+     "ro": "Ce arată",
+     "de": "Was sie zeigt",
+     "fr": "Ce qu'il montre"
+    },
+    "b": {
+     "en": "The errors and warnings that Windows writes down. Every PC has some; a few a day are normal. The known harmless ones are hidden.",
+     "ro": "Erorile și avertismentele notate de Windows. Orice PC are câteva; câteva pe zi sunt normale. Cele cunoscute ca inofensive sunt ascunse.",
+     "de": "Fehler und Warnungen, die Windows notiert. Jeder PC hat welche; einige pro Tag sind normal. Bekannte harmlose sind ausgeblendet.",
+     "fr": "Les erreurs et avertissements notés par Windows. Tout PC en a ; quelques-uns par jour sont normaux. Ceux connus comme sans gravité sont masqués."
+    }
+   },
+   {
+    "h": {
+     "en": "How to read it",
+     "ro": "Cum se citește",
+     "de": "So liest man sie",
+     "fr": "Comment le lire"
+    },
+    "b": {
+     "en": "Look at the day when the problem appeared, then at the events that repeat (×N). A click shows what the event means and what can be done.",
+     "ro": "Se caută ziua în care a apărut problema, apoi evenimentele care se repetă (×N). Un clic arată ce înseamnă evenimentul și ce se poate face.",
+     "de": "Den Tag des Problems suchen, dann Ereignisse, die sich wiederholen (×N). Ein Klick zeigt, was das Ereignis bedeutet und was hilft.",
+     "fr": "Chercher le jour où le problème est apparu, puis les événements qui se répètent (×N). Un clic montre ce que l'événement signifie et que faire."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "error_circle",
+  "title": {
+   "en": "BSOD / Crash",
+   "ro": "BSOD / Crash",
+   "de": "BSOD / Absturz",
+   "fr": "BSOD / Plantage"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "Blue screens",
+     "ro": "Ecrane albastre",
+     "de": "Bluescreens",
+     "fr": "Écrans bleus"
+    },
+    "b": {
+     "en": "For each blue screen: the code, the driver found in the crash file and what to try. The conclusion at the top looks at all of them together.",
+     "ro": "Pentru fiecare ecran albastru: codul, driverul găsit în fișierul de blocare și ce se poate încerca. Concluzia de sus le ia în calcul pe toate împreună.",
+     "de": "Zu jedem Bluescreen: der Code, der im Absturzbericht gefundene Treiber und was man versuchen kann. Das Fazit oben betrachtet alle zusammen.",
+     "fr": "Pour chaque écran bleu : le code, le pilote trouvé dans le fichier de plantage et que tenter. La conclusion en haut les considère tous ensemble."
+    }
+   },
+   {
+    "h": {
+     "en": "Sudden shutdowns",
+     "ro": "Opriri bruște",
+     "de": "Plötzliches Ausschalten",
+     "fr": "Arrêts brusques"
+    },
+    "b": {
+     "en": "A PC that turns off without a blue screen usually has a power or heat problem: charger, battery, power supply, cooling.",
+     "ro": "Un PC care se stinge fără ecran albastru are de obicei o problemă de alimentare sau de căldură: încărcător, baterie, sursă, răcire.",
+     "de": "Geht ein PC ohne Bluescreen aus, liegt es meist an Strom oder Hitze: Netzteil, Akku, Stromversorgung, Kühlung.",
+     "fr": "Un PC qui s'éteint sans écran bleu a en général un problème d'alimentation ou de chaleur : chargeur, batterie, bloc d'alimentation, refroidissement."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "developer_board",
+  "title": {
+   "en": "Drivers",
+   "ro": "Drivere",
+   "de": "Treiber",
+   "fr": "Pilotes"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "What needs attention",
+     "ro": "Ce necesită atenție",
+     "de": "Was Aufmerksamkeit braucht",
+     "fr": "Ce qui demande attention"
+    },
+    "b": {
+     "en": "Devices without a driver and those with errors come first. An old driver is not a problem by itself — older parts often have no newer one.",
+     "ro": "Dispozitivele fără driver și cele cu erori sunt primele. Un driver vechi nu e o problemă în sine — componentele mai vechi adesea nu au unul mai nou.",
+     "de": "Geräte ohne Treiber und solche mit Fehlern stehen zuerst. Ein alter Treiber allein ist kein Problem — für ältere Teile gibt es oft keinen neueren.",
+     "fr": "Les appareils sans pilote et ceux en erreur viennent en premier. Un pilote ancien n'est pas un problème en soi — le matériel ancien n'en a souvent pas de plus récent."
+    }
+   },
+   {
+    "h": {
+     "en": "Finding a driver",
+     "ro": "Căutarea unui driver",
+     "de": "Einen Treiber finden",
+     "fr": "Trouver un pilote"
+    },
+    "b": {
+     "en": "The safest source is the PC or part maker's website, then Windows Update. Search online uses the exact ID of the device.",
+     "ro": "Sursa cea mai sigură este site-ul producătorului, apoi Windows Update. „Caută online” folosește codul exact al dispozitivului.",
+     "de": "Am sichersten ist die Website des Herstellers, danach Windows Update. „Online suchen“ nutzt die genaue Kennung des Geräts.",
+     "fr": "La source la plus sûre est le site du fabricant, puis Windows Update. La recherche en ligne utilise l'identifiant exact de l'appareil."
+    }
+   }
+  ]
+ },
+ {
+  "icon": "shield",
+  "title": {
+   "en": "Limits",
+   "ro": "Limitări",
+   "de": "Grenzen",
+   "fr": "Limites"
+  },
+  "sections": [
+   {
+    "h": {
+     "en": "Administrator",
+     "ro": "Administrator",
+     "de": "Administrator",
+     "fr": "Administrateur"
+    },
+    "b": {
+     "en": "Temperatures, SMART and Wi-Fi passwords need administrator rights. Without them the rest still works.",
+     "ro": "Temperaturile, SMART și parolele Wi-Fi cer drepturi de administrator. Fără ele, restul funcționează în continuare.",
+     "de": "Temperaturen, SMART und WLAN-Kennwörter brauchen Administratorrechte. Ohne sie funktioniert der Rest trotzdem.",
+     "fr": "Les températures, SMART et les mots de passe Wi-Fi demandent des droits d'administrateur. Sans eux, le reste fonctionne."
+    }
+   },
+   {
+    "h": {
+     "en": "The PawnIO driver",
+     "ro": "Driverul PawnIO",
+     "de": "Der PawnIO-Treiber",
+     "fr": "Le pilote PawnIO"
+    },
+    "b": {
+     "en": "A small, signed, open-source driver that lets the program read the processor's temperature, voltage and power. It is installed once, with permission.",
+     "ro": "Un driver mic, semnat, cu cod sursă deschis, prin care programul citește temperatura, tensiunea și consumul procesorului. Se instalează o singură dată, cu permisiune.",
+     "de": "Ein kleiner, signierter, quelloffener Treiber, mit dem das Programm Temperatur, Spannung und Leistung des Prozessors liest. Er wird einmal installiert, mit Zustimmung.",
+     "fr": "Un petit pilote signé et open source qui permet de lire la température, la tension et la puissance du processeur. Il s'installe une seule fois, avec accord."
+    }
+   },
+   {
+    "h": {
+     "en": "What may be missing",
+     "ro": "Ce poate lipsi",
+     "de": "Was fehlen kann",
+     "fr": "Ce qui peut manquer"
+    },
+    "b": {
+     "en": "Fan speeds on many laptops, SMART behind some RAID controllers or USB adapters, a separate temperature for built-in graphics. In these cases the hardware does not give the value.",
+     "ro": "Turația ventilatoarelor la multe laptopuri, SMART în spatele unor controlere RAID sau adaptoare USB, o temperatură separată la plăcile video integrate. În aceste cazuri componenta nu oferă valoarea.",
+     "de": "Lüfterdrehzahlen bei vielen Laptops, SMART hinter manchen RAID-Controllern oder USB-Adaptern, eine eigene Temperatur bei integrierter Grafik. Dann liefert die Hardware den Wert nicht.",
+     "fr": "La vitesse des ventilateurs sur beaucoup de portables, SMART derrière certains contrôleurs RAID ou adaptateurs USB, une température propre aux graphiques intégrés. Dans ces cas, le matériel ne donne pas la valeur."
+    }
+   }
+  ]
+ }
+]
