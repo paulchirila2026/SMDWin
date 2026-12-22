@@ -205,7 +205,11 @@ namespace SMDWin.Views
 
         private static bool Similar(string a, string b)
         {
-            static string Norm(string s) => new string(s.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
+            // 22.12 (audit ST-020): "(8GB)", "(≈ CPU pkg)", "(R)", "(TM)" and the words GPU / Graphics are not part of the name —
+            // "Intel(R) Arc(TM) 140V GPU (8GB)" and "Intel(R) Arc(TM) Graphics (≈ CPU pkg)" are the same iGPU
+            static string Norm(string s) => new string(System.Text.RegularExpressions.Regex.Replace(s, @"\([^)]*\)", " ")
+                    .Replace("Graphics", " ", StringComparison.OrdinalIgnoreCase).Replace("GPU", " ", StringComparison.OrdinalIgnoreCase)
+                    .ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
                 .Replace("NVIDIA", "").Replace("GEFORCE", "").Replace("AMD", "").Replace("RADEON", "").Replace("INTEL", "").Replace("TM", "").Replace("R", "");
             string x = Norm(a), y = Norm(b);
             return x.Length > 0 && y.Length > 0 && (x.Contains(y) || y.Contains(x));

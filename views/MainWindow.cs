@@ -976,7 +976,10 @@ namespace SMDWin.Views
                 void LogBoot(string step) => SMDWin.Services.BootTiming.Mark(step);
                 LogBoot("Loaded event fired");
 
-                _ = _driverService.GetDriversAsync();
+                // 22.12 (audit ST-008): the driver list (Win32_PnPSignedDriver, the heaviest WMI query) only warmed a cache, but
+                // at start it queued in front of the disk / SMART / dashboard queries on slow PCs (WMI timed out on a 4 GB PC
+                // with an HDD). It is read a minute after the window shows instead.
+                _ = Task.Run(async () => { await Task.Delay(60_000); try { await _driverService.GetDriversAsync(); } catch (Exception exD) { AppLogger.Debug($"Drivers warm-up: {exD.Message}"); } });
 
                 // BOOT-SPLASH: hide the main window and show the splash until the real start-up sequence
                 // (PawnIO -> LHM -> Sensors -> Dashboard) finishes. It is not a separate animation — StartupProgress is reported
@@ -1029,7 +1032,9 @@ namespace SMDWin.Views
                 if (Top < wa.Top / dpiY)   Top  = wa.Top  / dpiY;
                 if (Left < wa.Left / dpiX) Left = wa.Left / dpiX;
 
+                LogBoot("Loaded: splash, restore, window placed");
                 InitNetToolMenu();
+                LogBoot("Loaded: network tools menu");
 
                 // ── Build navigation lookup tables once ───────────────────────
                 _navPanels = new Dictionary<string, UIElement>
@@ -1064,6 +1069,7 @@ namespace SMDWin.Views
                 _navStyleActive = (Style)FindResource("NavButtonActiveStyle");
                 _accentBrushCache = (Brush)FindResource("AccentBrush");
 
+                LogBoot("Loaded: navigation tables (System Info / Benchmark panels)");
                 // ── Set build date — use exe last-write time (actual build time) ─
                 if (TxtBuildDate != null)
                 {
@@ -1203,9 +1209,11 @@ namespace SMDWin.Views
                 if (DashAdminBanner != null)
                     DashAdminBanner.Visibility = Visibility.Collapsed;
 
+                LogBoot("Loaded: admin badges");
                 // ── Always init tray icon (shows CPU temp even when window is open) ─
                 InitTrayIcon();
                 try { RebuildTraySensorIcons(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                LogBoot("Loaded: tray icons");
                 try { ApplySidebarAnimation(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 try { ApplyDesignExperimentFont(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 try { ApplySignatureMotifExperiment(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
@@ -1218,9 +1226,11 @@ namespace SMDWin.Views
                 try { ApplyTaskBadgeStyle(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 try { if (SettingsService.Current.WidgetEnabled) SetWidgetVisible(true); }
                 catch (Exception ex) { AppLogger.Debug($"Widget auto-open: {ex.Message}"); }
+                LogBoot("Loaded: sidebar, power plans, design options, widget");
 
                 ThemeManager.MicaLayerOpacity = 1.0;
                 ApplyCurrentTheme();
+                LogBoot("Loaded: theme applied again");
 
                 // ── Start auto-theme watcher (polls Windows registry every 3s) ─
                 if (SettingsService.Current.AutoTheme)
@@ -1246,6 +1256,7 @@ namespace SMDWin.Views
                 // Start PerfmonService — collects counters every 1s in the background
                 SMDWin.Services.PerfmonService.Instance.Start();
             try { InitPerfmonEventsOverlay(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                LogBoot("Loaded: WMI cache and counters started");
                 var tempReaderTask = InitTempReaderThenStartTimer();
 
                 // Load dashboard — runs concurrently with LHM/PawnIO init

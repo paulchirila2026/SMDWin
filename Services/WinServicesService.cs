@@ -80,9 +80,15 @@ namespace SMDWin.Services
             {
                 var results = new System.Collections.Concurrent.ConcurrentBag<WinServiceEntry>();
 
+                // 22.12 (audit ST-008): where the time goes (the first opening took 49 s on a 4 GB PC with an HDD)
+                var swAll = System.Diagnostics.Stopwatch.StartNew();
+                long slowestMs = 0; string slowestName = "";
+                var slowLock = new object();
                 try
                 {
                     var services = ServiceController.GetServices();
+                    long enumMs = swAll.ElapsedMilliseconds;
+                    if (enumMs > 2000) AppLogger.Warning($"Services: Windows took {enumMs} ms to list the services");
                     if (onlyKnown) services = services.Where(s => KnownServices.ContainsKey(s.ServiceName)).ToArray();
                     var po = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = onlyKnown ? 1 : Math.Max(1, Environment.ProcessorCount) };
                     System.Threading.Tasks.Parallel.ForEach(services, po, svc =>
@@ -91,6 +97,8 @@ namespace SMDWin.Services
                         {
                             bool isKnown = KnownServices.ContainsKey(svc.ServiceName);
                             if (onlyKnown && !isKnown) return;
+                            var swOne = System.Diagnostics.Stopwatch.StartNew();
+                            try {
 
                             var startType = GetStartType(svc.ServiceName);
                             string imagePath = GetImagePath(svc.ServiceName);
@@ -108,9 +116,17 @@ namespace SMDWin.Services
                                 ImagePath   = imagePath,
                                 Publisher   = ResolvePublisher(imagePath),
                             });
+                            }
+                            finally
+                            {
+                                long ms = swOne.ElapsedMilliseconds;
+                                lock (slowLock) if (ms > slowestMs) { slowestMs = ms; slowestName = svc.ServiceName; }
+                            }
                         }
                         catch (Exception ex) { AppLogger.Warning(ex, "WinServicesService.GetServicesAsync"); }
                     });
+                    if (swAll.ElapsedMilliseconds > 3000)
+                        AppLogger.Warning($"Services: {results.Count} read in {swAll.ElapsedMilliseconds} ms (list {enumMs} ms; slowest '{slowestName}' {slowestMs} ms)");
                 }
                 catch (Exception ex)
                 {
