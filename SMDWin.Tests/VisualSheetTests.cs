@@ -35,6 +35,15 @@ namespace SMDWin.Tests
                             Save(Sheet(res), $"dials-{style}-{theme}.png");
                         }
                     SettingsService.Current.ThemeStyle = style0;
+
+                    // the splash: built as at start-up, half way
+                    var splash = new SplashWindow();
+                    splash.SetProgress(62);
+                    var content = (FrameworkElement)splash.Content;
+                    splash.Content = null;
+                    content.Width = 520; content.Height = 300; content.Resources = splash.Resources;
+                    Save(content, "splash.png");
+                    splash.Close();
                 }
                 catch (Exception ex) { error = ex; }
             });
