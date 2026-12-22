@@ -596,6 +596,7 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Warning(ex, "SettingsReset_Click"); }
         }
 
+        private bool _restarting;   // the sensor driver stays in place over a restart
         private void RestartApp()
         {
             try
@@ -603,6 +604,7 @@ namespace SMDWin.Views
                 string? exe = Environment.ProcessPath;
                 if (string.IsNullOrEmpty(exe)) return;
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--restart") { UseShellExecute = true });
+                _restarting = true;
                 _isClosingToTray = true;     // iesire completa, nu in tray
                 Application.Current.Shutdown();
             }

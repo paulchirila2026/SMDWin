@@ -373,8 +373,8 @@ namespace SMDWin.Views
             {
                 if (s.Rows.Count < 3) return false;
                 int matches = s.Rows.Count(r =>
-                    Regex.Matches(r.Label + " " + r.Value, @"[\d,]+").Cast<Match>()
-                        .Count(m => double.TryParse(m.Value.Replace(",", ""), out double v) && v > 100) >= 2);
+                    Regex.Matches(r.Label + " " + r.Value, @"[\d.,\u00A0\u202F]+").Cast<Match>()
+                        .Count(m => double.TryParse(Digits(m.Value), out double v) && v > 100) >= 2);
                 return matches >= Math.Max(2, s.Rows.Count * 0.6);
             }
             bool LooksLikeLifeEstimates(BatterySection s) =>
@@ -1154,10 +1154,10 @@ namespace SMDWin.Views
             foreach (var (label, value) in rows)
             {
                 // value is typically "xx,xxx mWh  xx,xxx mWh"
-                var nums = Regex.Matches(label + " " + value, @"[\d,]+");
+                var nums = Regex.Matches(label + " " + value, @"[\d.,\u00A0\u202F]+");
                 double d = 0, f = 0;
                 var numList = nums.Cast<Match>()
-                    .Select(m => { double.TryParse(m.Value.Replace(",",""), out double v); return v; })
+                    .Select(m => { double.TryParse(Digits(m.Value), out double v); return v; })
                     .Where(v => v > 100) // filter out tiny numbers
                     .ToList();
                 if (numList.Count >= 2) { d = numList[0]; f = numList[1]; }
@@ -1367,13 +1367,16 @@ namespace SMDWin.Views
             return btn;
         }
 
+        /// <summary>The report writes thousands as Windows is set ("41,000", "41.000" or "41 000"): only the digits count.</summary>
+        private static string Digits(string s) => Regex.Replace(s, @"\D", "");
+
         private static double ParseMwh(string val)
         {
             if (string.IsNullOrWhiteSpace(val)) return 0;
             // capacities in the battery report are always whole numbers (mWh) — any "." or "," in the text is a grouping
             // (thousands) separator, never a decimal.
-            var m = Regex.Match(val, @"[\d.,]+");
-            if (m.Success && double.TryParse(Regex.Replace(m.Value, @"[.,]", ""), out double d)) return d;
+            var m = Regex.Match(val, @"[\d.,\u00A0\u202F]+");
+            if (m.Success && double.TryParse(Digits(m.Value), out double d)) return d;
             return 0;
         }
 

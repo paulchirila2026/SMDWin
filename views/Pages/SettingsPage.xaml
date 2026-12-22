@@ -421,6 +421,15 @@
                     </Border>
                     <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
                       <DockPanel>
+                        <Border Style="{StaticResource SetRowControl}"><CheckBox x:Name="ChkDriverRemove" Style="{StaticResource ToggleSwitchStyle}" Click="DriverRemove_Click"/></Border>
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock Style="{StaticResource SetRowTitle}" Text="Remove the sensor driver on closing"/>
+                          <TextBlock Style="{StaticResource SetRowDesc}" Text="For PCs in for service: nothing stays behind. It is put back at the next start"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource SetRow}" Padding="0,8,0,8">
+                      <DockPanel>
                         <Border Style="{StaticResource SetRowControl}"><Border Style="{StaticResource SegmentTrackStyle}"><StackPanel Orientation="Horizontal">
                           <RadioButton x:Name="RbSpeedSaver" Tag="Saver" GroupName="UpdateSpeedGroup" Style="{StaticResource SegmentChipStyle}" Content="3 s" ToolTip="Power saving: every 3 seconds" Checked="UpdateSpeed_Checked"/>
                           <RadioButton x:Name="RbSpeedNormal" Tag="Normal" GroupName="UpdateSpeedGroup" Style="{StaticResource SegmentChipStyle}" Content="1 s" ToolTip="Standard: every second (recommended)" Checked="UpdateSpeed_Checked"/>

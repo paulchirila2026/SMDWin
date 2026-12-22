@@ -87,6 +87,7 @@ namespace SMDWin.Views.Pages
         private void SettingsImport_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.SettingsImport_Click(sender, e); }
         private void SettingsReset_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.SettingsReset_Click(sender, e); }
         private void SettingsTab_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.SettingsTab_Checked(sender, e); }
+        private void DriverRemove_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.DriverRemove_Click(sender, e); }
         private void SlowerOnBattery_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.SlowerOnBattery_Click(sender, e); }
         private void TestNotification_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.TestNotification_Click(sender, e); }
         private void UpdateSpeed_Checked(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.UpdateSpeed_Checked(sender, e); }

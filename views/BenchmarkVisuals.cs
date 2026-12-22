@@ -62,7 +62,7 @@ namespace SMDWin.Views
         }
         private void BusyTick(object? s, EventArgs e) { if (IsVisible) InvalidateVisual(); }
         /// <summary>Formats the mark in the app language (decimal comma in ro / de / fr).</summary>
-        public Func<double, string> Format { get; set; } = v => v.ToString("0.0", CultureInfo.InvariantCulture);
+        public Func<double, string> Format { get; set; } = v => v.ToString("0.0");
 
         public ScoreDial()
         {
@@ -139,7 +139,7 @@ namespace SMDWin.Views
         }
         private bool _active;
         public bool Active { get => _active; set { if (_active != value) { _active = value; UpdateTimer(); InvalidateVisual(); } } }
-        public Func<double, string> Format { get; set; } = v => v.ToString("0.0", CultureInfo.InvariantCulture);
+        public Func<double, string> Format { get; set; } = v => v.ToString("0.0");
 
         private bool _hooked;   // drawing on every screen refresh while the component is tested
         private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();

@@ -1084,8 +1084,8 @@ namespace SMDWin.Services
                 0xE7 => raw > 0 ? $"SSD life remaining: {raw}%" : "N/A",
                 0xE8 => "Reserved (spare) NAND blocks remaining",
                 0xE9 => "SSD wear indicator — decreases from 100 as the drive wears",
-                0xF1 => $"Total written: {(Math.Max(0, SsdLifeDetector.LbasToGB(raw)) / 1000.0).ToString("F1", CultureInfo.InvariantCulture)} TB",
-                0xF2 => $"Total read: {(Math.Max(0, SsdLifeDetector.LbasToGB(raw)) / 1000.0).ToString("F1", CultureInfo.InvariantCulture)} TB",
+                0xF1 => $"Total written: {(Math.Max(0, SsdLifeDetector.LbasToGB(raw)) / 1000.0).ToString("F1")} TB",
+                0xF2 => $"Total read: {(Math.Max(0, SsdLifeDetector.LbasToGB(raw)) / 1000.0).ToString("F1")} TB",
                 0xBB => raw == 0 ? "No uncorrectable errors \u2714" : $"\u26a0 {raw} uncorrectable error(s)",
                 0xBC => raw == 0 ? "No command timeouts \u2714" : $"{raw} command timeout(s)",
                 0x01 => raw == 0 ? "Read error rate: OK \u2714" : $"Read error rate: {raw}",
@@ -1653,7 +1653,7 @@ namespace SMDWin.Services
         // ── Helpers ─────────────────────────────────────────────────────────────
         public static string FormatSize(ulong bytes)
         {
-            if (bytes >= 1_099_511_627_776UL) return $"{(bytes / 1_099_511_627_776.0).ToString("F1", CultureInfo.InvariantCulture)} TB";
+            if (bytes >= 1_099_511_627_776UL) return $"{(bytes / 1_099_511_627_776.0).ToString("F1")} TB";
             if (bytes >= 1_073_741_824UL)     return $"{Math.Round(bytes / 1_073_741_824.0):F0} GB";
             if (bytes >= 1_048_576UL)         return $"{bytes / 1_048_576.0:F0} MB";
             return $"{bytes} B";

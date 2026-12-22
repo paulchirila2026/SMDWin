@@ -130,6 +130,7 @@ namespace SMDWin.Views
             }
             if (ChkSounds != null) ChkSounds.IsChecked = s.PlaySounds;
             if (ChkAuroraAlert != null) ChkAuroraAlert.IsChecked = s.AuroraAlertTint;
+            if (ChkDriverRemove != null) ChkDriverRemove.IsChecked = s.SensorDriverRemoveOnExit;
             // Mica — hide checkbox entirely on Win10 and earlier
 
             if (ChkAutoTheme != null) ChkAutoTheme.IsChecked = s.AutoTheme || s.ThemeName == "Auto";
@@ -773,6 +774,8 @@ namespace SMDWin.Views
         {
             try
             {
+                if (_driverInstalling) return;   // the title bar shows the steps of the install
+                if (ChkDriverRemove != null) ChkDriverRemove.IsChecked = SettingsService.Current.SensorDriverRemoveOnExit;
                 bool installed = SMDWin.Services.PawnIOService.IsInstalled();
                 bool isAdmin   = Environment.IsPrivilegedProcess;
                 // installed, but no processor temperature comes from it: said plainly instead of "active"
@@ -859,27 +862,58 @@ namespace SMDWin.Views
         }
 
         private SensorSetupWindow? _sensorSetupWin;
+        private bool _driverInstalling;
 
         /// <summary>
-        /// The welcome window for the sensor driver: it asks, installs (Windows asks for permission), then starts the sensors.
-        /// Used at the first start and by the "Install" button in Settings / the title-bar banner. Returns true when installed.
-        /// It is NOT modal: a modal window opened during start-up holds every start-up step queued under it (the dashboard and
-        /// the sensors waited minutes for an answer), so the app keeps loading behind it.
+        /// The question about the sensor driver, then the install in the background. It is NOT modal: a modal window opened during
+        /// start-up holds every start-up step queued under it (the dashboard and the sensors waited minutes for an answer).
+        /// Returns true when the driver was installed.
         /// </summary>
-        private Task<bool> ShowSensorSetupAsync()
+        private async Task<bool> ShowSensorSetupAsync(string? failed = null)
         {
+            if (_driverInstalling) return false;
             if (_sensorSetupWin != null)
             {
                 _sensorSetupWin.Activate();
-                return Task.FromResult(false);
+                return false;
             }
-            var done = new TaskCompletionSource<bool>();
-            var win = new SensorSetupWindow(async progress =>
+            var answered = new TaskCompletionSource<bool>();
+            var win = new SensorSetupWindow(failed);
+            if (IsVisible) win.Owner = this;
+            else win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            win.Closed += (_, _) =>
             {
-                ToolActivityLog.Add("PawnIO", "Install driver (user clicked Install)", "info");
-                bool ok = await SMDWin.Services.PawnIOService.InstallAsync(progress);
-                if (!ok) return false;
-                progress.Report(LanguageService.S("SensorSetup", "Activating", "Starting the sensors…"));
+                _sensorSetupWin = null;
+                answered.TrySetResult(win.InstallChosen);
+            };
+            _sensorSetupWin = win;
+            win.Show();
+            bool install = await answered.Task;
+            SettingsService.Current.SensorDriverAsked = true;
+            try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Warning(ex, "Sensor driver answer"); }
+            return install && await InstallSensorDriverAsync();
+        }
+
+        /// <summary>Installs the driver in the background: the steps are written on the title-bar button, the result in a short message.</summary>
+        private async Task<bool> InstallSensorDriverAsync()
+        {
+            if (_driverInstalling) return false;
+            _driverInstalling = true;
+            string? failed = null;
+            try
+            {
+                ShowDriverStep(LanguageService.S("PawnIo", "Installing", "Installing…"));
+                ToolActivityLog.Add("PawnIO", "Install driver", "info");
+                bool ok = await PawnIOService.InstallAsync(new Progress<string>(ShowDriverStep));
+                if (!ok) { failed = PawnIOService.LastFailureReason ?? ""; return false; }
+                SettingsService.Current.SensorDriverIsOurs = true;
+                try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Warning(ex, "Sensor driver saved"); }
+                if (PawnIOService.RestartNeeded)
+                {
+                    ShowToastInfo(PT("The sensor driver is installed. It starts after Windows is restarted."), 8000);
+                    return true;
+                }
+                ShowDriverStep(LanguageService.S("SensorSetup", "Activating", "Starting the sensors…"));
                 await InitLhmWithRetryAsync();
                 // "sensors active" only when a processor temperature really arrives (up to ~10 s after the start)
                 bool answer = false;
@@ -890,21 +924,48 @@ namespace SMDWin.Views
                     answer = sn?.CpuTemp is float && !(sn.CpuSensorName ?? "").StartsWith("ThermalZone", StringComparison.Ordinal);
                 }
                 AppLogger.Info("PawnIO installed — processor temperature from the sensors after install: {0}", answer ? "yes" : "no");
-                _sensorSetupWin?.SetSensorsAnswer(answer);
-                RefreshPawnIoStatus();
+                if (answer) ShowToastSuccess(LanguageService.S("SensorSetup", "Done", "Done — sensors active"));
+                else ShowToastWarning(LanguageService.S("SensorSetup", "DoneNoSensors", "Driver installed — the sensors do not answer yet") + ". "
+                                      + LanguageService.S("SensorSetup", "DoneNoSensorsSub", "Restart Windows and open SMD Win again."), 9000);
                 return true;
-            });
-            if (IsVisible) win.Owner = this;
-            else win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            win.Closed += (_, _) =>
+            }
+            catch (System.ComponentModel.Win32Exception)
             {
-                _sensorSetupWin = null;
+                // without administrator rights Windows asks for permission, and it was refused
+                ShowToastInfo(LanguageService.S("SensorSetup", "Cancelled", "Installation was cancelled. You can try again anytime."), 4000);
+                return false;
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "InstallSensorDriverAsync"); failed = ex.Message; return false; }
+            finally
+            {
+                _driverInstalling = false;
                 RefreshPawnIoStatus();
-                done.TrySetResult(win.Installed);
-            };
-            _sensorSetupWin = win;
-            win.Show();
-            return done.Task;
+                if (failed != null) _ = ShowSensorSetupAsync(failed);
+            }
+        }
+
+        private void ShowDriverStep(string text)
+        {
+            if (!_driverInstalling || string.IsNullOrWhiteSpace(text)) return;
+            if (PawnIoMissingBanner != null) PawnIoMissingBanner.Visibility = Visibility.Visible;
+            if (TxtPawnIoMissingBanner != null) TxtPawnIoMissingBanner.Text = text;
+            if (TxtPawnIoStatus != null) TxtPawnIoStatus.Text = text;
+        }
+
+        /// <summary>Settings › "Remove the sensor driver on closing".</summary>
+        internal void DriverRemove_Click(object sender, RoutedEventArgs e)
+        {
+            var s = SettingsService.Current;
+            bool on = ChkDriverRemove?.IsChecked == true;
+            if (on && !s.SensorDriverIsOurs && PawnIOService.IsInstalled())
+            {
+                // the driver was here before (or was installed by an older SMD Win): other programs may need it
+                on = AppDialog.Confirm(PT("The sensor driver was already on this PC. Fan and lighting programs (FanControl, OpenRGB) may use it too. Remove it anyway every time SMD Win closes?"), "SMD Win");
+                if (on) s.SensorDriverIsOurs = true;
+                else if (ChkDriverRemove != null) ChkDriverRemove.IsChecked = false;
+            }
+            s.SensorDriverRemoveOnExit = on;
+            try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Warning(ex, "DriverRemove_Click"); }
         }
 
         /// <summary>Updates the sensor backend Run in the admin LED tooltip to reflect current state.</summary>

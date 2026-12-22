@@ -455,39 +455,39 @@ namespace SMDWin.Views
 
                 var sb = new System.Text.StringBuilder();
                 sb.AppendLine("{");
-                sb.AppendLine($"  \"timestamp\": \"{ts:yyyy-MM-dd HH:mm:ss}\",");
-                sb.AppendLine($"  \"machine\": \"{_summary?.Model ?? "Unknown"}\",");
-                sb.AppendLine($"  \"os\": \"{_summary?.OsName ?? ""} Build {_summary?.OsBuild ?? ""} \",");
-                sb.AppendLine($"  \"uptime\": \"{_summary?.Uptime ?? ""}\",");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"timestamp\": \"{ts:yyyy-MM-dd HH:mm:ss}\",");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"machine\": \"{_summary?.Model ?? "Unknown"}\",");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"os\": \"{_summary?.OsName ?? ""} Build {_summary?.OsBuild ?? ""} \",");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"uptime\": \"{_summary?.Uptime ?? ""}\",");
                 sb.AppendLine("  \"cpu\": {");
-                sb.AppendLine($"    \"name\": \"{_summary?.Cpu ?? ""}\",");
-                sb.AppendLine($"    \"load_pct\": {_cachedCpuPct:F1},");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"name\": \"{_summary?.Cpu ?? ""}\",");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"load_pct\": {_cachedCpuPct:F1},");
                 if (snap?.CpuTemp.HasValue == true)
-                    sb.AppendLine($"    \"temp_c\": {snap.CpuTemp.Value:F1},");
+                    sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"temp_c\": {snap.CpuTemp.Value:F1},");
                 if (snap?.CpuFreqMHz.HasValue == true)
-                    sb.AppendLine($"    \"freq_mhz\": {snap.CpuFreqMHz.Value:F0},");
+                    sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"freq_mhz\": {snap.CpuFreqMHz.Value:F0},");
                 if (snap?.CpuPowerW.HasValue == true)
-                    sb.AppendLine($"    \"power_w\": {snap.CpuPowerW.Value:F1},");
+                    sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"power_w\": {snap.CpuPowerW.Value:F1},");
                 sb.AppendLine("    \"_\": null");
                 sb.AppendLine("  },");
                 sb.AppendLine("  \"gpu\": {");
-                sb.AppendLine($"    \"name\": \"{_summary?.GpuName ?? ""}\",");
-                sb.AppendLine($"    \"load_pct\": {_cachedGpuPct:F1},");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"name\": \"{_summary?.GpuName ?? ""}\",");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"load_pct\": {_cachedGpuPct:F1},");
                 if (snap?.GpuTemp.HasValue == true)
-                    sb.AppendLine($"    \"temp_c\": {snap.GpuTemp.Value:F1},");
+                    sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"temp_c\": {snap.GpuTemp.Value:F1},");
                 if (snap?.GpuMemUsedMB.HasValue == true)
-                    sb.AppendLine($"    \"vram_used_mb\": {snap.GpuMemUsedMB.Value:F0},");
+                    sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"vram_used_mb\": {snap.GpuMemUsedMB.Value:F0},");
                 sb.AppendLine("    \"_\": null");
                 sb.AppendLine("  },");
                 sb.AppendLine("  \"ram\": {");
                 float ramPct = _cachedTotalRamMB > 0 ? Math.Clamp(100f*(1f - _cachedAvailRamMB/_cachedTotalRamMB), 0f, 100f) : 0f;
-                sb.AppendLine($"    \"total_mb\": {_cachedTotalRamMB:F0},");
-                sb.AppendLine($"    \"available_mb\": {_cachedAvailRamMB:F0},");
-                sb.AppendLine($"    \"used_pct\": {ramPct:F1}");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"total_mb\": {_cachedTotalRamMB:F0},");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"available_mb\": {_cachedAvailRamMB:F0},");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"    \"used_pct\": {ramPct:F1}");
                 sb.AppendLine("  },");
-                sb.AppendLine($"  \"network_down_kbps\": {_emaNetDown:F1},");
-                sb.AppendLine($"  \"network_up_kbps\": {_emaNetUp:F1},");
-                sb.AppendLine($"  \"ping_ms\": {(_dashPingMin > 0 ? _dashPingSum/_dashPingCount : 0):F1}");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"network_down_kbps\": {_emaNetDown:F1},");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"network_up_kbps\": {_emaNetUp:F1},");
+                sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"  \"ping_ms\": {(_dashPingMin > 0 ? _dashPingSum/_dashPingCount : 0):F1}");
                 sb.AppendLine("}");
 
                 await System.IO.File.WriteAllTextAsync(path, sb.ToString());

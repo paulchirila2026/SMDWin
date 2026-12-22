@@ -8,32 +8,21 @@ using SMDWin.Services;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// The welcome window that offers the sensor driver (PawnIO). Steps: ask → installing (a moving line and the current step)
-    /// → done ("Done — sensors active", closes by itself) or failed (the reason, "Try again"). If Windows' permission prompt is
-    /// refused, it goes back to the question with a short note. "Not now" / ✕ / Esc close it; the title-bar banner
-    /// ("Sensors unavailable — click to retry") stays in the main window, so the offer can be found again.
-    /// The install itself is passed in by the main window (download, install, then start the sensors), so the window holds
-    /// no driver logic.
+    /// The welcome window that offers the sensor driver (PawnIO). It only asks: "Install" closes it and the main window installs the
+    /// driver in the background, with the progress in the title bar. It opens by itself once; after "Not now" the title-bar button
+    /// and Settings remain. When an install fails it opens again with the reason and "Try again".
     /// </summary>
     public partial class SensorSetupWindow : Window
     {
-        private readonly Func<IProgress<string>, Task<bool>> _install;
-        private bool _busy;
+        /// <summary>True when "Install" was pressed. The install runs in the main window, after this one closes.</summary>
+        public bool InstallChosen { get; private set; }
 
-        /// <summary>True when the driver was installed from this window.</summary>
-        public bool Installed { get; private set; }
-
-        private bool _sensorsAnswer = true;
-        /// <summary>Set by the install step: false when the driver is in place but no processor temperature arrived yet.</summary>
-        public void SetSensorsAnswer(bool answer) => _sensorsAnswer = answer;
-
-        public SensorSetupWindow(Func<IProgress<string>, Task<bool>> install)
+        /// <summary><paramref name="failed"/>: why the last try did not work (null = the first question).</summary>
+        public SensorSetupWindow(string? failed = null)
         {
-            _install = install;
             InitializeComponent();
             if (SettingsService.Current.EnableAnimations) Opacity = 0;
-            PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape && !_busy) Close(); };
-            Closing += (_, e) => { if (_busy) e.Cancel = true; };   // the install must finish (or fail) first
+            PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Close(); };
 
             string theme = SettingsService.Current.ThemeName == "Auto" ? ThemeManager.ResolveAuto() : SettingsService.Current.ThemeName;
             SourceInitialized += (_, _) =>
@@ -50,6 +39,10 @@ namespace SMDWin.Views
                 ApplyLocalizedText();
                 ApplyButtons();
                 LoadLogo();
+                ChkTemporary.Content = MainWindow.PT("Remove the driver when SMD Win closes");
+                ChkTemporary.ToolTip = MainWindow.PT("For PCs that come in for service: nothing stays behind. It is put back at the next start.");
+                ChkTemporary.IsChecked = SettingsService.Current.SensorDriverRemoveOnExit;
+                if (failed != null) ShowFailed(failed);
                 if (ThemeManager.IsLight(ThemeManager.Normalize(theme))) SoftenGlowForLight();
             }
             catch (Exception ex) { AppLogger.Warning(ex, "SensorSetupWindow init"); }
@@ -68,7 +61,7 @@ namespace SMDWin.Views
             TxtPoint2.Text = S("Chip2", "Fan speeds");
             TxtPoint3.Text = S("Chip3", "Voltages & power");
             TxtCardTitle.Text = S("CardTitle2", "PawnIO sensor driver");
-            TxtCardText.Text = S("CardText2", "Digitally signed · open source · installed once, Windows asks for permission");
+            TxtCardText.Text = S("CardText3", "Digitally signed · open source · installed in a few seconds, in the background");
             TxtWhatIs.Text = S("WhatIs", "What is this?");
             TxtDetails.Text = DetailsText();
         }
@@ -117,103 +110,25 @@ namespace SMDWin.Views
 
         // ── Steps ─────────────────────────────────────────────────────────────────────────────────────────────
 
-        private enum Step { Ask, Installing, Done, Failed }
-
-        private void ShowStep(Step step, string? text = null, string? sub = null)
+        private void ShowFailed(string why)
         {
-            bool ask = step == Step.Ask;
-            PanelChecks.Visibility = ask ? Visibility.Visible : Visibility.Collapsed;
-            PanelProgress.Visibility = ask ? Visibility.Collapsed : Visibility.Visible;
-            ProgressTrack.Visibility = step == Step.Installing ? Visibility.Visible : Visibility.Collapsed;
-            DoneIcon.Visibility = step == Step.Done ? Visibility.Visible : Visibility.Collapsed;
-            if (text != null) TxtProgress.Text = text;
-            TxtProgress.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
-                step == Step.Failed ? "StatusCheckBrush" : "TextPrimaryBrush");
-            TxtProgressSub.Text = sub ?? "";
-            TxtProgressSub.Visibility = string.IsNullOrEmpty(sub) ? Visibility.Collapsed : Visibility.Visible;
-
-            bool busy = step == Step.Installing;
-            BtnInstall.Visibility = step is Step.Ask or Step.Failed ? Visibility.Visible : Visibility.Collapsed;
-            BtnInstall.Content = step == Step.Failed ? S("TryAgain", "Try again") : S("Install", "Install (recommended)");
-            BtnNotNow.Content = step is Step.Done or Step.Failed ? S("Close", "Close") : S("NotNow", "Not now");
-            BtnNotNow.IsEnabled = !busy;
-            BtnClose.IsEnabled = !busy;
-            BtnWhatIs.Visibility = busy || step == Step.Done ? Visibility.Hidden : Visibility.Visible;
-            if (busy) StartMovingLine(); else StopMovingLine();
+            PanelChecks.Visibility = Visibility.Collapsed;
+            PanelProgress.Visibility = Visibility.Visible;
+            TxtProgress.Text = S("Failed", "The driver could not be installed.");
+            TxtProgress.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "StatusCheckBrush");
+            TxtProgressSub.Text = why.Length > 0 ? why : S("LaterNote", "You can install it later from Settings.");
+            BtnInstall.Content = S("TryAgain", "Try again");
+            BtnNotNow.Content = S("Close", "Close");
         }
 
-        /// <summary>The slim line that moves left → right while the install runs (the install reports steps, not percents).</summary>
-        private void StartMovingLine()
+        private void BtnInstall_Click(object sender, RoutedEventArgs e)
         {
-            double w = Math.Max(ProgressTrack.ActualWidth, 300);
-            if (!SettingsService.Current.EnableAnimations)
-            {
-                ProgressFill.Width = w;
-                ProgressMove.X = 0;
-                return;
-            }
-            var move = new DoubleAnimation(-ProgressFill.Width, w, TimeSpan.FromMilliseconds(1300))
-            {
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            };
-            ProgressMove.BeginAnimation(TranslateTransform.XProperty, move);
+            SettingsService.Current.SensorDriverRemoveOnExit = ChkTemporary.IsChecked == true;
+            InstallChosen = true;
+            Close();
         }
 
-        private void StopMovingLine() => ProgressMove.BeginAnimation(TranslateTransform.XProperty, null);
-
-        private async void BtnInstall_Click(object sender, RoutedEventArgs e)
-        {
-            if (_busy) return;
-            _busy = true;
-            TxtDetails.Visibility = Visibility.Collapsed;
-            ShowStep(Step.Installing, LanguageService.S("PawnIo", "Installing", "Installing…"));
-            var progress = new Progress<string>(msg => { if (_busy && !string.IsNullOrWhiteSpace(msg)) TxtProgress.Text = msg; });
-            try
-            {
-                bool ok = await _install(progress);
-                _busy = false;
-                if (ok)
-                {
-                    Installed = true;
-                    if (_sensorsAnswer)
-                    {
-                        ShowStep(Step.Done, S("Done", "Done — sensors active"),
-                            S("DoneSub", "Temperatures, voltages and fans are now read directly."));
-                        await Task.Delay(1800);
-                        if (IsLoaded) Close();
-                    }
-                    else
-                    {
-                        // the driver is in place but nothing arrives yet: said plainly, the window stays open to be read
-                        ShowStep(Step.Done, S("DoneNoSensors", "Driver installed — the sensors do not answer yet"),
-                            S("DoneNoSensorsSub", "Restart Windows and open SMD Win again. Until then, values that cannot be read are shown as \u201c—\u201d."));
-                    }
-                }
-                else
-                {
-                    string why = PawnIOService.LastFailureReason;
-                    ShowStep(Step.Failed, S("Failed", "The driver could not be installed."),
-                        string.IsNullOrEmpty(why) ? S("LaterNote", "You can install it later from Settings.") : why);
-                }
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                // Windows' permission prompt was refused: back to the question, with a short note
-                _busy = false;
-                ShowStep(Step.Ask);
-                TxtDetails.Text = S("Cancelled", "Installation was cancelled. You can try again anytime.");
-                TxtDetails.Visibility = Visibility.Visible;
-            }
-            catch (Exception ex)
-            {
-                _busy = false;
-                AppLogger.Warning(ex, "SensorSetupWindow install");
-                ShowStep(Step.Failed, S("Failed", "The driver could not be installed."), ex.Message);
-            }
-        }
-
-        private void BtnNotNow_Click(object sender, RoutedEventArgs e) { if (!_busy) Close(); }
+        private void BtnNotNow_Click(object sender, RoutedEventArgs e) => Close();
 
         private void BtnWhatIs_Click(object sender, RoutedEventArgs e)
         {

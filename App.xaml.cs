@@ -43,11 +43,7 @@ namespace SMDWin
 
             try
             {
-                var fixedNumberCulture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.CurrentCulture.Clone();
-                fixedNumberCulture.NumberFormat.NumberDecimalSeparator = ".";
-                fixedNumberCulture.NumberFormat.NumberGroupSeparator   = ",";
-                System.Globalization.CultureInfo.DefaultThreadCurrentCulture = fixedNumberCulture;
-                System.Threading.Thread.CurrentThread.CurrentCulture = fixedNumberCulture;
+                NumberCulture.Apply("en");   // the language of the settings is applied when they are read (MainWindow)
             }
             catch (Exception ex) { AppLogger.Debug("OnStartup: fixed-number-culture setup failed: " + ex.Message); }
 

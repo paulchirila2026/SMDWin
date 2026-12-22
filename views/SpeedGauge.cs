@@ -219,7 +219,7 @@ namespace SMDWin.Views
             }
 
             // The value in the centre
-            string valTxt = _value > 0 ? _value.ToString(ValueFormat, CultureInfo.InvariantCulture) : "—";
+            string valTxt = _value > 0 ? _value.ToString(ValueFormat) : "—";
             double valueSize = Math.Max(14, R * 0.36);
             var fv = new FormattedText(valTxt, CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
                                        mono, valueSize, text1, dpi);
@@ -232,8 +232,8 @@ namespace SMDWin.Views
             dc.DrawText(fu, new Point(cx - fu.Width / 2, unitTop));
             if (RangeMin is double rangeMin && RangeMax is double rangeMax && rangeMax > 0)
             {
-                string minTxt = rangeMin.ToString(ValueFormat, CultureInfo.InvariantCulture);
-                string maxTxt = rangeMax.ToString(ValueFormat, CultureInfo.InvariantCulture);
+                string minTxt = rangeMin.ToString(ValueFormat);
+                string maxTxt = rangeMax.ToString(ValueFormat);
                 string range = $"▼ {minTxt}   ▲ {maxTxt}";
                 var fr = new FormattedText(range, CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
                                            ui, Math.Max(12, R * 0.14), text2, dpi);
@@ -243,7 +243,7 @@ namespace SMDWin.Views
             }
             else if (ShownPeak > 0 && ShownPeak > _value * 1.02)
             {
-                var fp = new FormattedText("max " + ShownPeak.ToString(ValueFormat, CultureInfo.InvariantCulture),
+                var fp = new FormattedText("max " + ShownPeak.ToString(ValueFormat),
                                            CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
                                            ui, Math.Max(12, R * 0.14), text2, dpi);
                 dc.DrawText(fp, new Point(cx - fp.Width / 2, cy + R * 0.62));

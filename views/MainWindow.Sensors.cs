@@ -72,6 +72,14 @@ namespace SMDWin.Views
                 // also after the splash has closed: a window over the splash is hidden behind it
                 for (int i = 0; i < 160 && System.Windows.Application.Current.Windows.OfType<SplashWindow>().Any(w => w.IsVisible); i++) await Task.Delay(250);
                 await Task.Delay(1500);
+                var set = SettingsService.Current;
+                if (set.SensorDriverRemoveOnExit && set.SensorDriverIsOurs)
+                {
+                    // removed at the last closing, by choice: put back without asking again
+                    await InstallSensorDriverAsync();
+                    return;
+                }
+                if (set.SensorDriverAsked) { RefreshPawnIoStatus(); return; }   // asked once; "Not now" is remembered
                 if (_betaNoticeTask != null) await _betaNoticeTask;   // one start-up dialog at a time: the beta notice first
                 await OfferPawnIOInstallAsync();
                 RefreshPawnIoStatus();

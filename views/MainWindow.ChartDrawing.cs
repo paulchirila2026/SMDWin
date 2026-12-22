@@ -890,7 +890,7 @@ namespace SMDWin.Views
         private static readonly System.Windows.Media.Animation.CubicEase _easeOut =
             new() { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
         private static readonly System.Text.RegularExpressions.Regex _numRegex =
-            new(@"[\d\.]+", System.Text.RegularExpressions.RegexOptions.Compiled);
+            new(@"\d+(?:[.,]\d+)?", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         /// <summary>
         /// Animates a TextBlock's text from its current numeric value to <paramref name="targetValue"/>.
@@ -937,7 +937,7 @@ namespace SMDWin.Views
                 var raw = tb.Text.TrimEnd(suffix.ToCharArray()).Trim();
                 // strip non-numeric trailing chars (°, %, etc.)
                 var numStr = _numRegex.Match(raw).Value;
-                double.TryParse(numStr, System.Globalization.NumberStyles.Any,
+                double.TryParse(numStr.Replace(',', '.'), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out startValue);
             }
 

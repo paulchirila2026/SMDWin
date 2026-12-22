@@ -540,8 +540,8 @@ namespace SMDWin.Views
             void Sync()
             {
                 string t = (source.Text ?? "").Replace("%", "").Trim();
-                if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
-                    || double.TryParse(t, NumberStyles.Float, CultureInfo.CurrentCulture, out v))
+                if (double.TryParse(t, NumberStyles.Float, CultureInfo.CurrentCulture, out double v)
+                    || double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v))
                 {
                     gauge.HasValue = true;
                     gauge.Value = v;

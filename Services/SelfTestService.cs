@@ -723,7 +723,7 @@ namespace SMDWin.Services
                                 history.Add((t, mb));
                         }
                     }
-                    File.AppendAllText(historyPath, $"{machine},{DateTime.Now:O},{rssMB:F1}\n");
+                    File.AppendAllText(historyPath, FormattableString.Invariant($"{machine},{DateTime.Now:O},{rssMB:F1}\n"));
 
                     if (history.Count >= 3)
                     {

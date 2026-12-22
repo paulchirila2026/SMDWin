@@ -108,7 +108,7 @@ namespace SMDWin.Views
         }
 
         /// <summary>Formats a mark in the app language (decimal comma in ro / de / fr).</summary>
-        public Func<double, string> Format { get; set; } = v => v.ToString("0.0", CultureInfo.InvariantCulture);
+        public Func<double, string> Format { get; set; } = v => v.ToString("0.0");
 
         private const double SceneW = 760, SceneH = 420;
         // S167: the drawings and callouts fill y ≈ 30–385 of the scene; showing only that band makes everything ~14 % larger

@@ -617,6 +617,7 @@ namespace SMDWin.Views
             }
             // Load language pack from Languages folder
             LanguageService.Load(SettingsService.Current.Language);
+            NumberCulture.Apply(LanguageService.CurrentCode);
             SMDWin.Services.BootTiming.Mark("Settings and language loaded");
         }
 
@@ -979,7 +980,7 @@ namespace SMDWin.Views
                 // 22.12 (audit ST-008): the driver list (Win32_PnPSignedDriver, the heaviest WMI query) only warmed a cache, but
                 // at start it queued in front of the disk / SMART / dashboard queries on slow PCs (WMI timed out on a 4 GB PC
                 // with an HDD). It is read a minute after the window shows instead.
-                _ = Task.Run(async () => { await Task.Delay(60_000); try { await _driverService.GetDriversAsync(); } catch (Exception exD) { AppLogger.Debug($"Drivers warm-up: {exD.Message}"); } });
+                _ = Task.Run(async () => { await Task.Delay(60_000); if (!_driverInstalling) PawnIOService.CleanTemp(); try { await _driverService.GetDriversAsync(); } catch (Exception exD) { AppLogger.Debug($"Drivers warm-up: {exD.Message}"); } });
 
                 // BOOT-SPLASH: hide the main window and show the splash until the real start-up sequence
                 // (PawnIO -> LHM -> Sensors -> Dashboard) finishes. It is not a separate animation — StartupProgress is reported
@@ -1403,6 +1404,9 @@ namespace SMDWin.Views
                     lhmOk = finished && cleanup.Result;
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "Shutdown cleanup"); }
+                // only the driver SMD Win installed, only by choice, and only with the sensor library closed
+                if (SettingsService.Current.SensorDriverRemoveOnExit && SettingsService.Current.SensorDriverIsOurs && !_restarting && lhmOk)
+                    PawnIOService.StartUninstall();
                 LogSessionChecks();
                 AppLogger.Info("SHUTDOWN: cleanup {0} in {1}ms (sensor driver closed cleanly: {2})",
                     finished ? "completa" : "INTRERUPTA (timeout 7s)", shutdownSw.ElapsedMilliseconds, lhmOk);

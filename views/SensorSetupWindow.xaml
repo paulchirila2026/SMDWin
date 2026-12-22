@@ -15,8 +15,7 @@
   <!-- The welcome window that offers the sensor driver (PawnIO), in the About style (variant A, decided): the live
        logo with the About animation, the wordmark, a short title, three chips with what the driver brings, one row about PawnIO,
        and two buttons. The technical details (driver name, the
-       old WinRing0 driver) stay behind "What is this?". The install runs inside this window: a slim moving line and the
-       current step, then "Done — sensors active". All colours come from the theme, so it fits Light and Dark. -->
+       old WinRing0 driver) stay behind "What is this?". The install runs in the background, from the main window. All colours come from the theme, so it fits Light and Dark. -->
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0"
                         GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
@@ -156,7 +155,7 @@
             </Border>
           </WrapPanel>
 
-          <!-- one row about the driver; the install progress appears inside it -->
+          <!-- one row about the driver; the reason of a failed install appears inside it -->
           <Border Margin="0,16,0,0" CornerRadius="4" Padding="14,12" Background="{DynamicResource CardSurfaceBrush}"
                   BorderBrush="{DynamicResource CardEdgeBrush}" BorderThickness="1">
             <StackPanel>
@@ -179,24 +178,14 @@
                              Foreground="{DynamicResource TextPrimaryBrush}"/>
                   <TextBlock x:Name="TxtCardText" Margin="0,2,0,0" TextWrapping="Wrap" FontSize="{StaticResource FontSizeS}"
                              Foreground="{DynamicResource TextSecondaryBrush}"
-                             Text="Digitally signed · open source · installed once, Windows asks for permission"/>
+                             Text="Digitally signed · open source · installed in a few seconds, in the background"/>
                 </StackPanel>
               </Grid>
 
-              <!-- the green check used by the "done" step -->
-              <Path x:Name="Check1" Visibility="Collapsed"
-                    Data="F1 M12,2 A10,10 0 1 1 2,12 A10,10 0 0 1 12,2 Z M16.28,8.97 A0.75,0.75 0 0 0 15.22,8.97 L10.5,13.69 L8.78,11.97 A0.75,0.75 0 0 0 7.72,13.03 L9.97,15.28 A0.75,0.75 0 0 0 11.03,15.28 L16.28,10.03 A0.75,0.75 0 0 0 16.28,8.97 Z"/>
 
-              <!-- the install progress (step: installing / done / failed) -->
+              <!-- the reason of a failed install -->
               <StackPanel x:Name="PanelProgress" Margin="48,12,0,0" Visibility="Collapsed">
-                <Canvas x:Name="ProgressTrack" Height="4" ClipToBounds="True" Background="{DynamicResource GaugeTrackBrush}">
-                  <Border x:Name="ProgressFill" Height="4" Width="90" CornerRadius="2" Background="{DynamicResource AccentBrush}">
-                    <Border.RenderTransform><TranslateTransform x:Name="ProgressMove" X="-90"/></Border.RenderTransform>
-                  </Border>
-                </Canvas>
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                  <Path x:Name="DoneIcon" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"
-                        Fill="{DynamicResource StatusGoodBrush}" Data="{Binding Data, ElementName=Check1}"/>
                   <TextBlock x:Name="TxtProgress" Text="Installing…" FontSize="{StaticResource FontSizeM}" VerticalAlignment="Center"
                              Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" MaxWidth="300"/>
                 </StackPanel>
@@ -205,6 +194,9 @@
               </StackPanel>
             </StackPanel>
           </Border>
+
+          <CheckBox x:Name="ChkTemporary" Style="{StaticResource VanillaCheckBoxStyle}" Margin="2,14,0,0" FontSize="{StaticResource FontSizeS}"
+                    Foreground="{DynamicResource TextPrimaryBrush}" Content="Remove the driver when SMD Win closes"/>
 
           <!-- the technical details, shown on "What is this?" -->
           <TextBlock x:Name="TxtDetails" Margin="4,12,4,0" TextWrapping="Wrap" FontSize="{StaticResource FontSizeS}" LineHeight="19"

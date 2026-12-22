@@ -133,7 +133,12 @@ namespace SMDWin.Views
                 BuildPowerCards();
 
                 if (FindName("PanelBattery") is ScrollViewer sv)
-                    sv.SizeChanged += (_, _) => LayoutPowerCards();
+                    sv.SizeChanged += (_, e) =>
+                    {
+                        // a smaller page: the parts that grow to fill it start again from their small size
+                        if (e.PreviousSize.Height > 0 && (e.NewSize.Height < e.PreviousSize.Height - 1 || e.NewSize.Width < e.PreviousSize.Width - 1)) ResetPowerFit();
+                        LayoutPowerCards();
+                    };
 
                 _prTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
                 _prTimer.Tick += (_, _) => PowerUseTick();
@@ -276,6 +281,7 @@ namespace SMDWin.Views
             PrDockRight(ph, srcTrack);
             PrFinishHead(ph, pt);
             var plan = new StackPanel();
+            _prPlanStack = plan;
             _prDial = new PlanDial { Height = 150, Width = 255, HorizontalAlignment = HAlign.Center, Margin = new Thickness(0, 0, 0, 2),
                                      LeftLabel = PSim("DialSaver", "Saver"), RightLabel = PSim("DialMax", "Max") };
             plan.Children.Add(_prDial);
@@ -312,6 +318,7 @@ namespace SMDWin.Views
             plan.Children.Add(_prUsePcLine);
             if (FindName("TxtUltimateRow") is FrameworkElement ult) ult.Visibility = Visibility.Collapsed;
             pb.Children.Add(plan);
+            pb.SizeChanged += (_, _) => FitPlanDial(pb);
 
             // When the PC is not used
             _prIdleCard = PrCard("weather_moon", PSim("IdleTitle", "When the PC is not used"), out var ih, out var ib, out var it);
@@ -344,7 +351,9 @@ namespace SMDWin.Views
             _prEventsCard = PrCard("history", PSim("EventsTitle", "Recent starts and stops"), out var eh, out var eb, out var ett);
             PrFinishHead(eh, ett);
             _prEventsBody = new StackPanel();
-            eb.Children.Add(new ScrollViewer { Content = _prEventsBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            var evScroll = new ScrollViewer { Content = _prEventsBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            evScroll.SizeChanged += (_, _) => FitEventRows(evScroll);
+            eb.Children.Add(evScroll);
 
             // Power use now
             _prUseCard = PrCard("flash", PSim("UseTitle", "Power use now"), out var uh, out var ub, out var utt);
@@ -489,24 +498,33 @@ namespace SMDWin.Views
                         right.Children.Add(_prStartupCard);
                     }
                     Put(r0, 1, right);
-                    var r1 = !laptop && big ? Row(1, 1, 1, 1) : Row(1, 1, 1);
+                    bool useCard = !laptop && big && !_prNoUse;
+                    var r1 = useCard ? Row(1, 1, 1, 1) : Row(1, 1, 1);
                     Put(r1, 0, _prAwakeCard);
                     Put(r1, 1, _prEventsCard);
-                    if (!laptop && big) Put(r1, 2, _prUseCard);
+                    if (useCard) Put(r1, 2, _prUseCard);
                 }
                 else
                 {
                     var r0 = Row(0, 1.45, 1);
                     Put(r0, 0, _prBatCard);
                     Put(r0, 1, _prHealthCard);
-                    var r1 = Row(1, 1, 1, 1);
-                    Put(r1, 0, _prSaverCard);
+                    // b206: the saver card needs half the height of its neighbours, so the recent starts and stops go under it; without a
+                    // reading of the power use its card (one line on an empty page) gives its place to the apps
+                    var r1 = _prNoUse ? Row(1, 1, 2) : Row(1, 1, 1, 1);
+                    var left = new Grid();
+                    left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                    if (_prSaverCard != null) left.Children.Add(_prSaverCard);
+                    if (_prEventsCard != null) { _prEventsCard.Margin = new Thickness(0, 12, 0, 0); Grid.SetRow(_prEventsCard, 1); left.Children.Add(_prEventsCard); }
+                    Put(r1, 0, left);
                     Put(r1, 1, _prAppsCard);
-                    Put(r1, 2, _prUseCard);
+                    if (!_prNoUse) Put(r1, 2, _prUseCard);
                 }
 
-                if (_prDial != null) { _prDial.Height = huge ? 200 : _prShort ? 118 : 132; _prDial.Width = huge ? 340 : _prShort ? 200 : 225; }
-                if (_prUsePcLine != null) _prUsePcLine.Visibility = !laptop && !big ? Visibility.Visible : Visibility.Collapsed;
+                _prDialBase = huge ? 200 : _prShort ? 118 : 132;
+                ResetPowerFit();
+                if (_prUsePcLine != null) _prUsePcLine.Visibility = laptop || !big ? Visibility.Visible : Visibility.Collapsed;
                 // the detailed processor settings (Boost mode, state range, USB suspend) are for technicians: always behind the
                 // "Advanced settings" button, never open in the card (19.12)
                 PlaceAdvancedPanel(false);
@@ -515,6 +533,47 @@ namespace SMDWin.Views
                 Dispatcher.BeginInvoke(new Action(FitEventsColumn), System.Windows.Threading.DispatcherPriority.Loaded);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "LayoutPowerCards"); }
+        }
+
+        // ── b206: the cards fill their height with content instead of staying half empty ──
+        private StackPanel? _prPlanStack;
+        private double _prDialBase = 132;
+        private int _prEventRows;              // rows that fit in the card (0 = the minimum)
+        private bool _prNoUse;                 // this PC gives no reading of the power use
+        private int _prUseMisses;
+        private int EventRowsMin => _psLaptop && _prTab == "bat" ? 3 : _prShort ? 5 : 7;
+
+        private void ResetPowerFit()
+        {
+            if (_prDial != null) { _prDial.Height = _prDialBase; _prDial.Width = _prDialBase * 1.7; }
+            if (_prEventRows != 0) { _prEventRows = 0; RenderEventsCard(); }
+        }
+
+        /// <summary>The plan card is as tall as the two cards beside it: the dial takes the free height, up to a limit.</summary>
+        private void FitPlanDial(FrameworkElement host)
+        {
+            try
+            {
+                if (_prDial == null || _prPlanStack == null || host.ActualHeight <= 0) return;
+                double free = host.ActualHeight - _prPlanStack.DesiredSize.Height;
+                if (free < 6) return;
+                double h = Math.Min(Math.Min(250, _prDial.Height + free), Math.Max(_prDialBase, (host.ActualWidth - 20) / 1.7));
+                if (h - _prDial.Height < 3) return;
+                _prDial.Height = h;
+                _prDial.Width = h * 1.7;
+            }
+            catch (Exception ex) { AppLogger.Debug($"FitPlanDial: {ex.Message}"); }
+        }
+
+        /// <summary>As many recent starts and stops as the card has room for.</summary>
+        private void FitEventRows(ScrollViewer sv)
+        {
+            if (_prEvents == null || _prEventsBody == null || _prEventsBody.Children.Count == 0 || sv.ActualHeight <= 0) return;
+            double row = _prEventsBody.Children[0] is FrameworkElement f && f.ActualHeight > 10 ? f.ActualHeight + 5 : 34;
+            int n = Math.Clamp((int)(sv.ActualHeight / row), EventRowsMin, 24);
+            if (n <= Math.Max(EventRowsMin, _prEventRows)) return;
+            _prEventRows = n;
+            Dispatcher.BeginInvoke(new Action(RenderEventsCard), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private Grid? _prRightStack;   // "When the PC is not used" + "Recent starts and stops", next to the plan card
@@ -1124,9 +1183,29 @@ namespace SMDWin.Views
                     tabBorders.Add(tb);
                     segRow.Children.Add(tb);
                 }
-                _prAwakeBody.Children.Add(seg);
-                _prAwakeBody.Children.Add(scroll);
-                Show(Math.Clamp(_prAwakeTab, 0, tabs.Length - 1));
+                // b206: few entries → the three lists one under another, no tabs (the card was half empty and the rest hidden)
+                int entries = Math.Min(12, _pdBlockers?.Count ?? 0) + (_pdTimers?.Count ?? 0) + Math.Max(armed, _pdProgrammable?.Count ?? 0);
+                if (entries <= 8 && !_prShort)
+                {
+                    foreach (var (dotKey, caption, fill) in tabs)
+                    {
+                        var hd = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, list.Children.Count == 0 ? 0 : 8, 0, 6) };
+                        var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VAlign.Center };
+                        dot.SetResourceReference(StatusMark.FillProperty, dotKey);
+                        hd.Children.Add(dot);
+                        hd.Children.Add(PrText(caption, "TextSecondaryBrush", Ui.FontS, bold: true));
+                        list.Children.Add(hd);
+                        fill(list);
+                    }
+                    scroll.MaxHeight = _prBig ? 380 : 300;
+                    _prAwakeBody.Children.Add(scroll);
+                }
+                else
+                {
+                    _prAwakeBody.Children.Add(seg);
+                    _prAwakeBody.Children.Add(scroll);
+                    Show(Math.Clamp(_prAwakeTab, 0, tabs.Length - 1));
+                }
 
                 if (_pdLastWake != null)
                 {
@@ -1168,7 +1247,7 @@ namespace SMDWin.Views
             _prEventsBody.Children.Clear();
             if (_prEvents == null) { _prEventsBody.Children.Add(PrText(PSim("EventsReading", "Reading the Windows log…"), "TextSecondaryBrush")); return; }
             if (_prEvents.Count == 0) { _prEventsBody.Children.Add(PrText(PSim("EventsNone", "No starts or stops in the Windows log for the last two weeks."), "TextSecondaryBrush", wrap: true)); return; }
-            foreach (var e in _prEvents.Take(_prShort ? 5 : 7))   // S173: 7 rows, the page fits without scrolling
+            foreach (var e in _prEvents.Take(Math.Max(EventRowsMin, _prEventRows)))   // the page fits without scrolling; more when the card is taller (b206)
             {
                 var (icon, text, warn) = e.Kind switch
                 {
@@ -1257,6 +1336,10 @@ namespace SMDWin.Views
                 }
                 else total = null;
                 (_prCpuW, _prGpuW, _prTotalW) = (cpu, gpu, total);
+                // three ticks without a reading: the card is taken off the page; it comes back with the first reading
+                _prUseMisses = total.HasValue ? 0 : _prUseMisses + 1;
+                bool noUse = _prUseMisses >= 3 || (_prNoUse && !total.HasValue);
+                if (noUse != _prNoUse) { _prNoUse = noUse; LayoutPowerCards(force: true); }
                 if (total.HasValue)
                 {
                     _prUseHist.Add((DateTime.Now, total.Value));

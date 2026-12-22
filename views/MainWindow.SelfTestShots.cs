@@ -175,10 +175,9 @@ namespace SMDWin.Views
                         ("AutoClean",     () => new AutoCleanDialog(light) { Owner = this }, 5000),
                         ("Notifications", () => new NotificationCenterWindow { Owner = this }, 1200),
                         ("Manual",        () => new ManualWindow { Owner = this }, 1500),
-                        ("Features",      () => new FeaturesWindow { Owner = this }, 1200),
                         ("Licenses",      () => new LicensesWindow { Owner = this }, 1200),
                         ("About",         () => new AboutWindow { Owner = this }, 900),
-                        ("SensorSetup",   () => new SensorSetupWindow(_ => Task.FromResult(false)) { Owner = this }, 900),
+                        ("SensorSetup",   () => new SensorSetupWindow { Owner = this }, 900),
                     };
                     foreach (var (wName, make, settle) in windows)
                     {

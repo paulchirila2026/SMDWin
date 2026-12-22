@@ -26,6 +26,13 @@ namespace SMDWin.Services
         private const string SetupUrl =
             "https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe";
 
+        /// <summary>The driver was installed, but Windows starts it only after a restart (exit code 3010 / 1641).</summary>
+        public static bool RestartNeeded { get; private set; }
+
+        /// <summary>The installer's exit code: 0 = done, 3010 / 1641 = done, a restart is needed. Until b205 a needed restart was
+        /// shown as a failed install.</summary>
+        internal static (bool Ok, bool Restart) ReadExitCode(int code) => (code is 0 or 3010 or 1641, code is 3010 or 1641);
+
         /// <summary>True if the PawnIO driver is installed (a registered kernel service).</summary>
         public static bool IsInstalled()
         {
@@ -39,7 +46,9 @@ namespace SMDWin.Services
                 }
                 // 2) The installed files (Program Files\PawnIO)
                 string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                if (Directory.Exists(Path.Combine(pf, "PawnIO"))) return true;
+                // the files, not only the folder: an uninstall can leave the empty folder behind
+                string dir = Path.Combine(pf, "PawnIO");
+                if (File.Exists(Path.Combine(dir, "PawnIO.sys")) || File.Exists(Path.Combine(dir, "PawnIOLib.dll"))) return true;
                 // 3) The driver in the drivers folder (installed without a visible service entry)
                 string drivers = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "PawnIO.sys");
                 if (File.Exists(drivers)) return true;
@@ -95,8 +104,10 @@ namespace SMDWin.Services
         public static async Task<bool> InstallAsync(IProgress<string>? progress = null)
         {
             LastFailureReason = "";
+            RestartNeeded = false;
+            CleanTemp();
             // a new folder with a unique name for every install: no other program can replace a file with a known name in %TEMP%
-            string installerDir = Path.Combine(Path.GetTempPath(), "SMDWin_PawnIO_" + Guid.NewGuid().ToString("N"));
+            string installerDir = Path.Combine(Path.GetTempPath(), TempPrefix + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(installerDir);
             string installer = Path.Combine(installerDir, "PawnIO_setup.exe");
 
@@ -239,22 +250,26 @@ namespace SMDWin.Services
                 return false;
             }
 
-            progress?.Report(LiteralTexts.Translate("Installing driver (approve the UAC prompt)…"));
+            progress?.Report(LiteralTexts.Translate("Installing the sensor driver…"));
             try
             {
+                // SMD Win normally has administrator rights already, so Windows asks nothing more; without them it asks here
+                bool admin = Environment.IsPrivilegedProcess;
                 var psi = new ProcessStartInfo
                 {
                     FileName        = installer,
                     Arguments       = "-install -silent",
-                    UseShellExecute = true,
-                    Verb            = "runas",   // UAC
+                    UseShellExecute = !admin,
                     CreateNoWindow  = true,
                 };
+                if (!admin) psi.Verb = "runas";
                 using var p = Process.Start(psi);
                 pinnedLock?.Dispose(); pinnedLock = null;
                 if (p == null) return false;
                 await p.WaitForExitAsync().ConfigureAwait(false);
-                bool ok = p.ExitCode == 0;
+                (bool ok, RestartNeeded) = ReadExitCode(p.ExitCode);
+                AppLogger.Info("PawnIO install: exit code {0}{1}", p.ExitCode, RestartNeeded ? " — a restart of Windows is needed" : "");
+                CleanTemp(installerDir);
                 progress?.Report(ok ? LiteralTexts.Translate("PawnIO installed.") : LiteralTexts.TranslateF($"Installer exited with code {p.ExitCode}."));
                 return ok;
             }
@@ -272,6 +287,47 @@ namespace SMDWin.Services
             }
             finally { pinnedLock?.Dispose(); }
         }
+
+        /// <summary>
+        /// "Remove the driver on closing": starts PawnIO's own uninstaller (the file shipped with SMD Win, checked by its fingerprint) and
+        /// does not wait for it. Called after the sensor library is closed. Its temporary folder is deleted at the next start.
+        /// </summary>
+        public static bool StartUninstall()
+        {
+            FileStream? held = null;
+            try
+            {
+                if (!Environment.IsPrivilegedProcess || !IsInstalled()) return false;
+                string dir = Path.Combine(Path.GetTempPath(), TempPrefix + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(dir);
+                string exe = Path.Combine(dir, "PawnIO_setup.exe");
+                var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                string? res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("PawnIO_setup.exe", StringComparison.OrdinalIgnoreCase));
+                if (res == null) return false;
+                using (var rs = asm.GetManifestResourceStream(res))
+                using (var fs = File.Create(exe)) rs!.CopyTo(fs);
+                if (!MatchesBundledHash(exe, out held)) return false;
+                using var p = Process.Start(new ProcessStartInfo { FileName = exe, Arguments = "-uninstall -silent", UseShellExecute = false, CreateNoWindow = true });
+                AppLogger.Info("PawnIO: uninstall on closing started ({0})", p != null ? "ok" : "not started");
+                return p != null;
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "PawnIOService.StartUninstall"); return false; }
+            finally { held?.Dispose(); }
+        }
+
+        private const string TempPrefix = "SMDWin_PawnIO_";
+
+        /// <summary>Deletes the installer's temporary folders (they stayed in %TEMP% after every install until b205).</summary>
+        public static void CleanTemp(string? only = null)
+        {
+            try
+            {
+                foreach (string d in only != null ? new[] { only } : Directory.GetDirectories(Path.GetTempPath(), TempPrefix + "*"))
+                    try { Directory.Delete(d, true); } catch (Exception ex) { AppLogger.Debug($"PawnIO temp: {ex.Message}"); }
+            }
+            catch (Exception ex) { AppLogger.Debug($"PawnIO temp: {ex.Message}"); }
+        }
+
         /// <summary>SHA-256 fingerprint of the Assets\PawnIO_setup.exe shipped with SMDWin. When the installer is replaced it
         /// must change here too (otherwise, on Windows without the new certificates, the install stops — nothing unverified runs).</summary>
         private const string BundledInstallerSha256 = "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032";

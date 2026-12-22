@@ -108,6 +108,7 @@ namespace SMDWin.Views
                     toggle.IsChecked  = false;
                     bool changed = !string.Equals(code, LanguageService.CurrentCode, StringComparison.OrdinalIgnoreCase);
                     LanguageService.Load(code);
+                    NumberCulture.Apply(LanguageService.CurrentCode);
                     // S174: the choice is saved (it was not: after a restart the OS language came back) …
                     SettingsService.Current.Language = code;
                     SettingsService.Current.LanguageManuallySet = true;
