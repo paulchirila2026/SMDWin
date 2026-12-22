@@ -47,23 +47,25 @@ namespace SMDWin.Views
             var gfx = new StackPanel(); var pick = new ComboBox { MinWidth = 260, Margin = new Thickness(0, 0, 0, 12), HorizontalAlignment = HorizontalAlignment.Stretch };
             foreach (var c in _cards) pick.Items.Add(new ComboBoxItem { Content = c.VramMB >= 900 ? $"{c.Name} · {c.VramMB / 1024.0:0.#} GB" : c.Name + " · " + PT("in the processor"), Tag = c.Name }); if (_cards.Count == 0) pick.Items.Add(new ComboBoxItem { Content = PT("No hardware graphics card was found") });
             pick.SelectedIndex = Math.Max(0, _cards.FindIndex(c => c.Name == _o.Card)); pick.SelectionChanged += (_, _) => { if (pick.SelectedItem is ComboBoxItem { Tag: string n }) { _o.Card = n == _cards[0].Name ? "" : n; Notes(); } };
-            gfx.Children.Add(pick); gfx.Children.Add(Choice(new[] { (PT("Automatic"), 0), (PT("Low"), 1), (PT("Medium"), 2), (PT("High"), 3), (PT("Ultra"), 4) }, _o.Level, v => { _o.Level = v; Notes(); })); _levelNote.MinHeight = 34; gfx.Children.Add(_levelNote); R(Card(PT("Graphics"), gfx, new Thickness(0, 0, 0, 12)), 0);
+            gfx.Children.Add(pick); gfx.Children.Add(Choice(new[] { (PT("Automatic"), 0), (Lv("Low"), 1), (Lv("Medium"), 2), (Lv("High"), 3), (Lv("Ultra"), 4) }, _o.Level, v => { _o.Level = v; Notes(); })); _levelNote.MinHeight = 34; gfx.Children.Add(_levelNote); R(Card(PT("Graphics"), gfx, new Thickness(0, 0, 0, 12)), 0);
             var stop = new StackPanel(); stop.Children.Add(Line(PT("Processor hotter than"), Choice(new[] { ("90 °C", 90), ("97 °C", 97), ("103 °C", 103), (PT("no limit"), 0) }, _o.CpuLimit, v => _o.CpuLimit = v))); stop.Children.Add(Line(PT("Graphics card hotter than"), Choice(new[] { ("85 °C", 85), ("90 °C", 90), ("95 °C", 95), (PT("no limit"), 0) }, _o.GpuLimit, v => _o.GpuLimit = v)));
             R(Card(PT("Stops by itself when"), stop, new Thickness(0, 0, 0, 12)), 1);
             var more = new StackPanel(); more.Children.Add(Line(PT("Video memory filled"), Choice(new[] { ("50 %", 50), ("75 %", 75), ("90 %", 90) }, _o.VideoMemoryPct, v => _o.VideoMemoryPct = v))); more.Children.Add(Line(PT("Frames per second"), Choice(new[] { (PT("no limit"), 0), ("60", 60) }, _o.FpsCap, v => _o.FpsCap = v)));
-            more.Children.Add(Line(PT("Light"), Choice(new[] { (PT("slow day"), 0), (PT("morning"), 1), (PT("noon"), 2), (PT("sunset"), 3) }, _o.Light, v => _o.Light = v))); more.Children.Add(Line(PT("On the screen"), Choice(new[] { (PT("all data"), 0), (PT("only the clock"), 1), (PT("nothing"), 2) }, _o.Info, v => _o.Info = v)));
+            more.Children.Add(Line(PT("Daylight"), Choice(new[] { (PT("slow day"), 0), (PT("morning"), 1), (PT("noon"), 2), (PT("sunset"), 3) }, _o.Light, v => _o.Light = v))); more.Children.Add(Line(PT("On the screen"), Choice(new[] { (PT("all data"), 0), (PT("only the clock"), 1), (PT("nothing"), 2) }, _o.Info, v => _o.Info = v)));
             var hint = DialogKit.Text(PT("While it runs: Esc stops, F11 turns the full screen into a window that can be moved, H hides the data."), Ui.FontS, secondary: true); hint.Margin = new Thickness(0, 8, 0, 0); more.Children.Add(hint); R(Card(PT("More settings"), more), 2);
             g.Children.Add(left); Grid.SetColumn(right, 2); g.Children.Add(right);
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = g }; sv.SizeChanged += (_, _) => g.MinHeight = sv.ViewportHeight; Body.Children.Add(sv); Notes();
             Closed += (_, _) => SettingsService.Save();
         }
 
+        private static string Lv(string name) => GameTest.LevelText(name, x => PT(x));
+
         private void Notes()
         {
             long v = _o.Card.Length > 0 && _cards.Any(c => c.Name == _o.Card) ? _cards.First(c => c.Name == _o.Card).VramMB : _vram;
             _levelNote.Text = _o.Level switch
             {
-                0 => PT("Chosen by the memory of the card and by a short measuring at the start — here about “{0}”. Then it stays fixed, so the runs can be compared.", PT(SceneLevel.All[GameTest.AutoLevel(v)].Name)),
+                0 => PT("Chosen by the memory of the card and by a short measuring at the start — here about “{0}”. Then it stays fixed, so the runs can be compared.", Lv(SceneLevel.All[GameTest.AutoLevel(v)].Name)),
                 1 => PT("For old PCs and graphics in the processor. The card still works at full load, only the picture is simpler."), 2 => PT("For ordinary, older graphics cards."),
                 3 => PT("For cards with 6–8 GB: finer shadows, mirrors and trees."), _ => PT("For cards with 8 GB or more. On a weak card the picture is jerky, but the test stays correct."),
             };
@@ -99,7 +101,7 @@ namespace SMDWin.Views
         internal static string Summary(GameTestResult r)
         {
             var l = new List<string> { ReasonText(r.Reason) }; if (r.Ran.TotalSeconds < 1) return l[0];
-            l.Add(""); l.Add(PT("Test time: {0} min {1} s · graphics “{2}” on {3}", (int)r.Ran.TotalMinutes, r.Ran.Seconds, PT(r.Level), r.Card)); if (r.FpsAvg > 0) l.Add(PT("Frames per second: {0} on average, {1} at the lowest", r.FpsAvg.ToString("0"), r.FpsLow.ToString("0")));
+            l.Add(""); l.Add(PT("Test time: {0} min {1} s · graphics “{2}” on {3}", (int)r.Ran.TotalMinutes, r.Ran.Seconds, Lv(r.Level), r.Card)); if (r.FpsAvg > 0) l.Add(PT("Frames per second: {0} on average, {1} at the lowest", r.FpsAvg.ToString("0"), r.FpsLow.ToString("0")));
             if (r.CpuMax > 0 || r.GpuMax > 0) l.Add(PT("Highest temperature: processor {0}, graphics card {1}", r.CpuMax > 0 ? r.CpuMax.ToString("0") + " °C" : "—", r.GpuMax > 0 ? r.GpuMax.ToString("0") + " °C" : "—"));
             l.Add(r.Errors > 0 ? PT("Calculation and memory errors: {0}", r.Errors) : PT("No calculation or memory errors")); if (r.VideoTestedMB > 0) l.Add(PT("Video memory checked: {0} GB, wrong values: {1}", (r.VideoTestedMB / 1024.0).ToString("0"), r.VideoErrors));
             if (r.Reason == "graphics driver restarted") { l.Add(""); l.Add(PT("This points to the graphics card, its driver or its power supply. The driver is the first thing to try: remove it completely and install another version.")); }

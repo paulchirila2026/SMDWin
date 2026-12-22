@@ -59,6 +59,9 @@ namespace SMDWin.Services.Scene
 
         public GameTest(GameTestOptions o, System.Drawing.Rectangle screen, Func<string, string> translate) { _o = o; _screen = screen; _tr = translate; }
 
+        /// <summary>The name of a level: "High" on a graph or a chip is another word than "High" for the picture.</summary>
+        public static string LevelText(string name, Func<string, string> tr) { string t = tr("Picture detail: " + name); int i = t.LastIndexOf(": ", StringComparison.Ordinal); return i > 0 ? t.Substring(i + 2) : name; }
+
         public void Start()
         {
             for (int i = 0; i < 6; i++) if (i >= _o.Parts.Length || _o.Parts[i]) _plan.Add(i); if (_plan.Count == 0) _plan.Add(0);
@@ -149,7 +152,7 @@ namespace SMDWin.Services.Scene
         {
             try
             {
-                bool cpu = stage is 1 or 5, ram = stage is 2 or 5, disk = stage is 3 or 5; if (!cpu && _cpu.Running) _cpu.Stop(); if (_ramDisk.IsRunning) _ramDisk.Stop(); if (stage != 4) { _pulse?.Dispose(); _pulse = null; }
+                bool cpu = stage is 1 or 5, ram = stage is 2 or 5, disk = stage is 3 or 5; if (!cpu && _cpu.Running) _cpu.Stop(); if (_ramDisk.IsRunning) { _ramDisk.Stop(); BlackBox.RamDiskResting(); } if (stage != 4) { _pulse?.Dispose(); _pulse = null; }
                 if (cpu && !_cpu.Running) { _cpu.IntensityPct = 100; _cpu.Start(Environment.ProcessorCount, stage == 5 ? 2 : 1); } if (ram || disk) _ramDisk.Start(ram, disk); if (stage == 4) _pulse = new PowerPulse(Math.Max(1, Environment.ProcessorCount - 1));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "GameTest.Load"); }
@@ -216,7 +219,8 @@ namespace SMDWin.Services.Scene
                     float S = Math.Clamp(Math.Min(h / 1080f, w / 1500f), .62f, 2.2f); if (hud.Latest is { } card && card.Version != seenHud) { seenHud = card.Version; ht.Update(ctx, card); }
                     hud.Ask(new HudState { Scale = S, Info = _o.Info, Ran = _ready ? (Environment.TickCount64 - _t0) / 1000.0 : 0, Left = _left, Fps = _fps, Stage = _stage, StageNumber = _stage < 0 ? 0 : _plan.IndexOf(_stage) + 1, StageCount = _plan.Count, StageFrac = _stageFrac, Level = _levelName, Auto = auto, Card = _cardName, VideoTestedMB = Interlocked.Read(ref _videoTested), VideoHeldMB = vm?.HeldMB ?? 0, VramMB = vram, Ready = _ready, FrameMs = _frameMs, FrameAt = _frameAt });
                     ht.Quads(quads, w, S, _o.Info, DateTime.Now); scene!.Render(back!, flight, hour, quads);
-                    if (vm != null && _ready) { bool heavy = _stage is 2 or 5; if (heavy || fpsCount % 24 == 0) { vm.Step(ctx, heavy ? 2 : 1); _videoTested = vm.TestedMB; BlackBox.VideoMemoryErrors = vm.Errors; } BlackBox.VideoMemoryMB = vm.HeldMB + scene.BytesUsed / 1048576; }
+                    if (vm != null && _ready) { bool heavy = _stage is 0 or 2 or 5; if (heavy || fpsCount % 24 == 0) { vm.Step(ctx, !heavy ? 1 : _o.FpsCap > 0 ? 2 : _fps > 140 ? 8 : _fps > 90 ? 4 : 2);   // a strong card draws the scene too easily: the memory check fills the rest of its time
+                    _videoTested = vm.TestedMB; BlackBox.VideoMemoryErrors = vm.Errors; } BlackBox.VideoMemoryMB = vm.HeldMB + scene.BytesUsed / 1048576; }
                     swap.Present(0, 0); BlackBox.ImageAlive();
                     // at most two pictures on their way: the wait is where a card that stopped answering is noticed
                     var q = new Query(dev, new QueryDescription { Type = QueryType.Event }); ctx.End(q); fences.Enqueue(q);
@@ -227,7 +231,7 @@ namespace SMDWin.Services.Scene
                     {
                         // the measuring at the start (10 seconds in all): too heavy → one level down and measured again
                         if (probe == 0) { probe = 1; probeFrom = now; }
-                        else if (now - probeFrom > (auto ? 4 : 1.5)) { if (auto && level > 0 && _fps < 28) { level--; Build(); probe = 0; continue; } if (_o.VideoMemoryPct > 0) vm = new VideoMemory(dev, vram, _o.VideoMemoryPct, scene.BytesUsed / 1048576); _t0 = Environment.TickCount64; _ready = true; BlackBox.Start("Game test", _tr("graphics") + ": " + _tr(_levelName)); }
+                        else if (now - probeFrom > (auto ? 4 : 1.5)) { if (auto && level > 0 && _fps < 28) { level--; Build(); probe = 0; continue; } if (_o.VideoMemoryPct > 0) vm = new VideoMemory(dev, vram, _o.VideoMemoryPct, scene.BytesUsed / 1048576); _t0 = Environment.TickCount64; _ready = true; BlackBox.Start("Game test", LevelText(_levelName, _tr)); if (BlackBox.Current is { } head) head.Gpu = _cardName; }
                     }
                     double cap = _pulse != null && !_pulse.On ? 12 : _o.FpsCap; if (cap > 0) { double rest = 1 / cap - (clock.Elapsed.TotalSeconds - now); if (rest > .001) Thread.Sleep((int)(rest * 1000)); }
                 }

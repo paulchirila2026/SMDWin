@@ -1610,6 +1610,12 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "picture_detail_low": "Detaliu imagine: Scăzută",
+    "picture_detail_medium": "Detaliu imagine: Medie",
+    "picture_detail_high": "Detaliu imagine: Înaltă",
+    "picture_detail_ultra": "Detaliu imagine: Maximă",
+    "running_for": "Rulează de",
+    "daylight": "Lumina zilei",
     "read_from_the_black_box": "Citit din cutia neagră",
     "save_the_report": "Salvează raportul",
     "repeat_the_test": "Repetă testul",

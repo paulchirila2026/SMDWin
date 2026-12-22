@@ -144,7 +144,7 @@ namespace SMDWin.Services
 
         public void Stop()
         {
-            Array.Clear(_lastBeatTick);
+            _lastBeatTick = Array.Empty<long>();   // a new array, not a cleared one: a worker finishing its last block would write its time again and look frozen later
             CancellationTokenSource? oldCts;
             List<Thread> workersToJoin;
             lock (_stateLock)

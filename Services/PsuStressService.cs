@@ -80,6 +80,7 @@ namespace SMDWin.Services
             // BelowNormal — the same principle as CpuStressor/GpuStressService: fills idle time, but the scheduler preempts it
             // instantly when the UI needs the CPU.
             { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PsuStress_RAM" };
+            BlackBox.Expect(ram, disk);
             if (ram) _ramThread.Start(); else _ramThread = null;
 
             _diskThread = new Thread(() => DiskLoop(ct))

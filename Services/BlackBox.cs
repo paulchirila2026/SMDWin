@@ -32,7 +32,10 @@ namespace SMDWin.Services
         public static void DiskAlive()  => Volatile.Write(ref _disk, Environment.TickCount64);
         public static void UiAlive()    => Volatile.Write(ref _ui, Environment.TickCount64);
         public static void GpuResting() { Volatile.Write(ref _gpu, 0); Volatile.Write(ref _image, 0); }
-        public static void RamDiskResting() { Volatile.Write(ref _ram, 0); Volatile.Write(ref _disk, 0); }
+        // which of the two is being tested: a last sign of life after the end of a stage must not look like a part that stopped later
+        private static volatile bool _ramTested, _diskTested;
+        public static void Expect(bool ram, bool disk) { RamDiskResting(); _ramTested = ram; _diskTested = disk; }
+        public static void RamDiskResting() { _ramTested = _diskTested = false; Volatile.Write(ref _ram, 0); Volatile.Write(ref _disk, 0); }
 
         /// <summary>The last sensor values read (set by TempReader); the box writes them with their age, it never reads sensors itself.</summary>
         public static TempSnapshot? LastSensors;
@@ -184,7 +187,7 @@ namespace SMDWin.Services
             {
                 Seq = _seq, Time = DateTime.Now, Stage = _stage, WriteMs = writeMs,
                 GpuAge = Age(Volatile.Read(ref _gpu)), ImageAge = Age(Volatile.Read(ref _image)), CpuAge = Age(CpuStressor.NewestBeat),
-                RamAge = Age(Volatile.Read(ref _ram)), DiskAge = Age(Volatile.Read(ref _disk)), UiAge = Age(Volatile.Read(ref _ui)),
+                RamAge = _ramTested ? Age(Volatile.Read(ref _ram)) : -1, DiskAge = _diskTested ? Age(Volatile.Read(ref _disk)) : -1, UiAge = Age(Volatile.Read(ref _ui)),
                 ErrCpu = CpuStressor.IntegrityErrorCount, ErrGpu = GpuStressService.IntegrityErrorCount, ErrRam = PsuStressService.IntegrityErrorCount, ErrVram = VideoMemoryErrors,
                 Fps = Fps > 0 ? Fps : null, VramMB = VideoMemoryMB,
             };

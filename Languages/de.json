@@ -1802,6 +1802,12 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "picture_detail_low": "Bilddetail: Niedrig",
+    "picture_detail_medium": "Bilddetail: Mittel",
+    "picture_detail_high": "Bilddetail: Hoch",
+    "picture_detail_ultra": "Bilddetail: Ultra",
+    "running_for": "Läuft seit",
+    "daylight": "Tageslicht",
     "read_from_the_black_box": "Aus der Blackbox gelesen",
     "save_the_report": "Bericht speichern",
     "repeat_the_test": "Test wiederholen",

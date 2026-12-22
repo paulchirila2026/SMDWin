@@ -1802,6 +1802,12 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "picture_detail_low": "Détail de l'image: Bas",
+    "picture_detail_medium": "Détail de l'image: Moyen",
+    "picture_detail_high": "Détail de l'image: Élevé",
+    "picture_detail_ultra": "Détail de l'image: Ultra",
+    "running_for": "En cours depuis",
+    "daylight": "Lumière du jour",
     "read_from_the_black_box": "Lu dans la boîte noire",
     "save_the_report": "Enregistrer le rapport",
     "repeat_the_test": "Répéter le test",

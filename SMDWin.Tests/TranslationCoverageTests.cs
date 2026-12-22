@@ -9,7 +9,7 @@ namespace SMDWin.Tests
     // otherwise the screen would silently stay in English in those languages.
     public class TranslationCoverageTests
     {
-        private static string? FindRoot()
+        internal static string? FindRoot()
         {
             string? dir = AppContext.BaseDirectory;
             while (dir != null && !Directory.Exists(Path.Combine(dir, "Languages"))) dir = Path.GetDirectoryName(dir);
@@ -30,7 +30,7 @@ namespace SMDWin.Tests
             if (doc.RootElement.TryGetProperty(LiteralTexts.Section, out var page))
                 foreach (var p in page.EnumerateObject()) keys.Add(p.Name);
 
-            var pt = new Regex("\\bPTs?\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Compiled);
+            var pt = new Regex("(?:\\bPTs?|_tr)\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Compiled);
             var missing = new List<string>();
             foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
             {

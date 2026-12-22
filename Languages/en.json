@@ -1610,6 +1610,12 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "picture_detail_low": "Picture detail: Low",
+    "picture_detail_medium": "Picture detail: Medium",
+    "picture_detail_high": "Picture detail: High",
+    "picture_detail_ultra": "Picture detail: Ultra",
+    "running_for": "Running for",
+    "daylight": "Daylight",
     "read_from_the_black_box": "Read from the black box",
     "save_the_report": "Save the report",
     "repeat_the_test": "Repeat the test",

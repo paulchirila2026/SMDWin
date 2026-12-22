@@ -5,6 +5,11 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+### Added
+- Game test (Temp & Stress): a slow flight over the Bay of Kotor, drawn with Direct3D 11, that loads the parts of the PC in stages — graphics card, processor, memory, disk, power jumps, everything at once. Four levels of detail or automatic, choice of the graphics card, temperature limits, and a clock with milliseconds that stays readable on a frozen screen.
+- Black box: during any stress test, what every part does is written straight to the disk five times a second. After a freeze or a sudden restart the program says at the next start when it happened, in which stage, which part stopped answering first and what to try next.
+- The video memory is filled and checked while the game test runs.
+
 ## [0.4.8 Beta] — 21.12.2026
 
 ### Added

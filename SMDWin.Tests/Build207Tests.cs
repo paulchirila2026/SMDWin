@@ -113,6 +113,25 @@ namespace SMDWin.Tests
             }); th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); th.Join(); if (err != null) throw new Exception(err.ToString()); Assert.InRange(bright, 50, 200);
         }
 
+        [Theory]
+        [InlineData("ro")] [InlineData("en")] [InlineData("de")] [InlineData("fr")]
+        public void Card_TextsFitItsWidth(string lang)
+        {
+            double over = 0; string text = ""; Exception? err = null;
+            var th = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    System.Globalization.CultureInfo.CurrentCulture = NumberCulture.For(lang, System.Globalization.CultureInfo.InvariantCulture);
+                    BlackBox.LastSensors = new TempSnapshot { CapturedUtc = DateTime.UtcNow, CpuTemp = 102, GpuTemp = 101, GpuHotSpot = 104, GpuFreqMHz = 2935, GpuPowerW = 318, CpuFreqMHz = 5980, CpuPowerW = 264, CpuLoadPct = 100, Rail12V = 12.04f, Rail5V = 5.02f, Rail3V3 = 3.31f };
+                    var words = new Dictionary<string, string>(); string? root = TranslationCoverageTests.FindRoot(); if (root == null) return;
+                    using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Languages", lang + ".json")), new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })) foreach (var e in doc.RootElement.GetProperty(LiteralTexts.Section).EnumerateObject()) words[e.Name] = e.Value.GetString() ?? "";
+                    var p = new HudPainter(x => LiteralTexts.Translate(x, lang, k => words.TryGetValue(k, out var v) ? v : null)); p.Paint(new HudState { Scale = 1, Ran = 35996, Left = 35704, Fps = 720, Stage = 5, StageNumber = 6, StageCount = 6, StageFrac = .4, Level = "Medium", Auto = true, Card = "NVIDIA GeForce RTX 4090 Laptop GPU", VideoTestedMB = 92000000, Ready = true }); over = p.Tightest; text = p.TightestText;
+                }
+                catch (Exception ex) { err = ex; }
+            }); th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); th.Join(); Assert.Null(err); Assert.True(over <= 0, $"{lang}: {over:0} px over: {text}");
+        }
+
         [Fact]
         public void Clock_IsReadable_AlmostAlways()
         {
