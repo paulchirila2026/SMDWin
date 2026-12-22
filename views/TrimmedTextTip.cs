@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using SMDWin.Services;
 using TextBlock = System.Windows.Controls.TextBlock;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 
 namespace SMDWin.Views
 {
