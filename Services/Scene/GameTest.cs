@@ -272,7 +272,7 @@ uint4 V(uint i) { uint4 x = i * 4u + uint4(0, 1, 2, 3); x = (x ^ seed) * 2654435
             AppLogger.Info("Video memory check: {0} MB held of {1} MB", HeldMB, vramMB);
         }
         private static UnorderedAccessView Raw(Device d, Buffer b, int bytes) => new(d, b, new UnorderedAccessViewDescription { Format = Format.R32_Typeless, Dimension = UnorderedAccessViewDimension.Buffer, Buffer = new UnorderedAccessViewDescription.BufferResource { FirstElement = 0, ElementCount = bytes / 4, Flags = UnorderedAccessViewBufferFlags.Raw } });
-        private void Run(DeviceContext x, ComputeShader s, int i) { var p = new SharpDX.Int4((int)_seed[i], 0, 0, 0); x.UpdateSubresource(ref p, _cb); x.ComputeShader.Set(s); x.ComputeShader.SetConstantBuffer(0, _cb); x.ComputeShader.SetUnorderedAccessViews(0, _blocks[i].U, _countU); x.Dispatch(256, BlockMB * 1048576 / 16 / 65536, 1); x.ComputeShader.SetUnorderedAccessViews(0, null, null); }
+        private void Run(DeviceContext x, ComputeShader s, int i) { var p = new SharpDX.Int4((int)_seed[i], 0, 0, 0); x.UpdateSubresource(ref p, _cb); x.ComputeShader.Set(s); x.ComputeShader.SetConstantBuffer(0, _cb); x.ComputeShader.SetUnorderedAccessViews(0, _blocks[i].U, _countU); x.Dispatch(256, BlockMB * 1048576 / 16 / 65536, 1); x.ComputeShader.SetUnorderedAccessViews(0, new UnorderedAccessView?[] { null, null }!); }
         public void Step(DeviceContext x, int blocks)
         {
             if (_blocks.Count == 0) return;
