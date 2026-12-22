@@ -121,7 +121,11 @@ namespace SMDWin.Models
                     "Power lost without a clean shutdown (common on laptops; a very high count on a desktop deserves a look at the PSU)");
 
             // 0E — Media and Data Integrity Errors
-            if (r.NvmeMediaErrors.HasValue)
+            if (r.NvmeMediaErrorsSuspect)
+                Add(0x0E, "Media and Data Integrity Errors", "implausible",
+                    $"The drive reports {r.NvmeMediaErrorsRaw} — larger than any real error count, so it is not taken as errors. "
+                    + "Read SMART again later or with another tool; back up if in doubt", Amber);
+            else if (r.NvmeMediaErrors.HasValue)
             {
                 long e = r.NvmeMediaErrors.Value;
                 Add(0x0E, "Media and Data Integrity Errors", e.ToString("N0"),

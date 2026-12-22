@@ -199,12 +199,17 @@ namespace SMDWin.Views
                 if (dv.Level is SMDWin.Services.DriveVerdict.State.Watch or SMDWin.Services.DriveVerdict.State.Failing)
                 {
                     bool failing = dv.Level == SMDWin.Services.DriveVerdict.State.Failing;
-                    string msg = string.Format(_LS("Notif", "SmartHealthMsg"),
-                        d.Model.Split(' ').FirstOrDefault() ?? "Drive", dv.Percent);
+                    // 22.12 (audit ST-017): the whole model name; "estimated life left" when the figure is the drive's endurance
+                    // (18 % of endurance left is not "health at 18 %"); the reasons the verdict gives
+                    string name = string.IsNullOrWhiteSpace(d.Model) ? "Drive" : d.Model.Trim();
+                    string msg = dv.IsLifeLeft && !failing
+                        ? PT("{0}: estimated life left {1}% — keep a backup and watch it", name, dv.Percent)
+                        : string.Format(_LS("Notif", "SmartHealthMsg"), name, dv.Percent);
+                    if (dv.Problems.Count > 0) msg += " (" + string.Join(", ", dv.Problems.Take(2)) + ")";
                     var sev = failing ? Forms.ToolTipIcon.Error : Forms.ToolTipIcon.Warning;
                     SendWindowsNotif(_LS("Notif", "SmartHealthTitle"), msg, ref _lastSmartNotif, SlowNotifCooldownSec, sev);
-                    SMDWin.Services.NotificationCenter.Add(SMDWin.Services.NotifCategory.Disk,
-                        failing ? SMDWin.Services.NotifSeverity.Critical : SMDWin.Services.NotifSeverity.Warning, msg);
+                    // the Notification Center entry comes from the sidebar badge (same verdict) — adding it here too gave two
+                    // entries for one drive
                     return;
                 }
                 if (d.Status?.Contains("Realloc", StringComparison.OrdinalIgnoreCase) == true

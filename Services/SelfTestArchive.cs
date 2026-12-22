@@ -67,7 +67,12 @@ namespace SMDWin.Services
                 if (string.IsNullOrWhiteSpace(d.PhysicalDevicePath)) continue;
                 try
                 {
-                    list.Add(($"storage/smartctl-disk{n}.json", await SmartctlService.DumpAsync(d.PhysicalDevicePath, "-x -j").ConfigureAwait(false)));
+                    // 22.12 (audit ST-022): the .json is the JSON alone (it ended with the "--- exit status N ---" line meant for
+                    // people, which a strict parser refuses); stderr and the exit status go to a .status.txt beside it
+                    string dumpJ = await SmartctlService.DumpAsync(d.PhysicalDevicePath, "-x -j").ConfigureAwait(false);
+                    int cut = dumpJ.IndexOf("\n--- ", StringComparison.Ordinal);
+                    list.Add(($"storage/smartctl-disk{n}.json", cut > 0 ? dumpJ[..cut] : dumpJ));
+                    if (cut > 0) list.Add(($"storage/smartctl-disk{n}.status.txt", dumpJ[(cut + 1)..]));
                     list.Add(($"storage/smartctl-disk{n}.txt", await SmartctlService.DumpAsync(d.PhysicalDevicePath, "-x").ConfigureAwait(false)));
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, $"SelfTestArchive disk {n}"); }

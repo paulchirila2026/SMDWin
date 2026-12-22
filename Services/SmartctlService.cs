@@ -75,6 +75,11 @@ namespace SMDWin.Services
         public int? NvmeAvailableSparePct { get; set; }
         public long? NvmeDataUnitsWrittenGB { get; set; }
         public long? NvmeMediaErrors { get; set; }
+        /// <summary>22.12 (audit ST-017): the counter as the drive sent it (may be larger than 64 bits, NVMe counters are 128)
+        /// and whether it is implausible — larger than any real error count (over 10^12, or than 64 bits). An implausible
+        /// counter is never shown as "N confirmed errors" and never makes the drive red by itself; it is "to be checked".</summary>
+        public string? NvmeMediaErrorsRaw { get; set; }
+        public bool NvmeMediaErrorsSuspect { get; set; }
         public int? NvmeCriticalWarning { get; set; }     // bitmask — 0 = all ok
         public int?  NvmeAvailableSpareThreshold { get; set; }
         public long? NvmeDataUnitsReadGB { get; set; }
@@ -1037,7 +1042,20 @@ namespace SMDWin.Services
                 && duw.TryGetDouble(out double units))
                 // NVMe spec: 1 data unit = 512,000 bytes
                 report.NvmeDataUnitsWrittenGB = (long)(units * 512_000.0 / 1_000_000_000.0);
-            if (TryProp(log, "media_errors", out var me) && AsLong(me) is long mediaErrors) report.NvmeMediaErrors = mediaErrors;
+            if (TryProp(log, "media_errors", out var me) && me.ValueKind == JsonValueKind.Number)
+            {
+                // exact value: the JSON number as written (no double, no clamp to Int64.MaxValue)
+                string raw = me.GetRawText().Trim();
+                report.NvmeMediaErrorsRaw = raw;
+                if (System.Numerics.BigInteger.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var big)
+                    && big >= 0)
+                {
+                    if (big > new System.Numerics.BigInteger(1_000_000_000_000L)) report.NvmeMediaErrorsSuspect = true;
+                    else report.NvmeMediaErrors = (long)big;
+                }
+                else report.NvmeMediaErrorsSuspect = true;
+                if (report.NvmeMediaErrorsSuspect) AppLogger.Warning($"NVMe media_errors implausible ({raw}) — shown as 'to be checked', not as errors");
+            }
             if (TryProp(log, "critical_warning", out var cw) && AsInt(cw) is int warn) report.NvmeCriticalWarning = warn;
 
             if (TryProp(log, "available_spare_threshold", out var ast) && AsInt(ast) is int spareThr) report.NvmeAvailableSpareThreshold = spareThr;

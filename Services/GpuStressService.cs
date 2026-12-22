@@ -58,6 +58,12 @@ namespace SMDWin.Services
         private DateTime? _startedUtc;
         public DateTime? StartedUtc => _running ? _startedUtc : null;
         public long   DispatchHz { get; private set; }
+        /// <summary>22.12 (audit ST-001/018): work the card really FINISHED (a pacing query came back done) — cumulative,
+        /// and when it last moved. "No work" is decided from these, never from one rate sample: on a slow iGPU one batch
+        /// takes more than a second, so a per-second rate truncated to a whole number read 0 while the card was busy.</summary>
+        public long   CompletedFrames { get; private set; }
+        public DateTime? LastProgressUtc { get; private set; }
+        public double DispatchRate { get; private set; }
         public string StatusText { get; private set; } = "Idle";
         public string LastError  { get; private set; } = "";
         public volatile bool EnduranceMode = false;
@@ -83,6 +89,8 @@ namespace SMDWin.Services
             return list;
         }
 
+        /// <summary>22.12: the check shader never changed its buffer — the GPU result could not be verified here.</summary>
+        public static bool VerifyNotRun { get; private set; }
         private static int _gpuIntegrityErrorCount;
         public static int IntegrityErrorCount => _gpuIntegrityErrorCount;
 
@@ -97,11 +105,13 @@ namespace SMDWin.Services
                 StressPriorityCoordinator.NotifyStressStarted();
                 _running    = true;
                 _startedUtc = DateTime.UtcNow;
+                CompletedFrames = 0; LastProgressUtc = null; DispatchRate = 0;
                 LastError   = "";
                 DriverResetDetected = false;
                 StatusText  = "Starting…";
                 DispatchHz  = 0;
                 System.Threading.Interlocked.Exchange(ref _gpuIntegrityErrorCount, 0);
+                VerifyNotRun = false;
                 run.Thread = new Thread(() => StressLoop(run))
                 {
                     IsBackground = true,
@@ -538,12 +548,15 @@ namespace SMDWin.Services
                         {
                             var oldest = pacingQueries[(frame - (n - 1)) % n];
                             var paceSw = System.Diagnostics.Stopwatch.StartNew();
-                            while (!ctx.GetData(oldest, out SharpDX.Mathematics.Interop.RawBool done) || !done)
+                            bool finished = false;
+                            while (true)
                             {
+                                if (ctx.GetData(oldest, out SharpDX.Mathematics.Interop.RawBool done) && done) { finished = true; break; }
                                 if (run.StopRequested) goto stressLoopExit;
                                 if (paceSw.ElapsedMilliseconds > 5000) break;
                                 if (paceSw.ElapsedMilliseconds < 4) Thread.Yield(); else Thread.Sleep(1);
                             }
+                            if (finished) { CompletedFrames++; LastProgressUtc = DateTime.UtcNow; }
                         }
                     }
 
@@ -552,7 +565,9 @@ namespace SMDWin.Services
                     {
                         // per second of the real window (the window is ≥ 1 s, not exactly 1 s)
                         double secs = Math.Max(1.0, (now - timer).TotalSeconds);
-                        DispatchHz = (long)(count / secs);
+                        DispatchRate = count / secs;
+                        // a rate under 1/s is still work: it reads 1, never 0 (0 only when nothing was sent)
+                        DispatchHz = count > 0 ? Math.Max(1, (long)Math.Round(DispatchRate)) : 0;
                         ComputeDispatchesLastSecond = (long)(computeCount / secs);
                         count = 0; computeCount = 0;
                         timer = now;
@@ -705,25 +720,35 @@ void CSVerify(uint3 id : SV_DispatchThreadID)
                     float expected = seed;
                     for (int i = 0; i < 512; i++) expected = expected * 1.0000003f + 0.000001f;
 
-                    bool mismatch = false;
+                    // 22.12 (audit ST-018): every element is checked and the failure is described (how many, the first index,
+                    // expected / actual, relative error). A buffer left exactly at the seed means the check shader never ran
+                    // (driver) — that is "could not verify", not a calculation error, and it is not counted as one.
+                    int bad = 0, unchanged = 0, firstBad = -1; float firstActual = 0; double worstRel = 0;
                     unsafe
                     {
                         float* p = (float*)box.DataPointer;
                         for (int i = 0; i < VerifyElementCount; i++)
                         {
                             float actual = p[i];
-                            if (float.IsNaN(actual) || float.IsInfinity(actual)
-                                || Math.Abs(actual - expected) / Math.Max(1e-9f, Math.Abs(expected)) > 1e-4f)
+                            if (BitConverter.SingleToInt32Bits(actual) == BitConverter.SingleToInt32Bits(seed)) unchanged++;
+                            double rel = float.IsFinite(actual) ? Math.Abs(actual - expected) / Math.Max(1e-9f, Math.Abs(expected)) : double.PositiveInfinity;
+                            if (rel > 1e-4)
                             {
-                                mismatch = true;
-                                break;
+                                bad++;
+                                if (firstBad < 0) { firstBad = i; firstActual = actual; }
+                                worstRel = Math.Max(worstRel, rel);
                             }
                         }
                     }
-                    if (mismatch)
+                    if (bad > 0 && unchanged == VerifyElementCount)
+                    {
+                        VerifyNotRun = true;
+                        AppLogger.Warning($"GpuStressService: the check shader did not run (all {VerifyElementCount} values still at the seed {seed:R}) — the result could not be verified on this card/driver; not counted as a calculation error.");
+                    }
+                    else if (bad > 0)
                     {
                         System.Threading.Interlocked.Increment(ref _gpuIntegrityErrorCount);
-                        AppLogger.Warning($"GpuStressService: correctness check FAILED — mismatch between the GPU result and the expected value (seed={seed:F4}). Total count: {_gpuIntegrityErrorCount}.");
+                        AppLogger.Warning($"GpuStressService: correctness check FAILED — {bad} of {VerifyElementCount} values wrong; first #{firstBad}: expected {expected:R}, got {firstActual:R}; worst relative error {worstRel:E2} (tolerance 1E-04); seed {seed:R}, 512 multiply-adds. Total count: {_gpuIntegrityErrorCount}.");
                     }
                 }
                 finally { ctx.UnmapSubresource(verifyStaging, 0); }

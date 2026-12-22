@@ -350,7 +350,7 @@ namespace SMDWin.Views
                     {
                         bool anyRealData = report.NvmeAvailableSparePct.HasValue || report.NvmePercentageUsed.HasValue
                                             || report.NvmeDataUnitsWrittenGB.HasValue || report.PowerCycleCount >= 0
-                                            || report.NvmeMediaErrors.HasValue;
+                                            || report.NvmeMediaErrors.HasValue || report.NvmeMediaErrorsSuspect;
                         if (!anyRealData)
                         {
                             await Dispatcher.InvokeAsync(() => { if (NvmeDiagPanel != null) NvmeDiagPanel.Visibility = Visibility.Collapsed; });
@@ -370,7 +370,8 @@ namespace SMDWin.Views
                             if (TxtNvmePowerCycles != null)
                                 TxtNvmePowerCycles.Text = report.PowerCycleCount >= 0 ? report.PowerCycleCount.ToString("N0") : "—";
                             if (TxtNvmeBusy != null)
-                                TxtNvmeBusy.Text = report.NvmeMediaErrors.HasValue ? string.Format(_LS("Disk", "NvmeErrorsFmt"), report.NvmeMediaErrors) : "—";
+                                TxtNvmeBusy.Text = report.NvmeMediaErrorsSuspect ? PT("implausible counter — check")
+                                    : report.NvmeMediaErrors.HasValue ? string.Format(_LS("Disk", "NvmeErrorsFmt"), report.NvmeMediaErrors) : "—";
                             if (TxtNvmeNote != null)
                                 TxtNvmeNote.Text = _LS("Disk", "NvmeHealthNote");
 

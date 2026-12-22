@@ -1609,6 +1609,10 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "per_core_check_tests_each_processor_core_alone_with_known_an": "Per-core check — tests each processor core alone, with known-answer calculations and a cache test, to find one bad or slow core",
+    "video_memory_test_fills_most_of_the_graphics_card_s_memory_w": "Video memory test — fills most of the graphics card's memory with known patterns, has the card copy them and checks every word",
+    "implausible_counter_check": "implausible counter — check",
+    "0_estimated_life_left_1_keep_a_backup_and_watch_it": "{0}: estimated life left {1}% — keep a backup and watch it",
     "bandwidth": "Bandwidth",
     "how_fast_the_memory_reads_and_writes": "how fast the memory reads and writes",
     "how_long_one_access_waits": "how long one access waits",

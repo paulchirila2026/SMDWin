@@ -74,6 +74,30 @@ namespace SMDWin.Tests
         }
 
         [Fact]
+        public void Bc501_ImplausibleMediaErrorCounter_IsSuspect_NotErrors()
+        {
+            // audit ST-017 (HP Ryzen, 22.12): media_errors = 14812735491188769947648 (over 64 bits) with SMART PASSED,
+            // no critical warning, spare 100 %, 82 % used — the counter is "to be checked", never "Int64.MaxValue errors",
+            // and the figure is the endurance left (18 %), not a failing drive
+            var (_, v, r) = Load("skhynix-bc501-256-suspect-counter");
+            Assert.True(r.NvmeMediaErrorsSuspect);
+            Assert.Null(r.NvmeMediaErrors);
+            Assert.Equal("14812735491188769947648", r.NvmeMediaErrorsRaw);
+            Assert.NotEqual(DriveVerdict.State.Failing, v.Level);
+            Assert.True(v.IsLifeLeft);
+            Assert.Equal(18, v.Percent);
+        }
+
+        [Fact]
+        public void Bc501_RealFailure_StaysFailing()
+        {
+            // the genuine failing BC501 (critical warning 4, 107 % used) is not softened by the suspect-counter rule
+            var (_, v, r) = Load("skhynix-bc501-256-failing");
+            Assert.False(r.NvmeMediaErrorsSuspect);
+            Assert.Equal(DriveVerdict.State.Failing, v.Level);
+        }
+
+        [Fact]
         public void KingstonA400_Dell_IsNotThreePercent()
         {
             var (_, v, _) = Load("kingston-a400-240-dell");

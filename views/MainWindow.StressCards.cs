@@ -291,7 +291,10 @@ namespace SMDWin.Views
                 else { StSetText("TxtStGpuHotKey", "Hot spot"); StSetText("TxtStGpuHot", "—"); }
                 StSetStatus("TxtStGpuStatus", gt, warnG, false, gl, _gpuStress.IsRunning);
                 // the test was started but the card never ran a single batch (Toshiba C55D AMD R5 of 14.12): say so
-                if (_gpuStress.StartedUtc is DateTime gs && (DateTime.UtcNow - gs).TotalSeconds > 10 && _gpuStress.DispatchHz == 0
+                // 22.12 (audit ST-001): decided from the work the card FINISHED — nothing finished for 10 s (or ever) — not
+                // from one per-second sample, which read 0 between the batches of a slow iGPU running at 96-99 %
+                bool noProgress = _gpuStress.LastProgressUtc is DateTime lp ? (DateTime.UtcNow - lp).TotalSeconds > 10 : true;
+                if (_gpuStress.StartedUtc is DateTime gs && (DateTime.UtcNow - gs).TotalSeconds > 10 && noProgress
                     && FindName("TxtStGpuStatus") is TextBlock gst)
                 {
                     gst.Text = PT("Does not run on this card");

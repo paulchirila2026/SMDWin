@@ -381,8 +381,8 @@ namespace SMDWin.Views
 
             if (_lastThermalStopUtc >= gpuTestStartUtc)
                 log($"  ⚠ GPU stress was stopped by the temperature safety ({_lastThermalStopText}) — the test is not judged; the computer is already too hot");
-            else if (maxDispatchHz <= 0)
-                log("  ✘ GPU stress did NOT actually run — DispatchHz stayed at 0 for the whole test");
+            else if (maxDispatchHz <= 0 && _gpuStress.CompletedFrames == 0)
+                log("  ✘ GPU stress did NOT actually run — no batch was sent or finished in the whole test");
             else if (loadSamples == 0)
                 log($"  ⚠ GPU stress ran (DispatchHz max {maxDispatchHz}), but the GPU doesn't expose load% through sensors — normal on some iGPUs.");
             else
