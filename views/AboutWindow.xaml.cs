@@ -277,10 +277,10 @@ namespace SMDWin.Views
             string[] metal = light ? new[] { "#D9DDE1", "#F1F3F5", "#D3D7DC", "#E8EBEE", "#CFD4D9" }
                                    : new[] { "#2B2E33", "#3A3E44", "#292C30", "#363A3F", "#272A2E" };
             double[] at = { 0, 0.32, 0.6, 0.82, 1 };
-            var plate = new System.Windows.Media.LinearGradientBrush { StartPoint = new Point(0, 0.35), EndPoint = new Point(1, 0.65) };
+            var plate = new System.Windows.Media.LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0.35), EndPoint = new System.Windows.Point(1, 0.65) };
             for (int i = 0; i < metal.Length; i++) plate.GradientStops.Add(new System.Windows.Media.GradientStop(C(metal[i]), at[i]));
             plate.Freeze();
-            var rivet = new System.Windows.Media.RadialGradientBrush { GradientOrigin = new Point(0.35, 0.3), Center = new Point(0.45, 0.4), RadiusX = 0.7, RadiusY = 0.7 };
+            var rivet = new System.Windows.Media.RadialGradientBrush { GradientOrigin = new System.Windows.Point(0.35, 0.3), Center = new System.Windows.Point(0.45, 0.4), RadiusX = 0.7, RadiusY = 0.7 };
             rivet.GradientStops.Add(new System.Windows.Media.GradientStop(C(light ? "#FFFFFF" : "#C9CDD2"), 0));
             rivet.GradientStops.Add(new System.Windows.Media.GradientStop(C(light ? "#A8AFB7" : "#5B6068"), 1));
             rivet.Freeze();
