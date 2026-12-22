@@ -398,6 +398,7 @@
     "LifeWord": "life left"
   },
   "Ram": {
+    "OnBoard": "on the board",
     "SlotWord": "Slot",
     "SlotFree": "Free",
     "SlotTakes": "Takes a {0} module",

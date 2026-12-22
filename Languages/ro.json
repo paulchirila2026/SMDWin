@@ -398,6 +398,7 @@
     "LifeWord": "viață rămasă"
   },
   "Ram": {
+    "OnBoard": "pe placă",
     "SlotWord": "Slot",
     "SlotFree": "Liber",
     "SlotTakes": "Acceptă un modul {0}",

@@ -1586,7 +1586,11 @@ namespace SMDWin.Services
 
                 // Builds the label: DDR4 · 2 × 8 GB · 3200 MHz; different modules: DDR3 · 4 GB + 2 GB · 1600 MHz
                 var parts = new List<string> { memType };
-                string modules = ModulesText(capacitiesMB);
+                // 22.12 (audit ST-020): LPDDR is soldered on the board; SMBIOS lists its channels/banks (8 × 2 GB on a
+                // Lunar Lake ThinkPad) — those are not modules or slots, so the total is shown with "on the board"
+                string modules = memType.StartsWith("LPDDR", StringComparison.OrdinalIgnoreCase) && capacitiesMB.Count(m => m > 0) > 1
+                    ? $"{Math.Round(capacitiesMB.Where(m => m > 0).Sum() / 1024.0):0} GB {LanguageService.S("Ram", "OnBoard", "on the board")}"
+                    : ModulesText(capacitiesMB);
                 if (modules.Length > 0) parts.Add(modules);
 
                 int shown = configured > 0 ? configured : speed;

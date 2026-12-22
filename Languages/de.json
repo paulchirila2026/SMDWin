@@ -398,6 +398,7 @@
     "LifeWord": "Restlebensdauer"
   },
   "Ram": {
+    "OnBoard": "auf der Platine",
     "SlotWord": "Steckplatz",
     "SlotFree": "Frei",
     "SlotTakes": "Für ein {0}-Modul",

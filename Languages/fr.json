@@ -398,6 +398,7 @@
     "LifeWord": "vie restante"
   },
   "Ram": {
+    "OnBoard": "sur la carte",
     "SlotWord": "Emplacement",
     "SlotFree": "Libre",
     "SlotTakes": "Accepte un module {0}",
