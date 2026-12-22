@@ -167,7 +167,15 @@ namespace SMDWin.Views
             _hooked = false;
         }
 
-        private void OnFrame(object? sender, EventArgs e) => InvalidateVisual();
+        private double _drawnAt;
+        private void OnFrame(object? sender, EventArgs e)
+        {
+            // about 20 pictures a second: this ring turns exactly while the processor is measured
+            double t = _clock.Elapsed.TotalSeconds;
+            if (t - _drawnAt < 0.045) return;
+            _drawnAt = t;
+            InvalidateVisual();
+        }
 
         protected override void OnRender(DrawingContext dc)
         {

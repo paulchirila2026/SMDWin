@@ -37,19 +37,22 @@ namespace SMDWin.Services
                 progress?.Invoke(LiteralTexts.Translate("Building access pattern…"));
                 // Build a random permutation of indices — ensures pointer chasing
                 // visits every cache line exactly once in pseudo-random order
-                var arr  = new int[elementCount];
-                var perm = BuildPermutation(elementCount);
+                using var arrMem  = new TestMemory<int>(elementCount);
+                var arr = arrMem.Span;
+                using (var permMem = new TestMemory<int>(elementCount))
+                {
+                    var perm = permMem.Span;
+                    BuildPermutation(perm);
 
                 // Fill array with the permutation (each element points to next index)
-                for (int i = 0; i < elementCount; i++)
-                    arr[perm[i]] = perm[(i + 1) % elementCount];
-
-                perm = null!; // free permutation memory
+                    for (int i = 0; i < elementCount; i++)
+                        arr[perm[i]] = perm[(i + 1) % elementCount];
+                }
 
                 if (ct.IsCancellationRequested) return -1;
 
                 // Warm-up pass (discarded) — ensures OS has paged in all memory
-                progress?.Invoke("Warming up…");
+                progress?.Invoke(LiteralTexts.Translate("Building access pattern…"));
                 int warmIdx = 0;
                 for (int i = 0; i < 1_000_000; i++)
                     warmIdx = arr[warmIdx];
@@ -89,9 +92,9 @@ namespace SMDWin.Services
         /// Builds a random permutation using Fisher-Yates shuffle.
         /// Ensures every element is visited exactly once in unpredictable order.
         /// </summary>
-        private static int[] BuildPermutation(int n)
+        private static void BuildPermutation(Span<int> arr)
         {
-            var arr = new int[n];
+            int n = arr.Length;
             for (int i = 0; i < n; i++) arr[i] = i;
             var rng = new Random(42);
             for (int i = n - 1; i > 0; i--)
@@ -99,7 +102,6 @@ namespace SMDWin.Services
                 int j = rng.Next(i + 1);
                 (arr[i], arr[j]) = (arr[j], arr[i]);
             }
-            return arr;
         }
     }
 }

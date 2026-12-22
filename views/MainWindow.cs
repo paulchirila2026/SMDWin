@@ -935,12 +935,12 @@ namespace SMDWin.Views
                     if (FindName("TxtGlanceBoot") is System.Windows.Controls.TextBlock gb && (gb.Text.Length == 0 || DateTime.Now.Second % 10 == 0))
                     {
                         var bootTime = DateTime.Now - uptime;
-                        gb.Text = $"din {bootTime:dd-MM, HH:mm}";
+                        gb.Text = PT("since {0}", bootTime.ToString("dd-MM, HH:mm"));
                     }
                 } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 // refresh the top processes for the glance cards (every 3s, only on the Dashboard)
                 if ((_currentPanel == "Dashboard" || _currentPanel == "")
-                    && DateTime.Now.Second % 3 == 0)
+                    && !IsUiHidden && DateTime.Now.Second % 3 == 0)
                     _ = RefreshGlanceProcessesAsync();
                 // Recheck heights every 5s in case window was resized
                 if (DateTime.Now.Second % 5 == 0)

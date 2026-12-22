@@ -1802,6 +1802,15 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "since_0": "seit {0}",
+    "of_max": "vom Max.",
+    "making_a_windows_restore_point": "Windows-Wiederherstellungspunkt wird erstellt…",
+    "insufficient_ram_for_a_0_mb_test_chunk_try_a_smaller_size": "⚠ Zu wenig freier RAM für einen Testblock von {0} MB. Eine kleinere Größe wählen.",
+    "chunk_0_1_bit_2_3_pattern_0x_4_x8": "Block {0}/{1} · Bit {2}/{3}: Muster 0x{4:X8}…",
+    "walking_bit_0_1_pattern_0x_2_x8": "Walking Bit {0}/{1}: Muster 0x{2:X8}…",
+    "test_cancelled_errors_found_so_far_0": "⚪ Test abgebrochen. Bisher gefundene Fehler: {0}",
+    "walking_bit_test_passed_no_errors_in_0_mb": "✅ Walking-Bit-Test bestanden — keine Fehler in {0} MB",
+    "walking_bit_test_failed_0_error_s_detected_in_1_mb": "❌ Walking-Bit-Test: {0} Fehler in {1} MB gefunden",
     "digital": "digital",
     "gpu_core": "GPU-Kern",
     "another_drive": "anderes Laufwerk",

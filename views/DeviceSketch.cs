@@ -123,7 +123,7 @@ namespace SMDWin.Views
         private static readonly double[] RowY = { 84, 164, 244, 324 };
 
         private bool _hooked;      // drawing on every screen refresh (CompositionTarget.Rendering)
-        private int _frame;
+        private double _drawnAt;
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private double _last;
         // smoothed fan loads (index = fan source) and their accumulated phases
@@ -233,7 +233,13 @@ namespace SMDWin.Views
         private void OnFrame(object? sender, EventArgs e)
         {
             if (_clock.Elapsed.TotalSeconds > _busyUntil && _busyUntil != double.MaxValue) { Unhook(); InvalidateVisual(); return; }
-            if (Parts[3].State == PartState.Active && (++_frame % 3) != 0) return;
+            // while any part is tested: about 20 pictures a second. At full rate the drawing and the window took almost one whole
+            // core away from the processor test (22.12, i7-7700: 54 % + 38 % of a core), so the mark came out lower than the PC is.
+            bool testing = false;
+            foreach (var p in Parts) if (p.State == PartState.Active) { testing = true; break; }
+            double t = _clock.Elapsed.TotalSeconds;
+            if (testing && t - _drawnAt < 0.045) return;
+            _drawnAt = t;
             InvalidateVisual();
         }
 

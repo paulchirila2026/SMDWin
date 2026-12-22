@@ -1610,6 +1610,15 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "since_0": "din {0}",
+    "of_max": "din max",
+    "making_a_windows_restore_point": "Se face un punct de restaurare Windows…",
+    "insufficient_ram_for_a_0_mb_test_chunk_try_a_smaller_size": "⚠ Prea puțină memorie liberă pentru un test de {0} MB. Se poate alege o mărime mai mică.",
+    "chunk_0_1_bit_2_3_pattern_0x_4_x8": "Bucata {0}/{1} · bitul {2}/{3}: model 0x{4:X8}…",
+    "walking_bit_0_1_pattern_0x_2_x8": "Test pe biți {0}/{1}: model 0x{2:X8}…",
+    "test_cancelled_errors_found_so_far_0": "⚪ Test oprit. Erori găsite până acum: {0}",
+    "walking_bit_test_passed_no_errors_in_0_mb": "✅ Testul pe biți a trecut — nicio eroare în {0} MB",
+    "walking_bit_test_failed_0_error_s_detected_in_1_mb": "❌ Testul pe biți a găsit erori: {0} în {1} MB",
     "digital": "digitală",
     "gpu_core": "nucleu GPU",
     "another_drive": "altă unitate",

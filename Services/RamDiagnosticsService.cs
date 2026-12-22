@@ -275,13 +275,18 @@ namespace SMDWin.Services
                 int stepsDone  = 0;
                 int mbTested   = 0;
 
+                // the chunks stay taken until the end while there is room: given back one by one, Windows could hand the same
+                // physical memory out again and "1 GB tested" would be the same 128 MB eight times
+                var taken = new List<TestMemory<uint>>();
+                try
+                {
                 for (int chunk = 0; chunk < chunkCount && !ct.IsCancellationRequested; chunk++)
                 {
                     int chunkMB = Math.Min(ChunkSizeMB, totalSizeMB - chunk * ChunkSizeMB);
                     int count   = (chunkMB * 1024 * 1024) / sizeof(uint);
 
-                    uint[]? buf;
-                    try { buf = new uint[count]; }
+                    TestMemory<uint> mem;
+                    try { mem = new TestMemory<uint>(count); }
                     catch (OutOfMemoryException)
                     {
                         progress.Report(new WalkingBitProgress
@@ -289,11 +294,13 @@ namespace SMDWin.Services
                             IsFinished = true,
                             ErrorCount = errors > 0 ? errors : -1,
                             StatusText = chunk == 0
-                                ? $"⚠ Insufficient RAM for a {chunkMB} MB test chunk. Try a smaller size."
-                                : $"⚠ Stopped after {mbTested} MB — insufficient RAM for the next chunk. {errors} error(s) found so far."
+                                ? LiteralTexts.TranslateF($"⚠ Insufficient RAM for a {chunkMB} MB test chunk. Try a smaller size.")
+                                : LiteralTexts.TranslateF($"⚠ Stopped after {mbTested} MB — insufficient RAM for the next chunk. {errors} error(s) found so far.")
                         });
                         return;
                     }
+                    taken.Add(mem);
+                    var buf = mem.Span;
 
                     for (int bit = 0; bit < TOTAL_BITS && !ct.IsCancellationRequested; bit++)
                     {
@@ -307,8 +314,8 @@ namespace SMDWin.Services
                             PercentDone = stepsDone * 100.0 / totalSteps,
                             ErrorCount  = errors,
                             StatusText  = chunkCount > 1
-                                ? $"Chunk {chunk + 1}/{chunkCount} · bit {bit + 1}/{TOTAL_BITS}: pattern 0x{pattern:X8}…"
-                                : $"Walking bit {bit + 1}/{TOTAL_BITS}: pattern 0x{pattern:X8}…"
+                                ? LiteralTexts.TranslateF($"Chunk {chunk + 1}/{chunkCount} · bit {bit + 1}/{TOTAL_BITS}: pattern 0x{pattern:X8}…")
+                                : LiteralTexts.TranslateF($"Walking bit {bit + 1}/{TOTAL_BITS}: pattern 0x{pattern:X8}…")
                         });
 
                         // Pass 1: scrie pattern
@@ -337,8 +344,10 @@ namespace SMDWin.Services
                     }
 
                     mbTested += chunkMB;
-                    buf = null;
+                    if (RamFullScanService.GetAvailablePhysicalMB() < ChunkSizeMB + 512) { mem.Dispose(); taken.Remove(mem); }
                 }
+                }
+                finally { foreach (var m in taken) m.Dispose(); }
 
                 bool passed = errors == 0 && !ct.IsCancellationRequested;
                 progress.Report(new WalkingBitProgress
@@ -349,10 +358,10 @@ namespace SMDWin.Services
                     ErrorCount  = errors,
                     IsFinished  = true,
                     StatusText  = ct.IsCancellationRequested
-                        ? $"⚪ Test cancelled. Errors found so far: {errors}"
+                        ? LiteralTexts.TranslateF($"⚪ Test cancelled. Errors found so far: {errors}")
                         : passed
-                            ? $"✅ Walking Bit Test PASSED — no errors in {totalSizeMB} MB"
-                            : $"❌ Walking Bit Test FAILED — {errors} error(s) detected in {totalSizeMB} MB"
+                            ? LiteralTexts.TranslateF($"✅ Walking Bit Test PASSED — no errors in {totalSizeMB} MB")
+                            : LiteralTexts.TranslateF($"❌ Walking Bit Test FAILED — {errors} error(s) detected in {totalSizeMB} MB")
                 });
             }, ct);
         }

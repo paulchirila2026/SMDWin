@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -52,13 +53,18 @@ namespace SMDWin.Services
                 int stepsDone  = 0;
                 int mbTested   = 0; // how many MB were tested before a possible OOM
 
+                // the chunks stay taken until the end while there is room: given back one by one, Windows could hand the same
+                // physical memory out again and "1 GB tested" would be the same 128 MB eight times
+                var taken = new List<TestMemory<uint>>();
+                try
+                {
                 for (int chunk = 0; chunk < chunkCount && !ct.IsCancellationRequested; chunk++)
                 {
                     int chunkMB = Math.Min(ChunkSizeMB, totalSizeMB - chunk * ChunkSizeMB);
                     int count   = (chunkMB * 1024 * 1024) / sizeof(uint);
 
-                    uint[]? buf;
-                    try { buf = new uint[count]; }
+                    TestMemory<uint> mem;
+                    try { mem = new TestMemory<uint>(count); }
                     catch (OutOfMemoryException)
                     {
                         progress.Report(new RamTestProgress
@@ -71,6 +77,8 @@ namespace SMDWin.Services
                         });
                         return;
                     }
+                    taken.Add(mem);
+                    var buf = mem.Span;
 
                     for (int pi = 0; pi < patterns.Length && !ct.IsCancellationRequested; pi++)
                     {
@@ -141,8 +149,10 @@ namespace SMDWin.Services
                     }
 
                     mbTested += chunkMB;
-                    buf = null; // release the current chunk before the next one (the GC reclaims it naturally)
+                    if (RamFullScanService.GetAvailablePhysicalMB() < ChunkSizeMB + 512) { mem.Dispose(); taken.Remove(mem); }
                 }
+                }
+                finally { foreach (var m in taken) m.Dispose(); }
 
                 string finalStatus = ct.IsCancellationRequested
                     ? LanguageService.S("Ram", "TestCancelled", "⚪ Test cancelled")

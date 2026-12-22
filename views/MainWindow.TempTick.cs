@@ -1199,7 +1199,7 @@ namespace SMDWin.Views
 
                         float showFreq = (_tSnap?.FreqMHz ?? 0) > 0 ? _tSnap!.FreqMHz : kernelFreqMHz;
                         string freqPart = showFreq > 0 ? $" @ {showFreq:F0} MHz" : "";
-                        string pctPart  = _tSnap != null ? $" ({_tSnap.FreqRatio * 100:F0}% din max)" : "";
+                        string pctPart  = _tSnap != null ? $" ({_tSnap.FreqRatio * 100:F0}% " + PT("of max") + ")" : "";
                         string icon = (isBenignPowerLimit && _tSnap?.IsSevere != true) ? "ℹ" : "⚠";
                         if (TxtThrottleInfo != null) TxtThrottleInfo.Text = $"{icon} {reason}{freqPart}{pctPart}";
                     }

@@ -1610,6 +1610,15 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "since_0": "since {0}",
+    "of_max": "of max",
+    "making_a_windows_restore_point": "Making a Windows restore point…",
+    "insufficient_ram_for_a_0_mb_test_chunk_try_a_smaller_size": "⚠ Insufficient RAM for a {0} MB test chunk. Try a smaller size.",
+    "chunk_0_1_bit_2_3_pattern_0x_4_x8": "Chunk {0}/{1} · bit {2}/{3}: pattern 0x{4:X8}…",
+    "walking_bit_0_1_pattern_0x_2_x8": "Walking bit {0}/{1}: pattern 0x{2:X8}…",
+    "test_cancelled_errors_found_so_far_0": "⚪ Test cancelled. Errors found so far: {0}",
+    "walking_bit_test_passed_no_errors_in_0_mb": "✅ Walking Bit Test PASSED — no errors in {0} MB",
+    "walking_bit_test_failed_0_error_s_detected_in_1_mb": "❌ Walking Bit Test FAILED — {0} error(s) detected in {1} MB",
     "digital": "digital",
     "gpu_core": "GPU core",
     "another_drive": "another drive",

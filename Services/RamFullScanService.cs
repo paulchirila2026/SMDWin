@@ -122,6 +122,7 @@ namespace SMDWin.Services
 
                 int totalChunks = (int)Math.Max(1, targetMB / ChunkSizeMB);
                 long totalErrors = 0;
+                int finished = 0;
                 while (FirstErrors.TryDequeue(out _)) { }
                 int count = (ChunkSizeMB * 1024 * 1024) / sizeof(uint);
 
@@ -140,12 +141,14 @@ namespace SMDWin.Services
                 // range (LOH) for repeated large allocations, and the test would re-test the same physical pages in different sectors.
                 // The usage is already budgeted: ComputeTargetMB() sizes targetMB so ALL sectors fit at once (75% of free, minus a
                 // 1.5 GB reserve).
-                var liveBuffers = new List<uint[]>(totalChunks);
+                var liveBuffers = new List<TestMemory<uint>>(totalChunks);
+                try
+                {
 
                 for (int chunk = 0; chunk < totalChunks && !ct.IsCancellationRequested; chunk++)
                 {
-                    uint[]? buf;
-                    try { buf = new uint[count]; }
+                    TestMemory<uint> mem;
+                    try { mem = new TestMemory<uint>(count); }
                     catch (OutOfMemoryException)
                     {
                         // Another process used memory in the meantime — stop here instead of failing the whole test; the sectors already
@@ -163,6 +166,8 @@ namespace SMDWin.Services
                         });
                         return;
                     }
+                    liveBuffers.Add(mem);   // before the test: whatever happens, it is given back at the end
+                    var buf = mem.Span;
 
                     long chunkErrors = 0;
                     foreach (var (pat, name) in patterns)
@@ -189,8 +194,7 @@ namespace SMDWin.Services
                     }
 
                     totalErrors += chunkErrors;
-                    liveBuffers.Add(buf); // stays alive — not eligible for GC
-
+                    if (!ct.IsCancellationRequested) finished++;
                     progress.Report(new FullScanProgress
                     {
                         ChunkIndex = chunk + 1, TotalChunks = totalChunks,
@@ -230,25 +234,25 @@ namespace SMDWin.Services
                     {
                         // own address
                         Report("own address", 62);
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; for (int i = 0; i < x.Length; i++) x[i] = Own(b, i); });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Own(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "own address"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; for (int i = 0; i < x.Length; i++) x[i] = Own(b, i); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Own(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "own address"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
                         // 21.12: retention — the same values left alone for 30 s, read again (a cell that leaks its charge
                         // passes a write-then-read test but loses the value when it waits)
                         Report("retention (30 s idle)", 70);
                         ct.WaitHandle.WaitOne(30_000);
                         ct.ThrowIfCancellationRequested();
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Own(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "retention 30 s"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Own(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "retention 30 s"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
                         // random data
                         Report("random data", 75);
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; for (int i = 0; i < x.Length; i++) x[i] = Rnd(b, i); });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Rnd(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "random data"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; for (int i = 0; i < x.Length; i++) x[i] = Rnd(b, i); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; long e = 0; for (int i = 0; i < x.Length; i++) { uint w = Rnd(b, i); if (x[i] != w) { e++; Rec(b, i, x[i], w, "random data"); } } if (e > 0) Interlocked.Add(ref p2Errors, e); });
                         // moving inversions
                         Report("moving inversions", 88);
                         const uint P = 0x5A5A5A5Au;
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; for (int i = 0; i < x.Length; i++) x[i] = P; });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) { if (x[i] != P) e++; x[i] = ~P; } if (e > 0) Interlocked.Add(ref p2Errors, e); });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = x.Length - 1; i >= 0; i--) { if (x[i] != ~P) e++; x[i] = P; } if (e > 0) Interlocked.Add(ref p2Errors, e); });
-                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b]; long e = 0; for (int i = 0; i < x.Length; i++) if (x[i] != P) e++; if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; for (int i = 0; i < x.Length; i++) x[i] = P; });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; long e = 0; for (int i = 0; i < x.Length; i++) { if (x[i] != P) e++; x[i] = ~P; } if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; long e = 0; for (int i = x.Length - 1; i >= 0; i--) { if (x[i] != ~P) e++; x[i] = P; } if (e > 0) Interlocked.Add(ref p2Errors, e); });
+                        Parallel.For(0, liveBuffers.Count, po, b => { var x = liveBuffers[b].Span; long e = 0; for (int i = 0; i < x.Length; i++) if (x[i] != P) e++; if (e > 0) Interlocked.Add(ref p2Errors, e); });
                     }
                     catch (OperationCanceledException) { }
                     totalErrors += p2Errors;
@@ -258,7 +262,7 @@ namespace SMDWin.Services
                 if (!FirstErrors.IsEmpty) AppLogger.Warning("RAM full scan — first wrong words:\n  " + string.Join("\n  ", FirstErrors));
                 bool cancelled = ct.IsCancellationRequested;
                 // the sectors really finished (a stop leaves the list short), not the planned number
-                int done = liveBuffers.Count;
+                int done = finished;
                 double gbTested = done * ChunkSizeMB / 1024.0;
                 progress.Report(new FullScanProgress
                 {
@@ -275,6 +279,8 @@ namespace SMDWin.Services
                               + "  " + string.Format(LanguageService.Get("Ram", "FullScanCoverage", "(about {0}% of the installed memory — the rest is used by Windows and programs)"), Coverage(done * (double)ChunkSizeMB).ToString("0"))
                             : string.Format(LanguageService.Get("Ram", "FullScanFailedFmt", "❌ FAILED — {0} error(s) in {1} GB tested"), totalErrors, $"{gbTested:F1}")
                 });
+                }
+                finally { foreach (var m in liveBuffers) m.Dispose(); }
             }, ct);
         }
     }

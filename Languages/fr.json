@@ -1802,6 +1802,15 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "since_0": "depuis {0}",
+    "of_max": "du max",
+    "making_a_windows_restore_point": "Création d'un point de restauration Windows…",
+    "insufficient_ram_for_a_0_mb_test_chunk_try_a_smaller_size": "⚠ Pas assez de RAM libre pour un bloc de test de {0} Mo. Choisir une taille plus petite.",
+    "chunk_0_1_bit_2_3_pattern_0x_4_x8": "Bloc {0}/{1} · bit {2}/{3} : motif 0x{4:X8}…",
+    "walking_bit_0_1_pattern_0x_2_x8": "Walking bit {0}/{1} : motif 0x{2:X8}…",
+    "test_cancelled_errors_found_so_far_0": "⚪ Test annulé. Erreurs trouvées jusqu'ici : {0}",
+    "walking_bit_test_passed_no_errors_in_0_mb": "✅ Test walking bit réussi — aucune erreur dans {0} Mo",
+    "walking_bit_test_failed_0_error_s_detected_in_1_mb": "❌ Test walking bit : {0} erreur(s) dans {1} Mo",
     "digital": "numérique",
     "gpu_core": "cœur GPU",
     "another_drive": "autre lecteur",

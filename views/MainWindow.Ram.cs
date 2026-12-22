@@ -311,10 +311,13 @@ namespace SMDWin.Views
             _ramProcTimer.Start();
         }
 
+        private bool _ramProcBusy;
         private void StopRamProcTimer() => _ramProcTimer?.Stop();
 
         private async Task RefreshRamProcessesAsync()
         {
+            if (IsUiHidden || _ramProcBusy) return;   // nobody sees the list; or the last read (slow PC) is not finished
+            _ramProcBusy = true;
             try
             {
                 // light: the RAM list needs only memory and names — no GPU counters, no network per process (item 127: the full
@@ -327,6 +330,7 @@ namespace SMDWin.Views
                 });
             }
             catch (Exception ex) { AppLogger.Warning(ex, "RefreshRamProcessesAsync"); }
+            finally { _ramProcBusy = false; }
         }
 
         // Builds the list grouped by exe — multiple instances → a single row

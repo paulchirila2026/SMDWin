@@ -244,7 +244,9 @@ namespace SMDWin.Services
                 var privateWs = ProcessMemoryInfo.GetPrivateWorkingSets();   // the "Memory" Task Manager shows
                 var withWindow = PidsWithMainWindow();
 
-                int sigBudget = 30;
+                // signatures: only for the Processes page (the small lists do not show them), and at most ~0.7 s per read — the
+                // rest come with the next reads. On weak PCs the first list waited up to 5.4 s for them.
+                int sigBudget = light ? 0 : 30;
                 int enrichCount = Math.Min(topN, 20);
                 var procById = new Dictionary<int, Process>(procs.Length);
 
@@ -410,6 +412,7 @@ namespace SMDWin.Services
                                     entry.Description = descOut ?? "";
                                     if (!string.IsNullOrWhiteSpace(exePathOut))
                                     {
+                                        if (loopSw.ElapsedMilliseconds > 700) sigBudget = 0;
                                         var sign = FileSignatureService.GetSignInfo(exePathOut, ref sigBudget);
                                         entry.SignStatus = sign.Status;
                                         entry.Publisher  = sign.Publisher;

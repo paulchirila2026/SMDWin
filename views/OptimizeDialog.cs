@@ -179,10 +179,10 @@ namespace SMDWin.Views
             left.Children.Add(_status);
 
             _revertBtn = Net.NetWindowHelper.SecondaryButton(OL("RevertSelectedV2"), OL("RevertTip"));
-            _revertBtn.Click += (_, _) => RunSelected(revert: true);
+            _revertBtn.Click += async (_, _) => await RunSelectedSafeAsync(revert: true);
             _applyBtn = Net.NetWindowHelper.PrimaryButton(OL("ApplySelected"));
             _applyBtn.Margin = new Thickness(8, 0, 0, 0);
-            _applyBtn.Click += (_, _) => RunSelected(revert: false);
+            _applyBtn.Click += async (_, _) => await RunSelectedSafeAsync(revert: false);
             var footer = DialogKit.Footer(left, _revertBtn, _applyBtn);
             OnSelectionChanged();
             return footer;
@@ -219,7 +219,19 @@ namespace SMDWin.Views
             _subtitle.Text = string.Format(OL("SummaryFmt"), applied, _items.Count);
         }
 
-        private void RunSelected(bool revert)
+        private bool _running;
+
+        private async System.Threading.Tasks.Task RunSelectedSafeAsync(bool revert)
+        {
+            if (_running) return;   // the restore point takes up to a minute: a second click must not start a second run
+            _running = true;
+            var cursor = System.Windows.Input.Mouse.OverrideCursor;
+            try { await RunSelectedAsync(revert); }
+            catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "OptimizeDialog.Run"); }
+            finally { _running = false; System.Windows.Input.Mouse.OverrideCursor = cursor; }
+        }
+
+        private async System.Threading.Tasks.Task RunSelectedAsync(bool revert)
         {
             var sel = Enumerable.Range(0, _items.Count).Where(i => _cbs[i].IsChecked == true).ToList();
             if (sel.Count == 0) return;
@@ -233,7 +245,13 @@ namespace SMDWin.Views
             int ok = 0, failed = 0, noEffect = 0;
             var prevCursor = System.Windows.Input.Mouse.OverrideCursor;
             System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
-            if (!revert && !System.Threading.Tasks.Task.Run(() => SMDWin.Services.RestorePointGuard.EnsureAsync("Optimize")).GetAwaiter().GetResult())
+            if (!revert)
+            {
+                // the window stays alive while Windows makes the point (it froze here before)
+                _status.Text = MainWindow.PT("Making a Windows restore point…");
+                _status.Foreground = new SolidColorBrush(DialogKit.Slate);
+            }
+            if (!revert && !await System.Threading.Tasks.Task.Run(() => SMDWin.Services.RestorePointGuard.EnsureAsync("Optimize")))
             {
                 System.Windows.Input.Mouse.OverrideCursor = prevCursor;
                 if (!AppDialog.Confirm(MainWindow.PT("The restore point could not be created. System Protection is probably off for drive C: — it can be turned on in System Properties → System Protection.")

@@ -60,8 +60,11 @@ namespace SMDWin.Views
 
         private void StopStressProcTimer() => _stressProcTimer?.Stop();
 
+        private bool _stressProcBusy;
         private async Task RefreshStressProcessesAsync()
         {
+            if (IsUiHidden || _stressProcBusy) return;
+            _stressProcBusy = true;
             try
             {
                 var snap = await _procMonitor.GetSnapshotAsync(15, light: true);
@@ -72,6 +75,7 @@ namespace SMDWin.Views
                 });
             }
             catch (Exception ex) { AppLogger.Warning(ex, "RefreshStressProcessesAsync"); }
+            finally { _stressProcBusy = false; }
         }
 
 

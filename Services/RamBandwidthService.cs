@@ -31,11 +31,13 @@ namespace SMDWin.Services
             int threads = Math.Clamp(Environment.ProcessorCount, 1, 8);
 
             progress?.Invoke(LiteralTexts.Translate("Allocating memory…"));
-            var buffers = new byte[threads][];
+            var buffers = new TestMemory<byte>[threads];
+            try
+            {
             for (int t = 0; t < threads; t++)
             {
-                buffers[t] = new byte[BufSizeBytes];
-                new Random(t + 1).NextBytes(buffers[t]); // date reale — evita optimizari agresive ale JIT-ului
+                buffers[t] = new TestMemory<byte>(BufSizeBytes);
+                new Random(t + 1).NextBytes(buffers[t].Span); // date reale — evita optimizari agresive ale JIT-ului
             }
 
             // ── Calibration: one write pass measures the real speed, then compute how many passes are needed to reach
@@ -73,8 +75,6 @@ namespace SMDWin.Services
             }
             double readAvgGBs = readTotalGBps / readDone;
 
-            GC.KeepAlive(buffers);
-
             return new Result
             {
                 WriteGBs    = writeAvgGBs,
@@ -82,27 +82,29 @@ namespace SMDWin.Services
                 WritePasses = writeDone,
                 ReadPasses  = readDone,
             };
+            }
+            finally { foreach (var b in buffers) b?.Dispose(); }
         }
 
-        private static double MeasureWritePass(byte[][] buffers, int threads)
+        private static double MeasureWritePass(TestMemory<byte>[] buffers, int threads)
         {
             var sw = Stopwatch.StartNew();
             Parallel.For(0, threads, t =>
             {
-                buffers[t].AsSpan().Fill((byte)(sw.ElapsedTicks & 0xFF)); // vectorised write
+                buffers[t].Span.Fill((byte)(sw.ElapsedTicks & 0xFF)); // vectorised write
             });
             sw.Stop();
             double totalGB = (double)BufSizeBytes * threads / (1024.0 * 1024 * 1024);
             return sw.Elapsed.TotalSeconds > 0 ? totalGB / sw.Elapsed.TotalSeconds : 0;
         }
 
-        private static double MeasureReadPass(byte[][] buffers, int threads)
+        private static double MeasureReadPass(TestMemory<byte>[] buffers, int threads)
         {
             var sinks = new long[threads];
             var sw = Stopwatch.StartNew();
             Parallel.For(0, threads, t =>
             {
-                var longs = MemoryMarshal.Cast<byte, long>(buffers[t].AsSpan());
+                var longs = MemoryMarshal.Cast<byte, long>(buffers[t].Span);
                 long sum0 = 0, sum1 = 0, sum2 = 0, sum3 = 0;
                 int n = longs.Length;
                 int i = 0;
