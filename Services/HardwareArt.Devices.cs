@@ -234,6 +234,27 @@ namespace SMDWin.Services
             return Math.Abs(nearest - inches) <= 0.35 ? nearest : Math.Round(inches, 1);
         }
 
+        // 22.12 (audit ST-005): 16:10 panels come in their own sizes — a 16″ 2560 × 1600 laptop panel (34 × 21 cm, whole cm)
+        // came out as the 16:9 size 15.6″. With the pixel shape known, the list of that shape is used.
+        private static readonly double[] Inches16x10 = { 10.1, 12.3, 13, 13.3, 13.4, 13.5, 14, 14.5, 15.3, 16, 17, 18, 22, 24, 25.4, 30 };
+
+        /// <summary>Nearest commercial size for this pixel shape (16:10 sizes for a 16:10 panel), within 0.45 inch (the cm
+        /// the monitor reports are whole numbers); otherwise one decimal.</summary>
+        public static double NiceDiagonal(double inches, int pixelW, int pixelH)
+        {
+            if (inches <= 0) return 0;
+            int w = Math.Max(pixelW, pixelH), h = Math.Min(pixelW, pixelH);
+            if (h > 0 && Math.Abs((double)w / h - 1.6) < 0.02)
+            {
+                double near = Inches16x10.OrderBy(c => Math.Abs(c - inches)).First();
+                if (Math.Abs(near - inches) <= 0.45) return near;
+            }
+            return NiceDiagonal(inches);
+        }
+
+        public static string DiagonalText(double inches, int pixelW, int pixelH)
+            => inches <= 0 ? "" : NiceDiagonal(inches, pixelW, pixelH).ToString("0.#", CultureInfo.InvariantCulture) + "″";
+
         /// <summary>"23.8″", "27″"; empty when the diagonal is unknown.</summary>
         public static string DiagonalText(double inches)
             => inches <= 0 ? "" : NiceDiagonal(inches).ToString("0.#", CultureInfo.InvariantCulture) + "″";

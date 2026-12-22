@@ -579,7 +579,7 @@ namespace SMDWin.Views
                     string monDetail = string.Join("  ·  ", new[]
                     {
                         friendly,
-                        DisplayFacts.DiagonalText(inches).Replace('″', '"'),     //// the simple sign: the row also goes into the PDF / clipboard
+                        DisplayFacts.DiagonalText(inches, pixelW, pixelH).Replace('″', '"'),     //// the simple sign: the row also goes into the PDF / clipboard
                         connection,
                         string.IsNullOrWhiteSpace(serial) || serial.Trim('0', ' ').Length == 0 ? "" : $"S/N {serial.Trim()}",
                     }.Where(x => !string.IsNullOrWhiteSpace(x)));

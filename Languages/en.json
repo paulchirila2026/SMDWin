@@ -1609,6 +1609,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "kept_0_of_its_work_but_the_clock_fell_to_1_mhz_at_2_c_it_is": "Kept {0} % of its work, but the clock fell to {1} MHz at {2} °C — it is limited by heat",
+    "kept_0_of_its_work_the_clock_fell_to_1_mhz_power_limit_or_un": "Kept {0} % of its work; the clock fell to {1} MHz (power limit or unknown cause)",
     "per_core_check_tests_each_processor_core_alone_with_known_an": "Per-core check — tests each processor core alone, with known-answer calculations and a cache test, to find one bad or slow core",
     "video_memory_test_fills_most_of_the_graphics_card_s_memory_w": "Video memory test — fills most of the graphics card's memory with known patterns, has the card copy them and checks every word",
     "implausible_counter_check": "implausible counter — check",

@@ -179,7 +179,7 @@ namespace SMDWin.Views
                 // only the processor sensors are compared with the processor load: an idle graphics card (on a laptop, often
                 // switched off by Windows) rightly keeps the same values while the processor works
                 else if (mx - mn < 0.001f && name == "CPU clock MHz" && SMDWin.Services.CpuClockFacts.SteadyClockIsNormal)
-                    Ok($"{name}: {range} — steady, normal for this processor ({(SMDWin.Services.CpuClockFacts.NoTurbo ? "no turbo: it always runs at its base clock" : "hybrid: Windows' counter follows one kind of core")})");
+                    Ok($"{name}: {range} — steady, normal for this processor ({(SMDWin.Services.CpuClockFacts.NoTurbo ? "no turbo that Windows reports: the reading stays fixed (it may be the burst clock, above the nominal one)" : "hybrid: Windows' counter follows one kind of core")})");
                 else if (mx - mn < 0.001f && loadMoved && name.StartsWith("CPU") && !name.StartsWith("CPU load") && !name.Contains("voltage"))
                     Warn($"{name}: stuck on {mn:0.##} for 20 s while the load moved ({loadVals.Min():0}–{loadVals.Max():0} %)");
                 else if (mx - mn < 0.001f && name.StartsWith("GPU") && !name.StartsWith("GPU load"))

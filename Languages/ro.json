@@ -1609,6 +1609,8 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "kept_0_of_its_work_but_the_clock_fell_to_1_mhz_at_2_c_it_is": "A păstrat {0} % din lucru, dar frecvența a scăzut la {1} MHz la {2} °C — e limitat de căldură",
+    "kept_0_of_its_work_the_clock_fell_to_1_mhz_power_limit_or_un": "A păstrat {0} % din lucru; frecvența a scăzut la {1} MHz (limită de putere sau cauză necunoscută)",
     "per_core_check_tests_each_processor_core_alone_with_known_an": "Verificare pe nuclee — testează fiecare nucleu al procesorului separat, cu calcule cu rezultat cunoscut și un test de cache, ca să găsească un nucleu defect sau lent",
     "video_memory_test_fills_most_of_the_graphics_card_s_memory_w": "Test memorie video — umple cea mai mare parte din memoria plăcii video cu tipare cunoscute, o pune să le copieze și verifică fiecare valoare",
     "implausible_counter_check": "contor neverosimil — de verificat",

@@ -1557,11 +1557,11 @@ namespace SMDWin.Services
             try
             {
                 using var searcher = WmiHelper.Searcher(
-                    "SELECT SMBIOSMemoryType, Capacity, Speed FROM Win32_PhysicalMemory");
+                    "SELECT SMBIOSMemoryType, Capacity, Speed, ConfiguredClockSpeed FROM Win32_PhysicalMemory");
 
                 string memType = "";
                 var capacitiesMB = new List<long>();
-                int speed = 0;
+                int speed = 0, configured = 0;
 
                 using (var __wmiTmp17 = searcher.Get())
                 {
@@ -1569,6 +1569,10 @@ namespace SMDWin.Services
                 {
                     if (speed == 0 && obj["Speed"] != null)
                         int.TryParse(obj["Speed"]?.ToString(), out speed);
+                    // 22.12 (audit ST-004): the speed the memory really runs at (as the RAM page and the benchmark show it);
+                    // the rated one stayed in the summary (3200 there, 2667 on the RAM page)
+                    if (configured == 0 && obj["ConfiguredClockSpeed"] != null)
+                        int.TryParse(obj["ConfiguredClockSpeed"]?.ToString(), out configured);
 
                     if (string.IsNullOrEmpty(memType))
                         memType = GetMemoryType(obj["SMBIOSMemoryType"]?.ToString(), speed);
@@ -1585,8 +1589,9 @@ namespace SMDWin.Services
                 string modules = ModulesText(capacitiesMB);
                 if (modules.Length > 0) parts.Add(modules);
 
-                if (speed > 0)
-                    parts.Add($"{speed} MHz");
+                int shown = configured > 0 ? configured : speed;
+                if (shown > 0)
+                    parts.Add($"{shown} MHz");
 
                 return string.Join(" · ", parts);
             }

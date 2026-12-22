@@ -265,7 +265,7 @@ namespace SMDWin.Services
         }
 
         // ── BASIC VIEW: Device Manager-style list with HardwareID ───────────
-        public async Task<List<DeviceManagerEntry>> GetDeviceManagerDevicesAsync()
+        public async Task<List<DeviceManagerEntry>> GetDeviceManagerDevicesAsync(string? where = null)
         {
             return await Task.Run(() =>
             {
@@ -273,7 +273,7 @@ namespace SMDWin.Services
                 try
                 {
                     using var searcher = WmiHelper.Searcher(
-                        WmiHelper.PnpEntityQuery);
+                        where == null ? WmiHelper.PnpEntityQuery : WmiHelper.PnpEntityQuery + " WHERE " + where);
                     using (var __wmiTmp3 = searcher.Get())
                     {
                         foreach (ManagementObject obj in __wmiTmp3)
@@ -358,8 +358,10 @@ namespace SMDWin.Services
 
         public async Task<List<DeviceManagerEntry>> GetMissingDevicesAsync()
         {
-            var all = await GetDeviceManagerDevicesAsync();
-            return all.FindAll(d => d.IsMissing);
+            // 22.12 (audit ST-019): only the devices that can be "missing" are asked for (an error code, or a display adapter
+            // that may be the generic Microsoft driver) — the whole PnP list took over 15 s on a 4 GB PC with an HDD
+            var some = await GetDeviceManagerDevicesAsync("ConfigManagerErrorCode <> 0 OR PNPClass = 'Display'");
+            return some.FindAll(d => d.IsMissing);
         }
     }
 }

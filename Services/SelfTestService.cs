@@ -166,6 +166,12 @@ namespace SMDWin.Services
                     if (missing.Count > 15) Log($"      … and {missing.Count - 15} more");
                 }
             }
+            catch (TimeoutException)
+            {
+                // 22.12 (audit ST-019): an inventory Windows did not finish is "not known", never "no missing devices" — and a
+                // slow PC answering late is not an error of the app
+                Sys("Missing devices: inventory incomplete", "Windows did not answer within 15 s (slow PC or busy WMI) — not checked");
+            }
             catch (Exception ex) { Fail("GetMissingDevicesAsync threw an exception", ex.Message); }
 
             try
@@ -174,6 +180,7 @@ namespace SMDWin.Services
                 if (unsigned.Count == 0) Ok("Unsigned drivers", "none");
                 else Sys($"Unsigned drivers found: {unsigned.Count}", string.Join(", ", unsigned.Take(5).Select(d => d.DisplayName)));
             }
+            catch (TimeoutException) { Sys("Unsigned drivers: inventory incomplete", "Windows did not answer within 15 s — not checked"); }
             catch (Exception ex) { Fail("GetUnsignedDriversAsync threw an exception", ex.Message); }
 
             try

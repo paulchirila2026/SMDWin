@@ -139,8 +139,8 @@ namespace SMDWin.Views
                     facts.Children.Add(HeroFact("Gauge", hue, $"{RoundHz(m.Hz)} Hz", L("refresh rate", "rată de reîmprospătare", "Bildwiederholrate", "fréquence de rafraîchissement")));
                 if (inches > 0)
                 {
-                    int ppi = DisplayFacts.Ppi(m.Width, m.Height, DisplayFacts.NiceDiagonal(inches));
-                    facts.Children.Add(HeroFact("Ruler", hue, DisplayFacts.DiagonalText(inches),
+                    int ppi = DisplayFacts.Ppi(m.Width, m.Height, DisplayFacts.NiceDiagonal(inches, m.Width, m.Height));
+                    facts.Children.Add(HeroFact("Ruler", hue, DisplayFacts.DiagonalText(inches, m.Width, m.Height),
                         L("diagonal", "diagonală", "Diagonale", "diagonale") + (ppi > 0 ? L($" · {ppi} ppi", $" · {ppi} ppi", $" · {ppi} ppi", $" · {ppi} ppi") : "")));
                 }
                 string link = Link(m);

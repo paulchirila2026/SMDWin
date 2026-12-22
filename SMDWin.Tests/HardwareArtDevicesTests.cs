@@ -158,6 +158,10 @@ namespace SMDWin.Tests
             Assert.Equal(24, DisplayFacts.NiceDiagonal(DisplayFacts.DiagonalInches(53, 30)));
             Assert.Equal(15.6, DisplayFacts.NiceDiagonal(DisplayFacts.DiagonalInches(34, 19)));     // 15.33 → 15.6
             Assert.Equal(27, DisplayFacts.NiceDiagonal(DisplayFacts.DiagonalInches(60, 34)));
+            // audit ST-005: Legion 5 Pro 16″ WQXGA (BOE0985, 34 × 21 cm, 2560 × 1600) — a 16:10 panel, not 15.6″
+            Assert.Equal(16, DisplayFacts.NiceDiagonal(DisplayFacts.DiagonalInches(34, 21), 2560, 1600));
+            // a 16:9 panel of the same width stays 15.6″
+            Assert.Equal(15.6, DisplayFacts.NiceDiagonal(DisplayFacts.DiagonalInches(34, 19), 1920, 1080));
             Assert.Equal(14, DisplayFacts.NiceDiagonal(DisplayFacts.DiagonalInches(31, 17)));
             Assert.Equal(45.5, DisplayFacts.NiceDiagonal(45.52));      // unusual size: stays as it is
             Assert.Equal(0, DisplayFacts.DiagonalInches(0, 0));        // the monitor does not say

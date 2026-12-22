@@ -1222,9 +1222,18 @@ namespace SMDWin.Views
                 if (i == 0 && !_benchRunning && _benchSustained is double keep)
                 {
                     int pct = (int)Math.Round(Math.Min(1, keep) * 100);
-                    c.ExtraText.Text = PT("Under load it keeps {0} % of its speed", pct);
+                    // 22.12 (audit ST-002): the work done kept up, but the clock fell and the processor was hot — both are said,
+                    // so a green "100 %" no longer stands next to a "slowed down by heat" banner
+                    bool clockFell = _benchCpuMhzMax > 0 && _benchCpuMhzMinLate > 0 && _benchCpuMhzMinLate < _benchCpuMhzMax * 0.8;
+                    bool hot = _benchMaxCpuTemp >= Math.Min(95, SMDWin.Services.DiagnosticOrchestrator.CpuTjMax() - 5);
+                    c.ExtraText.Text = clockFell && hot
+                        ? PT("Kept {0} % of its work, but the clock fell to {1} MHz at {2} °C — it is limited by heat", pct, _benchCpuMhzMinLate.ToString("0"), _benchMaxCpuTemp.ToString("0"))
+                        : clockFell
+                            ? PT("Kept {0} % of its work; the clock fell to {1} MHz (power limit or unknown cause)", pct, _benchCpuMhzMinLate.ToString("0"))
+                            : PT("Under load it keeps {0} % of its speed", pct);
                     c.ExtraText.ToolTip = PT("The speed of all cores at the end of the processor test, compared with the first seconds. Much lower = it slows down from heat or power limits.");
-                    c.ExtraText.SetResourceReference(TextBlock.ForegroundProperty, pct >= 90 ? "StatusGoodBrush" : pct >= 80 ? "StatusCheckBrush" : "StatusProblemBrush");
+                    c.ExtraText.SetResourceReference(TextBlock.ForegroundProperty,
+                        clockFell && hot ? "StatusCheckBrush" : pct >= 90 ? "StatusGoodBrush" : pct >= 80 ? "StatusCheckBrush" : "StatusProblemBrush");
                     c.ExtraText.Visibility = Visibility.Visible;
                 }
                 else c.ExtraText.Visibility = Visibility.Collapsed;
