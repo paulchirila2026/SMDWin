@@ -67,12 +67,12 @@ namespace SMDWin.Views
             double rIn = GaugeArc.Inner(R);
             double lit = Math.Clamp(Lit, 0, Steps);
             var data = DataInk.Base(this);
-            var tip = DataInk.Tip(this);
+            var tipColor = DataInk.Tip(this);
             Color warn = GaugeArc.ColorOf(TryFindResource("StatusCheckBrush") as Brush, Colors.Orange);
             Color crit = GaugeArc.ColorOf(TryFindResource("StatusProblemBrush") as Brush, Colors.Red);
             const double warnFrom = 10.0 / Steps, critFrom = 12.0 / Steps;
             double plainEnd = Math.Min(lit / Steps, warnFrom);
-            Color At(double x) => x >= critFrom ? crit : x >= warnFrom ? warn : DataInk.At(data, tip, plainEnd > 0.001 ? x / plainEnd : 0);
+            Color At(double x) => x >= critFrom ? crit : x >= warnFrom ? warn : DataInk.At(data, tipColor, plainEnd > 0.001 ? x / plainEnd : 0);
             GaugeArc.Draw(dc, this, cx, cy, R, lit / Steps, At, start: 180, sweep: 180, index: false,
                           zones: new[] { (warnFrom, critFrom, warn), (critFrom, 1.0, crit) });
 
