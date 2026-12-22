@@ -123,7 +123,7 @@ namespace SMDWin.Views.Net
 
             var detailStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             detailStack.Children.Add(new TextBlock { Text = target, FontSize = Ui.FontS,
-                Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Opacity = 0.7 });
+                Foreground = NetWindowHelper.Res("TextSecondaryBrush") });
             row.StatusDetail = new TextBlock { FontSize = Ui.FontS, TextWrapping = TextWrapping.Wrap,
                 Foreground = NetWindowHelper.Res("TextSecondaryBrush") };
             detailStack.Children.Add(row.StatusDetail);

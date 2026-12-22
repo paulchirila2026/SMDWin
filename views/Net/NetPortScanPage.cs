@@ -302,6 +302,7 @@ namespace SMDWin.Views.Net
 
         private void ScanStop_Click(object s, RoutedEventArgs e)
         {
+            if (!_btnStop.IsEnabled) return;   // the scan is over: "Stopping…" stayed under a finished result
             _cts?.Cancel(); _txtStatus.Text = LanguageService.S("Smart", "Stopping");
         }
     }

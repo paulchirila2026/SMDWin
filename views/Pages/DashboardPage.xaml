@@ -1927,7 +1927,7 @@
                     <Border Style="{StaticResource CompFootCellFirst}">
                       <StackPanel>
                         <TextBlock Text="License" Style="{StaticResource CompFootKey}"/>
-                        <TextBlock Text="{Binding Text, ElementName=TxtDashLicenseV}" Foreground="{Binding Foreground, ElementName=TxtDashLicenseV}" Style="{StaticResource CompFootVal}"/>
+                        <TextBlock ToolTip="{Binding ToolTip, ElementName=TxtDashLicenseV}" Text="{Binding Text, ElementName=TxtDashLicenseV}" Foreground="{Binding Foreground, ElementName=TxtDashLicenseV}" Style="{StaticResource CompFootVal}"/>
                       </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CompFootCell}">

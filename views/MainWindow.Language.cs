@@ -517,7 +517,7 @@ namespace SMDWin.Views
             // ── Shutdown ──────────────────────────────────────────────────────────
             T(TxtShutdownTitle,"Tools","Instrumente");
             T(TxtToolsSubtitle,"Repair, clean up and one-off tasks", "Reparare, curățare și sarcini ocazionale");
-            IconB(BtnStartShutdown,"Start Timer","Pornește Timer");
+            IconB(BtnStartShutdown,"Start Timer","Pornește");
             IconB(BtnCancelShutdown, "Cancel","Anulează");
             if (TxtShutdownStatus != null && _shutdownTimer?.IsEnabled != true)
                 TxtShutdownStatus.Text = _LS("Tools", "TimerInactive");

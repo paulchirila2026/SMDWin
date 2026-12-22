@@ -3447,7 +3447,7 @@
                 </ui:Button>
               </DockPanel>
               <Grid Margin="0,0,0,12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="170"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="Auto" MinWidth="170"/></Grid.ColumnDefinitions>
                 <Grid>
                   <ItemsControl x:Name="ListBootHistory"/>
                   <TextBlock x:Name="TxtBootTimeEmpty" Text="Loading boot history…" Style="{StaticResource CompSub}" TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -3466,8 +3466,8 @@
                     <TextBlock x:Name="TxtBootSlowest" Text="—" Style="{StaticResource CompFootVal}"/>
                   </StackPanel>
                   <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,14,0">
                       <TextBlock x:Name="TxtLabelBootMainPath" Text="Windows part" Style="{StaticResource CompFootKey}"
                                  ToolTip="Kernel, drivers and boot-critical services. Firmware/POST time before Windows starts is not included — Windows cannot measure it."/>
                       <TextBlock x:Name="TxtBootMainPath" Text="—" Style="{StaticResource CompFootVal}"/>
@@ -3587,7 +3587,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                       </DataGridTemplateColumn>
                       <!-- what Windows itself measured as slowing the start (Diagnostics-Performance), not an estimate -->
-                      <DataGridTextColumn Header="Measured delay" Binding="{Binding MeasuredDelayText}" SortMemberPath="MeasuredDelayMs" Width="120">
+                      <DataGridTextColumn Header="Measured delay" Binding="{Binding MeasuredDelayText}" SortMemberPath="MeasuredDelayMs" Width="138">
                         <DataGridTextColumn.ElementStyle>
                           <Style TargetType="TextBlock">
                             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -3805,7 +3805,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                       <TextBlock x:Name="TxtOptimizeCardTitle" Text="Optimize" FontWeight="SemiBold" FontSize="{StaticResource FontSizeM}" TextWrapping="Wrap"/>
                       <TextBlock x:Name="TxtOptimizeCardDesc" Text="Telemetry, visual effects and background services" Style="{StaticResource CompSub}" TextWrapping="Wrap"/>
-                      <TextBlock x:Name="TxtOptimizeCardTweaks" Text="12 tweaks, each selectable and reversible" Style="{StaticResource CompSub}" Opacity="0.8"/>
+                      <TextBlock x:Name="TxtOptimizeCardTweaks" Text="12 tweaks, each selectable and reversible" Style="{StaticResource CompSub}" TextWrapping="Wrap"/>
                       <TextBlock x:Name="TxtPerformanceTitle" Text="Performance" Visibility="Collapsed"/>
                     </StackPanel>
                     <Border Grid.Column="2" VerticalAlignment="Center"><ui:Button x:Name="BtnOptimizePerf" Appearance="Secondary" Click="OptimizePerformance_Click" ToolTip="Opens the optimization dialog — choose which tweaks to apply" Padding="12,5"><TextBlock Text="Optimize…"/></ui:Button></Border>

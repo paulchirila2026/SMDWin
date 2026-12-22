@@ -688,7 +688,7 @@ namespace SMDWin.Views.Net
                 Foreground = Res("TextPrimaryBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
             if (!string.IsNullOrEmpty(description))
                 titleStack.Children.Add(new TextBlock { Text = description, FontSize = Ui.FontS, Foreground = Res("TextSecondaryBrush"),
-                    Margin = new Thickness(0, 2, 0, 0), Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis });
+                    Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(titleStack, 0); hdr.Children.Add(titleStack);
             actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Right, Tag = "ActionPanel" };

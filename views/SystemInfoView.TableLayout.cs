@@ -591,15 +591,18 @@ namespace SMDWin.Views
             if (slots.Count > 0)
             {
                 var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-                foreach (var m in slots)
+                // soldered memory reports each chip (8 × 2 GB on Lunar Lake): eight blocks did not fit and the sixth was cut in half
+                bool manyEqual = slots.Count > 4 && slots.All(m => !m.IsEmpty && m.CapacityBytes == slots[0].CapacityBytes);
+                foreach (var m in manyEqual ? slots.Take(1) : slots)
                 {
-                    var g = new Grid { Width = 52, Height = 22, Margin = new Thickness(0, 0, 6, 0) };
+                    var g = new Grid { Width = manyEqual ? 84 : 52, Height = 22, Margin = new Thickness(0, 0, 6, 0) };
                     if (!m.IsEmpty)
                     {
                         var fill = new Border { CornerRadius = new CornerRadius(4) };
                         fill.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
                         g.Children.Add(fill);
                         string cap = m.CapacityBytes > 0 ? $"{m.CapacityBytes / 1_073_741_824.0:0.#} GB" : m.Capacity;
+                        if (manyEqual) cap = $"{slots.Count} × {cap}";
                         // the text inside the coloured block (its parent's background is the block itself — the contrast check read
                         // the card behind it: "white on white")
                         fill.Child = new TextBlock { Text = cap, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Foreground = System.Windows.Media.Brushes.White,
@@ -1166,9 +1169,14 @@ namespace SMDWin.Views
             labels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             labels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             string Month(DateTime d) => d.ToString("MMM yyyy", LanguageService.UiCulture).Replace(".", "");
-            var a = HeroText(Capitalized(string.Format(SI("CellInstalled", "installed {0}"), Month(start))), Ui.FontXS, "TextSecondaryBrush");
+            // 22.12: "Instalat dec 2026Actualizat dec 2026" ran into each other. The same month is said once; in the same year
+            // the year stands only at the first label.
+            bool sameMonth = start.Year == update.Year && start.Month == update.Month;
+            string updMonth = start.Year == update.Year ? update.ToString("MMM", LanguageService.UiCulture).Replace(".", "") : Month(update);
+            var a = HeroText(sameMonth ? MainWindow.PT("Installed and updated in {0}", Month(update)) : Capitalized(string.Format(SI("CellInstalled", "installed {0}"), Month(start))), Ui.FontXS, "TextSecondaryBrush");
+            if (sameMonth) Grid.SetColumnSpan(a, 2);
             a.TextTrimming = TextTrimming.CharacterEllipsis;
-            var b2 = HeroText(Capitalized(string.Format(SI("CellUpdated", "updated {0}"), Month(update))), Ui.FontXS, stale ? "StatusCheckBrush" : "TextSecondaryBrush", semibold: stale);
+            var b2 = HeroText(sameMonth ? "" : Capitalized(string.Format(SI("CellUpdated", "updated {0}"), updMonth)), Ui.FontXS, stale ? "StatusCheckBrush" : "TextSecondaryBrush", semibold: stale);
             b2.TextTrimming = TextTrimming.CharacterEllipsis;
             b2.HorizontalAlignment = WpfHAlign.Right; Grid.SetColumn(b2, 1);
             labels.Children.Add(a); labels.Children.Add(b2);

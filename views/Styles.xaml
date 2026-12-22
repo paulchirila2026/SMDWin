@@ -2224,10 +2224,11 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <!-- the same field as the search boxes (b204: the grey fill with a dark edge looked like a switched-off field) -->
   <Style x:Key="VanillaTextBoxStyle" TargetType="TextBox">
-    <Setter Property="Background"      Value="{DynamicResource SegTrackBrush}"/>
+    <Setter Property="Background"      Value="{DynamicResource ControlFillBrush}"/>
     <Setter Property="Foreground"      Value="{DynamicResource TextPrimaryBrush}"/>
-    <Setter Property="BorderBrush"     Value="{DynamicResource InputBorderBrush}"/>
+    <Setter Property="BorderBrush"     Value="{DynamicResource ControlStrokeBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Padding"         Value="8,6"/>
     <Setter Property="CaretBrush"      Value="{DynamicResource AccentBrush}"/>
@@ -2243,7 +2244,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource TextSecondaryBrush}"/>
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
             </Trigger>
             <Trigger Property="IsFocused" Value="True">
               <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>

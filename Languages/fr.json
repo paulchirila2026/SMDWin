@@ -1802,6 +1802,12 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "digital": "numérique",
+    "gpu_core": "cœur GPU",
+    "another_drive": "autre lecteur",
+    "installed_and_updated_in_0": "Installé et mis à jour en {0}",
+    "network_drive": "lecteur réseau",
+    "usb_card": "USB / carte",
     "smd_win_manual": "Manuel SMD Win",
     "one_program_slows_the_start_noticeably": "Un programme ralentit nettement le démarrage",
     "0_newest_from_today": "{0} — le plus récent d'aujourd'hui",
@@ -2135,7 +2141,7 @@
     "extracting_bundled_pawnio_installer": "Extraction de l'installateur PawnIO…",
     "checking_internet_connection": "Vérification de la connexion Internet…",
     "no_internet_connection_detected_and_no_bundled_installer_was": "Pas de connexion Internet et aucun installateur inclus. Se connecter à Internet puis réessayer.",
-    "downloading_pawnio_installer_0": "Téléchargement de PawnIO… 0%",
+    "downloading_pawnio_installer_0": "Téléchargement de PawnIO… {0}%",
     "downloading_pawnio_installer_0_f1_mb": "Téléchargement de PawnIO… {0:F1} Mo",
     "download_timed_out_after_3_minutes_the_network_may_be_slow_t": "Délai de 3 minutes dépassé — le réseau est peut-être lent. Réessayer ou vérifier la connexion.",
     "download_failed_0": "Téléchargement échoué — {0}",

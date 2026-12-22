@@ -86,7 +86,10 @@ namespace SMDWin.Views
             int virtualCount = rest.Count(IsVirtualDevice);
             var others = _driversHideVirtual ? rest.Where(d => !IsVirtualDevice(d)).ToList() : rest;
 
-            if (problems.Count > 0)
+            // in the full list the problems already stand in the card above, with the same search buttons: the same five devices were
+            // shown twice, one under the other. Under the "Problems" / "Missing" filters they are the list itself.
+            bool shownAbove = problems.Count < filtered.Count && DriversAttentionList != null && DriversAttentionList.Children.Count > 0;
+            if (problems.Count > 0 && !shownAbove)
             {
                 var card = SectionCard(PT("Needs attention"), problems.Count > 1 ? PT("Search all {0} online", problems.Count) : null,
                                        () => { foreach (var p in problems) SearchDriverOnline(p); });

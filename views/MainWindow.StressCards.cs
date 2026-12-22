@@ -267,19 +267,19 @@ namespace SMDWin.Views
                 StSetText("TxtStGpuTempHead", gt.HasValue ? $"{TempUnit.Fmt(gt, 0, true)}" : "—");
                 StSetText("TxtStGpuLoadHead", gl.HasValue ? $"{gl:F0}%" : "—");
                 StSetText("TxtStGpuClockHead", gf.HasValue ? $"{gf / 1000f:F2} GHz" : "—");
-                StSetText("TxtStGpuDialSub", snap.GpuTempIsCpu ? PT("≈ processor") : "core");
+                StSetText("TxtStGpuDialSub", snap.GpuTempIsCpu ? PT("≈ processor") : PT("GPU core"));
                 if (snap.GpuTempIsCpu) StSetText("TxtStGpuTempNote", PT("≈ the processor (integrated, no sensor of its own)"));
                 else if (FindName("StGpuChartTemp") is MiniLineChart gtc && double.IsFinite(gtc.Peak)) StSetText("TxtStGpuTempNote", $"{HighestWord()} {TempUnit.Fmt(gtc.Peak, 0, true)}{ChartWindowLabel()}");
                 if (FindName("StGpuChartLoad") is MiniLineChart glc && double.IsFinite(glc.Peak)) StSetText("TxtStGpuLoadNote", $"{HighestWord()} {glc.Peak:F0}%{ChartWindowLabel()}");
                 if (FindName("StGpuChartClock") is MiniLineChart gcc && double.IsFinite(gcc.Peak)) StSetText("TxtStGpuClockNote", $"{HighestWord()} {gcc.Peak:F2} GHz{ChartWindowLabel()}");
-                else if (!gf.HasValue) StSetText("TxtStGpuClockNote", "Not reported by this GPU");   // e.g. Intel integrated graphics
+                else if (!gf.HasValue) StSetText("TxtStGpuClockNote", "");   // e.g. Intel integrated graphics: the empty chart says it (it stood twice)
                 // a chart with no data says so, instead of "Collecting data…" forever
                 if (FindName("StGpuChartClock") is MiniLineChart gccE)
                 {
                     string? empty = gf.HasValue ? null : PT("Not reported by this GPU");
                     if (gccE.EmptyText != empty) { gccE.EmptyText = empty; gccE.InvalidateVisual(); }
                 }
-                if (!gl.HasValue) StSetText("TxtStGpuLoadNote", "Not reported by this GPU");
+                if (!gl.HasValue) StSetText("TxtStGpuLoadNote", PT("Not reported by this GPU"));
                 StSetText("TxtStGpuVram", snap.GpuMemUsedMB is float vr && vr > 0 ? $"{vr:F0} MB" : "—");
                 // integrated graphics have no memory of their own: "shared" instead of an empty "—" (Intel UHD)
                 StSetText("TxtStGpuMemClk", snap.GpuMemFreqMHz is float mc && mc > 0 ? $"{mc:F0} MHz"

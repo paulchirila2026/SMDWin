@@ -1193,6 +1193,9 @@ namespace SMDWin.Services
                     r.Manufacturer = DecodeHexIfPrintableAscii(r.Manufacturer);
                     r.PartNumber   = DecodeHexIfPrintableAscii(r.PartNumber);
                     r.Manufacturer = DecodeJedecManufacturerId(r.Manufacturer);
+                    // "A1_Manufacturer0", "Array1_PartNumber0": the maker of the PC left the BIOS template unfilled
+                    if (IsBiosTemplate(r.Manufacturer)) r.Manufacturer = "—";
+                    if (IsBiosTemplate(r.PartNumber)) r.PartNumber = "—";
                 }
 
                 var slotGroups = results.Where(r => !r.IsEmpty).GroupBy(r => r.SlotLabel);
@@ -1937,6 +1940,16 @@ namespace SMDWin.Services
                 return ((int)num.DeviceNumber, (int)num.PartitionNumber);
             }
             catch (Exception ex) { AppLogger.Debug($"DiskNumberOfDrive({driveLetter}): {ex.Message}"); return null; }
+        }
+
+        /// <summary>A field name instead of a value, as unfilled BIOS tables give it ("A1_Manufacturer0", "Array1_PartNumber0",
+        /// "Manufacturer00", "PartNum1", "[Empty]", "Undefined", "Unknown").</summary>
+        internal static bool IsBiosTemplate(string? v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return false;
+            return System.Text.RegularExpressions.Regex.IsMatch(v.Trim(),
+                @"^(?:(?:Array\d+|A\d+|Bank\d+|Dimm\d+)_)?(?:Manufacturer|PartNum(?:ber)?|SerNum|SerialNumber|AssetTag(?:Num)?)_?\d*$|^\[?(?:Empty|Undefined|Unknown|Not Specified|No DIMM|None)\]?$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
         private static Dictionary<string, List<PartitionEntry>> BuildPartitionMapFallback()

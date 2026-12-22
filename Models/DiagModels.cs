@@ -939,10 +939,10 @@ namespace SMDWin.Models
         public System.Windows.Media.Brush? IoHeat  => Heat(DiskTotalKBs / 5000.0);
         public System.Windows.Media.Brush? NetHeat => Heat(NetTotalKBs / 2000.0);
         public System.Windows.Media.Brush? GpuHeat => Heat(GpuPct / 20.0);
-        public double CpuDim => CpuPct > 0.05f ? 1 : 0.45;
-        public double IoDim  => DiskTotalKBs >= 0.5f ? 1 : 0.45;
-        public double NetDim => NetTotalKBs >= 0.5f ? 1 : 0.45;
-        public double GpuDim => GpuPct > 0.05f ? 1 : 0.45;
+        public double CpuDim => CpuPct > 0.05f ? 1 : 0.6;
+        public double IoDim  => DiskTotalKBs >= 0.5f ? 1 : 0.6;
+        public double NetDim => NetTotalKBs >= 0.5f ? 1 : 0.6;
+        public double GpuDim => GpuPct > 0.05f ? 1 : 0.6;
         public string GpuCell => GpuPct > 0.05f ? $"{GpuPct:F1}%" : "0%";
         public double CpuBarW      => Math.Max(CpuPct > 0.05f ? 2 : 0, Math.Min(56, CpuPct / 25.0 * 56.0));
         public System.Windows.Media.Brush? CpuBarBrush =>

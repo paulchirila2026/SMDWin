@@ -26,7 +26,21 @@ namespace SMDWin.Views.Net
         private static List<Point[]>? _land;
         private static List<Point[]> Land => _land ??= WorldLand.Rings.Split('|', StringSplitOptions.RemoveEmptyEntries)
             .Select(r => r.Split(' ').Select(p => { var xy = p.Split(','); return new Point(int.Parse(xy[0], CultureInfo.InvariantCulture) / 10.0, int.Parse(xy[1], CultureInfo.InvariantCulture) / 10.0); }).ToArray())
-            .ToList();
+            .Select(Unwrap).ToList();
+
+        /// <summary>Russia and Fiji cross the 180° line: in the data the outline jumps from +180 to −180, and drawn as it is that
+        /// jump was a line across the whole map (the grey stripes over the Arctic, 22.12). Here the longitude goes on past 180.</summary>
+        internal static Point[] Unwrap(Point[] ring)
+        {
+            var r = new Point[ring.Length];
+            double shift = 0;
+            for (int i = 0; i < ring.Length; i++)
+            {
+                if (i > 0) { double d = ring[i].X - ring[i - 1].X; if (d > 180) shift -= 360; else if (d < -180) shift += 360; }
+                r[i] = new Point(ring[i].X + shift, ring[i].Y);
+            }
+            return r;
+        }
 
         private List<MapPoint> _points = new();
         public bool ConnectPoints { get; set; } = true;
@@ -75,9 +89,14 @@ namespace SMDWin.Views.Net
                 {
                     // rings far outside the view are skipped (cheap test on the first point and the bounds of the ring)
                     double rMinLon = ring.Min(p => p.X), rMaxLon = ring.Max(p => p.X), rMinLat = ring.Min(p => p.Y), rMaxLat = ring.Max(p => p.Y);
-                    if (rMaxLon < minLon - 5 || rMinLon > maxLon + 5 || rMaxLat < minLat - 5 || rMinLat > maxLat + 5) continue;
-                    g.BeginFigure(P(ring[0].X, ring[0].Y), true, true);
-                    g.PolyLineTo(ring.Skip(1).Select(p => P(p.X, p.Y)).ToList(), true, true);
+                    if (rMaxLat < minLat - 5 || rMinLat > maxLat + 5) continue;
+                    // the same land once more, a full turn away, when that copy falls inside the view
+                    foreach (double turn in new[] { 0.0, -360.0, 360.0 })
+                    {
+                        if (rMaxLon + turn < minLon - 5 || rMinLon + turn > maxLon + 5) continue;
+                        g.BeginFigure(P(ring[0].X + turn, ring[0].Y), true, true);
+                        g.PolyLineTo(ring.Skip(1).Select(p => P(p.X + turn, p.Y)).ToList(), true, true);
+                    }
                 }
             }
             geo.Freeze();

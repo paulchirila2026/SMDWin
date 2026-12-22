@@ -144,7 +144,7 @@ namespace SMDWin.Services
                     return false;
                 }
 
-                progress?.Report(LiteralTexts.Translate("Downloading PawnIO installer… 0%"));
+                progress?.Report(LiteralTexts.TranslateF($"Downloading PawnIO installer… {0}%"));
                 try
                 {
                     using var dlCts = SMDWin.Services.SharedHttp.TimeoutCts(TimeSpan.FromSeconds(180));

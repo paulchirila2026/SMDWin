@@ -1802,6 +1802,12 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "digital": "digital",
+    "gpu_core": "GPU-Kern",
+    "another_drive": "anderes Laufwerk",
+    "installed_and_updated_in_0": "Installiert und aktualisiert im {0}",
+    "network_drive": "Netzlaufwerk",
+    "usb_card": "USB / Karte",
     "smd_win_manual": "SMD Win Handbuch",
     "one_program_slows_the_start_noticeably": "Ein Programm verlangsamt den Start spürbar",
     "0_newest_from_today": "{0} — der neueste von heute",
@@ -2135,7 +2141,7 @@
     "extracting_bundled_pawnio_installer": "PawnIO-Installer wird entpackt…",
     "checking_internet_connection": "Internetverbindung wird geprüft…",
     "no_internet_connection_detected_and_no_bundled_installer_was": "Keine Internetverbindung und kein mitgelieferter Installer. Mit dem Internet verbinden und erneut versuchen.",
-    "downloading_pawnio_installer_0": "PawnIO wird geladen… 0%",
+    "downloading_pawnio_installer_0": "PawnIO wird geladen… {0}%",
     "downloading_pawnio_installer_0_f1_mb": "PawnIO wird geladen… {0:F1} MB",
     "download_timed_out_after_3_minutes_the_network_may_be_slow_t": "Zeitüberschreitung nach 3 Minuten — das Netz ist vielleicht langsam. Erneut versuchen oder Verbindung prüfen.",
     "download_failed_0": "Download fehlgeschlagen — {0}",

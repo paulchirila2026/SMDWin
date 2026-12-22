@@ -237,6 +237,7 @@ namespace SMDWin
             }
             catch (Exception ex) { AppLogger.Debug("RegisterClassHandler(Window.Loaded): " + ex.Message); }
 
+            try { SMDWin.Views.TrimmedTextTip.Hook(); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
             try { SMDWin.Services.UiStallLogger.Install(Dispatcher); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
 
             base.OnStartup(e);

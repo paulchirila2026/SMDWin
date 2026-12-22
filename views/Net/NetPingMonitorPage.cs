@@ -417,7 +417,7 @@ namespace SMDWin.Views.Net
                         : MainWindow.PT("No timeouts recorded this session."));
                 _logPanel.Children.Add(new TextBlock
                 {
-                    Text = noTimeoutMsg, FontSize = Ui.FontS, Opacity = 0.6,
+                    Text = noTimeoutMsg, FontSize = Ui.FontS,
                     Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                     TextWrapping = TextWrapping.Wrap,
                 });

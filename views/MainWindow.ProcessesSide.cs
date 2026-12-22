@@ -87,8 +87,22 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"RenderProcSide: {ex.Message}"); }
         }
 
+        private bool _procSideThemed;
+
+        /// <summary>The icon colours are chosen for the current theme (darker on Light); after a change of theme they stayed the
+        /// dark ones on a dark tile, 1.5 : 1 (ST-010).</summary>
+        private void HookProcSideTheme()
+        {
+            if (_procSideThemed) return;
+            _procSideThemed = true;
+            SMDWin.Services.ThemeManager.ThemeChanged += () =>   // [app-lifetime]
+                Dispatcher.BeginInvoke(new Action(() => { if (_procSideShown == null && ProcSideHost != null && ProcSideHost.Children.Count > 0) RenderProcConfig(); }),
+                    System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         private void RenderProcConfig()
         {
+            HookProcSideTheme();
             ProcSideHost.Children.Clear();
             var s = _summary;
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };

@@ -71,6 +71,8 @@ namespace SMDWin.Views.Net
             var hdr = new Grid { Margin = new Thickness(0,0,0,10) };
             hdr.ColumnDefinitions.Add(new ColumnDefinition());
             hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            hdr.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            hdr.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var hdrSp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             hdrSp.Children.Add(new TextBlock { Text = MainWindow.PT("Firewall Rules"), FontSize = Ui.FontXL, FontWeight = FontWeights.Bold,
                 Foreground = NetWindowHelper.Res("TextPrimaryBrush") });
@@ -78,11 +80,13 @@ namespace SMDWin.Views.Net
                 FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,2,0,0) });
             Grid.SetColumn(hdrSp, 0); hdr.Children.Add(hdrSp);
             var hdrRight = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            hdrRight.Children.Add(new TextBlock { Text = "Filter:", VerticalAlignment = VerticalAlignment.Center,
-                Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,0,8,0) });
-            _txtFilter = new TextBox { Style = (Style)System.Windows.Application.Current.Resources["VanillaTextBoxStyle"], Width = 180, Margin = new Thickness(0,0,10,0), ToolTip = MainWindow.PT("Filter by name, direction, action…") };
+            // the filter and its choices on their own line: next to the title they left 170 px for it on small screens
+            // ("Windows Defender Firewall — trafic c")
+            var hdrFilter = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
+            _txtFilter = new TextBox { Style = (Style)System.Windows.Application.Current.Resources["VanillaTextBoxStyle"], Width = 240, Margin = new Thickness(0,0,10,0), ToolTip = MainWindow.PT("Filter by name, direction, action…") };
             _txtFilter.TextChanged += (_, _) => ApplyFilter();
-            hdrRight.Children.Add(_txtFilter);
+            hdrFilter.Children.Add(_txtFilter);
+            SearchFieldKit.Wrap(_txtFilter);
             var seg = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
             var segBtns = new List<Wpf.Ui.Controls.Button>();
             string[] segNames = { MainWindow.PT("All"), MainWindow.PT("Allowed"), MainWindow.PT("Blocked"), MainWindow.PT("Only active") };
@@ -94,7 +98,7 @@ namespace SMDWin.Views.Net
                 segBtns.Add(b); seg.Children.Add(b);
             }
             MainWindow.SetTabButtonActive(segBtns[0], true);
-            hdrRight.Children.Add(seg);
+            hdrFilter.Children.Add(seg);
             // exact duplicates (same name, program, direction, action, protocol, ports, profile): one copy of each stays
             _btnDupes = NetWindowHelper.SecondaryButton(MainWindow.PT("Delete duplicates"), MainWindow.PT("Removes the identical copies of a rule; one copy of each rule stays."));
             _btnDupes.Visibility = Visibility.Collapsed;
@@ -110,6 +114,7 @@ namespace SMDWin.Views.Net
             hdrRight.Children.Add(_btnLoad);
             NetWindowHelper.AddCloseButton(this, hdrRight);
             Grid.SetColumn(hdrRight, 1); hdr.Children.Add(hdrRight);
+            Grid.SetRow(hdrFilter, 1); Grid.SetColumnSpan(hdrFilter, 2); hdr.Children.Add(hdrFilter);
             Grid.SetRow(hdr, 0); root.Children.Add(hdr);
             NetWindowHelper.MakeDraggable(hdr, this);
 

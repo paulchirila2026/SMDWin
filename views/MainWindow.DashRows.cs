@@ -631,8 +631,8 @@ namespace SMDWin.Views
         /// <summary>The licence kind in words ("Volume" alone read like a sound setting).</summary>
         private static string LicenseTypeText(string type) => type switch
         {
-            "Volume" => PT("volume licence"), "OEM" => PT("OEM licence"), "Retail" => PT("retail licence"),
-            "Digital" => PT("digital licence"), _ => type,
+            "Volume" => "Volume", "OEM" => "OEM", "Retail" => "Retail",
+            "Digital" => PT("digital"), _ => type,
         };
 
         private static readonly string _selfProcessName = System.Diagnostics.Process.GetCurrentProcess().ProcessName;

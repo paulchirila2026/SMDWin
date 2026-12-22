@@ -330,7 +330,7 @@ namespace SMDWin.Views.Net
             (_, _liveSpeed)    = MakeStatCard(SMDWin.Views.MainWindow.PT("Link Speed"));
             (_, _livePing)     = MakeStatCard(SMDWin.Views.MainWindow.PT("Latency (8.8.8.8)"));
             (_, _liveSecurity) = MakeStatCard(SMDWin.Views.MainWindow.PT("Security"));
-            _liveAdapter = new TextBlock { Text = "", FontSize = Ui.FontXS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Opacity = 0.7 };
+            _liveAdapter = new TextBlock { Text = "", FontSize = Ui.FontXS, Foreground = NetWindowHelper.Res("TextSecondaryBrush") };
 
             // the drawn router, with the connection's signal bars, next to the status cards
             var header = new Grid();

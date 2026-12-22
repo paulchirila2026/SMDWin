@@ -72,7 +72,7 @@ namespace SMDWin.Views.Net
             titleStack.Children.Add(new TextBlock { Text = LanguageService.S("NetTools", "LanScannerTitle"), FontSize = Ui.FontXL, FontWeight = FontWeights.Bold,
                 Foreground = NetWindowHelper.Res("TextPrimaryBrush") });
             titleStack.Children.Add(new TextBlock { Text = LanguageService.S("NetTools", "LanScannerSubtitle"),
-                FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,2,0,0), Opacity = 0.7 });
+                FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,2,0,0) });
             Grid.SetColumn(titleStack, 0); hdrLan.Children.Add(titleStack);
             var lanActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Tag = "ActionPanel" };
             _btnScan = NetWindowHelper.PrimaryButton("▶ Scan", MainWindow.PT("Scan your local network for active devices"));

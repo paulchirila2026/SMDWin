@@ -105,7 +105,16 @@ namespace SMDWin.Views
         }
 
         private static string WhereFrom(DeviceManagerEntry d)
-            => string.IsNullOrWhiteSpace(d.DeviceClass) ? "" : $" · {d.DeviceClass}";
+            => (string.IsNullOrWhiteSpace(d.DeviceClass) || d.DeviceClass == "Other" ? "" : $" · {d.DeviceClass}") + ShortId(d.HardwareId);
+
+        /// <summary>" · PCI\\VEN_8086&DEV_0F18": what tells three "Unknown Device" rows apart.</summary>
+        private static string ShortId(string? id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return "";
+            int cut = id.IndexOf("&SUBSYS", StringComparison.OrdinalIgnoreCase);
+            if (cut < 0) cut = id.IndexOf("&REV", StringComparison.OrdinalIgnoreCase);
+            return " · " + (cut > 0 ? id[..cut] : id);
+        }
 
         private FrameworkElement AttentionRow(DeviceManagerEntry d, string brushKey, string why, bool searchAction)
         {

@@ -426,9 +426,7 @@ namespace SMDWin.Views
             var title = Txt(P(cat.Title), "TextPrimaryBrush", Ui.FontM, FontWeights.SemiBold);
             title.TextTrimming = TextTrimming.None; title.TextWrapping = TextWrapping.Wrap;
             tl.Children.Add(title);
-            cc.Mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VAlign.Top, Visibility = Visibility.Collapsed };
-            Grid.SetColumn(cc.Mark, 1);
-            tl.Children.Add(cc.Mark);
+            cc.Mark = new StatusMark { Width = 13, Height = 13, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VAlign.Center, Visibility = Visibility.Collapsed };
             mid.Children.Add(tl);
             cc.Headline = Txt(P("Waiting…"), "TextSecondaryBrush", Ui.FontS);
             cc.Headline.TextTrimming = TextTrimming.None; cc.Headline.TextWrapping = TextWrapping.Wrap;
@@ -443,7 +441,10 @@ namespace SMDWin.Views
             cc.Value = Txt("…", "TextPrimaryBrush", Ui.FontL, FontWeights.SemiBold);
             cc.Value.HorizontalAlignment = HAlign.Right;
             cc.Value.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
-            right.Children.Add(cc.Value);
+            // the mark next to the figure, at the right edge of the card: after the title it stood at a different place on every card
+            var figure = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HAlign.Right };
+            figure.Children.Add(cc.Mark); figure.Children.Add(cc.Value);
+            right.Children.Add(figure);
             var page = Txt(P(cat.PageLabel) + " →", "AccentTextBrush", Ui.FontXS);
             page.HorizontalAlignment = HAlign.Right;
             right.Children.Add(page);
@@ -739,7 +740,8 @@ namespace SMDWin.Views
                 var block = new Border { Height = 6, CornerRadius = new CornerRadius(3), Opacity = st is "none" or "busy" ? 0.35 : 1 };
                 block.SetResourceReference(Border.BackgroundProperty, st == "busy" ? "BorderBrush2" : StateBrush(st));
                 cell.Children.Add(block);
-                var cap = Txt(P(c.Cat.Title), "TextSecondaryBrush", Ui.FontXS);
+                // the short names: under a strip of five the long ones were cut ("Actualizări și rec…")
+                var cap = Txt(P(c.Cat.Title switch { "Updates and recovery" => "Updates", "Event log" => "Events", var t => t }), "TextSecondaryBrush", Ui.FontXS);
                 cap.Margin = new Thickness(0, 3, 0, 0);
                 cell.Children.Add(cap);
                 half.Strip.Children.Add(cell);

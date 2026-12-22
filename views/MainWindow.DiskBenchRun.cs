@@ -104,7 +104,8 @@ namespace SMDWin.Views
             {
                 string l = di.Letter;
                 if (l == "" || covered.Contains(l)) continue;
-                CbBenchDrive.Items.Add($"{l}  ({di.Type} drive)");
+                if (di.Type == System.IO.DriveType.CDRom) continue;   // nothing can be written there (22.12: "F: (CDRom drive)" was offered)
+                CbBenchDrive.Items.Add($"{l}  ({(di.Type == System.IO.DriveType.Network ? PT("network drive") : di.Type == System.IO.DriveType.Removable ? PT("USB / card") : PT("another drive"))})");
                 _benchDrives.Add((l, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { l }));
             }
 

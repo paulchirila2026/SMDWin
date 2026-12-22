@@ -40,6 +40,7 @@ namespace SMDWin.Views.Net
         private Button      _btnStop   = null!;
         private TextBlock   _txtPhase  = null!;
         private Border?     _startCard;
+        private UIElement[] _chartParts = Array.Empty<UIElement>();
         private TextBlock   _txtPing   = null!;
         private TextBlock   _txtJitter = null!;
         private TextBlock   _txtServer = null!;
@@ -225,6 +226,9 @@ namespace SMDWin.Views.Net
             _startCard.Margin = new Thickness(4);
             Grid.SetRow(_startCard, 0); Grid.SetRowSpan(_startCard, 3); chartBody.Children.Add(_startCard);
             Grid.SetRow(figures, 2); chartBody.Children.Add(figures);
+            // the empty chart and its dashes showed from behind the start card
+            _chartParts = new UIElement[] { legend, chartHost, figures };
+            foreach (var part in _chartParts) part.Visibility = Visibility.Hidden;
             var chartCard = NetWindowHelper.CardWithHead(SMDWin.Views.MainWindow.PT("Speed over time"), SMDWin.Views.MainWindow.PT("Live while the test runs"), chartBody, "M3 12h4l3-8 4 16 3-8h4");
             Grid.SetColumn(chartCard, 0); lower.Children.Add(chartCard);
 
@@ -246,7 +250,7 @@ namespace SMDWin.Views.Net
             // Phase label
             _txtPhase = new TextBlock { Text = MainWindow.PT("Press Start Test to begin"), FontSize = Ui.FontS,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Opacity = 0.7 };
+                Foreground = NetWindowHelper.Res("TextSecondaryBrush") };
             Grid.SetRow(_txtPhase, 5); root.Children.Add(_txtPhase);
 
             // short screens (1366 × 768): smaller dials, so the chart under them keeps its axis and "Mbps" inside the card
@@ -301,6 +305,7 @@ namespace SMDWin.Views.Net
             _btnRun.IsEnabled  = false;
             _btnStop.IsEnabled = true;
             if (_startCard != null) _startCard.Visibility = Visibility.Collapsed;
+            foreach (var part in _chartParts) part.Visibility = Visibility.Visible;
             _samples.Clear(); _testClock.Restart(); _phaseNow = 1;
             _peakDl.Text = _avgDl.Text = _peakUl.Text = _avgUl.Text = _dataUsed.Text = "—";
             DrawSpeedChart();
@@ -511,7 +516,7 @@ namespace SMDWin.Views.Net
                 Canvas.SetLeft(label, 4); Canvas.SetTop(label, y - 8);
                 _chartCanvas.Children.Add(label);
             }
-            var unit = new TextBlock { Text = "Mbps", FontSize = 9, Opacity = 0.6 };
+            var unit = new TextBlock { Text = "Mbps", FontSize = 9 };
             unit.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             Canvas.SetLeft(unit, 4); Canvas.SetTop(unit, h - pB + 4);
             _chartCanvas.Children.Add(unit);
@@ -599,7 +604,7 @@ namespace SMDWin.Views.Net
                 HorizontalAlignment = HorizontalAlignment.Center };
             sp.Children.Add(valTb);
             if (!string.IsNullOrEmpty(unit))
-                sp.Children.Add(new TextBlock { Text = unit, FontSize = 9, Opacity = 0.75,
+                sp.Children.Add(new TextBlock { Text = unit, FontSize = 9,
                     Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                     HorizontalAlignment = HorizontalAlignment.Center });
             parent.Children.Add(sp);

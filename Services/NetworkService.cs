@@ -500,7 +500,8 @@ namespace SMDWin.Services
                     var trimmed = line.Trim();
                     if (trimmed.Contains("<00>") && trimmed.Contains("UNIQUE"))
                     {
-                        string name = trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)[0];
+                        // a name of exactly 15 characters is glued to the code: "MACBOOKPRO-CA25<00>"
+                        string name = trimmed[..trimmed.IndexOf("<00>", StringComparison.Ordinal)].Trim();
                         if (!string.IsNullOrWhiteSpace(name) && name.Length > 1) return name;
                     }
                 }

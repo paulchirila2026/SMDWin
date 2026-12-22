@@ -1610,6 +1610,12 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "digital": "digital",
+    "gpu_core": "GPU core",
+    "another_drive": "another drive",
+    "installed_and_updated_in_0": "Installed and updated in {0}",
+    "network_drive": "network drive",
+    "usb_card": "USB / card",
     "smd_win_manual": "SMD Win manual",
     "one_program_slows_the_start_noticeably": "One program slows the start noticeably",
     "0_newest_from_today": "{0} — newest from today",
@@ -1943,7 +1949,7 @@
     "extracting_bundled_pawnio_installer": "Extracting bundled PawnIO installer…",
     "checking_internet_connection": "Checking internet connection…",
     "no_internet_connection_detected_and_no_bundled_installer_was": "No internet connection detected, and no bundled installer was found. Connect to the internet and try again.",
-    "downloading_pawnio_installer_0": "Downloading PawnIO installer… 0%",
+    "downloading_pawnio_installer_0": "Downloading PawnIO installer… {0}%",
     "downloading_pawnio_installer_0_f1_mb": "Downloading PawnIO installer… {0:F1} MB",
     "download_timed_out_after_3_minutes_the_network_may_be_slow_t": "Download timed out after 3 minutes — the network may be slow. Try again, or check your connection.",
     "download_failed_0": "Download failed — {0}",
