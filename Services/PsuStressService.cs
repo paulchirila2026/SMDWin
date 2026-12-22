@@ -65,6 +65,7 @@ namespace SMDWin.Services
                             AppLogger.Warning($"PsuStress.RamThread: {mismatches} RAM mismatches detected in a single pass. Session total: {_integrityErrorCount}.");
                         }
                         GC.KeepAlive(sum);
+                        if (!ct.IsCancellationRequested) BlackBox.RamAlive();
                     }
                 }
                 catch (ThreadInterruptedException) { }
@@ -145,6 +146,7 @@ namespace SMDWin.Services
                 {
                     long offset = rnd.NextInt64(blocks) * ReadBlock;
                     RandomAccess.Read(readHandle, span, offset);
+                    if (!ct.IsCancellationRequested) BlackBox.DiskAlive();
 
                     // one 4 MB write every ~64 reads, only while the session cap has not been reached
                     if (++iter % 64 == 0 && writtenBytes < MaxSessionWriteMB * 1024 * 1024)
@@ -221,6 +223,7 @@ namespace SMDWin.Services
                 try { ramThread?.Join(3000); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                 try { diskThread?.Join(3000); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                 try { cts?.Dispose(); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+                if (!IsRunning) BlackBox.RamDiskResting();
                 if (!IsRunning) StatusText = "Stopped";   // does not overwrite a run started in the meantime
             });
         }

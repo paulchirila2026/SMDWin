@@ -15,6 +15,7 @@ namespace SMDWin.Views
         {
             await ShowBetaNoticeOnceAsync();
             await ShowSensorSafeNoticeAsync();
+            await ShowInterruptedTestAsync();
         }
 
         private async Task ShowSensorSafeNoticeAsync()

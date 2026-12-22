@@ -723,6 +723,7 @@ namespace SMDWin.Services
 
             SensorValidation.Sanitize(snap);
             snap.CapturedUtc = DateTime.UtcNow;
+            BlackBox.LastSensors = snap;
             return snap;
         }
 

@@ -328,6 +328,7 @@ namespace SMDWin.Views
                 GpuStressBannerPanel.Visibility = gpuOn ? Visibility.Visible : Visibility.Collapsed;
 
             UpdateStressPlanUi();   // the test bar (Start / Stop, locked choices)
+            SyncBlackBox();
         }
 
         private System.Windows.Threading.DispatcherTimer? _gpuStressTimer;

@@ -40,6 +40,8 @@ namespace SMDWin.Services
                 return n;
             }
         }
+        /// <summary>When any worker last finished a block (Environment.TickCount64); 0 = no test runs.</summary>
+        public static long NewestBeat { get { long m = 0; foreach (long t in _lastBeatTick) if (t > m) m = t; return m; } }
         private static float[]? _fmaGolden;
         private static byte[]?  _shaGoldenData, _shaGolden;
 

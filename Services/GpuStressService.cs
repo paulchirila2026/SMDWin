@@ -138,6 +138,7 @@ namespace SMDWin.Services
                 DispatchHz  = 0;
             }
             ReleasePriorityOnce(run);
+            BlackBox.GpuResting();
             var t = run.Thread;
             if (t != null)
                 System.Threading.Tasks.Task.Run(() =>
@@ -556,7 +557,7 @@ namespace SMDWin.Services
                                 if (paceSw.ElapsedMilliseconds > 5000) break;
                                 if (paceSw.ElapsedMilliseconds < 4) Thread.Yield(); else Thread.Sleep(1);
                             }
-                            if (finished) { CompletedFrames++; LastProgressUtc = DateTime.UtcNow; }
+                            if (finished) { CompletedFrames++; LastProgressUtc = DateTime.UtcNow; BlackBox.GpuAlive(); }
                         }
                     }
 
