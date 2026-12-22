@@ -25,16 +25,13 @@ namespace SMDWin.Views
                 catch (Exception ex) { AppLogger.Debug($"SplashWindow theme apply: {ex.Message}"); }
             }
 
-            // The DWM attributes (Mica / rounded corners) are applied on SourceInitialized, NOT in the constructor: on an HWND that
-            // is not yet part of the desktop's visual composition, DWM may silently ignore them.
-            this.SourceInitialized += SplashWindow_SourceInitialized;
-
             try { TxtStatus.Text = LanguageService.S("Splash", "Starting"); }
             catch (Exception ex) { AppLogger.Debug($"SplashWindow localization: {ex.Message}"); }
 
             try
             {
-                TxtFooter.Text = SMDWin.Services.AppVersionInfo.Short;
+                int b = SMDWin.Services.AppVersionInfo.Build;
+                TxtFooter.Text = SMDWin.Services.AppVersionInfo.Number + (b > 0 ? $" · build {b}" : "");
             }
             catch (Exception ex) { AppLogger.Debug($"SplashWindow footer: {ex.Message}"); }
 
@@ -42,16 +39,18 @@ namespace SMDWin.Views
 
             // the splash animations:
             //   • entry: the central block rises 8 px and fades in over ~450 ms
-            //   • the logo fills with the real progress, smoothly (see SetProgress) — it replaces the progress bar, which is hidden
+            //   • the logo fills with the real progress, smoothly (see SetProgress)
             StartSplashAnimations();
 
             StartupProgress.StepChanged += OnStepChanged;
             StartupProgress.Ready += OnReady;
+            StartupProgress.WindowShown += OnWindowShown;
             Closed += (_, _) =>
             {
                 _closed = true;
                 StartupProgress.StepChanged -= OnStepChanged;
                 StartupProgress.Ready -= OnReady;
+                StartupProgress.WindowShown -= OnWindowShown;
                 _failsafe.Stop();
             };
 
@@ -76,61 +75,13 @@ namespace SMDWin.Views
                     new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease });
                 CenterShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
                     new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(450)) { EasingFunction = ease });
+                if (SMDWin.Services.SettingsService.Current.EnableAnimations)
+                    SplashLogo.BeginAnimation(SmdLogo.PulseProgressProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(600))
+                        { BeginTime = TimeSpan.FromMilliseconds(200), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
+                else SplashLogo.PulseProgress = 1;
             }
             catch (Exception ex) { AppLogger.Debug($"SplashWindow intro animation: {ex.Message}"); }
 
-        }
-
-        // ===================== WINDOW / DWM =====================
-
-        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-        private static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int cx, int cy);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool bRedraw);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        private struct RECT { public int Left, Top, Right, Bottom; }
-
-        private void TryApplyBackdrop()
-        {
-            try
-            {
-                bool applied = Wpf.Ui.Controls.WindowBackdrop.ApplyBackdrop(this, Wpf.Ui.Controls.WindowBackdropType.Mica);
-                AppLogger.Info($"SplashWindow Mica (WPF-UI): ApplyBackdrop returned {applied}");
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "SplashWindow Mica (WPF-UI): exception in ApplyBackdrop"); }
-        }
-
-        private void SplashWindow_SourceInitialized(object? sender, EventArgs e)
-        {
-            try
-            {
-                var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-                if (hwnd == IntPtr.Zero) return;
-
-                if (SMDWin.Services.ThemeManager.IsWindows11())
-                {
-                    SMDWin.Services.ThemeManager.ApplyRoundedCorners(hwnd);
-                    TryApplyBackdrop();
-                }
-                else
-                {
-                    AppLogger.Info("SplashWindow Mica: skipped — IsWindows11() returned false.");
-                    try
-                    {
-                        if (GetClientRect(hwnd, out RECT rc))
-                        {
-                            double dpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-                            int radiusPx = (int)Math.Round(12 * dpiScale);
-                            IntPtr region = CreateRoundRectRgn(0, 0, rc.Right - rc.Left + 1, rc.Bottom - rc.Top + 1, radiusPx, radiusPx);
-                            if (region != IntPtr.Zero) SetWindowRgn(hwnd, region, true);
-                        }
-                    }
-                    catch (Exception exRgn) { AppLogger.Debug($"SplashWindow SetWindowRgn: {exRgn.Message}"); }
-                }
-            }
-            catch (Exception ex) { AppLogger.Debug($"SplashWindow_SourceInitialized: {ex.Message}"); }
         }
 
         // ===================== PROGRES =====================
@@ -150,14 +101,11 @@ namespace SMDWin.Views
         }
 
         /// <summary>
-        /// Updates the real progress bar. Uses Star GridLength on ColFill/ColEmpty (see SplashWindow.xaml), not pixels — so it
-        /// does not depend on ActualWidth and needs no recalculation on resize.
+        /// Shows the real progress (0–100) on the logo's dial.
         /// </summary>
         internal void SetProgress(double percent)
         {
             percent = Math.Max(0, Math.Min(100, percent));
-            ColFill.Width = new GridLength(percent, GridUnitType.Star);
-            ColEmpty.Width = new GridLength(100 - percent, GridUnitType.Star);
             AnimateLogoTo(percent);
         }
 
@@ -171,7 +119,6 @@ namespace SMDWin.Views
         {
             try
             {
-                if (PbSplash.Parent is FrameworkElement track) track.Visibility = Visibility.Collapsed;   // the logo replaces the bar
                 double target = percent / 100.0 * SmdLogo.SegmentCount;
                 if (Math.Abs(target - _logoTarget) < 0.01) return;
                 _logoTarget = target;
@@ -179,7 +126,7 @@ namespace SMDWin.Views
                 // glide to the value (0.7 s), then creep a quarter of a step further over 12 s
                 double creepTo = Math.Min(SmdLogo.SegmentCount - 0.3, target + SmdLogo.SegmentCount / 4.0 * 0.45);
                 var anim = new DoubleAnimationUsingKeyFrames();
-                anim.KeyFrames.Add(new EasingDoubleKeyFrame(target, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(700)),
+                anim.KeyFrames.Add(new EasingDoubleKeyFrame(target, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(percent >= 100 ? 350 : 700)),
                     new CubicEase { EasingMode = EasingMode.EaseOut }));
                 if (percent < 100)
                     anim.KeyFrames.Add(new EasingDoubleKeyFrame(creepTo, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(12700)),
@@ -199,30 +146,73 @@ namespace SMDWin.Views
                 try { TxtStatus.Text = LanguageService.S("Splash", "Ready"); }
                 catch (Exception ex) { AppLogger.Debug($"SplashWindow.OnReady localization: {ex.Message}"); }
 
-                // the logo reaches the top, the pulse is drawn (0.4 s) and beats once, then the splash fades
-                bool anim = SMDWin.Services.SettingsService.Current.EnableAnimations;
-                try
-                {
-                    if (anim)
-                    {
-                        SplashLogo.BeginAnimation(SmdLogo.PulseProgressProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(400))
-                            { BeginTime = TimeSpan.FromMilliseconds(100), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
-                        var beat = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(520) };
-                        beat.Tick += (_, _) => { beat.Stop(); try { SplashLogo.StartHeartbeatOnce(); } catch (Exception bex) { AppLogger.Debug($"SplashWindow beat: {bex.Message}"); } };
-                        beat.Start();
-                    }
-                    else SplashLogo.PulseProgress = 1;
-                }
-                catch (Exception ex) { AppLogger.Debug($"SplashWindow pulse: {ex.Message}"); }
-                var fadeOut = new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(220))
-                    { BeginTime = TimeSpan.FromMilliseconds(anim ? 1050 : 0) };
-                fadeOut.Completed += (_, _) =>
-                {
-                    try { Close(); }
-                    catch (Exception ex) { AppLogger.Debug($"SplashWindow.Close: {ex.Message}"); }
-                };
-                BeginAnimation(OpacityProperty, fadeOut);
+                // The program appears behind the splash: the splash stays on top, and leaves only after the program is drawn
+                // (OnWindowShown). If that signal does not come, it leaves by itself.
+                Topmost = true;
+                _readyAt = Environment.TickCount64;
+                var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                wait.Tick += (_, _) => { wait.Stop(); Leave(); };
+                wait.Start();
             });
+        }
+
+        private long _readyAt;
+        private bool _leaving;
+
+        private void OnWindowShown()
+        {
+            if (_closed) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_closed || _leaving) return;
+                // the dial needs a moment to reach the top (0.35 s) before the picture closes
+                long since = _readyAt == 0 ? 0 : Environment.TickCount64 - _readyAt;
+                var rest = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Clamp(480 - since, 1, 480)) };
+                rest.Tick += (_, _) => { rest.Stop(); Leave(); };
+                rest.Start();
+            }));
+        }
+
+        /// <summary>
+        /// The end of the splash, over the program that is already open: with animations on, it closes like an old television — the
+        /// picture folds into a bright line, the line shrinks to a point. With animations off (slow PCs) it only fades away.
+        /// The picture is frozen first (BitmapCache), so the movement is a single scaled texture and stays smooth.
+        /// </summary>
+        private void Leave()
+        {
+            if (_closed || _leaving) return;
+            _leaving = true;
+            try
+            {
+                if (!SMDWin.Services.SettingsService.Current.EnableAnimations)
+                {
+                    var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180));
+                    fade.Completed += (_, _) => CloseNow();
+                    Stage.BeginAnimation(OpacityProperty, fade);
+                    return;
+                }
+                SplashLogo.BeginAnimation(SmdLogo.LevelProperty, null);
+                SplashLogo.Level = SmdLogo.SegmentCount;
+                RootPanel.CacheMode = new BitmapCache(VisualTreeHelper.GetDpi(this).DpiScaleX);
+
+                var fold = TimeSpan.FromMilliseconds(230);
+                var shrink = TimeSpan.FromMilliseconds(180);
+                const double line = 0.009;   // 300 px high → a line of just under 3 px
+                var y = new DoubleAnimation(1, line, fold) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+                var x = new DoubleAnimation(1, 0, shrink) { BeginTime = fold + TimeSpan.FromMilliseconds(40), EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
+                var light = new DoubleAnimation(0, 1, fold) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
+                x.Completed += (_, _) => CloseNow();
+                Flash.BeginAnimation(OpacityProperty, light);
+                StageScale.BeginAnimation(ScaleTransform.ScaleYProperty, y);
+                StageScale.BeginAnimation(ScaleTransform.ScaleXProperty, x);
+            }
+            catch (Exception ex) { AppLogger.Debug($"SplashWindow.Leave: {ex.Message}"); CloseNow(); }
+        }
+
+        private void CloseNow()
+        {
+            try { if (!_closed) Close(); }
+            catch (Exception ex) { AppLogger.Debug($"SplashWindow.Close: {ex.Message}"); }
         }
     }
 }

@@ -82,6 +82,13 @@ namespace SMDWin.Tests
             for (int i = 0; i < 60; i++) chart.Push(45 + 30 * Math.Sin(i / 6.0) + 8 * Math.Sin(i * 1.7));
             bars.Children.Add(chart);
             root.Children.Add(bars);
+            var logos = Row();
+            foreach (double s in new[] { 128.0, 64, 48, 32, 24, 16 }) logos.Children.Add(new SmdLogo { Width = s, Height = s, Margin = new Thickness(8) });
+            logos.Children.Add(new SmdLogo { Width = 150, Height = 150, Margin = new Thickness(8), ShowScale = true, Level = 9 });
+            logos.Children.Add(new SmdLogo { Width = 64, Height = 64, Margin = new Thickness(8), Spin = 3 });
+            logos.Children.Add(new SmdLogo { Width = 64, Height = 64, Margin = new Thickness(8), Glint = 7, PulseGlow = 1, PulseDot = 0.5 });
+            logos.Children.Add(new SmdLogo { Width = 16, Height = 16, Margin = new Thickness(8), Level = 5, DimColor = Colors.White, DimOpacity = 0.32 });
+            logos.Children.Add(new TaskBadgeLamp { Width = 36, Height = 36, Margin = new Thickness(8) });
             return root;
         }
 

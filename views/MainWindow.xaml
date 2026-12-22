@@ -153,8 +153,8 @@
                 <ControlTemplate TargetType="Button">
                   <Border x:Name="ABd" Background="Transparent" CornerRadius="8" Padding="8,6">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                      <!-- the logo: lit up to the orange segments at rest, up to red while a test runs (MainWindow.Logo.cs) -->
-                      <local:SmdLogo x:Name="ImgSidebarLogo" Width="24" Height="24" Level="12"
+                      <!-- the logo; it sweeps up once when a test starts (MainWindow.Logo.cs) -->
+                      <local:SmdLogo x:Name="ImgSidebarLogo" Width="24" Height="24"
                                      VerticalAlignment="Center" Margin="0,0,8,0"/>
                       <local:SmdWordmark x:Name="TxtSidebarTitle" FontSize="{StaticResource FontSizeXL}"
                                          Foreground="{DynamicResource SidebarTextPrimaryBrush}"

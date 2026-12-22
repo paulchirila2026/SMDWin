@@ -4,41 +4,43 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:SMDWin.Views"
         Title="About SMD Win"
-        Width="448" SizeToContent="Height"
+        Width="668" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-  <!-- The About window: a soft glow at the top, the logo inside a gradient ring, the name, three values (version · build ·
-       license), three links (GitHub · Licenses · Updates) and the author. Esc closes; 5 clicks on the version open the debug
-       panel. All colours come from the theme (DynamicResource), so it fits Light and Dark. -->
+  <!-- The About window: a metal type plate, like the one on the back of an instrument — logo, name, version, build, platform,
+       license, author and a QR code to the project page — with the links centred under it. Esc closes; 5 clicks on the version
+       or the build open the debug panel. The plate has its own colours, set in AboutWindow.xaml.cs (satin aluminium on Light,
+       black anodised on Dark). -->
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0"
                         GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
   </shell:WindowChrome.WindowChrome>
 
   <Window.Resources>
-    <!-- the glow at the top: a slow, barely visible breathing -->
-    <Storyboard x:Key="GlowBreathStoryboard" RepeatBehavior="Forever" AutoReverse="True">
-      <DoubleAnimation Storyboard.TargetName="HeroGlow" Storyboard.TargetProperty="Opacity"
-                       From="0.52" To="0.7" Duration="0:0:3">
-        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-      </DoubleAnimation>
-    </Storyboard>
-
-    <Style x:Key="AboutStatKey" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="{StaticResource FontSizeXS}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-      <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Style x:Key="PlateKey" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource FontSizeS}"/>
+      <Setter Property="Foreground" Value="{DynamicResource PlateInk2}"/>
+      <Setter Property="Margin" Value="0,3,24,3"/>
     </Style>
-    <Style x:Key="AboutStatVal" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="{StaticResource FontSizeM}"/>
+    <Style x:Key="PlateVal" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="{StaticResource FontSizeS}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-      <Setter Property="HorizontalAlignment" Value="Center"/>
-      <Setter Property="Margin" Value="0,3,0,0"/>
+      <Setter Property="Foreground" Value="{DynamicResource PlateInk}"/>
+      <Setter Property="Margin" Value="0,3,0,3"/>
+      <Setter Property="Grid.Column" Value="1"/>
+    </Style>
+    <Style x:Key="PlateRivet" TargetType="Ellipse">
+      <Setter Property="Width" Value="9"/>
+      <Setter Property="Height" Value="9"/>
+      <Setter Property="Margin" Value="11"/>
+      <Setter Property="Stroke" Value="#40000000"/>
+      <Setter Property="StrokeThickness" Value="1"/>
+      <Setter Property="Fill" Value="{DynamicResource PlateRivetBrush}"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
     </Style>
     <!-- a text link with a small icon in front (GitHub · Licenses · Updates) -->
     <Style x:Key="AboutLink" TargetType="Button">
@@ -77,25 +79,6 @@
             RenderTransformOrigin="0.5,0.5">
       <Border.RenderTransform><ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
       <Grid>
-        <!-- the soft glow at the top (data colour → its violet end), faded radially -->
-        <Ellipse x:Name="HeroGlow" Width="520" Height="300" VerticalAlignment="Top" HorizontalAlignment="Center"
-                 Margin="-60,-150,-60,0" IsHitTestVisible="False" Opacity="0.6" Visibility="Collapsed">
-          <Ellipse.Fill>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-              <GradientStop Color="{DynamicResource DataColor}" Offset="0.2"/>
-              <GradientStop Color="{DynamicResource DataEndColor}" Offset="0.8"/>
-            </LinearGradientBrush>
-          </Ellipse.Fill>
-          <Ellipse.OpacityMask>
-            <RadialGradientBrush>
-              <GradientStop Color="#40000000" Offset="0"/>
-              <GradientStop Color="#26000000" Offset="0.35"/>
-              <GradientStop Color="#0E000000" Offset="0.65"/>
-              <GradientStop Color="Transparent" Offset="1"/>
-            </RadialGradientBrush>
-          </Ellipse.OpacityMask>
-        </Ellipse>
-
         <!-- title bar: drags the window + close button -->
         <Grid x:Name="TitleBar" Height="40" VerticalAlignment="Top" Background="Transparent"
               MouseLeftButtonDown="TitleBar_DragMove">
@@ -111,43 +94,56 @@
                   Click="BtnClose_Click" ToolTip="Close (Esc)">✕</Button>
         </Grid>
 
-        <StackPanel Margin="28,44,28,20">
-          <!-- the logo: the segmented gauge with the pulse (views/SmdLogo.cs). On opening the segments light up from left to right,
-               then the pulse is drawn; afterwards a light dot runs along the pulse every few seconds (AboutWindow.xaml.cs). -->
-          <local:SmdLogo x:Name="AboutLogo" Width="104" Height="104" HorizontalAlignment="Center" Margin="0,0,0,-6"/>
-
-          <!-- the name: the same wordmark as in the sidebar and on the splash -->
-          <local:SmdWordmark HorizontalAlignment="Center" Margin="0,16,0,0" FontSize="{StaticResource FontSizeHero}"
-                             Foreground="{DynamicResource TextPrimaryBrush}"/>
-          <TextBlock x:Name="TxtTagline" Text="System monitoring &amp; diagnostics"
-                     FontSize="{StaticResource FontSizeXS}" HorizontalAlignment="Center"
-                     TextAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap"
-                     Foreground="{DynamicResource TextSecondaryBrush}"/>
-
-          <!-- build · built on · license: one row each, the whole width (the date no longer gets cut) -->
-          <Border Margin="0,18,0,0" CornerRadius="4" Background="{DynamicResource CardSurfaceBrush}"
-                  BorderBrush="{DynamicResource CardEdgeBrush}" BorderThickness="1">
-            <StackPanel>
-              <Grid Height="40" Margin="16,0" Background="Transparent" MouseLeftButtonDown="TxtVersion_MouseLeftButtonDown">
-                <TextBlock x:Name="TxtLabelVersion" Text="Version" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock x:Name="TxtVersion" Text="—" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+        <StackPanel Margin="22,44,22,22">
+          <Border x:Name="Plate" CornerRadius="8" Background="{DynamicResource PlateBrush}" BorderBrush="{DynamicResource PlateEdge}" BorderThickness="1">
+            <Grid>
+              <Ellipse Style="{StaticResource PlateRivet}" HorizontalAlignment="Left"  VerticalAlignment="Top"/>
+              <Ellipse Style="{StaticResource PlateRivet}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+              <Ellipse Style="{StaticResource PlateRivet}" HorizontalAlignment="Left"  VerticalAlignment="Bottom"/>
+              <Ellipse Style="{StaticResource PlateRivet}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+              <Grid Margin="36,26,36,26">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <!-- the engraved look: a hard light edge under the letters (dark plate: a dark edge above them) -->
+                  <StackPanel.Effect><DropShadowEffect x:Name="Engrave" BlurRadius="0" ShadowDepth="1" Direction="270" Color="White" Opacity="0.75" RenderingBias="Performance"/></StackPanel.Effect>
+                  <StackPanel Orientation="Horizontal">
+                    <local:SmdLogo x:Name="AboutLogo" Width="68" Height="68" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <local:SmdWordmark FontSize="{StaticResource FontSizeHero}" MutedBrushKey="PlateInk2" Foreground="{DynamicResource PlateInk}"/>
+                      <TextBlock x:Name="TxtTagline" Text="System monitoring &amp; diagnostics" FontSize="{StaticResource FontSizeS}" Margin="0,2,0,0"
+                                 Foreground="{DynamicResource PlateInk2}"/>
+                    </StackPanel>
+                  </StackPanel>
+                  <Border Height="1" Margin="0,14,28,10" Background="{DynamicResource PlateEdge}"/>
+                  <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <TextBlock x:Name="TxtLabelVersion" Text="Version" Style="{StaticResource PlateKey}"/>
+                    <TextBlock x:Name="TxtVersion" Text="—" Style="{StaticResource PlateVal}" Background="Transparent" MouseLeftButtonDown="TxtVersion_MouseLeftButtonDown"/>
+                    <TextBlock x:Name="TxtLabelBuild" Grid.Row="1" Text="Built on" Style="{StaticResource PlateKey}"/>
+                    <TextBlock x:Name="TxtBuild" Grid.Row="1" Text="—" Style="{StaticResource PlateVal}" Background="Transparent" MouseLeftButtonDown="TxtVersion_MouseLeftButtonDown"/>
+                    <TextBlock x:Name="TxtLabelPlatform" Grid.Row="2" Text="Platform" Style="{StaticResource PlateKey}"/>
+                    <TextBlock x:Name="TxtPlatform" Grid.Row="2" Text="Windows 10 / 11 · 64-bit" Style="{StaticResource PlateVal}"/>
+                    <TextBlock x:Name="TxtLabelLicense" Grid.Row="3" Text="License" Style="{StaticResource PlateKey}"/>
+                    <TextBlock x:Name="TxtLicenseValue" Grid.Row="3" Text="GPL-3.0" Style="{StaticResource PlateVal}" ToolTip="Free and open source"/>
+                    <TextBlock x:Name="TxtLabelAuthor" Grid.Row="4" Text="Author" Style="{StaticResource PlateKey}"/>
+                    <TextBlock Grid.Row="4" Text="Paul Chirilă" Style="{StaticResource PlateVal}"/>
+                  </Grid>
+                </StackPanel>
+                <!-- the QR code to the project page: always dark on light, so any phone reads it -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <Border Background="#F2F4F6" CornerRadius="4" Padding="10" ToolTip="github.com/paulchirila2026/SMDWin">
+                    <Path Width="108" Height="108" Stretch="Uniform" Fill="#1B1E22" SnapsToDevicePixels="False" RenderOptions.EdgeMode="Aliased"
+                          Data="F1 M0,0H7V1H0ZM14,0H16V1H14ZM18,0H19V1H18ZM22,0H29V1H22ZM0,1H1V2H0ZM6,1H7V2H6ZM8,1H9V2H8ZM12,1H13V2H12ZM14,1H15V2H14ZM16,1H17V2H16ZM20,1H21V2H20ZM22,1H23V2H22ZM28,1H29V2H28ZM0,2H1V3H0ZM2,2H5V3H2ZM6,2H7V3H6ZM8,2H9V3H8ZM14,2H15V3H14ZM18,2H19V3H18ZM20,2H21V3H20ZM22,2H23V3H22ZM24,2H27V3H24ZM28,2H29V3H28ZM0,3H1V4H0ZM2,3H5V4H2ZM6,3H7V4H6ZM8,3H9V4H8ZM10,3H11V4H10ZM12,3H13V4H12ZM17,3H18V4H17ZM22,3H23V4H22ZM24,3H27V4H24ZM28,3H29V4H28ZM0,4H1V5H0ZM2,4H5V5H2ZM6,4H7V5H6ZM9,4H11V5H9ZM15,4H17V5H15ZM18,4H21V5H18ZM22,4H23V5H22ZM24,4H27V5H24ZM28,4H29V5H28ZM0,5H1V6H0ZM6,5H7V6H6ZM11,5H12V6H11ZM14,5H15V6H14ZM16,5H19V6H16ZM20,5H21V6H20ZM22,5H23V6H22ZM28,5H29V6H28ZM0,6H7V7H0ZM8,6H9V7H8ZM10,6H11V7H10ZM12,6H13V7H12ZM14,6H15V7H14ZM16,6H17V7H16ZM18,6H19V7H18ZM20,6H21V7H20ZM22,6H29V7H22ZM8,7H10V8H8ZM11,7H12V8H11ZM15,7H17V8H15ZM0,8H1V9H0ZM6,8H7V9H6ZM8,8H9V9H8ZM10,8H11V9H10ZM12,8H13V9H12ZM14,8H15V9H14ZM17,8H18V9H17ZM21,8H23V9H21ZM25,8H28V9H25ZM1,9H3V10H1ZM5,9H6V10H5ZM7,9H9V10H7ZM10,9H11V10H10ZM12,9H13V10H12ZM15,9H20V10H15ZM21,9H22V10H21ZM23,9H25V10H23ZM26,9H28V10H26ZM1,10H2V11H1ZM3,10H4V11H3ZM5,10H7V11H5ZM9,10H12V11H9ZM13,10H16V11H13ZM18,10H19V11H18ZM24,10H25V11H24ZM2,11H4V12H2ZM5,11H6V12H5ZM14,11H17V12H14ZM18,11H19V12H18ZM21,11H22V12H21ZM25,11H26V12H25ZM1,12H4V13H1ZM5,12H7V13H5ZM9,12H12V13H9ZM15,12H16V13H15ZM19,12H20V13H19ZM22,12H24V13H22ZM28,12H29V13H28ZM0,13H2V14H0ZM13,13H14V14H13ZM15,13H16V14H15ZM17,13H21V14H17ZM22,13H25V14H22ZM27,13H29V14H27ZM1,14H2V15H1ZM3,14H5V15H3ZM6,14H7V15H6ZM8,14H9V15H8ZM10,14H12V15H10ZM15,14H16V15H15ZM18,14H19V15H18ZM20,14H22V15H20ZM24,14H27V15H24ZM0,15H2V16H0ZM3,15H4V16H3ZM7,15H9V16H7ZM10,15H11V16H10ZM15,15H17V16H15ZM19,15H20V16H19ZM23,15H25V16H23ZM26,15H27V16H26ZM28,15H29V16H28ZM0,16H1V17H0ZM5,16H7V17H5ZM11,16H18V17H11ZM19,16H20V17H19ZM21,16H22V17H21ZM23,16H24V17H23ZM25,16H27V17H25ZM0,17H1V18H0ZM4,17H5V18H4ZM9,17H10V18H9ZM13,17H14V18H13ZM15,17H16V18H15ZM19,17H20V18H19ZM22,17H25V18H22ZM26,17H29V18H26ZM0,18H2V19H0ZM6,18H7V19H6ZM9,18H10V19H9ZM11,18H12V19H11ZM15,18H17V19H15ZM18,18H20V19H18ZM24,18H26V19H24ZM28,18H29V19H28ZM0,19H1V20H0ZM2,19H3V20H2ZM5,19H6V20H5ZM7,19H8V20H7ZM10,19H13V20H10ZM18,19H19V20H18ZM20,19H21V20H20ZM22,19H23V20H22ZM0,20H1V21H0ZM2,20H4V21H2ZM6,20H7V21H6ZM9,20H11V21H9ZM15,20H18V21H15ZM19,20H25V21H19ZM26,20H29V21H26ZM8,21H10V22H8ZM11,21H13V22H11ZM14,21H19V22H14ZM20,21H21V22H20ZM24,21H26V22H24ZM0,22H7V23H0ZM9,22H10V23H9ZM15,22H16V23H15ZM18,22H21V23H18ZM22,22H23V23H22ZM24,22H27V23H24ZM0,23H1V24H0ZM6,23H7V24H6ZM9,23H13V24H9ZM15,23H16V24H15ZM19,23H21V24H19ZM24,23H25V24H24ZM27,23H28V24H27ZM0,24H1V25H0ZM2,24H5V25H2ZM6,24H7V25H6ZM9,24H10V25H9ZM12,24H16V25H12ZM19,24H26V25H19ZM27,24H28V25H27ZM0,25H1V26H0ZM2,25H5V26H2ZM6,25H7V26H6ZM11,25H14V26H11ZM15,25H16V26H15ZM17,25H22V26H17ZM25,25H27V26H25ZM28,25H29V26H28ZM0,26H1V27H0ZM2,26H5V27H2ZM6,26H7V27H6ZM11,26H13V27H11ZM15,26H17V27H15ZM19,26H28V27H19ZM0,27H1V28H0ZM6,27H7V28H6ZM11,27H15V28H11ZM16,27H17V28H16ZM18,27H19V28H18ZM22,27H24V28H22ZM25,27H27V28H25ZM28,27H29V28H28ZM0,28H7V29H0ZM8,28H10V29H8ZM11,28H13V29H11ZM14,28H16V29H14ZM17,28H18V29H17ZM19,28H20V29H19ZM22,28H25V29H22ZM26,28H27V29H26Z"/>
+                  </Border>
+                  <TextBlock Text="GitHub" HorizontalAlignment="Center" Margin="0,7,0,0" FontSize="{StaticResource FontSizeXS}" Foreground="{DynamicResource PlateInk2}"/>
+                </StackPanel>
               </Grid>
-              <Border Height="1" Background="{DynamicResource CardFootLineBrush}"/>
-              <Grid Height="40" Margin="16,0" Background="Transparent" MouseLeftButtonDown="TxtVersion_MouseLeftButtonDown">
-                <TextBlock x:Name="TxtLabelBuild" Text="Built on" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock x:Name="TxtBuild" Text="—" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-              </Grid>
-              <Border Height="1" Background="{DynamicResource CardFootLineBrush}"/>
-              <Grid Height="40" Margin="16,0">
-                <TextBlock x:Name="TxtLabelLicense" Text="License" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock x:Name="TxtLicenseValue" Text="GPL-3.0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
-                           Foreground="{DynamicResource StatusGoodBrush}" ToolTip="Free and open source"/>
-              </Grid>
-            </StackPanel>
+            </Grid>
           </Border>
 
           <!-- links -->
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
             <Button x:Name="BtnGitHub" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnGitHub_Click">
               <StackPanel Orientation="Horizontal">
                 <Viewbox Width="14" Height="14" Margin="0,0,6,0"><Canvas Width="24" Height="24">
@@ -175,13 +171,6 @@
             </Button>
           </StackPanel>
 
-          <!-- the author (and the platform), close under the links -->
-          <!-- 5 clicks on the version, the build or the author open the debug panel (the clicks add up) -->
-          <TextBlock x:Name="TxtFooter" HorizontalAlignment="Center" Margin="0,14,0,0" Background="Transparent"
-                     MouseLeftButtonDown="TxtVersion_MouseLeftButtonDown"
-                     FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}">
-            <Run Text="Paul Chirilă" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><Run x:Name="RunPlatform" Text="  ·  Windows 10 / 11 · 64-bit"/>
-          </TextBlock>
         </StackPanel>
       </Grid>
     </Border>

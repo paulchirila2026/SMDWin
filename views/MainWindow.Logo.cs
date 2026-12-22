@@ -10,15 +10,14 @@ namespace SMDWin.Views
 {
     /// <summary>
     /// The logo as a live element:
-    ///  • sidebar: lit up to the orange segments at rest; while a test, benchmark or scan runs (the same state as the sidebar task
-    ///    badges) it rises to red, and falls back when it ends — it only moves when something starts or stops;
+    ///  • sidebar: the whole logo; when a test, benchmark or scan starts it falls back and sweeps up once, like a revved engine
+    ///    (the running test itself is shown by the lamp next to its page);
     ///  • taskbar button: a moving progress band while a test runs (Windows' own progress on the icon);
     ///  • tray: the small gauge shows how busy the PC is — the most loaded of CPU, RAM and CPU temperature (relative to the limit),
-    ///    redrawn only when the number of lit segments changes.
+    ///    redrawn only when the reading moves by a step.
     /// </summary>
     public partial class MainWindow
     {
-        private const double LogoRestLevel = 12;   // 10 blue + yellow + orange; the two red ones only during a test
         private bool _logoBusy;
 
         private SmdLogo? SidebarLogo => BtnAbout?.Template?.FindName("ImgSidebarLogo", BtnAbout) as SmdLogo;
@@ -34,8 +33,8 @@ namespace SMDWin.Views
 
                 if (SidebarLogo is SmdLogo logo)
                 {
-                    logo.AnimateLevel(busy ? SmdLogo.SegmentCount : LogoRestLevel, busy ? 1200 : 1600);
-                    if (busy && !force) logo.Beat();
+                    if (busy && !force) { logo.Level = 4; logo.AnimateLevel(SmdLogo.SegmentCount, 1100); logo.Beat(); }
+                    else logo.AnimateLevel(SmdLogo.SegmentCount, 0);
                 }
 
                 TaskbarItemInfo ??= new System.Windows.Shell.TaskbarItemInfo();
@@ -96,13 +95,13 @@ namespace SMDWin.Views
                 double temp = cpuTemp is float t && float.IsFinite(t) && limit > 35 ? Math.Clamp((t - 30) / (limit - 30) * 100, 0, 100) : 0;
                 double load = Math.Max(cpu, Math.Max(ram, temp));
 
-                const int traySegments = 9;   // the simplified drawing used at tray size
+                const int traySegments = 12;   // steps of the small dial: fewer redraws of the tray icon
                 int lit = (int)Math.Round(load / 100.0 * traySegments);
                 if (lit == _trayLitShown) return;
                 _trayLitShown = lit;
 
                 int px = Math.Max(16, System.Windows.Forms.SystemInformation.SmallIconSize.Width);
-                // the unlit segments follow the TASKBAR's colour, not SMD Win's theme: with the app on Light they were drawn in its dark
+                // the unlit arc follows the TASKBAR's colour, not SMD Win's theme: with the app on Light they were drawn in its dark
                 // grey and looked black on a dark taskbar
                 bool lightTaskbar = TaskbarIsLight();
                 var logo = new SmdLogo

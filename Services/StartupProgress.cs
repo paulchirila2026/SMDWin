@@ -28,6 +28,15 @@ namespace SMDWin.Services
         /// <summary>Raised when the dashboard is fully loaded and the app can be shown.</summary>
         public static event Action? Ready;
 
+        /// <summary>Raised when the main window is on the screen and drawn, behind the splash: the splash may go away now.</summary>
+        public static event Action? WindowShown;
+
+        public static void ReportWindowShown()
+        {
+            try { WindowShown?.Invoke(); }
+            catch (Exception ex) { AppLogger.Debug($"StartupProgress.ReportWindowShown: {ex.Message}"); }
+        }
+
         private static bool _readyReported;
 
         public static void Report(StartupStep step, string message)

@@ -50,14 +50,18 @@ namespace SMDWin.Views
                 PdfSharp.Fonts.GlobalFontSettings.FontResolver = new WindowsFontResolver();
         }
 
-        /// <summary>Semnul aplicatiei: trei bare rotunjite, in albastru.</summary>
+        /// <summary>The app's logo (the same dial and pulse as on screen), <paramref name="h"/> points high.</summary>
         public static void Logo(XGraphics g, double x, double y, double h)
         {
-            double w = h * 0.26, gap = h * 0.13;
-            var br = B(Accent);
-            g.DrawRoundedRectangle(br, x, y + h * 0.45, w, h * 0.55, w * 0.4, w * 0.4);
-            g.DrawRoundedRectangle(br, x + w + gap, y + h * 0.18, w, h * 0.82, w * 0.4, w * 0.4);
-            g.DrawRoundedRectangle(br, x + 2 * (w + gap), y, w, h, w * 0.4, w * 0.4);
+            var s = SmdLogo.Strokes(32);
+            double k = h / 256;
+            static XColor C(System.Windows.Media.Color c) => XColor.FromArgb(c.R, c.G, c.B);
+            double left = x + (s.Cx - s.R) * k, top = y + (s.Cy - s.R) * k, d = 2 * s.R * k;
+            foreach (var a in s.Arcs)
+                g.DrawArc(new XPen(C(a.C), s.RingW * k) { LineCap = a.RoundEnd ? XLineCap.Round : XLineCap.Flat }, left, top, d, d, a.StartDeg, a.SweepDeg);
+            var pulse = new XPoint[s.Pulse.Length];
+            for (int i = 0; i < pulse.Length; i++) pulse[i] = new XPoint(x + s.Pulse[i].X * k, y + s.Pulse[i].Y * k);
+            g.DrawLines(new XPen(XColor.FromArgb(0x2F, 0x86, 0xFF), s.PulseW * k) { LineCap = XLineCap.Round, LineJoin = XLineJoin.Round }, pulse);
         }
 
         /// <summary>
@@ -66,7 +70,7 @@ namespace SMDWin.Views
         /// </summary>
         public static double Header(XGraphics g, double pageW, double m, double top, string kicker, string title, string subtitle, IList<string> right)
         {
-            Logo(g, m, top + 1, 11);
+            Logo(g, m, top - 0.5, 14);
             g.DrawString(kicker.ToUpperInvariant(), F(7.5, true), B(Ink3), m + 19, top + 10);
             double rightW = 0;
             var fR = F(8.5);

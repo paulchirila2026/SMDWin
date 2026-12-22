@@ -38,15 +38,14 @@ namespace SMDWin.Views
                 string ver = SMDWin.Services.AutoUpdateService.GetCurrentVersion();
                 TxtVersion.Text = (vi > 0 ? $"{ver} · build {vi}" : $"{ver} · dev") + (SMDWin.Services.AppVersionInfo.DevBuild && vi > 0 ? " dev" : "");
                 TxtBuild.Text = BuildDateText() is { Length: > 0 } built ? built : "—";
-                RunPlatform.Text = Environment.OSVersion.Version.Major >= 10
-                    ? "  ·  Windows 10 / 11 · 64-bit" : "  ·  Windows · 64-bit";
                 ApplyLocalizedText();
                 LoadLogo();
                 if (SMDWin.Services.ThemeManager.IsLight(SMDWin.Services.ThemeManager.Normalize(
                         SMDWin.Services.SettingsService.Current.ThemeName == "Auto"
                             ? SMDWin.Services.ThemeManager.ResolveAuto()
                             : SMDWin.Services.SettingsService.Current.ThemeName)))
-                    SoftenGlowForLight();
+                    { SetPlate(light: true); }
+                else SetPlate(light: false);
             }
             catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "AboutWindow init"); }
 
@@ -92,11 +91,11 @@ namespace SMDWin.Views
         /// <summary>The choices shown in the developer window: key, name, what it does.</summary>
         internal static readonly (string Key, string Name, string Info)[] LogoAnimations =
         {
-            ("Heartbeat", "Heartbeat",  "Segments light up, the pulse is drawn, then it beats like a heart (strong beat, small beat, rest)"),
-            ("Rev",       "Rev",        "Segments sweep up, drop back and settle like a revved engine; every 5 s a short rev with a beat"),
+            ("Heartbeat", "Heartbeat",  "The dial fills, the pulse is drawn, then it beats like a heart (strong beat, small beat, rest)"),
+            ("Rev",       "Rev",        "The dial sweeps up, drops back and settles like a revved engine; every 5 s a short rev with a beat"),
             ("Monitor",   "Monitor",    "The pulse is traced and erased continuously like a patient monitor, with a glow on each spike"),
-            ("Glint",     "Glint",      "A light runs over the segments every 4 s while the pulse glows softly in and out"),
-            ("Live",      "Live gauge", "Starts with the loading spinner, then the segments move like a live reading and the pulse beats at the peaks"),
+            ("Glint",     "Glint",      "A light runs over the dial every 4 s while the pulse glows softly in and out"),
+            ("Live",      "Live gauge", "Starts with the loading spinner, then the dial moves like a live reading and the pulse beats at the peaks"),
         };
 
         private static System.Windows.Media.Animation.EasingDoubleKeyFrame KF(double ms, double v, System.Windows.Media.Animation.IEasingFunction? e = null) =>
@@ -189,7 +188,7 @@ namespace SMDWin.Views
                 }
                 case "Live":
                 {
-                    // the loading spinner for 1.4 s, then the segments move like a live reading (between 9 and 14), and the
+                    // the loading spinner for 1.4 s, then the dial moves like a live reading (between 9 and 14), and the
                     // pulse beats every time the reading peaks
                     logo.Level = 0; logo.PulseProgress = 0;
                     logo.SetSpinning(true, speed);
@@ -270,16 +269,27 @@ namespace SMDWin.Views
             catch (Exception ex) { SMDWin.Services.AppLogger.Debug($"About build date: {ex.Message}"); return ""; }
         }
 
-        /// <summary>On Light the blue-violet glow reads stronger than on Dark: about half as much at the top.</summary>
-        private void SoftenGlowForLight()
+        /// <summary>The colours of the metal plate: satin aluminium with dark letters, or black anodised with light ones.</summary>
+        private void SetPlate(bool light)
         {
-            var mask = new System.Windows.Media.RadialGradientBrush();
-            mask.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x20, 0, 0, 0), 0));
-            mask.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x12, 0, 0, 0), 0.35));
-            mask.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x07, 0, 0, 0), 0.65));
-            mask.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x00, 0, 0, 0), 1));
-            mask.Freeze();
-            HeroGlow.OpacityMask = mask;
+            static System.Windows.Media.Color C(string hex) => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+            static System.Windows.Media.Brush B(string hex) { var b = new System.Windows.Media.SolidColorBrush(C(hex)); b.Freeze(); return b; }
+            string[] metal = light ? new[] { "#D9DDE1", "#F1F3F5", "#D3D7DC", "#E8EBEE", "#CFD4D9" }
+                                   : new[] { "#2B2E33", "#3A3E44", "#292C30", "#363A3F", "#272A2E" };
+            double[] at = { 0, 0.32, 0.6, 0.82, 1 };
+            var plate = new System.Windows.Media.LinearGradientBrush { StartPoint = new Point(0, 0.35), EndPoint = new Point(1, 0.65) };
+            for (int i = 0; i < metal.Length; i++) plate.GradientStops.Add(new System.Windows.Media.GradientStop(C(metal[i]), at[i]));
+            plate.Freeze();
+            var rivet = new System.Windows.Media.RadialGradientBrush { GradientOrigin = new Point(0.35, 0.3), Center = new Point(0.45, 0.4), RadiusX = 0.7, RadiusY = 0.7 };
+            rivet.GradientStops.Add(new System.Windows.Media.GradientStop(C(light ? "#FFFFFF" : "#C9CDD2"), 0));
+            rivet.GradientStops.Add(new System.Windows.Media.GradientStop(C(light ? "#A8AFB7" : "#5B6068"), 1));
+            rivet.Freeze();
+            Resources["PlateBrush"] = plate;
+            Resources["PlateRivetBrush"] = rivet;
+            Resources["PlateEdge"] = B(light ? "#9BA2AA" : "#565B62");
+            Resources["PlateInk"]  = B(light ? "#22262B" : "#ECEFF2");
+            Resources["PlateInk2"] = B(light ? "#4A515A" : "#B2B8C0");
+            if (!light) { Engrave.Color = System.Windows.Media.Colors.Black; Engrave.Direction = 90; Engrave.Opacity = 0.6; }
         }
 
         private const string GitHubUrl = "https://github.com/paulchirila2026/SMDWin";   // the public repository
@@ -349,6 +359,9 @@ namespace SMDWin.Views
             TxtLabelVersion.Text = S("Version", "Version");
             TxtLabelBuild.Text = S("BuiltOn", "Built on");
             TxtLabelLicense.Text = S("License", "License");
+            TxtLabelPlatform.Text = MainWindow.PT("Platform");
+            TxtLabelAuthor.Text = MainWindow.PT("Author");
+            TxtTagline.Text = MainWindow.PT("Hardware diagnostics for Windows");
             TxtLicenseValue.ToolTip = S("LicenseTip", "Free and open source");
             TxtLinkViewLicenses.Text = S("Licenses", "Licenses");
             TxtLinkUpdates.Text = S("CheckUpdates", "Check for updates");

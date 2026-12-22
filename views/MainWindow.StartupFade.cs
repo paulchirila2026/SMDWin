@@ -47,7 +47,9 @@ namespace SMDWin.Views
             bool anim = SettingsService.Current.EnableAnimations;
             var root = FindName("RootGrid") as UIElement;
             if (anim && root != null) root.Opacity = 0;
-            if (!_cloaked && !anim) return;
+            // the splash stays on top until the window behind it is drawn, then plays its own ending
+            void Shown() => Dispatcher.BeginInvoke(new Action(SMDWin.Services.StartupProgress.ReportWindowShown), System.Windows.Threading.DispatcherPriority.Input);
+            if (!_cloaked && !anim) { Shown(); return; }
 
             int frames = 0;
             bool done = false;
@@ -60,10 +62,10 @@ namespace SMDWin.Views
                 if (onRender != null) CompositionTarget.Rendering -= onRender;
                 fallback.Stop();
                 SetCloak(false);
-                if (root == null) return;
-                if (!anim) { root.Opacity = 1; return; }
-                var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-                fade.Completed += (_, _) => { root.BeginAnimation(UIElement.OpacityProperty, null); root.Opacity = 1; };
+                if (root == null) { Shown(); return; }
+                if (!anim) { root.Opacity = 1; Shown(); return; }
+                var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                fade.Completed += (_, _) => { root.BeginAnimation(UIElement.OpacityProperty, null); root.Opacity = 1; Shown(); };
                 root.BeginAnimation(UIElement.OpacityProperty, fade);
             }
             onRender = (_, _) => { if (++frames >= 3) Finish(); };

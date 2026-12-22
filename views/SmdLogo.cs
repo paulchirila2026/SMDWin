@@ -14,62 +14,81 @@ using Size   = System.Windows.Size;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// The SMD Win logo — a segmented gauge with a pulse line — drawn as vectors, so it is sharp at any size and every part
-    /// can be animated. The same drawing as Assets/smdwin.ico (variant A).
-    ///  • <see cref="Level"/>: how many segments are lit (0…14, fractions fade the next segment in — no visible steps).
+    /// The SMD Win logo — a dial with a pulse line inside — drawn as vectors, so it is sharp at any size and every part can be
+    /// animated. A blue arc, one gap, then a short hot end (orange → red), like the red zone of a measuring instrument.
+    /// The same drawing as Assets/smdwin.ico.
+    ///  • <see cref="Level"/>: how far the dial is lit (0…14; the units are kept from the first, segmented logo).
     ///  • <see cref="PulseProgress"/>: how much of the pulse line is drawn (0…1).
     ///  • <see cref="PulseDot"/>: a light dot running along the pulse (0…1; negative = hidden).
     ///  • <see cref="PulseScale"/>: a short "beat" of the pulse (1 = normal).
     ///  • <see cref="PulseGlow"/>: a soft halo around the pulse line (0…1), used with the scale for the heartbeat.
     ///  • <see cref="PulseStart"/>: where the drawn part of the pulse begins (0…1) — with PulseProgress it draws and erases
     ///    the line like a monitor trace.
-    ///  • <see cref="Glint"/>: a light passing over the segments (position in segments 0…14; negative = none).
-    ///  • <see cref="ThickRing"/>: the 30 % thicker ring of the taskbar icon (above 30 px).
-    ///  • <see cref="Spin"/>: loading mode — two opposite segments run around the arc (negative = off).
-    /// Smaller sizes have their own drawings, like the icons: 9 thick segments (28–40 px), 7 (20–27 px) and one band in four
-    /// colour blocks under 20 px; their pulse is shorter and bolder.
-    /// Geometry in a 256 × 256 box: centre (128, 150), arc from 221.25° clockwise over 262.5°.
+    ///  • <see cref="Glint"/>: a light passing over the arc (position 0…14; negative = none).
+    ///  • <see cref="ThickRing"/>: a slightly thicker ring (taskbar / tray look).
+    ///  • <see cref="ShowScale"/>: the fine scale of the app's dials outside the ring (the splash, where the logo is the progress).
+    ///  • <see cref="Spin"/>: loading mode — two opposite lights run around the arc (negative = off).
+    /// Smaller sizes have a thicker ring and a shorter, bolder pulse, so the logo still reads at 16 px.
+    /// Geometry in a 256 × 256 box: centre (128, 143), arc of 270° starting at the lower left, clockwise.
     /// </summary>
     public class SmdLogo : FrameworkElement
     {
-        /// <summary>One drawing of the logo. Corner: the rounding of the segment corners (in 256-units); Continuous: one band in
-        /// colour blocks without gaps (16 px, where gaps turn into grey mush); Pulse: the pulse line for this size (shorter on the
-        /// small drawings, so it never touches the ring); Box: the part of the 256 box shown (x, y, width) — the small drawings
-        /// are cropped tighter, so the gauge fills the icon.</summary>
-        private sealed record Spec(int N, string[] Colors, double RIn, double ROut, double Gap, double PulseW,
-                                   double Corner = 1, bool Continuous = false, Point[]? Pulse = null, double BoxX = 0, double BoxY = 1, double BoxW = 256);
+        /// <summary>One drawing of the logo: ring thickness and radius, pulse thickness and line, and the half-gap before the hot end.</summary>
+        private sealed record Spec(double RingW, double R, double PulseW, Point[] Pulse, double HotFrom);
 
-        // 20.12 retouch: the same gauge and pulse; the blues run evenly from cyan to blue, one violet bridge, then amber → orange
-        // → red (the last segment no longer pale); rounder corners and a slightly slimmer ring on the large drawing
-        private static readonly Spec Full = new(14,
-            new[] { "#1ED6FF", "#20C9FF", "#22BCFF", "#24AFFF", "#27A2FF", "#2994FF", "#2B87FF", "#2D7AFF", "#2F6DFF",
-                    "#7F63FF", "#FFC41C", "#FF9323", "#FF6133", "#FF2E4D" }, 100, 124, 3.0, 10, Corner: 3);
-        // the ring and pulse thicker, wider gaps — only for the taskbar / tray / .ico, where the normal
-        // drawing looked thin next to other apps' icons; inside the program it would look heavy, so the program keeps Full
-        private static readonly Spec Thick = Full with { RIn = 94, Gap = 4.5, PulseW = 13, Corner = 3.5 };
-        // 28–40 px: nine thick segments and a bolder pulse
-        private static readonly Spec Nine = new(9,
-            new[] { "#1ED6FF", "#22BCFF", "#27A2FF", "#2B87FF", "#2F6DFF", "#7F63FF", "#FFC41C", "#FF7A26", "#FF2E4D" }, 88, 126, 8, 18,
-            Corner: 4, Pulse: new Point[] { new(62, 150), new(96, 150), new(115, 105), new(140, 200), new(160, 142), new(172, 150), new(194, 150) },
-            BoxX: 2, BoxY: 3, BoxW: 252);
-        // 20–27 px: seven segments
-        private static readonly Spec Seven = new(7,
-            new[] { "#1ED6FF", "#24B3FF", "#2990FF", "#2F6DFF", "#7F63FF", "#FFC41C", "#FF2E4D" }, 84, 128, 10, 22,
-            Corner: 4, Pulse: new Point[] { new(66, 150), new(98, 150), new(116, 104), new(140, 198), new(158, 146), new(170, 150), new(190, 150) },
-            BoxX: 2, BoxY: 3, BoxW: 252);
-        // under 20 px: one band in four colour blocks and a short, simple pulse — reads as a gauge even at 16 px
-        private static readonly Spec Tiny = new(4,
-            new[] { "#1ED6FF", "#2F6DFF", "#FFC41C", "#FF2E4D" }, 82, 128, -0.8, 24, Corner: 0, Continuous: true,
-            Pulse: new Point[] { new(74, 150), new(100, 150), new(117, 106), new(139, 196), new(157, 150), new(182, 150) },
-            BoxX: 2, BoxY: 3, BoxW: 252);
+        private const double Cx = 128, Cy = 143, Start = 135, Span = 270, ColdTo = 0.74;
 
-        private const double Cx = 128, Cy = 150, Start = 221.25, Span = 262.5;
-        private static readonly Point[] PulsePts =
+        private static Point[] Line(params double[] xy)
         {
-            new(55, 150), new(95, 150), new(115, 105), new(140, 200), new(160, 142), new(172, 150), new(200, 150),
-        };
+            var p = new Point[xy.Length / 2];
+            for (int i = 0; i < p.Length; i++) p[i] = new Point(xy[2 * i], Cy + xy[2 * i + 1]);
+            return p;
+        }
+        private static readonly Point[] LongPulse  = Line(58, 0, 96, 0, 115, -46, 140, 48, 159, -8, 170, 0, 198, 0);
+        private static readonly Point[] MidPulse   = Line(64, 0, 97, 0, 115, -44, 140, 46, 158, 0, 192, 0);
+        private static readonly Point[] ShortPulse = Line(72, 0, 100, 0, 117, -42, 139, 44, 156, 0, 184, 0);
 
-        private static readonly Dictionary<Spec, (Geometry[] Segs, SolidColorBrush[] Brushes)> Cache = new();
+        private static readonly Spec Full   = new(19, 112.5, 12, LongPulse, 0.81);
+        private static readonly Spec Thick  = new(22, 111, 14, LongPulse, 0.815);
+        private static readonly Spec Scaled = new(14, 100, 11, LongPulse, 0.80);   // room for the scale outside the ring
+        private static readonly Spec Mid    = new(27, 108.5, 19, MidPulse, 0.85);     // 28–40 px
+        private static readonly Spec Small  = new(33, 105.5, 24, MidPulse, 0.85);     // 20–27 px
+        private static readonly Spec Tiny   = new(38, 103, 29, ShortPulse, 0.86);     // under 20 px
+
+        // the colours along the two arcs
+        private static readonly (double At, Color C)[] Cold = { (0, Rgb(0x22, 0xC8, 0xFF)), (0.55, Rgb(0x2B, 0x8C, 0xFF)), (1, Rgb(0x3F, 0x6B, 0xFF)) };
+        private static readonly (double At, Color C)[] Hot  = { (0, Rgb(0xFF, 0xAB, 0x2E)), (1, Rgb(0xFF, 0x3B, 0x4A)) };
+        private static readonly Color PulseColor = Rgb(0x2F, 0x86, 0xFF);
+        private static Color Rgb(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
+
+        private static Color Ramp((double At, Color C)[] ramp, double t)
+        {
+            t = Math.Clamp(t, 0, 1);
+            for (int i = 1; i < ramp.Length; i++)
+                if (t <= ramp[i].At) return DataInk.Mix(ramp[i - 1].C, ramp[i].C, (t - ramp[i - 1].At) / (ramp[i].At - ramp[i - 1].At));
+            return ramp[^1].C;
+        }
+
+        /// <summary>The colour at a position of the whole dial (0–1).</summary>
+        internal static Color ColorAt(double x) => x <= ColdTo + 0.03 ? Ramp(Cold, x / ColdTo) : Ramp(Hot, (x - 0.8) / 0.2);
+
+        /// <summary>The logo as plain strokes in its 256 box, for places that do not draw with WPF (the PDF reports):
+        /// arc pieces (start angle and sweep in degrees, clockwise) and the pulse line.</summary>
+        internal static (double Cx, double Cy, double R, double RingW, double PulseW, Point[] Pulse, List<(double StartDeg, double SweepDeg, Color C, bool RoundEnd)> Arcs) Strokes(double size)
+        {
+            var s = SpecFor(size, false, false);
+            var arcs = new List<(double, double, Color, bool)>();
+            void Band(double a, double b, (double, Color)[] ramp, int n)
+            {
+                for (int i = 0; i < n; i++)
+                    arcs.Add((Start + Span * (a + (b - a) * i / n), Span * (b - a) / n + (i < n - 1 ? 0.6 : 0), Ramp(ramp, (i + 0.5) / n), i == 0 || i == n - 1));
+            }
+            Band(0, ColdTo, Cold, 24); Band(s.HotFrom, 1, Hot, 8);
+            return (Cx, Cy, s.R, s.RingW, s.PulseW, s.Pulse, arcs);
+        }
+
+        private static Spec SpecFor(double size, bool thick, bool scale)
+            => scale && size >= 40 ? Scaled : size < 20 ? Tiny : size < 27.5 ? Small : size < 40 ? Mid : thick ? Thick : Full;
 
         // ── properties ───────────────────────────────────────────────────
         public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(nameof(Level), typeof(double), typeof(SmdLogo),
@@ -98,18 +117,20 @@ namespace SMDWin.Views
         public double PulseGlow     { get => (double)GetValue(PulseGlowProperty);     set => SetValue(PulseGlowProperty, value); }
         public double PulseStart    { get => (double)GetValue(PulseStartProperty);    set => SetValue(PulseStartProperty, value); }
         public double Glint         { get => (double)GetValue(GlintProperty);         set => SetValue(GlintProperty, value); }
+        /// <summary>The fine scale outside the ring. Plain property: set before the first render.</summary>
+        public bool ShowScale { get; set; }
         /// <summary>The thicker ring (taskbar / tray look). Plain property: set before the first render.</summary>
         public bool ThickRing { get; set; }
         public double Spin          { get => (double)GetValue(SpinProperty);          set => SetValue(SpinProperty, value); }
         /// <summary>
-        /// The colour of the unlit segments, when it must not follow the app's theme — the tray icon sits on the Windows taskbar,
+        /// The colour of the unlit arc, when it must not follow the app's theme — the tray icon sits on the Windows taskbar,
         /// whose light/dark setting is separate from SMD Win's (null = the theme's secondary text colour).
         /// </summary>
         public Color? DimColor { get; set; }
-        /// <summary>Opacity of an unlit segment (it is drawn in the theme's secondary text colour).</summary>
+        /// <summary>Opacity of the unlit arc.</summary>
         public double DimOpacity    { get => (double)GetValue(DimOpacityProperty);    set => SetValue(DimOpacityProperty, value); }
 
-        /// <summary>Number of segments in the full drawing (Level runs 0…SegmentCount).</summary>
+        /// <summary>The top of the Level range (kept from the first, segmented logo).</summary>
         public const int SegmentCount = 14;
 
         public SmdLogo()
@@ -134,80 +155,99 @@ namespace SMDWin.Views
         {
             double size = Math.Min(ActualWidth, ActualHeight);
             if (size <= 0) return;
-            var spec = size < 20 ? Tiny : size < 27.5 ? Seven : size < 40 ? Nine : ThickRing ? Thick : Full;
-            var (segs, brushes) = GetShapes(spec);
+            var spec = SpecFor(size, ThickRing, ShowScale);
 
             dc.PushTransform(new TranslateTransform((ActualWidth - size) / 2, (ActualHeight - size) / 2));
-            dc.PushTransform(new ScaleTransform(size / spec.BoxW, size / spec.BoxW));
-            dc.PushTransform(new TranslateTransform(-spec.BoxX, -spec.BoxY));
+            dc.PushTransform(new ScaleTransform(size / 256, size / 256));
 
-            // the app's resources only on the app's own thread: looked up from the splash thread (a separate one) WPF would create
-            // the brush there and the main window could no longer use it
-            var app = System.Windows.Application.Current;
-            var dimBase = DimColor
-                          ?? (app != null && app.Dispatcher == Dispatcher
-                              ? (TryFindResource("TextSecondaryBrush") as SolidColorBrush)?.Color : null)
-                          ?? Color.FromRgb(0x8E, 0xA3, 0xC7);
-            var dim = new SolidColorBrush(dimBase) { Opacity = DimOpacity };
-            dim.Freeze();
+            // the unlit dial: each arc in its own colour, faint — or one neutral colour on the Windows taskbar
+            double dim = DimColor.HasValue ? DimOpacity : Math.Min(1, DimOpacity + 0.06);
+            var coldDim = Faint(DimColor ?? Ramp(Cold, 0.6), dim);
+            var hotDim  = Faint(DimColor ?? Ramp(Hot, 0.4), dim);
+            double lit = Math.Clamp(Level / SegmentCount, 0, 1), spin = Spin;
+            if (spin >= 0) lit = 0;
+            if (lit < ColdTo) dc.DrawGeometry(null, RoundPen(coldDim, spec.RingW), Arc(spec.R, 0, ColdTo));
+            if (lit < 1) dc.DrawGeometry(null, RoundPen(hotDim, spec.RingW), Arc(spec.R, spec.HotFrom, 1));
 
-            // Level is in full-drawing units (0…14); the simplified drawing maps it to its 9 segments
-            double lit = Level * spec.N / (double)SegmentCount;
-            double spin = Spin;
-            for (int i = 0; i < spec.N; i++)
+            if (spin >= 0)
             {
-                double on;
-                if (spin >= 0)
-                {
-                    // two opposite heads, each with a short fading tail behind it
-                    double head = spin * spec.N / SegmentCount;
-                    on = Math.Max(Tail(head, i, spec.N), Tail(head + spec.N / 2.0, i, spec.N));
-                }
-                else on = Math.Clamp(lit - i, 0, 1);
-
-                if (DimColor.HasValue) dc.DrawGeometry(dim, null, segs[i]);
-                else
-                {
-                    dc.PushOpacity(Math.Min(1, DimOpacity + 0.12));
-                    dc.DrawGeometry(brushes[i], null, segs[i]);
-                    dc.Pop();
-                }
-                if (on > 0.001)
-                {
-                    dc.PushOpacity(on);
-                    dc.DrawGeometry(brushes[i], null, segs[i]);
-                    dc.Pop();
-                    // the glint: a white sheen on the lit segments near its position, fading over ~1.5 segments
-                    double gpos = Glint * spec.N / SegmentCount;
-                    double gi = 1 - Math.Abs(gpos - (i + 0.5)) / 1.5;
-                    if (gi > 0.01)
+                // two opposite heads, each with a fading tail
+                for (int h = 0; h < 2; h++)
+                    for (int k = 0; k < 8; k++)
                     {
-                        dc.PushOpacity(0.6 * gi * on);
-                        dc.DrawGeometry(Brushes.White, null, segs[i]);
-                        dc.Pop();
+                        double b = ((spin / SegmentCount + h * 0.5 - k * 0.02) % 1 + 1) % 1, a = Math.Max(0, b - 0.022);
+                        if (b - a < 0.004) continue;
+                        dc.DrawGeometry(null, FlatPen(Faint(ColorAt(b), 1 - k / 8.0), spec.RingW), Arc(spec.R, a, b));
                     }
-                }
+            }
+            else
+            {
+                Band(dc, spec, 0, ColdTo, lit, Cold, 40);
+                Band(dc, spec, spec.HotFrom, 1, lit, Hot, 12);
             }
 
+            // the glint: a white sheen that passes over the lit part
+            double g0 = Glint / SegmentCount;
+            if (g0 > -0.12 && g0 < 1.12)
+                for (int k = -5; k <= 5; k++)
+                {
+                    double a = g0 + k * 0.02, b = Math.Min(lit, a + 0.021);
+                    if (a < 0 || b <= a || (b > ColdTo && a < spec.HotFrom)) continue;
+                    dc.DrawGeometry(null, FlatPen(Color.FromArgb((byte)(150 * (1 - Math.Abs(k) / 6.0)), 255, 255, 255), spec.RingW), Arc(spec.R, a, b));
+                }
+
+            if (ShowScale && size >= 40) DrawScale(dc, spec, lit);
             DrawPulse(dc, spec, spin >= 0 ? 0.35 : 1.0);   // S132: the small ring keeps its pulse too (it looked empty without)
-            dc.Pop(); dc.Pop(); dc.Pop();
+            dc.Pop(); dc.Pop();
         }
 
-        private static double Tail(double head, int i, int n)
+        /// <summary>One arc of the dial, lit up to <paramref name="lit"/> (a position of the whole dial), with round ends.</summary>
+        private static void Band(DrawingContext dc, Spec spec, double from, double to, double lit, (double At, Color C)[] ramp, int pieces)
         {
-            double d = ((head - i) % n + n) % n;        // how far segment i is behind the head
-            return d < 1 ? 1 : d < 3 ? 1 - (d - 1) / 2.4 : 0;
+            double end = Math.Min(to, lit);
+            if (end <= from + 0.001) return;
+            Color At(double x) => Ramp(ramp, (x - from) / (to - from));
+            double step = (to - from) / pieces;
+            for (int i = 0; i < pieces; i++)
+            {
+                double a = from + i * step, b = Math.Min(end, a + step + 0.003);   // a hair of overlap hides the joints
+                if (a >= end) break;
+                dc.DrawGeometry(null, FlatPen(At(a + step / 2), spec.RingW), Arc(spec.R, a, b));
+            }
+            dc.DrawEllipse(FlatPen(At(from), 1).Brush, null, OnArc(spec.R, from), spec.RingW / 2, spec.RingW / 2);
+            dc.DrawEllipse(FlatPen(At(end), 1).Brush, null, OnArc(spec.R, end), spec.RingW / 2, spec.RingW / 2);
         }
+
+        /// <summary>The scale of the app's dials: short marks every 2 %, longer ones every 10 %; they light up with the arc.</summary>
+        private static void DrawScale(DrawingContext dc, Spec spec, double lit)
+        {
+            for (int i = 0; i <= 50; i++)
+            {
+                double x = i / 50.0;
+                bool major = i % 5 == 0, on = x <= lit + 0.001 && lit > 0.002;
+                var c = on ? Faint(ColorAt(x), major ? 0.95 : 0.6) : Color.FromArgb(major ? (byte)0x70 : (byte)0x3C, 0x9A, 0xA6, 0xB8);
+                dc.DrawLine(FlatPen(c, major ? 2.6 : 2.0), OnArc(113, x), OnArc(major ? 124 : 119, x));
+            }
+        }
+
+        private static Color Faint(Color c, double opacity) => Color.FromArgb((byte)(255 * Math.Clamp(opacity, 0, 1)), c.R, c.G, c.B);
+        private static Pen FlatPen(Color c, double w) => GaugeArc.PenOf(c, w);
+        private static Pen RoundPen(Color c, double w)
+        {
+            var p = new Pen(FlatPen(c, 1).Brush, w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            p.Freeze();
+            return p;
+        }
+        private static Point OnArc(double r, double x) => GaugeArc.Pt(Cx, Cy, r, Start + Span * x);
+        private static Geometry Arc(double r, double a, double b) => GaugeArc.Arc(Cx, Cy, r, Start + Span * a, Start + Span * b);
 
         private void DrawPulse(DrawingContext dc, Spec spec, double opacity)
         {
             double progress = Math.Clamp(PulseProgress, 0, 1);
             double from = Math.Clamp(PulseStart, 0, 1);
             if (progress <= from + 0.001) return;
-            var PulsePts = spec.Pulse ?? SmdLogo.PulsePts;
-            var grad = new LinearGradientBrush(Color.FromRgb(0x22, 0xDD, 0xFF), Color.FromRgb(0x2F, 0x6B, 0xFF), new Point(PulsePts[0].X, 0), new Point(PulsePts[^1].X, 0))
-                { MappingMode = BrushMappingMode.Absolute };
-            grad.Freeze();
+            var PulsePts = spec.Pulse;
+            var grad = FlatPen(PulseColor, 1).Brush;
             var pen = new Pen(grad, spec.PulseW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
             pen.Freeze();
 
@@ -284,53 +324,6 @@ namespace SMDWin.Views
             if (Math.Abs(scale - 1) > 0.001) dc.Pop();
         }
 
-        private static (Geometry[] Segs, SolidColorBrush[] Brushes) GetShapes(Spec s)
-        {
-            lock (Cache)
-            {
-                if (Cache.TryGetValue(s, out var hit)) return hit;
-                var segs = new Geometry[s.N];
-                var brushes = new SolidColorBrush[s.N];
-                double step = Span / s.N;
-                for (int i = 0; i < s.N; i++)
-                {
-                    double a0 = Start - i * step, a1 = a0 - (step - s.Gap);
-                    // rounded corners: the segment drawn smaller by the corner radius, then grown back with a round outline
-                    double c = Math.Max(0, s.Corner);
-                    double da = c / ((s.RIn + s.ROut) / 2) * 180 / Math.PI;
-                    double ri = s.RIn + c, ro = s.ROut - c, b0 = a0 - da, b1 = a1 + da;
-                    var g = new StreamGeometry();
-                    using (var ctx = g.Open())
-                    {
-                        ctx.BeginFigure(Pt(ro, b0), true, true);
-                        ctx.ArcTo(Pt(ro, b1), new Size(ro, ro), 0, false, SweepDirection.Clockwise, true, true);
-                        ctx.LineTo(Pt(ri, b1), true, true);
-                        ctx.ArcTo(Pt(ri, b0), new Size(ri, ri), 0, false, SweepDirection.Counterclockwise, true, true);
-                    }
-                    Geometry shape = g;
-                    if (c > 0)
-                    {
-                        var pen = new Pen(Brushes.Black, 2 * c) { LineJoin = PenLineJoin.Round };
-                        shape = System.Windows.Media.Geometry.Combine(g, g.GetWidenedPathGeometry(pen), GeometryCombineMode.Union, null);
-                    }
-                    shape.Freeze();
-                    segs[i] = shape;
-                    var b = (SolidColorBrush)new BrushConverter().ConvertFromString(s.Colors[i])!;
-                    b.Freeze();
-                    brushes[i] = b;
-                }
-                var r = (segs, brushes);
-                Cache[s] = r;
-                return r;
-            }
-        }
-
-        private static Point Pt(double r, double deg)
-        {
-            double a = deg * Math.PI / 180;
-            return new Point(Cx + r * Math.Cos(a), Cy - r * Math.Sin(a));
-        }
-
         // ── ready-made animations ────────────────────────────────────────
         private static bool AnimationsOn => SMDWin.Services.SettingsService.Current.EnableAnimations;
 
@@ -386,7 +379,7 @@ namespace SMDWin.Views
             BeginAnimation(PulseGlowProperty, null);
         }
 
-        /// <summary>Loading mode on/off: two opposite segments run around the arc (about one turn per 1.6 s).</summary>
+        /// <summary>Loading mode on/off: two opposite lights run around the arc (about one turn per 1.6 s).</summary>
         public void SetSpinning(bool on, double speed = 1.0)
         {
             if (!on || !AnimationsOn) { BeginAnimation(SpinProperty, null); Spin = on ? 0 : -1; return; }

@@ -1802,6 +1802,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "platform": "Plattform",
+    "author": "Autor",
+    "hardware_diagnostics_for_windows": "Hardware-Diagnose für Windows",
     "kept_0_of_its_work_but_the_clock_fell_to_1_mhz_at_2_c_it_is": "{0} % der Arbeit gehalten, aber der Takt fiel auf {1} MHz bei {2} °C — durch Hitze begrenzt",
     "kept_0_of_its_work_the_clock_fell_to_1_mhz_power_limit_or_un": "{0} % der Arbeit gehalten; der Takt fiel auf {1} MHz (Leistungslimit oder unbekannte Ursache)",
     "per_core_check_tests_each_processor_core_alone_with_known_an": "Prüfung je Kern — testet jeden Prozessorkern einzeln mit Rechnungen bekannten Ergebnisses und einem Cache-Test, um einen fehlerhaften oder langsamen Kern zu finden",
