@@ -1364,7 +1364,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
-                      <local:PercentGauge x:Name="DashGaugeCpu" ShowValue="False" Segments="20"/>
+                      <local:PercentGauge x:Name="DashGaugeCpu" ShowPeak="True" ShowValue="False"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtDialCpu" Text="{Binding Text, ElementName=TxtDashCpuPct, Mode=OneTime}"/>
@@ -1471,7 +1471,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
-                      <local:PercentGauge x:Name="DashGaugeGpu" ShowValue="False" Segments="20"/>
+                      <local:PercentGauge x:Name="DashGaugeGpu" ShowPeak="True" ShowValue="False"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtDialGpu" Text="{Binding Text, ElementName=TxtDashGpuPct, Mode=OneTime}"/>
@@ -1585,7 +1585,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
-                      <local:PercentGauge x:Name="DashGaugeRam" ShowValue="False" Segments="20" WarnAt="90" CritAt="101"/>
+                      <local:PercentGauge x:Name="DashGaugeRam" ShowPeak="True" ShowValue="False" WarnAt="90" CritAt="101"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtDialRam" Text="{Binding Text, ElementName=TxtDashRamPct, Mode=OneTime}"/>
@@ -1679,7 +1679,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGridRange}">
-                      <local:PercentGauge x:Name="DashGaugeDisk" ShowValue="False" Segments="20" WarnAt="101" CritAt="101" ToolTip="Disk activity: how busy the drives are right now (active time), and below it read + write combined"/>
+                      <local:PercentGauge x:Name="DashGaugeDisk" ShowPeak="True" ShowValue="False" WarnAt="101" CritAt="101" ToolTip="Disk activity: how busy the drives are right now (active time), and below it read + write combined"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtDashDiskUsedPct" Text=""/>
@@ -1773,7 +1773,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
-                      <local:PercentGauge x:Name="DashGaugeNet" ShowValue="False" Segments="20" WarnAt="101" CritAt="101"/>
+                      <local:PercentGauge x:Name="DashGaugeNet" ShowValue="False" WarnAt="101" CritAt="101"/>
                       <!-- the unit sits next to the figure (like the % of the other dials): the line under the dial is hidden on small screens -->
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock x:Name="TxtDialNetNum" Style="{StaticResource CompDialValue}" MaxWidth="80" TextTrimming="CharacterEllipsis" Text="0"/>
@@ -1976,7 +1976,7 @@
                   <TextBlock x:Name="TxtDashBatRowPct" Text="" FontFamily="{StaticResource NumFont}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
                   <TextBlock Text="%" FontFamily="{StaticResource NumFont}" FontSize="15" Margin="1,5,0,0" VerticalAlignment="Center" Foreground="{Binding Foreground, ElementName=TxtDashBatRowPct}"/>
                   <!-- the dial stays for code, it is no longer shown -->
-                  <local:PercentGauge x:Name="DashGaugeBat" ShowValue="False" Segments="20" WarnAt="101" CritAt="101" Visibility="Collapsed"/>
+                  <local:PercentGauge x:Name="DashGaugeBat" ShowValue="False" WarnAt="101" CritAt="101" Visibility="Collapsed"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,22,0">
                   <Grid Height="6">
@@ -1985,7 +1985,7 @@
                       <ColumnDefinition x:Name="DashBatRestCol" Width="100*"/>
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="2" CornerRadius="3" Background="{DynamicResource BorderBrush2}"/>
-                    <Border x:Name="DashBatFill" CornerRadius="3" Background="{DynamicResource DataBrush}"/>
+                    <Border x:Name="DashBatFill" CornerRadius="3" Background="{DynamicResource DataBarBrush}"/>
                   </Grid>
                   <TextBlock x:Name="TxtDashBatRowTime" Text="" Style="{StaticResource CompSub}" Margin="0,5,0,0"/>
                 </StackPanel>

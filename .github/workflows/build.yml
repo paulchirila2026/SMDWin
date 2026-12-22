@@ -25,4 +25,16 @@ jobs:
         run: dotnet build SMDWin.csproj -c Release
 
       - name: Tests
+        env:
+          SMDWIN_VISUAL_DIR: ${{ github.workspace }}\visual
         run: dotnet test SMDWin.Tests/SMDWin.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      # the dials, bars and logo drawn in every theme, to look at after a visual change
+      - name: Drawings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drawings
+          path: visual
+          if-no-files-found: ignore
+          retention-days: 5

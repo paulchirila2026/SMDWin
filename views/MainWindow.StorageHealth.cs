@@ -175,7 +175,7 @@ namespace SMDWin.Views
             int dialValue = dv.Percent;
             var dock = new DockPanel();
             var dialGrid = new Grid { Style = TryFindResource("CompDialGrid") as Style };
-            dialGrid.Children.Add(new PercentGauge { ShowValue = false, Segments = 20, WarnAt = 101, CritAt = 101, HasValue = dialValue > 0, Value = dialValue });
+            dialGrid.Children.Add(new PercentGauge { ShowValue = false, WarnAt = 101, CritAt = 101, HasValue = dialValue > 0, Value = dialValue });
             var dialText = new StackPanel { Style = TryFindResource("CompDialText") as Style };
             dialText.Children.Add(new TextBlock { Style = TryFindResource("CompDialUnitGhost") as Style });
             dialText.Children.Add(new TextBlock { Style = TryFindResource("CompDialValue") as Style, Text = dialValue > 0 ? dialValue.ToString(CultureInfo.InvariantCulture) : "—" });
@@ -227,7 +227,7 @@ namespace SMDWin.Views
             z.Margin = new Thickness(0, 2, 0, 8);
             sp.Children.Add(z);
             var bar = new UGrid { Rows = 1, Height = 5 };
-            FillBlocks(bar, Math.Clamp(t * 100.0 / scale, 0, 100), 24, key == "TextPrimaryBrush" ? null : key);
+            FillLevel(bar, Math.Clamp(t * 100.0 / scale, 0, 100), key == "TextPrimaryBrush" ? null : key);
             bar.ToolTip = string.Format(DS("TempScaleTip", "Scale 0–{0}"), TempUnit.Fmt(scale, 0, true));
             sp.Children.Add(bar);
             return sp;

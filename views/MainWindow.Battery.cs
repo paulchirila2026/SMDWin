@@ -98,7 +98,7 @@ namespace SMDWin.Views
             _lastBatteryInfo = info;
             ThrottleDetector.BatteryUnresponsive = info.ReadIssue == "dead";
             TxtBatCharge.Text  = $"{info.ChargePercent}%";
-            TxtBatCharge.SetResourceReference(TextBlock.ForegroundProperty, BatteryBlocks.ZoneOf(info.ChargePercent) switch
+            TxtBatCharge.SetResourceReference(TextBlock.ForegroundProperty, BatteryLevel.ZoneOf(info.ChargePercent) switch
             {
                 BatteryZone.Crit => "StatusCritBrush",
                 BatteryZone.Warn => "StatusWarnBrush",
@@ -158,7 +158,7 @@ namespace SMDWin.Views
                     assessment.Severity >= 2 ? "StatusCritBrush"
                     : assessment.Severity == 1 ? "StatusWarnBrush"
                     : info.IsCharging ? "AccentBrush"
-                    : BatteryBlocks.ZoneOf(info.ChargePercent) switch
+                    : BatteryLevel.ZoneOf(info.ChargePercent) switch
                     {
                         BatteryZone.Crit => "StatusCritBrush",
                         BatteryZone.Warn => "StatusWarnBrush",
@@ -231,27 +231,26 @@ namespace SMDWin.Views
             TxtBatCapacity.Text = info.CapacityText;
             UpdateBatteryCardExtras(info, liveW, assessment.HealthTrusted); // estimari, grafic consum, cadran sanatate (MainWindow.BatteryCard.cs)
 
-            // The battery drawing: from blocks (default), the classic outline or one of the old variants
-            string glyphStyle = SettingsService.Current.BatteryGlyphStyle ?? BatteryBlocks.Default;
-            bool isBlocks = BatteryBlocks.IsBlockStyle(glyphStyle);
+            // The battery drawing: a solid level (default), the classic outline or one of the old variants
+            string glyphStyle = SettingsService.Current.BatteryGlyphStyle ?? BatteryLevel.Style;
+            bool isLevel = BatteryLevel.IsLevelStyle(glyphStyle);
             bool isClassic = glyphStyle == "Classic";
-            if (FindName("BatBlocks") is BatteryPicture blocks)
+            if (FindName("BatPicture") is BatteryPicture picture)
             {
-                blocks.Visibility = isBlocks ? Visibility.Visible : Visibility.Collapsed;
-                if (isBlocks)
+                picture.Visibility = isLevel ? Visibility.Visible : Visibility.Collapsed;
+                if (isLevel)
                 {
-                    blocks.Variant = glyphStyle;
-                    blocks.HasReading = true;
-                    blocks.Percent = info.ChargePercent;
-                    blocks.Charging = info.IsCharging;
+                    picture.HasReading = true;
+                    picture.Percent = info.ChargePercent;
+                    picture.Charging = info.IsCharging;
                 }
             }
             if (FindName("BatGlyphClassicHost") is System.Windows.FrameworkElement classicHost)
                 classicHost.Visibility = isClassic ? Visibility.Visible : Visibility.Collapsed;
             if (FindName("BatGlyphAltHost") is System.Windows.Controls.Canvas altHost)
             {
-                altHost.Visibility = isClassic || isBlocks ? Visibility.Collapsed : Visibility.Visible;
-                if (!isClassic && !isBlocks)
+                altHost.Visibility = isClassic || isLevel ? Visibility.Collapsed : Visibility.Visible;
+                if (!isClassic && !isLevel)
                 {
                     altHost.Children.Clear();
                     altHost.Children.Add(SMDWin.Services.BatteryGlyphLibrary.Build(

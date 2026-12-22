@@ -29,7 +29,7 @@ namespace SMDWin.Views
     /// The Storage page:
     ///  • the shared "Disk activity" card under the tabs (on all tabs except Large files) + "All drives" on Overview;
     ///  • on Overview one row per disk: an icon by type (SATA SSD / NVMe / HDD / USB / external), health, the partitions as
-    ///    block bars and the footer with temperature, hours, power cycles, interface, serial;
+    ///    level bars and the footer with temperature, hours, power cycles, interface, serial;
     ///  • on SMART: the verdict in words + the important attributes; the NVMe readings go into the full table.
     /// </summary>
     public partial class MainWindow
@@ -185,7 +185,7 @@ namespace SMDWin.Views
             if (FindName("TxtStTotalsFree") is TextBlock f) f.Text = G(freeGB);
             if (FindName("TxtStTotalsOf") is TextBlock o) o.Text = $"free of {G(partsGB)}";
             if (FindName("StTotalsBar") is UGrid bar)
-                FillBlocks(bar, partsGB > 0 ? (partsGB - freeGB) / partsGB * 100 : 0, 32, null);
+                FillLevel(bar, partsGB > 0 ? (partsGB - freeGB) / partsGB * 100 : 0, null);
             if (FindName("TxtStFreeHint") is TextBlock hint)
             {
                 var full = disks.SelectMany(d => d.Partitions).Where(p => p.CountsForSpace && p.UsedPct >= 85)
@@ -588,32 +588,16 @@ namespace SMDWin.Views
             line.Children.Add(name);
             sp.Children.Add(line);
             var bar = new UGrid { Rows = 1, Height = 10 };
-            FillBlocks(bar, p.UsedPct, 40, key == "" ? null : key);
+            FillLevel(bar, p.UsedPct, key == "" ? null : key);
             sp.Children.Add(bar);
             return sp;
         }
 
-        /// <summary>A thin solid bar with rounded ends (as in Windows Settings › Storage): filled = accent / yellow / red,
-        /// the rest = BorderBrush2. (It used to be a row of blocks; <paramref name="n"/> is kept for the callers.)</summary>
-        private static void FillBlocks(UGrid bar, double pct, int n, string? key)
+        /// <summary>Puts a level bar in <paramref name="bar"/>; <paramref name="key"/> = a status colour, null = the data colour.</summary>
+        private static void FillLevel(UGrid bar, double pct, string? key)
         {
             bar.Children.Clear(); bar.Columns = 1;
-            double f = Math.Clamp(pct / 100.0, 0, 1);
-            double th = Math.Min(6, double.IsNaN(bar.Height) ? 6 : bar.Height), r = th / 2;
-            var g = new Grid { Height = th, VerticalAlignment = VAlign.Center, ClipToBounds = true };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(f, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - f, GridUnitType.Star) });
-            var track = new Border { CornerRadius = new CornerRadius(r) };
-            track.SetResourceReference(Border.BackgroundProperty, "BorderBrush2");
-            Grid.SetColumnSpan(track, 2);
-            g.Children.Add(track);
-            if (f > 0)
-            {
-                var fill = new Border { CornerRadius = new CornerRadius(r), MinWidth = th };
-                fill.SetResourceReference(Border.BackgroundProperty, key ?? "AccentBrush");
-                g.Children.Add(fill);
-            }
-            bar.Children.Add(g);
+            bar.Children.Add(new LevelBar { Percent = pct, Height = Math.Min(6, double.IsNaN(bar.Height) ? 6 : bar.Height), FillKey = key ?? "DataBarBrush" });
         }
 
         /// <summary>A formatted SMART value (ATA by ID, NVMe by name); "" if missing.</summary>

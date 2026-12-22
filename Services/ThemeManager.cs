@@ -853,8 +853,8 @@ namespace SMDWin.Services
             {
                 var dataColor = style switch
                 {
-                    "Graphite" => ParseHex(isLight ? "#A0562A" : "#F0B88F"),   // Metal (S169): copper on titanium
-                    "Duotone"  => ParseHex(isLight ? "#0891B2" : "#22D3EE"),
+                    "Graphite" => ParseHex(isLight ? "#9A4F22" : "#DC9A6C"),   // Metal (S169): copper on titanium
+                    "Duotone"  => ParseHex(isLight ? "#564FD0" : "#9A94FF"),
                     "Sections" => accentBase,
                     _ => IsStatusLikeAccent(accentBase) ? ParseHex(isLight ? "#2563EB" : "#5B9BFF") : accentBase,
                 };
@@ -871,6 +871,12 @@ namespace SMDWin.Services
                     "Sections" => Lighten(dataColor, isLight ? 0.35 : 0.25),
                     _ => ParseHex(isLight ? "#8B5CF6" : "#A78BFA"),
                 };
+                SetDataTip(resources, dataColor, style switch
+                {
+                    "Graphite" => ParseHex(isLight ? "#CF9440" : "#FFDCA6"),   // copper → brass
+                    "Duotone"  => ParseHex(isLight ? "#B03FC4" : "#E08CF0"),   // indigo → orchid
+                    _ => TipOf(dataColor, isLight),
+                });
             }
             resources["GreenGradientBrush"]   = new System.Windows.Media.SolidColorBrush(ParseHex("#107C10"));
             resources["RedGradientBrush"]     = new System.Windows.Media.SolidColorBrush(ParseHex("#C42B1C"));
@@ -1326,6 +1332,37 @@ namespace SMDWin.Services
             ["Settings"]  = ("#4F46E5", "#818CF8"),
         };
 
+        /// <summary>
+        /// The colour the far end of dials, bars and chart lines leans towards: a neighbour of the data colour (its hue turned by
+        /// 22° towards the lighter side of the wheel) and a little brighter, so any accent gets a tip that belongs to it.
+        /// </summary>
+        internal static Color TipOf(Color c, bool isLight)
+        {
+            double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
+            if (d < 0.02) return Lighten(c, isLight ? 0.25 : 0.4);   // grey has no hue
+            double h = max == r ? 60 * (((g - b) / d) % 6) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+            if (h < 0) h += 360;
+            // towards yellow (60°) or cyan (180°), whichever is nearer: the hues the eye sees as brighter
+            double Turn(double target) { double x = (target - h + 540) % 360 - 180; return x; }
+            double t1 = Turn(60), t2 = Turn(180), t = Math.Abs(t1) < Math.Abs(t2) ? t1 : t2;
+            h = (h + Math.Clamp(t, -22, 22) + 360) % 360;
+            double v = Math.Min(1, max * (isLight ? 1.06 : 1.0)), sat = max <= 0 ? 0 : d / max * (isLight ? 0.92 : 0.72);
+            double C = v * sat, X = C * (1 - Math.Abs(h / 60 % 2 - 1)), m = v - C;
+            var (R, G, B) = h < 60 ? (C, X, 0.0) : h < 120 ? (X, C, 0.0) : h < 180 ? (0.0, C, X) : h < 240 ? (0.0, X, C) : h < 300 ? (X, 0.0, C) : (C, 0.0, X);
+            byte Q(double x) => (byte)Math.Round(Math.Clamp(x + m, 0, 1) * 255);
+            return Color.FromRgb(Q(R), Q(G), Q(B));
+        }
+
+        /// <summary>Writes the tip colour and the brush of the level bars (the data colour with the tinted tip).</summary>
+        private static void SetDataTip(System.Windows.ResourceDictionary r, Color data, Color tip)
+        {
+            r["DataTipColor"] = tip;
+            var bar = new System.Windows.Media.LinearGradientBrush(SMDWin.Views.DataInk.Stops(data, tip), new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
+            bar.Freeze();
+            r["DataBarBrush"] = bar;
+        }
+
         public static string SectionHex(string page, bool isLight) =>
             SectionColors.TryGetValue(page, out var c) ? (isLight ? c.Light : c.Dark) : (isLight ? "#4F46E5" : "#818CF8");
 
@@ -1546,6 +1583,7 @@ namespace SMDWin.Services
                 r["DataBrush"] = Br(c);
                 r["DataSoftBrush"] = Br(Color.FromArgb(isLight ? (byte)0x18 : (byte)0x22, c.R, c.G, c.B));
                 r["DataEndColor"] = Lighten(c, isLight ? 0.35 : 0.25);
+                SetDataTip(r, c, TipOf(c, isLight));
                 r["AccentSwitchGradientBrush"] = Br(c);
                 r["PageTitleBrush"] = Br(isLight ? c : Lighten(c, 0.15));   // Spectrum: the page colour shows in its title (item 48)
                 TintActivePill(c, isLight, r);

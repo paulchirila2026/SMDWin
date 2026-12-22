@@ -178,8 +178,8 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="4,0,20,0">
-                  <!-- the block battery (default) — views/BatteryPicture.cs; the other two hosts are the older variants -->
-                  <local:BatteryPicture x:Name="BatBlocks" HorizontalAlignment="Center" HasReading="False"/>
+                  <!-- the battery drawing (default) — views/BatteryPicture.cs; the other two hosts are the older variants -->
+                  <local:BatteryPicture x:Name="BatPicture" HorizontalAlignment="Center" HasReading="False"/>
                   <Canvas x:Name="BatGlyphClassicHost" Width="112" Height="55" HorizontalAlignment="Center" Visibility="Collapsed">
                     <Border Width="112" Height="55" BorderThickness="2" BorderBrush="{DynamicResource TextPrimaryBrush}"
                             CornerRadius="7" Opacity="0.85"/>
@@ -322,7 +322,7 @@
                   <Border Grid.Column="3" Background="{DynamicResource CardBorderBrush}" Margin="0,4"/>
                   <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="200" Margin="24,0,4,0">
                     <TextBlock x:Name="TxtBatteryHealthLabel" Text="Battery health" Style="{StaticResource CompFootKey}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
-                    <local:PercentGauge x:Name="BatHealthGauge" Width="132" Height="116" Segments="20" WarnAt="101" CritAt="101" ShowValue="True" HorizontalAlignment="Center"/>
+                    <local:PercentGauge x:Name="BatHealthGauge" Width="132" Height="116" WarnAt="101" CritAt="101" ShowValue="True" HorizontalAlignment="Center"/>
                     <Grid Margin="0,8,0,0">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

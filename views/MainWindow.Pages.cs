@@ -1286,7 +1286,7 @@ namespace SMDWin.Views
         internal SMDWin.Views.PowerFlowAnimation PowerFlowWidget => PagePower?.PowerFlowWidget!;
         internal System.Windows.Controls.Border BatteryHeroCard => PagePower?.BatteryHeroCard!;
         internal System.Windows.Controls.TextBlock TxtBatCardName => PagePower?.TxtBatCardName!;
-        internal SMDWin.Views.BatteryPicture BatBlocks => PagePower?.BatBlocks!;
+        internal SMDWin.Views.BatteryPicture BatPicture => PagePower?.BatPicture!;
         internal System.Windows.Controls.Canvas BatGlyphClassicHost => PagePower?.BatGlyphClassicHost!;
         internal System.Windows.Controls.Border BatGlyphFill => PagePower?.BatGlyphFill!;
         internal System.Windows.Controls.Border BatSweepOverlay => PagePower?.BatSweepOverlay!;

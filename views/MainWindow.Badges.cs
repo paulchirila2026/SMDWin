@@ -136,7 +136,7 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"SetNavTaskBadge({canvasName}): {ex.Message}"); }
         }
 
-        /// <summary>Chooses which glyph (dot/ring/hourglass/bolt/squares) is visible inside each TaskBadge, from
+        /// <summary>Chooses which glyph (dot/ring/hourglass/bolt/lamp) is visible inside each TaskBadge, from
         /// SettingsService.Current.TaskBadgeStyle. Called once at start (after the settings load) and again every time the user
         /// changes the style in Design Lab — it has nothing to do with the Visibility of the badge itself (that stays
         /// exclusively with SetNavTaskBadge, i.e. "is a test running or not").</summary>
@@ -155,12 +155,8 @@ namespace SMDWin.Views
                     if (ring != null) ring.Visibility = style == "SpinRing"  ? Visibility.Visible : Visibility.Collapsed;
                     if (hg   != null) hg.Visibility   = style == "Hourglass" ? Visibility.Visible : Visibility.Collapsed;
                     if (bolt != null) bolt.Visibility = style == "Bolt"      ? Visibility.Visible : Visibility.Collapsed;
-                    if (FindName(prefix + "Squares") is TaskBadgeSquares sq)
-                    {
-                        bool squares = SquareBadgeAnim.IsSquareStyle(style);
-                        sq.Visibility = squares ? Visibility.Visible : Visibility.Collapsed;
-                        if (squares) sq.Variant = style;
-                    }
+                    if (FindName(prefix + "Lamp") is TaskBadgeLamp lamp)
+                        lamp.Visibility = style == TaskBadgeAnim.Lamp ? Visibility.Visible : Visibility.Collapsed;
                     // The dot always returns to normal opacity/scale when "Pulse" is not the current style — otherwise it could stay half
                     // transparent if the user changes the style in the middle of a pulse.
                     if (style != "Pulse" && dot != null) { dot.Opacity = 1.0; dot.RenderTransform = System.Windows.Media.Transform.Identity; }
@@ -187,7 +183,7 @@ namespace SMDWin.Views
                 if (anyActive && _taskBadgeSpinTimer == null)
                 {
                     _taskBadgeSpinTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) };
-                    _taskBadgeSpinTimer.Tick += (_, _) => { AdvanceSpinRingFast(); AdvanceSquareBadges(); };
+                    _taskBadgeSpinTimer.Tick += (_, _) => { AdvanceSpinRingFast(); AdvanceLamps(); };
                     _taskBadgeSpinTimer.Start();
                 }
                 else if (!anyActive && _taskBadgeSpinTimer != null)
@@ -216,22 +212,22 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"AdvanceSpinRingFast: {ex.Message}"); }
         }
 
-        /// <summary>Advances the square indicators (Square* styles), on the same fast timer as the ring.
+        /// <summary>Advances the panel lamps, on the same fast timer as the ring.
         /// The phase is taken from the clock, not accumulated step by step: a late tick neither slows down nor breaks the
         /// animation. Nothing is drawn while the window is hidden.</summary>
-        private void AdvanceSquareBadges()
+        private void AdvanceLamps()
         {
             try
             {
                 string style = SettingsService.Current.TaskBadgeStyle;
-                if (!SquareBadgeAnim.IsSquareStyle(style) || !_uiVisibleCached) return;
-                double phase = SquareBadgeAnim.PhaseAt(style, Environment.TickCount64);
-                if (_taskBadgeStressOn && FindName("TaskBadgeStressSquares") is TaskBadgeSquares s1) s1.Phase = phase;
-                if (_taskBadgeDiskOn && FindName("TaskBadgeDiskSquares") is TaskBadgeSquares s2) s2.Phase = phase;
-                if (_ramTaskActiveCount > 0 && FindName("TaskBadgeRamSquares") is TaskBadgeSquares s3) s3.Phase = phase;
-                if (_taskBadgeBenchOn && FindName("TaskBadgeBenchSquares") is TaskBadgeSquares s4) s4.Phase = phase;
+                if (style != TaskBadgeAnim.Lamp || !_uiVisibleCached) return;
+                double phase = TaskBadgeAnim.PhaseAt(Environment.TickCount64);
+                if (_taskBadgeStressOn && FindName("TaskBadgeStressLamp") is TaskBadgeLamp s1) s1.Phase = phase;
+                if (_taskBadgeDiskOn && FindName("TaskBadgeDiskLamp") is TaskBadgeLamp s2) s2.Phase = phase;
+                if (_ramTaskActiveCount > 0 && FindName("TaskBadgeRamLamp") is TaskBadgeLamp s3) s3.Phase = phase;
+                if (_taskBadgeBenchOn && FindName("TaskBadgeBenchLamp") is TaskBadgeLamp s4) s4.Phase = phase;
             }
-            catch (Exception ex) { AppLogger.Debug($"AdvanceSquareBadges: {ex.Message}"); }
+            catch (Exception ex) { AppLogger.Debug($"AdvanceLamps: {ex.Message}"); }
         }
 
         /// <summary>Advances the sidebar badge animation by ONE step, based on the current tick — called from OnTempTick, NEVER

@@ -15,7 +15,7 @@ using Size       = System.Windows.Size;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// A mark dial of the Benchmark page: the same 270° block ring as the Dashboard dials (GaugeArc), the mark written inside
+    /// A mark dial of the Benchmark page: the same drawing as the Dashboard dials (GaugeArc), the mark written inside
     /// ("5,4") with a small caption under it ("of 10", "running…", "next"). The colour is the colour of the mark's level.
     /// </summary>
     public sealed class ScoreDial : FrameworkElement
@@ -39,7 +39,6 @@ namespace SMDWin.Views
         public double CountUpDelay { get; set; }
         private string _caption = "";
         public string Caption { get => _caption; set { _caption = value; InvalidateVisual(); } }
-        public int Segments { get; set; } = 14;
         private bool _busy;
         private System.Windows.Threading.DispatcherTimer? _busyTimer;
         private readonly System.Diagnostics.Stopwatch _busyClock = System.Diagnostics.Stopwatch.StartNew();
@@ -81,28 +80,13 @@ namespace SMDWin.Views
             double R = Math.Min(W, H * 1.06) / 2 - 2;
             if (R < 20) return;
             double cx = W / 2, cy = H / 2 + R * 0.06;
-            double rIn = R - GaugeArc.Thickness(R);
-            int n = Math.Max(6, Segments);
-            double seg = GaugeArc.SweepDeg / n, gap = GaugeArc.GapDeg(seg);
-            double lit = score is double s ? Math.Clamp(s, 0, 10) / 10.0 * n : 0;
-            Brush on = score is double s2 ? TierBrush(s2) : (TryFindResource("DataBrush") as Brush ?? Brushes.DodgerBlue);
-            var track = GaugeArc.Track(this);
-            for (int i = 0; i < n; i++)
+            double rIn = GaugeArc.Inner(R);
+            if (_busy && score == null)
+                GaugeArc.DrawComet(dc, this, cx, cy, R, _busyClock.Elapsed.TotalSeconds / 2.4, DataInk.Base(this));
+            else
             {
-                double a0 = GaugeArc.StartDeg + i * seg + gap / 2, a1 = GaugeArc.StartDeg + (i + 1) * seg - gap / 2;
-                Brush fill = track;
-                if (_busy && score == null)
-                {
-                    // the comet travels a full circle: after the last segment it passes the gap at the bottom (unseen) and comes
-                    // back at the first one after the same time — it does not jump from the end straight to the start
-                    double N = n * 360.0 / GaugeArc.SweepDeg;
-                    double head = (_busyClock.Elapsed.TotalSeconds * n * 0.55) % N;
-                    double dist = (head - i + N) % N;
-                    if (dist < 5) { var bb = on.CloneCurrentValue(); bb.Opacity = 1.0 - dist / 5 * 0.85; fill = bb; }
-                }
-                else if (lit >= i + 1) fill = on;
-                else if (lit > i) { var b = on.CloneCurrentValue(); b.Opacity = 0.3 + 0.7 * (lit - i); fill = b; }
-                dc.DrawGeometry(fill, null, GaugeArc.Segment(cx, cy, R, rIn, a0, a1));
+                var on = GaugeArc.ColorOf(score is double s2 ? TierBrush(s2) : null, DataInk.Base(this));
+                GaugeArc.Draw(dc, this, cx, cy, R, score is double s ? Math.Clamp(s, 0, 10) / 10.0 : 0, _ => on);
             }
 
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;

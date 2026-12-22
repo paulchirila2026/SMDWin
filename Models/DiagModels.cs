@@ -1542,8 +1542,8 @@ namespace SMDWin.Models
         public bool BarCharts { get; set; } = false;
         /// <summary>The quiet sounds: screenshot shutter, test done, temperature warning.</summary>
         public bool PlaySounds { get; set; } = true;
-        // indicatorul „test in curs” din sidebar: Dot | Pulse | SpinRing | Hourglass | Bolt | Square* (SquareBadgeAnim)
-        public string TaskBadgeStyle { get; set; } = "SquareOrbit";
+        // indicatorul „test in curs” din sidebar: Dot | Pulse | SpinRing | Hourglass | Bolt | Lamp (TaskBadgeAnim)
+        public string TaskBadgeStyle { get; set; } = SMDWin.Services.TaskBadgeAnim.Lamp;
         public string ThemeName { get; set; } = "Auto";
         /// <summary>The look on top of Light / Dark: Blue (the classic one), Graphite, Duotone or Sections.</summary>
         public string ThemeStyle { get; set; } = "Blue";
@@ -1686,7 +1686,7 @@ namespace SMDWin.Models
         public string SidebarTestAnimation { get; set; } = "ArcRotate";
         public string HwInfoPdfTemplate { get; set; } = "OnePage";
 
-        public string BatteryGlyphStyle { get; set; } = SMDWin.Services.BatteryBlocks.Default;
+        public string BatteryGlyphStyle { get; set; } = SMDWin.Services.BatteryLevel.Style;
         /// <summary>The processor drawing in System Information: "Auto" (by processor) or the name of a CpuPackageStyle style.</summary>
         public string CpuPictureStyle { get; set; } = SMDWin.Services.CpuPackage.Auto;
 

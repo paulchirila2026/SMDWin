@@ -111,7 +111,7 @@ namespace SMDWin.Views
                 dc.DrawGeometry(fillBr, null, fillPg);
 
                 var linePg = BuildSmoothPath(pts);
-                var linePen = GetCachedLinePen(color, 1.5);
+                var linePen = DataInk.Line(GetCachedLinePen(color, 1.5), pL, pL + cW);
                 dc.DrawGeometry(null, linePen, linePg);
 
                 if (pts.Count > 0)

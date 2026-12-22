@@ -622,7 +622,7 @@ namespace SMDWin.Views
                 l2.Freeze();
                 dc.DrawGeometry(null, res.Line2, l2);
             }
-            dc.DrawGeometry(null, res.Line, line);
+            dc.DrawGeometry(null, string.IsNullOrEmpty(LineColorHex) ? DataInk.Line(res.Line, 0, W) : res.Line, line);
             if (double.IsFinite(_vals[_vals.Count - 1]))
             {
                 ChartPulse.Draw(dc, P(_vals.Count - 1), accent.Color);

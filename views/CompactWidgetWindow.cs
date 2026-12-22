@@ -852,7 +852,7 @@ namespace SMDWin.Views
         // ══════════════════════════════════════════════════════════════════════
         // Three cell styles, chosen in Settings or in the widget menu:
         //   Pill    — small label + value + sparkline (the last ~40 readings) in the metric colour
-        //   Gauges  — segmented mini-arc (the same visual language as the dials in Storage / Speed Test)
+        //   Gauges  — mini-arc (the same visual language as the dials of the app)
         //             with the value in the centre, the label below
         //   Minimal — text only on one line ("CPU° 52°"), a narrow capsule; value colour = the threshold
         // Data, thresholds, alerts and the critical pulse are common to all styles.
@@ -1026,7 +1026,7 @@ namespace SMDWin.Views
             }
         }
 
-        /// <summary>A 270° segmented arc, drawn directly (OnRender) — the small variant of SegmentedGauge.</summary>
+        /// <summary>A thin 270° arc with a tinted tip, drawn directly (OnRender) — the small variant of the app's dials.</summary>
         internal sealed class MiniArcGauge : FrameworkElement
         {
             private double _target, _shown;   // _shown glides towards _target (animations on), so the arc does not jump
@@ -1069,7 +1069,6 @@ namespace SMDWin.Views
             }
 
             public Color  Accent   { get; set; } = Color.FromRgb(0x60, 0xA5, 0xFA);
-            private const int Segments = 18;
             private static readonly SolidColorBrush TrackBrush = Freeze(new SolidColorBrush(Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF)));
 
             protected override void OnRender(DrawingContext dc)
@@ -1077,35 +1076,17 @@ namespace SMDWin.Views
                 double w = ActualWidth, h = ActualHeight;
                 if (w < 8 || h < 8) return;
                 double cx = w / 2, cy = h / 2 + 1, r = Math.Min(w, h) / 2 - 3.5;
-                const double start = 135, sweep = 270, gap = 3.2;
-                double seg = sweep / Segments;
-                double litF = Math.Clamp(_shown, 0, 1) * Segments;   // segmentul in curs de aprindere: partial transparent
-                int lit = (int)Math.Floor(litF);
-                double partial = litF - lit;
-                System.Windows.Media.Pen? partPen = null;
-                if (partial > 0.05)
+                const double start = 135, sweep = 270, thick = 3;
+                double f = Math.Clamp(_shown, 0, 1);
+                dc.DrawGeometry(null, GaugeArc.PenOf(TrackBrush.Color, thick), GaugeArc.Arc(cx, cy, r, start, start + sweep));
+                if (f < 0.005) return;
+                // the tip leans towards white: the widget sits on dark glass and has its own colours per metric
+                var tip = DataInk.Mix(Accent, Colors.White, 0.45);
+                int n = Math.Clamp((int)Math.Round(f * 24), 1, 24);
+                for (int i = 0; i < n; i++)
                 {
-                    var pb = new SolidColorBrush(Accent) { Opacity = 0.3 + 0.7 * partial };
-                    partPen = new System.Windows.Media.Pen(pb, 4) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
-                    partPen.Freeze();
-                }
-                var litPen   = new System.Windows.Media.Pen(new SolidColorBrush(Accent), 4) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
-                var trackPen = new System.Windows.Media.Pen(TrackBrush, 4) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
-                litPen.Freeze(); trackPen.Freeze();
-                for (int i = 0; i < Segments; i++)
-                {
-                    double a0 = (start + i * seg + gap / 2) * Math.PI / 180;
-                    double a1 = (start + (i + 1) * seg - gap / 2) * Math.PI / 180;
-                    var p0 = new System.Windows.Point(cx + r * Math.Cos(a0), cy + r * Math.Sin(a0));
-                    var p1 = new System.Windows.Point(cx + r * Math.Cos(a1), cy + r * Math.Sin(a1));
-                    var geo = new StreamGeometry();
-                    using (var ctx = geo.Open())
-                    {
-                        ctx.BeginFigure(p0, false, false);
-                        ctx.ArcTo(p1, new System.Windows.Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
-                    }
-                    geo.Freeze();
-                    dc.DrawGeometry(null, i < lit ? litPen : i == lit && partPen != null ? partPen : trackPen, geo);
+                    double a0 = f * i / n, a1 = i == n - 1 ? f : f * (i + 1) / n + 0.004;
+                    dc.DrawGeometry(null, GaugeArc.PenOf(DataInk.At(Accent, tip, (i + 0.5) / n), thick), GaugeArc.Arc(cx, cy, r, start + sweep * a0, start + sweep * a1));
                 }
             }
         }

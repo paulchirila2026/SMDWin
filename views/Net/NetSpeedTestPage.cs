@@ -46,8 +46,8 @@ namespace SMDWin.Views.Net
         private TextBlock   _txtDlVal  = null!;
         private TextBlock   _txtUlVal  = null!;
         // Segmented gauges. The scale is logarithmic 0–1000 Mbps and extends by itself above 1000 (2.5G, 5G, 10G).
-        private SMDWin.Views.SegmentedGauge _dlCanvas = null!;
-        private SMDWin.Views.SegmentedGauge _ulCanvas = null!;
+        private SMDWin.Views.SpeedGauge _dlCanvas = null!;
+        private SMDWin.Views.SpeedGauge _ulCanvas = null!;
         private ProgressBar _progress  = null!;
 
         // The live chart and the figures under it
@@ -95,7 +95,7 @@ namespace SMDWin.Views.Net
         }
 
         /// <summary>Updates the segmented gauge (the colour is fixed at construction).</summary>
-        private static void DrawDial(SMDWin.Views.SegmentedGauge g, double mbps, WpfColor _) => g.Value = mbps;
+        private static void DrawDial(SMDWin.Views.SpeedGauge g, double mbps, WpfColor _) => g.Value = mbps;
 
 
         // ── UI ────────────────────────────────────────────────────────────────
@@ -262,7 +262,7 @@ namespace SMDWin.Views.Net
         }
 
         private (StackPanel panel, TextBlock valTb) BuildDialPanel(
-            string label, WpfColor labelColor, out SMDWin.Views.SegmentedGauge canvas)
+            string label, WpfColor labelColor, out SMDWin.Views.SpeedGauge canvas)
         {
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
 
@@ -273,7 +273,7 @@ namespace SMDWin.Views.Net
             // a neutral label + a dial in the accent colour, as everywhere in the app
             ((TextBlock)sp.Children[sp.Children.Count - 1]).SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
 
-            canvas = new SMDWin.Views.SegmentedGauge
+            canvas = new SMDWin.Views.SpeedGauge
             {
                 Width = 240, Height = 196, HorizontalAlignment = HorizontalAlignment.Center,
                 InitialMax = 1000, Unit = "Mbps", ValueFormat = "F1",

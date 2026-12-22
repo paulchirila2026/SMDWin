@@ -1459,7 +1459,7 @@ namespace SMDWin.Views
         //  Battery tab
         // ════════════════════════════════════════════════════════════════════════════════════════
 
-        private SegmentRing? _prChargeRing, _prHealthRing;
+        private LevelRing? _prChargeRing, _prHealthRing;
         private TextBlock? _prChargeState;
         private StackPanel? _prBatChartHost;
 
@@ -1502,10 +1502,10 @@ namespace SMDWin.Views
             // the charge ring with the state under it
             var left = new StackPanel { Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VAlign.Top };
             double ringSize = _prBig ? 104 : 88;   // S173: the same size as the health ring next to it
-            _prChargeRing ??= new SegmentRing();
+            _prChargeRing ??= new LevelRing();
             Detach(_prChargeRing);
             _prChargeRing.Width = _prChargeRing.Height = ringSize;
-            string zone = BatteryBlocks.ZoneOf(info.ChargePercent) switch { BatteryZone.Crit => "StatusProblemBrush", BatteryZone.Warn => "StatusCheckBrush", _ => "StatusGoodBrush" };
+            string zone = BatteryLevel.ZoneOf(info.ChargePercent) switch { BatteryZone.Crit => "StatusProblemBrush", BatteryZone.Warn => "StatusCheckBrush", _ => "StatusGoodBrush" };
             _prChargeRing.Show(info.ChargePercent, zone);
             left.Children.Add(_prChargeRing);
             _prChargeState = PrText(info.IsCharging ? "⚡ " + PSim("StateCharging", "Charging")
@@ -1605,7 +1605,7 @@ namespace SMDWin.Views
             var top = new Grid { Margin = new Thickness(0, 4, 0, 12) };
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            _prHealthRing ??= new SegmentRing();
+            _prHealthRing ??= new LevelRing();
             Detach(_prHealthRing);
             _prHealthRing.Width = _prHealthRing.Height = _prBig ? 104 : 88;
             if (health is int hv) _prHealthRing.Show(hv, key); else { _prHealthRing.HasValue = false; _prHealthRing.InvalidateVisual(); }

@@ -365,7 +365,7 @@
                           Margin="0,0,11,0" Visibility="Collapsed"
                           ToolTip="A test is currently running">
                       <Ellipse x:Name="TaskBadgeStressDot" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"/>
-                      <local:TaskBadgeSquares x:Name="TaskBadgeStressSquares" Width="12" Height="12" Visibility="Collapsed"/>
+                      <local:TaskBadgeLamp x:Name="TaskBadgeStressLamp" Width="12" Height="12" Visibility="Collapsed"/>
                       <Viewbox x:Name="TaskBadgeStressRing" Width="12" Height="12" Visibility="Collapsed"
                                RenderTransformOrigin="0.5,0.5">
                         <Viewbox.RenderTransform><RotateTransform x:Name="TaskBadgeStressRingRotate"/></Viewbox.RenderTransform>
@@ -411,7 +411,7 @@
                           Margin="0,0,11,0" Visibility="Collapsed"
                           ToolTip="A test is currently running">
                       <Ellipse x:Name="TaskBadgeBenchDot" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"/>
-                      <local:TaskBadgeSquares x:Name="TaskBadgeBenchSquares" Width="12" Height="12" Visibility="Collapsed"/>
+                      <local:TaskBadgeLamp x:Name="TaskBadgeBenchLamp" Width="12" Height="12" Visibility="Collapsed"/>
                       <Viewbox x:Name="TaskBadgeBenchRing" Width="12" Height="12" Visibility="Collapsed"
                                RenderTransformOrigin="0.5,0.5">
                         <Viewbox.RenderTransform><RotateTransform x:Name="TaskBadgeBenchRingRotate"/></Viewbox.RenderTransform>
@@ -478,7 +478,7 @@
                           Margin="0,0,11,0" Visibility="Collapsed"
                           ToolTip="A test is currently running">
                       <Ellipse x:Name="TaskBadgeDiskDot" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"/>
-                      <local:TaskBadgeSquares x:Name="TaskBadgeDiskSquares" Width="12" Height="12" Visibility="Collapsed"/>
+                      <local:TaskBadgeLamp x:Name="TaskBadgeDiskLamp" Width="12" Height="12" Visibility="Collapsed"/>
                       <Viewbox x:Name="TaskBadgeDiskRing" Width="12" Height="12" Visibility="Collapsed"
                                RenderTransformOrigin="0.5,0.5">
                         <Viewbox.RenderTransform><RotateTransform x:Name="TaskBadgeDiskRingRotate"/></Viewbox.RenderTransform>
@@ -529,7 +529,7 @@
                           Margin="0,0,11,0" Visibility="Collapsed"
                           ToolTip="A test is currently running">
                       <Ellipse x:Name="TaskBadgeRamDot" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"/>
-                      <local:TaskBadgeSquares x:Name="TaskBadgeRamSquares" Width="12" Height="12" Visibility="Collapsed"/>
+                      <local:TaskBadgeLamp x:Name="TaskBadgeRamLamp" Width="12" Height="12" Visibility="Collapsed"/>
                       <Viewbox x:Name="TaskBadgeRamRing" Width="12" Height="12" Visibility="Collapsed"
                                RenderTransformOrigin="0.5,0.5">
                         <Viewbox.RenderTransform><RotateTransform x:Name="TaskBadgeRamRingRotate"/></Viewbox.RenderTransform>
@@ -2563,7 +2563,7 @@
                             <Grid Width="60" Height="5" Margin="0,0,10,0" VerticalAlignment="Center"
                                   Visibility="{Binding HasSize, Converter={StaticResource BoolToVisConv}}">
                               <Border CornerRadius="3" Background="{DynamicResource BgHoverBrush}"/>
-                              <Border CornerRadius="3" Background="{DynamicResource DataBrush}" HorizontalAlignment="Left" Width="{Binding SizeBarW}"/>
+                              <Border CornerRadius="3" Background="{DynamicResource DataBarBrush}" HorizontalAlignment="Left" Width="{Binding SizeBarW}"/>
                             </Grid>
                             <TextBlock Text="{Binding Size}" FontFamily="{StaticResource NumFont}" FontWeight="SemiBold" VerticalAlignment="Center">
                               <TextBlock.Style>
@@ -3851,7 +3851,7 @@
                   <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
                     <Viewbox Width="136" Height="123">
                       <Grid Style="{StaticResource CompDialGrid}">
-                        <local:PercentGauge x:Name="ShutdownGauge" ShowValue="False" Segments="24" WarnAt="101" CritAt="101" HasValue="False"/>
+                        <local:PercentGauge x:Name="ShutdownGauge" ShowValue="False" WarnAt="101" CritAt="101" HasValue="False"/>
                         <!-- the text is centred on the centre of the arc (y 62 of 112), whatever the number of lines: "Off" alone or the clock
                              with the shutdown time under it -->
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12,0,0">

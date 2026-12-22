@@ -414,14 +414,7 @@ namespace SMDWin.Views
                     n.ToolTip = p.DisplayName;
                     row.Children.Add(n);
 
-                    var bar = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Columns = 12, Height = 7, VerticalAlignment = VAlign.Center };
-                    int lit = Math.Clamp((int)Math.Round(p.TotalRamMB / max * 12), 1, 12);
-                    for (int i = 0; i < 12; i++)
-                    {
-                        var b = new Border { CornerRadius = new CornerRadius(1.5), Margin = new Thickness(0, 0, i < 11 ? 2 : 0, 0) };
-                        b.SetResourceReference(Border.BackgroundProperty, i < lit ? "AccentBrush" : "BorderBrush2");
-                        bar.Children.Add(b);
-                    }
+                    var bar = new LevelBar { Percent = p.TotalRamMB / max * 100 };
                     Grid.SetColumn(bar, 1); row.Children.Add(bar);
 
                     var v = new TextBlock

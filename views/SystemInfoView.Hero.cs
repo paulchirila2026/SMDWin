@@ -356,7 +356,7 @@ namespace SMDWin.Views
                 line.Children.Add(HeroText(healthText, Ui.FontS, healthKey == "TextSecondaryBrush" ? "TextSecondaryBrush" : "TextPrimaryBrush"));
                 info.Children.Add(line);
 
-                // the disk volumes: one row each with the letter, the block bar and the free space (a single volume: a large bar)
+                // the disk volumes: one row each with the letter, the level bar and the free space (a single volume: a large bar)
                 var parts = d.Partitions.Where(p => p.TotalGB >= 0.5).ToList();   // ~0 GB volumes (EFI, reserved) are not shown
                 if (parts.Count >= 1)
                 {
@@ -372,9 +372,9 @@ namespace SMDWin.Views
                         var l = HeroText(letter, Ui.FontXS, "TextPrimaryBrush", semibold: true);
                         l.ToolTip = string.IsNullOrWhiteSpace(p.Label) ? letter : $"{letter} {p.Label}";
                         volume.Children.Add(l);
-                        var bar = new BlockBar
+                        var bar = new LevelBar
                         {
-                            Blocks = 24, Percent = usedPct, Height = 6, HorizontalAlignment = WpfHAlign.Stretch, VerticalAlignment = WpfVAlign.Center,
+                            Percent = usedPct, Height = 6, HorizontalAlignment = WpfHAlign.Stretch, VerticalAlignment = WpfVAlign.Center,
                             FillKey = SMDWin.Services.StatusRules.DiskBrushKey(usedPct),
                         };
                         Grid.SetColumn(bar, 1); volume.Children.Add(bar);

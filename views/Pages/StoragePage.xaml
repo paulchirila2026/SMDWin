@@ -606,7 +606,7 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Viewbox x:Name="SmartVerdictDial" Width="112" Height="101" Margin="0,0,14,0">
                           <Grid Style="{StaticResource CompDialGrid}">
-                            <local:PercentGauge x:Name="SmartVerdictGauge" ShowValue="False" Segments="20" WarnAt="101" CritAt="101"/>
+                            <local:PercentGauge x:Name="SmartVerdictGauge" ShowValue="False" WarnAt="101" CritAt="101"/>
                             <StackPanel Style="{StaticResource CompDialText}">
                               <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                               <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtSmartVerdictPct" Text=""/>
@@ -922,7 +922,7 @@
                         <!-- The track must stay the direct parent of SurfaceProgressFill -->
                         <Border CornerRadius="5" Background="{DynamicResource BorderBrush2}" Height="10">
                           <Border x:Name="SurfaceProgressFill" HorizontalAlignment="Left" CornerRadius="5" Height="10" Width="0"
-                                  Background="{DynamicResource DataBrush}"/>
+                                  Background="{DynamicResource DataBarBrush}"/>
                         </Border>
                         <Grid Margin="0,7,0,0">
                           <Grid.ColumnDefinitions>

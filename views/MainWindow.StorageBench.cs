@@ -16,7 +16,7 @@ using UGrid      = System.Windows.Controls.Primitives.UniformGrid;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// Storage → Benchmark, the results: two dials (read, write), the per-pass chart, the test table with block bars and the
+    /// Storage → Benchmark, the results: two dials (read, write), the per-pass chart, the test table with level bars and the
     /// typical range for the disk type, a footer with the latencies, the previous run and the difference.
     /// </summary>
     public partial class MainWindow
@@ -132,7 +132,7 @@ namespace SMDWin.Views
             Border GaugeCard(string cap, string name, double avg, double max, int col)
             {
                 var c = BenchCard("M13 2L4 14h7l-2 8 11-13h-7z", cap, name, "");
-                var g = new SegmentedGauge { MinWidth = 210, MinHeight = 180, MaxHeight = 360, Stops = DiskGaugeStops, Unit = "MB/s", Margin = new Thickness(0, 4, 0, 4) };
+                var g = new SpeedGauge { MinWidth = 210, MinHeight = 180, MaxHeight = 360, Stops = DiskGaugeStops, Unit = "MB/s", Margin = new Thickness(0, 4, 0, 4) };
                 g.Value = max; g.Value = avg;   // the peak stays marked, the value shown = the average
                 BenchCardFill(c, g, Small(max > 0 ? "average of all passes" : "no data", 0.8, true));
                 Grid.SetColumn(c, col);
@@ -248,15 +248,7 @@ namespace SMDWin.Views
             g.Children.Add(n);
             void Bar(double f, int col, string key)
             {
-                var b = new UGrid { Rows = 1, Height = 8, VerticalAlignment = VAlign.Center, Margin = new Thickness(0, 0, 12, 0) };
-                int lit = f <= 0 ? 0 : Math.Clamp((int)Math.Round(Math.Min(1, f) * 24), 1, 24);
-                b.Columns = 24;
-                for (int i = 0; i < 24; i++)
-                {
-                    var x = new Border { CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, i < 23 ? 2 : 0, 0) };
-                    x.SetResourceReference(Border.BackgroundProperty, i < lit ? key : "BorderBrush2");
-                    b.Children.Add(x);
-                }
+                var b = new LevelBar { Height = 6, Margin = new Thickness(0, 0, 12, 0), Percent = Math.Clamp(f, 0, 1) * 100, FillKey = key };
                 Grid.SetColumn(b, col); g.Children.Add(b);
             }
             void Val(string v, int col)
@@ -266,7 +258,7 @@ namespace SMDWin.Views
                 t.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                 Grid.SetColumn(t, col); g.Children.Add(t);
             }
-            Bar(rf, 1, "AccentBrush"); Val(rv, 2); Bar(wf, 3, "TextSecondaryBrush"); Val(wv, 4);
+            Bar(rf, 1, "DataBarBrush"); Val(rv, 2); Bar(wf, 3, "TextSecondaryBrush"); Val(wv, 4);
             var ty = Small(typical, 0.75); ty.HorizontalAlignment = HAlign.Right; ty.VerticalAlignment = VAlign.Center;
             Grid.SetColumn(ty, 5); g.Children.Add(ty);
             var wrap = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 9, 0, 9), Child = g };

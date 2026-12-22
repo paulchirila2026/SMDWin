@@ -91,7 +91,7 @@
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
-                      <local:PercentGauge x:Name="RamPageGauge" ShowValue="False" Segments="20" WarnAt="75" CritAt="90"/>
+                      <local:PercentGauge x:Name="RamPageGauge" ShowPeak="True" ShowValue="False" WarnAt="75" CritAt="90"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtRamPagePct" Text=""/>

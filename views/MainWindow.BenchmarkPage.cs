@@ -169,7 +169,7 @@ namespace SMDWin.Views
             public bool[] Suspect = Array.Empty<bool>();
             public double[] Raw = Array.Empty<double>();    // the measured value of each test (for the plausibility check)   // the value looked wrong: not used in the mark (shown with "?")
             public TextBlock[] ValueTexts = Array.Empty<TextBlock>(), MarkTexts = Array.Empty<TextBlock>();
-            public UGrid[] Bars = Array.Empty<UGrid>();
+            public LevelBar[] Bars = Array.Empty<LevelBar>();
             public Border Card = null!;
         }
 
@@ -245,7 +245,7 @@ namespace SMDWin.Views
             _benchHeroRight = right;
             var allSp = new StackPanel { VerticalAlignment = VAlign.Center };
             allSp.Children.Add(BenchCaption(PT("General mark"), HAlign.Center));
-            _benchAllDial = new ScoreDial { Width = 140, Height = 122, Segments = 20, CountUpDelay = 1.1, Format = v => BNum(v), Margin = new Thickness(0, 4, 0, 8), HorizontalAlignment = HAlign.Center };
+            _benchAllDial = new ScoreDial { Width = 140, Height = 122, CountUpDelay = 1.1, Format = v => BNum(v), Margin = new Thickness(0, 4, 0, 8), HorizontalAlignment = HAlign.Center };
             allSp.Children.Add(_benchAllDial);
             allSp.Children.Add(BuildBenchClassPanel());
             right.Child = allSp;
@@ -1105,7 +1105,7 @@ namespace SMDWin.Views
             g.Children.Add(sepBorder);
             c.ValueTexts = new TextBlock[c.Tests.Length];
             c.MarkTexts = new TextBlock[c.Tests.Length];
-            c.Bars = new UGrid[c.Tests.Length];
+            c.Bars = new LevelBar[c.Tests.Length];
             for (int i = 0; i < c.Tests.Length; i++)
             {
                 var row = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -1141,13 +1141,7 @@ namespace SMDWin.Views
                 Grid.SetColumn(m, 2);
                 row.Children.Add(m);
                 c.MarkTexts[i] = m;
-                var bar = new UGrid { Rows = 1, Columns = 10, Height = 5, Margin = new Thickness(0, 5, 0, 0) };
-                for (int j = 0; j < 10; j++)
-                {
-                    var blk = new Border { CornerRadius = new CornerRadius(2), Margin = new Thickness(j == 0 ? 0 : 1, 0, j == 9 ? 0 : 1, 0) };
-                    blk.SetResourceReference(Border.BackgroundProperty, "BorderBrush2");
-                    bar.Children.Add(blk);
-                }
+                var bar = new LevelBar { Height = 5, Margin = new Thickness(0, 5, 0, 0) };
                 Grid.SetRow(bar, 1); Grid.SetColumnSpan(bar, 3);
                 row.Children.Add(bar);
                 c.Bars[i] = bar;
@@ -1248,12 +1242,8 @@ namespace SMDWin.Views
                     c.MarkTexts[t].Text = m is double mm0 ? BNum(mm0) : sus ? "?" : "";
                     if (m is double mm1) c.MarkTexts[t].Foreground = ScaleTextBrush(mm1, IsLightThemeActive());
                     else if (sus) c.MarkTexts[t].SetResourceReference(TextBlock.ForegroundProperty, "StatusCheckBrush");
-                    for (int j = 0; j < 10; j++)
-                    {
-                        var blk = (Border)c.Bars[t].Children[j];
-                        if (m is double mm && j < Math.Round(mm)) blk.Background = ScaleBrush(mm);
-                        else blk.SetResourceReference(Border.BackgroundProperty, "BorderBrush2");
-                    }
+                    c.Bars[t].Fill = m is double mm ? ScaleBrush(mm) : null;
+                    c.Bars[t].Percent = m is double mp ? mp * 10 : 0;
                 }
             }
             UpdateBenchClass();
@@ -1420,7 +1410,7 @@ namespace SMDWin.Views
             Grid.SetColumnSpan(trackB, 2);
             bar.Children.Add(trackB);
             var fillB = new Border { CornerRadius = new CornerRadius(5) };
-            fillB.SetResourceReference(Border.BackgroundProperty, "DataBrush");
+            fillB.SetResourceReference(Border.BackgroundProperty, "DataBarBrush");
             bar.Children.Add(fillB);
             total.Children.Add(bar);
             _benchTxtPct = new TextBlock { FontSize = Ui.FontL, FontWeight = FontWeights.Bold, Margin = new Thickness(12, 0, 0, 0), MinWidth = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VAlign.Center };
@@ -1500,7 +1490,7 @@ namespace SMDWin.Views
                 double f = past ? 1 : i == step ? Math.Max(0.02, stepFrac) : 0;
                 on.Width = new GridLength(Math.Max(0.001, f), GridUnitType.Star);
                 off.Width = new GridLength(Math.Max(0.001, 1 - f), GridUnitType.Star);
-                fill.SetResourceReference(Border.BackgroundProperty, past ? "StatusGoodBrush" : "DataBrush");
+                fill.SetResourceReference(Border.BackgroundProperty, past ? "StatusGoodBrush" : "DataBarBrush");
                 card.SetResourceReference(Border.BorderBrushProperty, i == step ? "DataBrush" : "CardBorderBrush");
                 state.Text = past ? (_benchComps[i].Mark is double m ? PT("done · {0}", BNum(m)) : PT("done"))
                            : i == step ? _benchSub : PT("next");

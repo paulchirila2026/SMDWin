@@ -12,37 +12,22 @@ using Size    = System.Windows.Size;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// Battery drawn from blocks (Power page + the preview in Developer › Design experiments).
-    /// The battery outline with its terminal, and inside the blocks given by <see cref="BatteryBlocks.Blocks"/> for
-    /// <see cref="Variant"/>: lit in the level colour (green / orange / red), unlit in light grey.
-    /// While the battery charges, the next block to fill pulses; with animations off it stays half lit.
-    /// Colours come from the theme, so the drawing looks right on the dark theme too.
+    /// The battery drawing (Power page, System Info): the outline with its terminal and, inside, a solid level in the colour of
+    /// the charge (green / orange / red) whose end is a little lighter. While the battery charges, the part about to fill
+    /// breathes; with animations off it stays faintly lit. Colours come from the theme.
     /// </summary>
     public sealed class BatteryPicture : FrameworkElement
     {
         private const double Stroke = 2;      // the outline thickness
-        private const double Nub = 5;         // cat iese borna in afara corpului
+        private const double Nub = 5;         // how far the terminal stands out of the body
         private const double Corner = 7;      // the body rounding
-        private const double Inset = 5;       // from the edge of the body to the blocks
+        private const double Inset = 5;       // from the edge of the body to the level
 
         private readonly DispatcherTimer _pulse;
         private readonly Stopwatch _clock = Stopwatch.StartNew();
-        private string _variant = BatteryBlocks.Default;
         private double _percent;
         private bool _charging;
         private bool _hasReading = true;
-
-        /// <summary>One of the variants from <see cref="BatteryBlocks.Styles"/>.</summary>
-        public string Variant
-        {
-            get => _variant;
-            set
-            {
-                string v = BatteryBlocks.IsBlockStyle(value) ? value : BatteryBlocks.Default;
-                if (_variant == v) return;
-                _variant = v; InvalidateMeasure(); InvalidateVisual();
-            }
-        }
 
         /// <summary>The charge, 0–100.</summary>
         public double Percent
@@ -57,7 +42,7 @@ namespace SMDWin.Views
             set { if (_charging == value) return; _charging = value; UpdatePulse(); InvalidateVisual(); }
         }
 
-        /// <summary>false = the charge could not be read: all blocks unlit.</summary>
+        /// <summary>false = the charge could not be read: an empty battery.</summary>
         public bool HasReading
         {
             get => _hasReading;
@@ -84,16 +69,9 @@ namespace SMDWin.Views
             if (run) _pulse.Start(); else _pulse.Stop();
         }
 
-        private static Size NaturalSize(string variant)
-        {
-            var shape = BatteryBlocks.ShapeOf(variant);
-            if (shape.Portrait) return new Size(56, 106);
-            return shape.Rows > 1 ? new Size(112, 58) : new Size(132, 58);
-        }
-
         protected override Size MeasureOverride(Size available)
         {
-            var n = NaturalSize(_variant);
+            var n = new Size(132, 58);
             return new Size(Math.Min(n.Width, available.Width), Math.Min(n.Height, available.Height));
         }
 
@@ -112,20 +90,9 @@ namespace SMDWin.Views
                 _                => Res("StatusOkBrush", Brushes.Green),
             };
 
-            var shape = BatteryBlocks.ShapeOf(_variant);
-            Rect body, nub;
-            if (shape.Portrait)
-            {
-                double nubW = Math.Round(W * 0.36);
-                body = new Rect(Stroke / 2, Nub + Stroke / 2, W - Stroke, H - Nub - Stroke);
-                nub  = new Rect((W - nubW) / 2, 0, nubW, Nub + Stroke);
-            }
-            else
-            {
-                double nubH = Math.Round(H * 0.34);
-                body = new Rect(Stroke / 2, Stroke / 2, W - Nub - Stroke, H - Stroke);
-                nub  = new Rect(W - Nub - Stroke, (H - nubH) / 2, Nub + Stroke, nubH);
-            }
+            double nubH = Math.Round(H * 0.34);
+            var body = new Rect(Stroke / 2, Stroke / 2, W - Nub - Stroke, H - Stroke);
+            var nub  = new Rect(W - Nub - Stroke, (H - nubH) / 2, Nub + Stroke, nubH);
 
             // the outline and the terminal together (the terminal goes slightly under the outline, so the joint does not show)
             dc.PushOpacity(0.85);
@@ -133,74 +100,29 @@ namespace SMDWin.Views
             dc.DrawRoundedRectangle(null, new Pen(outline, Stroke), body, Corner, Corner);
             dc.Pop();
 
-            // the blocks: split in physical pixels, so they all have exactly the same size at any scaling
-            double s = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            double left = body.X - Stroke / 2 + Inset, top = body.Y - Stroke / 2 + Inset;
-            double innerW = body.Width + Stroke - 2 * Inset, innerH = body.Height + Stroke - 2 * Inset;
-            double gapPx = Math.Max(1, Math.Round((shape.PartialByOpacity ? 3 : 2) * s));
-            var (firstX, sizeX) = BatteryBlocks.Split(Math.Floor(innerW * s), shape.Cols, gapPx);
-            var (firstY, sizeY) = BatteryBlocks.Split(Math.Floor(innerH * s), shape.Rows, gapPx);
-            if (sizeX < 1 || sizeY < 1) return;
+            var inner = new Rect(body.X - Stroke / 2 + Inset, body.Y - Stroke / 2 + Inset, body.Width + Stroke - 2 * Inset, body.Height + Stroke - 2 * Inset);
+            if (inner.Width < 4 || inner.Height < 4) return;
+            const double radius = 2.5;
+            dc.PushOpacity(0.14);
+            dc.DrawRoundedRectangle(off, null, inner, radius, radius);
+            dc.Pop();
+            if (!_hasReading) return;
 
-            double leftPx = Math.Round(left * s), topPx = Math.Round(top * s);
-            var guides = new GuidelineSet();
-            for (int c = 0; c <= shape.Cols; c++)
+            var (fill, chargeTo) = BatteryLevel.Parts(_percent, _charging);
+            var level = GaugeArc.ColorOf(ZoneBrush(BatteryLevel.ZoneOf(_percent)), Colors.Green);
+            // both parts are cut to the rounded shape of the inside, so their inner edges stay straight
+            dc.PushClip(new RectangleGeometry(inner, radius, radius));
+            if (chargeTo > fill)
             {
-                double x = leftPx + firstX + c * (sizeX + gapPx);
-                guides.GuidelinesX.Add(x / s); guides.GuidelinesX.Add((x - gapPx) / s);
-            }
-            for (int r = 0; r <= shape.Rows; r++)
-            {
-                double y = topPx + firstY + r * (sizeY + gapPx);
-                guides.GuidelinesY.Add(y / s); guides.GuidelinesY.Add((y - gapPx) / s);
-            }
-
-            double phase = _clock.Elapsed.TotalSeconds / BatteryBlocks.PulseSeconds;
-            double radius = Math.Min(2, Math.Min(sizeX, sizeY) / s / 3);
-
-            dc.PushGuidelineSet(guides);
-            foreach (var b in BatteryBlocks.Blocks(_variant, _hasReading ? _percent : 0, _charging && _hasReading))
-            {
-                var cell = new Rect((leftPx + firstX + b.Col * (sizeX + gapPx)) / s,
-                                    (topPx + firstY + b.Row * (sizeY + gapPx)) / s, sizeX / s, sizeY / s);
-
-                dc.PushOpacity(0.18);
-                dc.DrawRoundedRectangle(off, null, cell, radius, radius);
+                dc.PushOpacity(_pulse.IsEnabled ? BatteryLevel.PulseOpacity(_clock.Elapsed.TotalSeconds / BatteryLevel.PulseSeconds) : 0.35);
+                dc.DrawRectangle(GaugeArc.PenOf(level, 1).Brush, null, new Rect(inner.X, inner.Y, inner.Width * chargeTo, inner.Height));
                 dc.Pop();
-
-                var lit = ZoneBrush(b.Zone);
-                if (b.Charging)
-                {
-                    // the charging block: the whole block, pulsing (static, half lit, with animations off)
-                    dc.PushOpacity(_pulse.IsEnabled ? BatteryBlocks.PulseOpacity(phase) : 0.55);
-                    dc.DrawRoundedRectangle(lit, null, cell, radius, radius);
-                    dc.Pop();
-                }
-                else if (b.Lit >= 1)
-                {
-                    dc.DrawRoundedRectangle(lit, null, cell, radius, radius);
-                }
-                else if (b.Lit > 0)
-                {
-                    if (shape.PartialByOpacity)
-                    {
-                        dc.PushOpacity(0.25 + 0.75 * b.Lit);
-                        dc.DrawRoundedRectangle(lit, null, cell, radius, radius);
-                        dc.Pop();
-                    }
-                    else if (shape.Portrait)
-                    {
-                        // fills from the bottom up
-                        double h = Math.Max(Math.Min(2 / s, cell.Height), cell.Height * b.Lit);
-                        dc.DrawRoundedRectangle(lit, null, new Rect(cell.X, cell.Bottom - h, cell.Width, h), radius, radius);
-                    }
-                    else
-                    {
-                        // fills from left to right
-                        double w = Math.Max(Math.Min(2 / s, cell.Width), cell.Width * b.Lit);
-                        dc.DrawRoundedRectangle(lit, null, new Rect(cell.X, cell.Y, w, cell.Height), Math.Min(radius, w / 2), radius);
-                    }
-                }
+            }
+            if (fill > 0)
+            {
+                var brush = new LinearGradientBrush(DataInk.Stops(level, DataInk.Mix(level, Colors.White, 0.5)), new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
+                brush.Freeze();
+                dc.DrawRectangle(brush, null, new Rect(inner.X, inner.Y, Math.Max(2, inner.Width * fill), inner.Height));
             }
             dc.Pop();
         }

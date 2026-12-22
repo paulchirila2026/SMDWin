@@ -162,15 +162,14 @@ namespace SMDWin.Views
                 screens.Children.Add(Tile(HardwareIllustrations.Monitors(setItems), setLabel, 160, 112));
             panel.Children.Add(screens);
 
-            // battery: the block variants, at a few charge levels
-            panel.Children.Add(Heading("Battery · styles and levels", 4));
+            // battery: the drawing at a few charge levels
+            panel.Children.Add(Heading("Battery · levels", 4));
             var batteries = new System.Windows.Controls.WrapPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-            foreach (var (style, styleLabel) in BatteryBlocks.Styles)
                 foreach (var (percent, charging) in new[] { (90.0, false), (50.0, false), (18.0, false), (6.0, false), (60.0, true) })
                 {
-                    var battery = new BatteryPicture { Variant = style, Percent = percent, Charging = charging };
+                    var battery = new BatteryPicture { Percent = percent, Charging = charging };
                     batteries.Children.Add(Tile(new System.Windows.Controls.Viewbox { Height = 60, Child = battery },
-                        $"{styleLabel} · {percent:0}%{(charging ? " ⚡" : "")}", 150, 66));
+                        $"{percent:0}%{(charging ? " ⚡" : "")}", 150, 66));
                 }
             panel.Children.Add(batteries);
 

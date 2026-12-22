@@ -149,8 +149,8 @@ namespace SMDWin.Views
         private System.Windows.Threading.DispatcherTimer? _dialAnimTimer;
         private System.Windows.Threading.DispatcherTimer? _chartSampleTimer;
         private Canvas? _liveChartCanvas;
-        // The segmented gauges — replace the needle dials from SetupLiveDials
-        private SegmentedGauge? _liveWriteGauge, _liveReadGauge;
+        // The dials — replace the needle dials from SetupLiveDials
+        private SpeedGauge? _liveWriteGauge, _liveReadGauge;
 
         // the first step is 200 MB/s: most drives are SSDs, and a hard disk (~100-180 MB/s) clearly shows as slow below it
         private static readonly double[] DiskGaugeStops = { 200, 600, 1000 };
@@ -502,10 +502,10 @@ namespace SMDWin.Views
             string L(string en, string ro, string de, string fr) => SMDWin.Services.LanguageService.CurrentCode switch
                 { "ro" => ro, "de" => de, "fr" => fr, _ => en };
 
-            // Stepped segmented gauges: 100 MB/s at 1/3, 600 at 2/3, 1000 at the end; the scale extends by itself
+            // Stepped dials: 100 MB/s at 1/3, 600 at 2/3, 1000 at the end; the scale extends by itself
             // (2.5K, 5K, 10K…) for fast NVMe drives. The value is written in the centre.
             _liveWriteValTb = null;  _liveReadValTb = null;
-            SegmentedGauge MakeGauge(WpfColor c) => new SegmentedGauge
+            SpeedGauge MakeGauge(WpfColor c) => new SpeedGauge
             {
                 // the same dial as in the rest of the app — the accent colour
                 Width = 250, Height = 215, Stops = DiskGaugeStops,   // the dials are the main element while the test runs
@@ -514,7 +514,7 @@ namespace SMDWin.Views
             _liveWriteGauge = MakeGauge(writeColor);
             _liveReadGauge  = MakeGauge(readColor);
 
-            StackPanel GaugePanel(string label, WpfColor c, SegmentedGauge g)
+            StackPanel GaugePanel(string label, WpfColor c, SpeedGauge g)
             {
                 var sp = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
                 sp.Children.Add(new TextBlock
@@ -544,7 +544,7 @@ namespace SMDWin.Views
             var barTrack = new Border { Width = 420, Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
             barTrack.SetResourceReference(Border.BackgroundProperty, "BgInputBrush");
             var barFill = new Border { Width = 0, Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-            barFill.SetResourceReference(Border.BackgroundProperty, "DataBrush");
+            barFill.SetResourceReference(Border.BackgroundProperty, "DataBarBrush");
             barTrack.Child = barFill;
             progressBlock.Children.Add(barTrack);
             var testingTb = new TextBlock { Text = L("Starting…","Se pregătește…","Wird vorbereitet…","Préparation…"), FontSize = Ui.FontS, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
@@ -629,7 +629,7 @@ namespace SMDWin.Views
             _emaWrite = _emaWrite + BenchEmaAlpha * (_liveWriteMbps - _emaWrite);
             _emaRead  = _emaRead  + BenchEmaAlpha * (_liveReadMbps  - _emaRead);
 
-            // The segmented gauges manage their scale by themselves (log + auto-extension)
+            // The dials manage their scale by themselves (log + auto-extension)
             if (_liveWriteGauge != null)
             {
                 if (_seqWriteMax > 0) { _liveWriteGauge.RangeMin = _seqWriteMin; _liveWriteGauge.RangeMax = _seqWriteMax; }

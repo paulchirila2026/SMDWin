@@ -244,7 +244,7 @@ namespace SMDWin.Views
                     fillBr.Freeze();
                     dc.DrawGeometry(fillBr, null, fillClosed);
 
-                    var linePen = GetCachedLinePen(lineCol, 2.0, roundJoin: true);
+                    var linePen = DataInk.Line(GetCachedLinePen(lineCol, 2.0, roundJoin: true), pL, pL + cW);
                     dc.DrawGeometry(null, linePen, lineGeom);
 
                     var tipBr = new SolidColorBrush(lineCol); tipBr.Freeze();
@@ -1254,7 +1254,7 @@ namespace SMDWin.Views
             }
             pg.Figures.Add(pf);
             pg.Freeze();
-            dc.DrawGeometry(null, pen, pg);
+            dc.DrawGeometry(null, DataInk.Line(pen, 0, pts[^1].X), pg);
         }
 
 

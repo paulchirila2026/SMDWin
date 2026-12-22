@@ -274,7 +274,7 @@
                   <Grid>
                                         <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGridRange}">
-                      <local:PercentGauge x:Name="StCpuGauge" ShowValue="False" Segments="20" WarnAt="80" CritAt="90"/>
+                      <local:PercentGauge x:Name="StCpuGauge" ShowPeak="True" ShowValue="False" WarnAt="80" CritAt="90"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}" Text="{DynamicResource TempUnitSymbol}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtStCpuTemp" Text="—"/>
@@ -350,7 +350,7 @@
                   <Grid>
                                         <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGridRange}">
-                      <local:PercentGauge x:Name="StGpuGauge" ShowValue="False" Segments="20" WarnAt="80" CritAt="90"/>
+                      <local:PercentGauge x:Name="StGpuGauge" ShowPeak="True" ShowValue="False" WarnAt="80" CritAt="90"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}" Text="{DynamicResource TempUnitSymbol}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtStGpuTemp" Text="—"/>
@@ -1436,7 +1436,7 @@
               <Border x:Name="BenchProgressBg" Grid.Row="1" Height="4" CornerRadius="2"
                       Background="{DynamicResource BgHoverBrush}" Margin="0,0,0,10">
                 <Border x:Name="BenchProgressFg" Height="4" CornerRadius="2"
-                        Background="{DynamicResource DataBrush}"
+                        Background="{DynamicResource DataBarBrush}"
                         HorizontalAlignment="Left" Width="0"/>
               </Border>
 

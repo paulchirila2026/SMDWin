@@ -12,9 +12,8 @@ using FontFamily = System.Windows.Media.FontFamily;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// A speed gauge with a segmented arc — used in Storage → Benchmark (live) and in the Internet Speed Test.
+    /// The speed dial, drawn by <see cref="GaugeArc"/> like all the others — used in Storage → Benchmark (live) and in the Internet Speed Test.
     ///
-    /// • A 270° arc, split into segments that light up as the value grows.
     /// • LOGARITHMIC scale: log10(1+v) / log10(1+max) — plenty of room for small values (10, 100), while large values still
     ///   fit. Initially 0–InitialMax (1000 by default).
     /// • Or a STEPPED scale (Stops): each step takes an equal part of the arc, linear inside it.
@@ -22,16 +21,16 @@ namespace SMDWin.Views
     ///   On auto-extension the steps become {first, the former end, the new end}.
     /// • Auto-extension: when the value passes ~92% of the scale, the end rises to the next "round" step
     ///   (1000 → 2500 → 5000 → 10,000 → 25,000 …). It does not shrink during a test (it would jump), only on ResetScale().
-    /// • The maximum reached (Peak) is marked with a half-lit segment.
+    /// • The maximum reached (Peak) is marked with a short line on the scale.
     /// • Optional: the "typical" zone (BandLow–BandHigh) — a thin green line on the outside of the arc.
     /// • The current value is written in the centre, with the unit and a label below.
     /// Drawn directly (OnRender) — a single element, without hundreds of Shapes in the visual tree.
     /// </summary>
-    public sealed class SegmentedGauge : FrameworkElement
+    public sealed class SpeedGauge : FrameworkElement
     {
         private double _value, _peak, _scaleMax;
 
-        public SegmentedGauge()
+        public SpeedGauge()
         {
             _scaleMax = InitialMax;
             MinWidth = 120; MinHeight = 110;
@@ -39,8 +38,6 @@ namespace SMDWin.Views
 
         /// <summary>The scale end at start / after ResetScale.</summary>
         public double InitialMax { get; set; } = 1000;
-
-        public int Segments { get; set; } = 28;
 
         /// <summary>A stepped scale (increasing values, the last = the end). Null = logarithmic scale.</summary>
         public double[]? Stops
@@ -56,7 +53,7 @@ namespace SMDWin.Views
         }
         private double[]? _initialStops, _stops;
 
-        /// <summary>The colour of the lit segments. Null = AccentBrush from the theme (the default everywhere — the dials look
+        /// <summary>The colour of the lit arc. Null = AccentBrush from the theme (the default everywhere — the dials look
         /// the same across the app; see GaugeArc).</summary>
         public Brush? Accent { get; set; }
 
@@ -160,26 +157,12 @@ namespace SMDWin.Views
         private static string Short(double v) =>
             v >= 1000 ? (v % 1000 == 0 ? $"{v / 1000:0}K" : $"{v / 1000:0.#}K") : $"{v:0}";
 
-        /// <summary>The data colour at a position along the arc (0 = start, 1 = end); null when the theme has no gradient end.</summary>
-        private Brush? DataAt(double t)
-        {
-            if (TryFindResource("DataBrush") is not SolidColorBrush ab || TryFindResource("DataEndColor") is not Color b) return null;
-            var a = ab.Color;
-            t = Math.Clamp(t, 0, 1);
-            byte L(byte x, byte y) => (byte)(x + (y - x) * t);
-            var br = new SolidColorBrush(Color.FromRgb(L(a.R, b.R), L(a.G, b.G), L(a.B, b.B)));
-            br.Freeze();
-            return br;
-        }
-
         protected override void OnRender(DrawingContext dc)
         {
             double W = ActualWidth, H = ActualHeight;
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
             if (W < 60 || H < 60) return;
 
-            var accentBase = Accent ?? (TryFindResource("DataBrush") as Brush) ?? (TryFindResource("AccentBrush") as Brush) ?? Brushes.DodgerBlue;
-            var off    = GaugeArc.Track(this);
             var text1  = TryFindResource("TextPrimaryBrush") as Brush ?? Brushes.Black;
             var text2  = TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray;
             var band   = TryFindResource("StatusOkBrush") as Brush ?? Brushes.ForestGreen;
@@ -193,42 +176,12 @@ namespace SMDWin.Views
             double R = Math.Min((W - 2 * labelPad) / 2, (H - labelPad - 4) / 1.71);
             if (R < 30) return;
             double cx = W / 2, cy = labelPad + R + 2;
-            double rOut = R, rIn = R - GaugeArc.Thickness(R);
+            double rOut = R, rIn = GaugeArc.Inner(R);
 
-            int n = Math.Max(8, Segments);
-            double segDeg = SweepDeg / n;
-            double gapDeg = GaugeArc.GapDeg(segDeg);
             double fVal = Frac(_value), fPeak = Frac(ShownPeak);
-            int peakSeg = ShownPeak > 0 ? Math.Min(n - 1, (int)(fPeak * n - 1e-9)) : -1;
-
-            for (int i = 0; i < n; i++)
-            {
-                double a0 = StartDeg + i * segDeg + gapDeg / 2, a1 = StartDeg + (i + 1) * segDeg - gapDeg / 2;
-                double segEndFrac = (i + 1) / (double)n, segStartFrac = i / (double)n;
-                // with the default data colour the arc is a gradient (DataColor → DataEndColor); a set Accent stays plain
-                var accent = Accent ?? DataAt((segStartFrac + segEndFrac) / 2) ?? accentBase;
-                // Fully lit if the value passes the end of the segment; partial (more transparent) for the segment the value is in —
-                // a finer transition than "all or nothing".
-                Brush fill;
-                if (fVal >= segEndFrac) fill = accent;
-                else if (fVal > segStartFrac)
-                {
-                    var b = accent.CloneCurrentValue();
-                    b.Opacity = 0.35 + 0.65 * (fVal - segStartFrac) * n;
-                    fill = b;
-                }
-                else if (i == peakSeg && fPeak > fVal + 0.5 / n)
-                {
-                    // the maximum reached: a half-lit segment (an outline looked like an empty box on Light)
-                    var b = accent.CloneCurrentValue();
-                    b.Opacity = 0.45;
-                    fill = b;
-                }
-                else fill = off;
-
-                var g = GaugeArc.Segment(cx, cy, rOut, rIn, a0, a1);
-                dc.DrawGeometry(fill, null, g);
-            }
+            var data = GaugeArc.ColorOf(Accent, DataInk.Base(this));
+            Color? tip = Accent == null ? DataInk.Tip(this) : null;   // a set Accent stays plain
+            GaugeArc.Draw(dc, this, cx, cy, R, fVal, x => DataInk.At(data, tip, fVal > 0.001 ? x / fVal : 0), ShownPeak > 0 ? fPeak : double.NaN);
 
             // The typical zone — a thin green line on the outside of the arc
             if (BandHigh > BandLow && BandHigh > 0)

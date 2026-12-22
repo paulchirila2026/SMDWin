@@ -181,15 +181,14 @@ namespace SMDWin.Views
             panel.Children.Add(battLabel);
             var battWrap = new WrapPanel { Orientation = Orientation.Horizontal };
             var battCards = new System.Collections.Generic.List<Border>();
-            // Preview with fixed data (78 %, green, charging) — so the fill and the pulsing block / the bolt show in every variant,
-            // whatever the real battery state. The block variants first (the first is the default), then the old ones.
+            // Preview with fixed data (78 %, green, charging) — so the fill and the charging sign show in every variant,
+            // whatever the real battery state. The default first, then the old ones.
             var previewColor = System.Windows.Media.Color.FromRgb(0x22, 0xC5, 0x5E);
-            var battStyles = SMDWin.Services.BatteryBlocks.Styles
-                .Select(s => (s.Key, DisplayName: s.Key == SMDWin.Services.BatteryBlocks.Default ? s.Label + " (default)" : s.Label))
+            var battStyles = new[] { (Key: SMDWin.Services.BatteryLevel.Style, DisplayName: "Level (default)") }
                 .Concat(SMDWin.Services.BatteryGlyphLibrary.All.Select(s => (s.Key, s.DisplayName)));
             foreach (var (key, displayName) in battStyles)
             {
-                bool isSelected = (SettingsService.Current.BatteryGlyphStyle ?? SMDWin.Services.BatteryBlocks.Default) == key;
+                bool isSelected = (SettingsService.Current.BatteryGlyphStyle ?? SMDWin.Services.BatteryLevel.Style) == key;
                 var card = new Border
                 {
                     Width = 150, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(8),
@@ -202,13 +201,13 @@ namespace SMDWin.Views
                     : (WpfBrush)new SolidColorBrush(System.Windows.Media.Color.FromArgb(35, 200, 200, 220));
 
                 var stack = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
-                if (SMDWin.Services.BatteryBlocks.IsBlockStyle(key))
+                if (SMDWin.Services.BatteryLevel.IsLevelStyle(key))
                 {
                     // common height (that of the vertical variant), so the names sit on the same line in all cards
                     var holder = new System.Windows.Controls.Grid { Height = 108, Margin = new Thickness(0, 0, 0, 6) };
                     holder.Children.Add(new SMDWin.Views.BatteryPicture
                     {
-                        Variant = key, Percent = 78, Charging = true,
+                        Percent = 78, Charging = true,
                         HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                         VerticalAlignment = System.Windows.VerticalAlignment.Center,
                     });
@@ -405,64 +404,19 @@ namespace SMDWin.Views
             panel.Children.Add(badgeLabel);
 
             var badgeCombo = new ComboBox { Width = 200, HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 4) };
-            var badgeOptions = SMDWin.Services.SquareBadgeAnim.Styles
-                .Concat(new[] { ("Dot", "Dot (static)"), ("Pulse", "Pulse"), ("SpinRing", "Spinning ring"), ("Hourglass", "Hourglass"), ("Bolt", "Bolt") })
-                .ToArray();
+            var badgeOptions = new[] { (SMDWin.Services.TaskBadgeAnim.Lamp, "Panel lamp"), ("Dot", "Dot (static)"), ("Pulse", "Pulse"), ("SpinRing", "Spinning ring"), ("Hourglass", "Hourglass"), ("Bolt", "Bolt") };
             foreach (var (value, label) in badgeOptions) badgeCombo.Items.Add(new ComboBoxItem { Content = label, Tag = value });
             badgeCombo.SelectedIndex = Array.FindIndex(badgeOptions, o => o.Item1 == SettingsService.Current.TaskBadgeStyle);
-            if (badgeCombo.SelectedIndex < 0) badgeCombo.SelectedIndex = 0; // the default style (SquareBadgeAnim.Default)
+            if (badgeCombo.SelectedIndex < 0) badgeCombo.SelectedIndex = 0; // the default style (the panel lamp)
 
-            // animated preview of the square styles: visible without starting a test; click = choose the style
-            var squareWrap = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
-            var squareCards = new System.Collections.Generic.List<(Border card, string key, SMDWin.Views.TaskBadgeSquares glyph)>();
-            void MarkSquareCards()
-            {
-                foreach (var (card, key, _) in squareCards)
-                {
-                    bool sel = SettingsService.Current.TaskBadgeStyle == key;
-                    card.BorderThickness = new Thickness(sel ? 2 : 1);
-                    card.SetResourceReference(Border.BorderBrushProperty, sel ? "AccentBrush" : "CardBorderBrush");
-                }
-            }
-            foreach (var (key, label) in SMDWin.Services.SquareBadgeAnim.Styles)
-            {
-                var card = new Border
-                {
-                    Width = 118, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(8, 12, 8, 8),
-                    CornerRadius = new CornerRadius(8), Cursor = System.Windows.Input.Cursors.Hand,
-                };
-                card.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
-                var stack = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
-                // the real sidebar size (12 px) next to an enlarged one, so both the detail and the real effect show
-                var glyphRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
-                var big = new SMDWin.Views.TaskBadgeSquares { Variant = key, Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center };
-                var real = new SMDWin.Views.TaskBadgeSquares { Variant = key, Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
-                glyphRow.Children.Add(big); glyphRow.Children.Add(real);
-                stack.Children.Add(glyphRow);
-                var nameTb = new TextBlock { Text = label, FontSize = Ui.FontXS, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
-                nameTb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-                stack.Children.Add(nameTb);
-                card.Child = stack;
-                string styleKey = key;
-                card.MouseLeftButtonUp += (_, _) =>
-                {
-                    int idx = Array.FindIndex(badgeOptions, o => o.Item1 == styleKey);
-                    if (idx >= 0) badgeCombo.SelectedIndex = idx;   // saving and applying happen in SelectionChanged
-                };
-                squareCards.Add((card, key, big));
-                squareCards.Add((card, key, real));
-                squareWrap.Children.Add(card);
-            }
-            MarkSquareCards();
-            var squareTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-            squareTimer.Tick += (_, _) =>
-            {
-                long now = Environment.TickCount64;
-                foreach (var (_, key, glyph) in squareCards)
-                    glyph.Phase = SMDWin.Services.SquareBadgeAnim.PhaseAt(key, now);
-            };
-            squareWrap.Loaded += (_, _) => squareTimer.Start();
-            squareWrap.Unloaded += (_, _) => squareTimer.Stop();
+            // animated preview: the real sidebar size (12 px) next to an enlarged one
+            var lampRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
+            var lamps = new[] { new SMDWin.Views.TaskBadgeLamp { Width = 36, Height = 36 }, new SMDWin.Views.TaskBadgeLamp { Width = 12, Height = 12, Margin = new Thickness(14, 0, 0, 0) } };
+            foreach (var lamp in lamps) { lamp.VerticalAlignment = VerticalAlignment.Center; lampRow.Children.Add(lamp); }
+            var lampTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            lampTimer.Tick += (_, _) => { foreach (var lamp in lamps) lamp.Phase = SMDWin.Services.TaskBadgeAnim.PhaseAt(Environment.TickCount64); };
+            lampRow.Loaded += (_, _) => lampTimer.Start();
+            lampRow.Unloaded += (_, _) => lampTimer.Stop();
 
             badgeCombo.SelectionChanged += (_, _) =>
             {
@@ -471,10 +425,9 @@ namespace SMDWin.Views
                     SettingsService.Current.TaskBadgeStyle = style;
                     SettingsService.Save();
                     (this.Owner as SMDWin.Views.MainWindow)?.ApplyTaskBadgeStyle();
-                    MarkSquareCards();
                 }
             };
-            panel.Children.Add(squareWrap);
+            panel.Children.Add(lampRow);
             panel.Children.Add(badgeCombo);
             var badgeHint = new TextBlock
             {

@@ -544,7 +544,7 @@ namespace SMDWin.Views
                 var track = new Border { Width = 46, Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
                 track.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush");
                 var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(2, 46 * used) };
-                fill.SetResourceReference(Border.BackgroundProperty, used >= 0.95 && d.TotalBytes >= 4L << 30 ? "StatusCritBrush" : "DataBrush");
+                fill.SetResourceReference(Border.BackgroundProperty, used >= 0.95 && d.TotalBytes >= 4L << 30 ? "StatusCritBrush" : "DataBarBrush");
                 track.Child = fill;
                 sp.Children.Add(track);
                 var free = Txt(MainWindow.PT("{0} free", DiskSize(d.FreeBytes)), Ui.FontS, "TextSecondaryBrush");

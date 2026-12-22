@@ -331,7 +331,7 @@ namespace SMDWin.Views
 
         // ── POWERCFG BATTERY REPORT ───────────────────────────────────────────
         /// <summary>
-        /// The TOP CONSUMERS card on Power: applications by processor use, as a list with block bars
+        /// The TOP CONSUMERS card on Power: applications by processor use, as a list with level bars
         /// (like TOP PROCESSES on RAM); as many rows as fit in the card.
         /// </summary>
         private void UpdatePowerTopList(List<(string Name, string Proc, double CpuPct)> apps)
@@ -364,15 +364,8 @@ namespace SMDWin.Views
                     n.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextPrimaryBrush");
                     row.Children.Add(n);
 
-                    var bar = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Columns = 12, Height = 7, VerticalAlignment = System.Windows.VerticalAlignment.Center };
-                    int lit = cpu < 0.5 ? 0 : Math.Clamp((int)Math.Round(cpu / max * 12), 1, 12);
-                    string key = cpu > 5 ? "StatusWarnBrush" : "AccentBrush";   // above 5 % it visibly drains the battery
-                    for (int i = 0; i < 12; i++)
-                    {
-                        var b = new System.Windows.Controls.Border { CornerRadius = new CornerRadius(1.5), Margin = new Thickness(0, 0, i < 11 ? 2 : 0, 0) };
-                        b.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, i < lit ? key : "BorderBrush2");
-                        bar.Children.Add(b);
-                    }
+                    // above 5 % it visibly drains the battery
+                    var bar = new LevelBar { Percent = cpu < 0.5 ? 0 : cpu / max * 100, FillKey = cpu > 5 ? "StatusWarnBrush" : "DataBarBrush" };
                     System.Windows.Controls.Grid.SetColumn(bar, 1); row.Children.Add(bar);
 
                     var v = new System.Windows.Controls.TextBlock

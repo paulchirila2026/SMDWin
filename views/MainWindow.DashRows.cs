@@ -308,7 +308,7 @@ namespace SMDWin.Views
                     fill.SetResourceReference(Border.BackgroundProperty,
                         charging ? "StatusOkBrush"
                         : p >= 0 && p < 10 ? "StatusCritBrush"
-                        : p >= 0 && p < 20 ? "StatusWarnBrush" : "DataBrush");
+                        : p >= 0 && p < 20 ? "StatusWarnBrush" : "DataBarBrush");
             }
             catch (Exception ex) { AppLogger.Debug($"UpdateDashBatteryRow: {ex.Message}"); }
         }

@@ -404,7 +404,7 @@ namespace SMDWin.Views
             // left: the battery drawing (how charged it is now); right: its health as a bar with the lost part hatched
             var picture = new BatteryPicture
             {
-                Variant = SettingsService.Current.BatteryGlyphStyle, Percent = bat.ChargePercent, Charging = bat.IsCharging,
+                Percent = bat.ChargePercent, Charging = bat.IsCharging,
                 Width = HeroCards.ArtW, Height = HeroCards.ArtW * 0.5, HorizontalAlignment = WpfHAlign.Left,
             };
             var body = HeroCards.PictureBody(picture, out var oldFacts);

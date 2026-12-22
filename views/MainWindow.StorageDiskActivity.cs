@@ -174,7 +174,7 @@ namespace SMDWin.Views
             track.SetResourceReference(Border.BackgroundProperty, "BorderBrush2");
             Grid.SetColumnSpan(track, 2);
             var fill = new Border { CornerRadius = new CornerRadius(3) };
-            fill.SetResourceReference(Border.BackgroundProperty, "DataBrush");
+            fill.SetResourceReference(Border.BackgroundProperty, "DataBarBrush");
             bar.Children.Add(track); bar.Children.Add(fill);
             values.Children.Add(bar);
             ui.Peak = Row("Peak", 13, null, out var peakRow);

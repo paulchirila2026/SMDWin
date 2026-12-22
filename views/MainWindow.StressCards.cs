@@ -329,14 +329,7 @@ namespace SMDWin.Views
                     n.VerticalAlignment = VerticalAlignment.Center; n.Margin = new Thickness(0, 0, 10, 0); n.ToolTip = p.DisplayName;
                     row.Children.Add(n);
                     float pct = Math.Clamp(p.TotalCpuPct, 0, 100);
-                    var bar = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Columns = 12, Height = 7, VerticalAlignment = VerticalAlignment.Center };
-                    int lit = pct <= 0.5f ? 0 : Math.Clamp((int)Math.Round(pct / 100 * 12), 1, 12);
-                    for (int i = 0; i < 12; i++)
-                    {
-                        var b = new Border { CornerRadius = new CornerRadius(1.5), Margin = new Thickness(0, 0, i < 11 ? 2 : 0, 0) };
-                        b.SetResourceReference(Border.BackgroundProperty, i < lit ? "DataBrush" : "BorderBrush2");
-                        bar.Children.Add(b);
-                    }
+                    var bar = new LevelBar { Percent = pct <= 0.5f ? 0 : pct };
                     Grid.SetColumn(bar, 1); row.Children.Add(bar);
                     var v = new TextBlock
                     {

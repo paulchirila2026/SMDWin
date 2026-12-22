@@ -508,7 +508,7 @@ namespace SMDWin.Views
         }
 
         /// <summary>
-        /// Equal blocks on a row (the processor cores, GB of video memory, health in tenths): the first
+        /// Equal cells on a row, one for each real thing (a processor core, a chip of video memory): the first
         /// <paramref name="lit"/> coloured, the rest in the "free" colour. At most 16 blocks.
         /// </summary>
         private static FrameworkElement Blocks(int count, int lit, string fillKey, double height = 8)
@@ -971,7 +971,7 @@ namespace SMDWin.Views
                 string hb = StatusRules.BatteryBrush(health);
                 // only the health (the wear is the same figure the other way round)
                 r.Cells.Add(Cell(VisualCell(string.Format(SI("CellHealth", "Health {0}%"), health),
-                    Blocks(10, (int)Math.Round(health / 10.0), hb == "TextSecondaryBrush" ? "AccentBrush" : hb, 10))));
+                    new LevelBar { Percent = health, Height = 8, FillKey = hb == "TextSecondaryBrush" ? "DataBarBrush" : hb })));
                 r.Status = health >= StatusRules.BatteryGoodPct ? SI("StatusOk", "OK")
                          : health >= StatusRules.BatteryWornPct ? MainWindow.PT("Normal wear")
                          : string.Format(SI("StatusHealth", "Health {0}%"), health);

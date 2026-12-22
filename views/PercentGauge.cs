@@ -12,13 +12,11 @@ using FontFamily = System.Windows.Media.FontFamily;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// A percentage gauge with a 270° segmented arc — the same visual language as SegmentedGauge (Storage → Benchmark,
-    /// Speed Test) and the widget's "Mini gauges", but for values 0–100 %:
-    ///   • a LINEAR scale 0–100 (not logarithmic — with percentages each segment is worth the same);
-    ///   • each lit segment has the colour of the ZONE it is in (normal / high / critical), so it shows at a glance how much
-    ///     of the arc entered the yellow or red zone;
-    ///   • configurable thresholds (WarnAt / CritAt); the value in the centre takes the colour of the current zone;
-    ///   • the base colours come from the theme (AccentBrush, BorderBrush2, TextPrimary/Secondary) → works in Light and Dark.
+    /// The percentage dial (0–100 %), drawn like the face of a measuring instrument by <see cref="GaugeArc"/>:
+    ///   • the lit arc is in the data colour with a tinted tip; past WarnAt / CritAt it takes the colour of the zone;
+    ///   • the zones are lightly coloured even when the value is below them, so it shows where they begin;
+    ///   • with <see cref="ShowPeak"/>, a short mark on the scale holds the highest value of the last minute;
+    ///   • the base colours come from the theme → works in Light and Dark.
     /// Drawn directly (OnRender) — a single visual element.
     /// </summary>
     public sealed class PercentGauge : FrameworkElement
@@ -56,11 +54,9 @@ namespace SMDWin.Views
 
         private void OnThemeChanged() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
 
-        public int Segments { get; set; } = 30;
-
-        /// <summary>The threshold from which the segments switch to the warning colour (%).</summary>
+        /// <summary>The threshold from which the arc takes the warning colour (%).</summary>
         public double WarnAt { get; set; } = 75;
-        /// <summary>The threshold from which the segments switch to the critical colour (%).</summary>
+        /// <summary>The threshold from which the arc takes the critical colour (%).</summary>
         public double CritAt { get; set; } = 90;
 
         /// <summary>The colour of the normal zone. Null = AccentBrush from the theme.</summary>
@@ -90,6 +86,7 @@ namespace SMDWin.Views
             set
             {
                 double v = double.IsFinite(value) ? Math.Clamp(value, 0, 100) : 0;
+                if (ShowPeak && HasValue) _recent.Add(v, Environment.TickCount64);
                 if (Math.Abs(v - _value) < 0.05 && HasValue) return;
                 _value = v;
                 bool animate = (SMDWin.Services.SettingsService.Current?.EnableAnimations ?? false) && IsVisible && HasValue;
@@ -173,23 +170,9 @@ namespace SMDWin.Views
             return (TryFindResource("DataBrush") as Brush) ?? (TryFindResource("AccentBrush") as Brush) ?? Brushes.DodgerBlue;
         }
 
-        private const double StartDeg = 135, SweepDeg = 270;   // 0° = right, clockwise (Y down)
-
-        /// <summary>The data colour at a position along the arc (0 = start, 1 = end): DataColor blended into DataEndColor.</summary>
-        internal Brush DataAt(double t)
-        {
-            var a = (TryFindResource("DataBrush") as SolidColorBrush)?.Color ?? System.Windows.Media.Colors.DodgerBlue;
-            if (TryFindResource("DataEndColor") is not Color b) return Freeze(new SolidColorBrush(a));
-            t = Math.Clamp(t, 0, 1);
-            byte L(byte x, byte y) => (byte)(x + (y - x) * t);
-            return Freeze(new SolidColorBrush(Color.FromRgb(L(a.R, b.R), L(a.G, b.G), L(a.B, b.B))));
-        }
-
-        private static Point Pt(double cx, double cy, double r, double deg)
-        {
-            double a = deg * Math.PI / 180.0;
-            return new Point(cx + r * Math.Cos(a), cy + r * Math.Sin(a));
-        }
+        /// <summary>true = the highest value of the last minute stays marked on the scale (loads and temperatures).</summary>
+        public bool ShowPeak { get; set; }
+        private readonly SMDWin.Services.RecentPeak _recent = new();
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -197,7 +180,6 @@ namespace SMDWin.Views
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
             if (W < 30 || H < 26) return;
 
-            var off   = GaugeArc.Track(this);
             var text1 = TryFindResource("TextPrimaryBrush") as Brush ?? Brushes.Black;
             var text2 = TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray;
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
@@ -209,59 +191,24 @@ namespace SMDWin.Views
             double R = Math.Min((W - 8) / 2, (H - 6 - footerPad) / 1.71);
             if (R < 12) return;
             double cx = W / 2, cy = R + 4;
-            double rOut = R, rIn = R - GaugeArc.Thickness(R);
+            double fill = HasValue ? _shown / 100.0 : 0;
+            var data = GaugeArc.ColorOf(NormalBrush ?? (UseInk ? text1 : null), DataInk.Base(this));
+            Color? tip = NormalBrush == null && !UseInk ? DataInk.Tip(this) : null;
+            Color warn = GaugeArc.ColorOf(WarnBrush, data), crit = GaugeArc.ColorOf(CritBrush, data);
 
-            int n = Math.Max(10, Segments);
-            double segDeg = SweepDeg / n;
-            double gapDeg = GaugeArc.GapDeg(segDeg);
-            double fVal = HasValue ? _shown / 100.0 : 0;
-
-            for (int i = 0; i < n; i++)
+            if (_busy)
+                GaugeArc.DrawComet(dc, this, cx, cy, R, _phase / 40.0, DataInk.Base(this));   // _phase grows by 0.45 every 40 ms: a turn in 3.6 s
+            else
             {
-                double a0 = StartDeg + i * segDeg + gapDeg / 2, a1 = StartDeg + (i + 1) * segDeg - gapDeg / 2;
-                double segStart = i / (double)n, segEnd = (i + 1) / (double)n;
-                double mid = (segStart + segEnd) / 2 * 100;
-                // the zone colour by the middle of the segment
-                Brush zone = ZoneBrush(mid);
-                bool hotZone = mid >= WarnAt;
-                // the normal zone with the default data colour: a gradient along the arc (DataColor → DataEndColor)
-                if (!hotZone && NormalBrush == null && !UseInk) zone = DataAt(mid / 100.0);
-                Brush fill;
-                if (_busy)
-                {
-                    // the comet head moves along the arc; behind it the segments fade gradually
-                    // a full circle: after the last segment the head passes the gap at the bottom and comes back at the first one
-                    // after the same time, instead of jumping from the end straight to the start
-                    const int Tail = 8;
-                    double N = n * 360.0 / SweepDeg;
-                    double head = _phase % N;
-                    double dist = (head - i + N) % N;
-                    if (dist < Tail)
-                    {
-                        var b = ((TryFindResource("DataBrush") as Brush) ?? (TryFindResource("AccentBrush") as Brush) ?? Brushes.DodgerBlue).CloneCurrentValue();
-                        b.Opacity = 1.0 - dist / Tail * 0.9;
-                        fill = b;
-                    }
-                    else fill = off;
-                }
-                else if (fVal >= segEnd) fill = zone;
-                else if (fVal > segStart)
-                {
-                    var b = zone.CloneCurrentValue();
-                    b.Opacity = 0.35 + 0.65 * (fVal - segStart) * n;
-                    fill = b;
-                }
-                else if (hotZone)
-                {
-                    // the end of the arc (the attention / critical zone) is slightly coloured even when off — it shows in advance where the
-                    // orange / red starts (the colour "towards the outside")
-                    var b = zone.CloneCurrentValue();
-                    b.Opacity = 0.22;
-                    fill = b;
-                }
-                else fill = off;
-
-                dc.DrawGeometry(fill, null, GaugeArc.Segment(cx, cy, rOut, rIn, a0, a1));
+                // the plain part ends where the first zone begins; its tip is the end of the lit part inside it
+                double plainEnd = Math.Min(fill, Math.Min(WarnAt, CritAt) / 100.0);
+                Color At(double x) => x * 100 >= CritAt ? crit : x * 100 >= WarnAt ? warn
+                                    : DataInk.At(data, tip, plainEnd > 0.001 ? x / plainEnd : 0);
+                var zones = new System.Collections.Generic.List<(double, double, Color)>();
+                if (WarnAt < 100) zones.Add((WarnAt / 100.0, Math.Min(1, CritAt / 100.0), warn));
+                if (CritAt < 100) zones.Add((CritAt / 100.0, 1, crit));
+                double hold = ShowPeak && HasValue ? _recent.Max(Environment.TickCount64) / 100.0 : double.NaN;
+                GaugeArc.Draw(dc, this, cx, cy, R, fill, At, hold, zones: zones);
             }
 
             if (!ShowValue) return;
@@ -284,48 +231,6 @@ namespace SMDWin.Views
                                            ui, Math.Max(9, R * 0.14), text2, dpi);
                 dc.DrawText(ff, new Point(cx - ff.Width / 2, cy + R * 0.72));
             }
-        }
-    }
-
-    /// <summary>The shared geometry of all dials: PercentGauge (percentages) and SegmentedGauge (speeds) use the same
-    /// thickness, the same gap between segments, the same colour for the unlit segments and the same font for the figures —
-    /// they look identical anywhere in the app.</summary>
-    internal static class GaugeArc
-    {
-        public const double StartDeg = 135, SweepDeg = 270;
-
-        public static double Thickness(double r) => r >= 40 ? Math.Max(7, r * 0.15) : Math.Max(4, r * 0.24);
-
-        public static double GapDeg(double segDeg) => Math.Min(2.6, segDeg * 0.3);
-
-        public static Brush Track(FrameworkElement fe) =>
-            fe.TryFindResource("GaugeTrackBrush") as Brush ?? fe.TryFindResource("BorderBrush2") as Brush ?? Brushes.LightGray;
-
-        public static FontFamily NumFont(FrameworkElement fe) =>
-            fe.TryFindResource("NumFont") as FontFamily ?? new FontFamily("Bahnschrift, Segoe UI");
-
-        private static Point Pt(double cx, double cy, double r, double deg)
-        {
-            double a = deg * Math.PI / 180.0;
-            return new Point(cx + r * Math.Cos(a), cy + r * Math.Sin(a));
-        }
-
-        /// <summary>The height of a font's figures (capitals) at the given size — what is actually visible of the text line.</summary>
-        public static double CapsHeight(Typeface font, double fontSize)
-            => (font.CapsHeight > 0.3 && font.CapsHeight < 1 ? font.CapsHeight : 0.7) * fontSize;
-
-        public static Geometry Segment(double cx, double cy, double rOut, double rIn, double a0, double a1)
-        {
-            var g = new StreamGeometry();
-            using (var c = g.Open())
-            {
-                c.BeginFigure(Pt(cx, cy, rOut, a0), true, true);
-                c.ArcTo(Pt(cx, cy, rOut, a1), new System.Windows.Size(rOut, rOut), 0, false, SweepDirection.Clockwise, true, true);
-                c.LineTo(Pt(cx, cy, rIn, a1), true, true);
-                c.ArcTo(Pt(cx, cy, rIn, a0), new System.Windows.Size(rIn, rIn), 0, false, SweepDirection.Counterclockwise, true, true);
-            }
-            g.Freeze();
-            return g;
         }
     }
 }

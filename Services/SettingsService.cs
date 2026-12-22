@@ -260,7 +260,7 @@ namespace SMDWin.Services
                 // v17 → v18: the sidebar "test running" indicator defaults to squares. Whoever had the old default (the ring) moves to
                 // the new style once; a style chosen later in Developer › Design experiments stays.
                 if (string.IsNullOrEmpty(Current.TaskBadgeStyle) || Current.TaskBadgeStyle == "SpinRing")
-                    Current.TaskBadgeStyle = SquareBadgeAnim.Default;
+                    Current.TaskBadgeStyle = TaskBadgeAnim.Lamp;
                 Current.SettingsVersion = 18;
                 Save();
             }
@@ -270,7 +270,7 @@ namespace SMDWin.Services
                 // v18 → v19: the battery on the Power page is drawn from blocks by default. Whoever had the old default (the simple
                 // outline) moves to the new drawing once; a variant chosen later in Developer › Design experiments stays.
                 if (string.IsNullOrEmpty(Current.BatteryGlyphStyle) || Current.BatteryGlyphStyle == "Classic")
-                    Current.BatteryGlyphStyle = BatteryBlocks.Default;
+                    Current.BatteryGlyphStyle = BatteryLevel.Style;
                 Current.SettingsVersion = 19;
                 Save();
             }
@@ -381,6 +381,15 @@ namespace SMDWin.Services
                                  && (Environment.ProcessorCount <= 4 || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0 <= 4.5);
                 if (weakLight && Current.EnableAnimations) { Current.EnableAnimations = false; AppLogger.Info("Light mode: animations off again (weak PC)"); }
                 Current.SettingsVersion = 31;
+                Save();
+            }
+
+            if (Current.SettingsVersion < 32)
+            {
+                // v31 → v32 (22.12): no more blocks — the sidebar indicator is a panel lamp and the battery a solid level
+                if ((Current.TaskBadgeStyle ?? "").StartsWith("Square", StringComparison.Ordinal)) Current.TaskBadgeStyle = TaskBadgeAnim.Lamp;
+                if (BatteryLevel.IsLevelStyle(Current.BatteryGlyphStyle)) Current.BatteryGlyphStyle = BatteryLevel.Style;
+                Current.SettingsVersion = 32;
                 Save();
             }
             if (Current.UpdateSpeed is not ("Saver" or "Normal" or "Fast")) Current.UpdateSpeed = "Normal";
