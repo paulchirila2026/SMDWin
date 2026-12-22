@@ -267,6 +267,7 @@ namespace SMDWin.Views
 
             var s = SettingsService.Current;
             chart.Min = 0; chart.Max = double.NaN; chart.WarnLine = double.NaN; chart.WarnText = null; chart.ScaleText = null; chart.NiceMax = null;
+            chart.Scale = tag is "CpuTemp" or "GpuTemp" or "DiskTemp" ? ScaleKind.Heat : ScaleKind.Load;
             switch (tag)
             {
                 case "CpuTemp": case "GpuTemp": case "DiskTemp":

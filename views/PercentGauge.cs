@@ -173,6 +173,10 @@ namespace SMDWin.Views
         /// <summary>true = the highest value of the last minute stays marked on the scale (loads and temperatures).</summary>
         public bool ShowPeak { get; set; }
         private readonly SMDWin.Services.RecentPeak _recent = new();
+        /// <summary>true = the dial shows a load, a use or a rate: with Spectrum it takes the colours of the load scale. Dials where more is
+        /// better (health, life left) leave it off.</summary>
+        public bool IsLoad { get; set; }
+        internal bool ByValue => IsLoad && ValueInk.On;
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -202,11 +206,12 @@ namespace SMDWin.Views
             {
                 // the plain part ends where the first zone begins; its tip is the end of the lit part inside it
                 double plainEnd = Math.Min(fill, Math.Min(WarnAt, CritAt) / 100.0);
-                Color At(double x) => x * 100 >= CritAt ? crit : x * 100 >= WarnAt ? warn
+                Color At(double x) => ByValue ? ValueInk.At(SMDWin.Services.ScaleKind.Load, x * 100, this)
+                                    : x * 100 >= CritAt ? crit : x * 100 >= WarnAt ? warn
                                     : DataInk.At(data, tip, plainEnd > 0.001 ? x / plainEnd : 0);
                 var zones = new System.Collections.Generic.List<(double, double, Color)>();
-                if (WarnAt < 100) zones.Add((WarnAt / 100.0, Math.Min(1, CritAt / 100.0), warn));
-                if (CritAt < 100) zones.Add((CritAt / 100.0, 1, crit));
+                if (WarnAt < 100 && !ByValue) zones.Add((WarnAt / 100.0, Math.Min(1, CritAt / 100.0), warn));
+                if (CritAt < 100 && !ByValue) zones.Add((CritAt / 100.0, 1, crit));
                 double hold = ShowPeak && HasValue ? _recent.Max(Environment.TickCount64) / 100.0 : double.NaN;
                 GaugeArc.Draw(dc, this, cx, cy, R, fill, At, hold, zones: zones);
             }

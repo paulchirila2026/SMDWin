@@ -390,7 +390,7 @@ namespace SMDWin.Views
             if (snap == null) return;
             NoteAuroraTemps(snap.CpuTemp, snap.GpuTemp);   // the Dark background turns red above 90 °C
             // the activity LED: the "PC health" dot dims and comes back once per reading — the sensors are being watched live
-            if (Fx.Motion && IsVisible && WindowState != WindowState.Minimized && FindName("HealthDot") is System.Windows.Shapes.Ellipse hd)
+            if (Fx.Motion && IsVisible && WindowState != WindowState.Minimized && FindName("HealthDot") is StatusMark hd)
                 hd.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.4, TimeSpan.FromMilliseconds(320))
                     { AutoReverse = true, EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
 

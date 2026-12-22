@@ -280,8 +280,11 @@
                   <TextBlock x:Name="NavCatPrincipal" Text="Principal" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
-                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
-                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.30"/>
+                  <!-- a trace that ends in a pad, as on a circuit board -->
+                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
+                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
+                  <Ellipse Grid.Column="1" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                           Stroke="{DynamicResource NavCatFgBrush}" StrokeThickness="1.2" Opacity="0.62"/>
                 </Grid>
 
                 <!-- Dashboard -->
@@ -442,8 +445,11 @@
                   <TextBlock x:Name="NavCatHw" Text="Hardware" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
-                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
-                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.30"/>
+                  <!-- a trace that ends in a pad, as on a circuit board -->
+                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
+                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
+                  <Ellipse Grid.Column="1" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                           Stroke="{DynamicResource NavCatFgBrush}" StrokeThickness="1.2" Opacity="0.62"/>
                 </Grid>
 
                 <!-- Storage -->
@@ -625,8 +631,11 @@
                   <TextBlock x:Name="NavCatSys" Text="Software" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
-                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
-                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.30"/>
+                  <!-- a trace that ends in a pad, as on a circuit board -->
+                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
+                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
+                  <Ellipse Grid.Column="1" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                           Stroke="{DynamicResource NavCatFgBrush}" StrokeThickness="1.2" Opacity="0.62"/>
                 </Grid>
 
                 <!-- Applications -->
@@ -737,8 +746,11 @@
                   <TextBlock x:Name="NavCatDiag" Text="Diagnosticare" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
                              Opacity="0.75" Margin="0,0,6,0"/>
-                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center"
-                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.30"/>
+                  <!-- a trace that ends in a pad, as on a circuit board -->
+                  <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
+                          Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
+                  <Ellipse Grid.Column="1" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                           Stroke="{DynamicResource NavCatFgBrush}" StrokeThickness="1.2" Opacity="0.62"/>
                 </Grid>
 
                 <!-- Event Viewer -->
@@ -950,6 +962,9 @@
         </Border>
       </Border>
 
+      <!-- Metal: the aluminium title bar (the brushes exist only with that style; with the others nothing is drawn) -->
+      <Border Grid.Column="1" Height="32" VerticalAlignment="Top" IsHitTestVisible="False" BorderThickness="0,0,0,1"
+              Background="{DynamicResource StyleTitleBarBrush}" BorderBrush="{DynamicResource StyleTitleLineBrush}"/>
       <StackPanel x:Name="TitleBarStatusPanel" Grid.Column="1" Orientation="Horizontal"
                   VerticalAlignment="Top" HorizontalAlignment="Right"
                   Margin="0,2,150,0" Panel.ZIndex="20"
@@ -1023,7 +1038,7 @@
           <Border x:Name="HealthPillBorder" CornerRadius="{StaticResource RadiusControl}" Padding="6,2" Background="Transparent">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <!-- a dot in the state colour (grey = not checked, green, orange, red); the numbers are in the tooltip -->
-              <Ellipse x:Name="HealthDot" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{DynamicResource StatusNaBrush}"/>
+              <local:StatusMark x:Name="HealthDot" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource StatusNaBrush}"/>
               <TextBlock Text="Health" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                          Foreground="{DynamicResource TextPrimaryBrush}" Opacity="0.85" VerticalAlignment="Center"/>
             </StackPanel>
@@ -1581,7 +1596,7 @@
                 <ui:Button x:Name="BtnCrashEmptyOpenFolder" Visibility="Collapsed" DockPanel.Dock="Right" Appearance="Secondary" VerticalAlignment="Center" Click="OpenMiniDumpFolder_Click">
                   <TextBlock x:Name="TxtCrashEmptyBtn" Text="Open minidump folder"/>
                 </ui:Button>
-                <Ellipse x:Name="CrashEmptyDot" Width="8" Height="8" Margin="2,0,12,0" VerticalAlignment="Center" Fill="{DynamicResource StatusGoodBrush}"/>
+                <local:StatusMark x:Name="CrashEmptyDot" Width="13" Height="13" Margin="2,0,12,0" VerticalAlignment="Center" Fill="{DynamicResource StatusGoodBrush}"/>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                   <TextBlock x:Name="TxtCrashEmptyTitle" Text="No blue screens" FontWeight="SemiBold" FontSize="{StaticResource FontSizeM}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                   <TextBlock x:Name="TxtCrashEmptyDetail" Text="Windows hasn't recorded any blue screens in the last 30 days." Style="{StaticResource CompSub}" TextWrapping="Wrap"/>

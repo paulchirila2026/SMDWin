@@ -1085,6 +1085,9 @@ namespace SMDWin.Views
             if (canvas == null) return;
             double w = canvas.ActualWidth, h = canvas.ActualHeight;
             if (!double.IsFinite(w) || !double.IsFinite(h) || w < 6 || h < 6) return;
+            // Duotone: the response time in the second colour of the style
+            if (canvas == DashPingChart && TryFindResource("DataSecondColor") is WpfColor second) pen = GetCachedLinePen(second, 2.0, roundJoin: true);
+            var valueKind = canvas == DashCpuTempChart || canvas == DashGpuTempChart ? ScaleKind.Heat : canvas == DashPingChart ? ScaleKind.Latency : ScaleKind.Load;
 
             bool isDiskActivityCanvas = canvas == SparkDiskActivity || canvas == StorageActivityCanvas
                 || canvas == BenchDiskActivityCanvas || canvas == SurfaceDiskActivityCanvas
@@ -1259,6 +1262,12 @@ namespace SMDWin.Views
 
                     var lineCol = (linePen.Brush as SolidColorBrush)?.Color
                                   ?? WpfColor.FromRgb(79, 138, 240);
+                    // Spectrum: the colour of the value at each height (loads and rates: the top of the chart = 100 %)
+                    bool byValue = ValueInk.On;
+                    double sLo = valueKind == ScaleKind.Load ? yMin / dynMax * 100.0 : yMin, sHi = valueKind == ScaleKind.Load ? 100 : dynMax;
+                    var vLine = byValue ? ValueInk.Along(valueKind, pT + cH, pT, sLo, sHi, canvas) : null;
+                    if (byValue && data.Length > 0 && float.IsFinite(data[^1]))
+                        lineCol = ValueInk.At(valueKind, valueKind == ScaleKind.Load ? data[^1] / dynMax * 100.0 : data[^1], canvas);
 
                     // Settings › Bar charts: both series as bars side by side (the second one stayed a line along the bottom),
                     // with the same gradient as MiniLineChart; bars at least 5 px wide, neighbours grouped by their highest value
@@ -1282,12 +1291,12 @@ namespace SMDWin.Views
                         stepB = Math.Max(stepB, (int)Math.Ceiling((two ? 7.0 : 5.0) / Math.Max(0.1, slot)));
                         double bw = Math.Max(1.5, slot * stepB * 0.72);
                         // over the alert limit: red; the last 10 degrees before it: orange (temperatures only)
-                        float limit = canvas == DashCpuTempChart ? SettingsService.Current.TempWarnCpu : canvas == DashGpuTempChart ? SettingsService.Current.TempWarnGpu : float.NaN;
+                        float limit = byValue ? float.NaN : canvas == DashCpuTempChart ? SettingsService.Current.TempWarnCpu : canvas == DashGpuTempChart ? SettingsService.Current.TempWarnGpu : float.NaN;
                         var bWarn = TryFindResource("StatusWarnBrush") is System.Windows.Media.Brush sw ? MiniLineChart.BarBrush(sw) : null;
                         var bHot = TryFindResource("StatusCritBrush") is System.Windows.Media.Brush sc ? MiniLineChart.BarBrush(sc) : null;
                         long head = isPreSlicedDiskCanvas ? n : _dbHead;
                         double bw1 = two ? Math.Max(1, bw / 2 - 0.5) : bw, rr = Math.Min(2, bw1 / 2);
-                        var b1 = MiniLineChart.BarBrush(linePen.Brush);
+                        var b1 = vLine ?? MiniLineChart.BarBrush(linePen.Brush);
                         var b2 = two ? MiniLineChart.BarBrush(pen2!.Brush) : null;
                         long FloorDivB(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
                         int iN = n - 1;
@@ -1363,7 +1372,7 @@ namespace SMDWin.Views
                             fb.Freeze();
                             _fillBrushCacheFlat[fillKey] = fb;
                         }
-                        dc.DrawGeometry(fb, null, fg);
+                        dc.DrawGeometry(byValue ? ValueInk.Along(valueKind, pT + cH, pT, sLo, sHi, canvas, fade: true) : fb, null, fg);
                     }
 
                     // Smooth Bezier line — 2px (pens created by MakeChartPen)
@@ -1388,7 +1397,13 @@ namespace SMDWin.Views
                         }
                     }
                     lg.Freeze();
-                    dc.DrawGeometry(null, linePen, lg);
+                    if (vLine != null)
+                    {
+                        var vPen = new System.Windows.Media.Pen(vLine, linePen.Thickness) { LineJoin = System.Windows.Media.PenLineJoin.Round };
+                        vPen.Freeze();
+                        dc.DrawGeometry(null, vPen, lg);
+                    }
+                    else dc.DrawGeometry(null, DataInk.Line(linePen, pL, pL + cW), lg);
                     } // fine DrawRun
 
                     foreach (var run in runs) DrawRun(run);

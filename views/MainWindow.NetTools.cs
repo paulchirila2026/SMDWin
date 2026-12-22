@@ -251,9 +251,9 @@ namespace SMDWin.Views
                 nameLine.Children.Add(nm);
                 if (t.Risk)
                 {
-                    var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                    var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
                         ToolTip = SMDWin.Services.LiteralTexts.Translate("Unsigned program or unusual location") };
-                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "StatusWarnBrush");
+                    dot.SetResourceReference(StatusMark.FillProperty, "StatusWarnBrush");
                     nameLine.Children.Add(dot);
                 }
                 var rm = new TextBlock { Text = t.Remote, FontSize = Ui.FontXS, TextTrimming = TextTrimming.CharacterEllipsis };

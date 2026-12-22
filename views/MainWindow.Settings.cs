@@ -372,6 +372,7 @@ namespace SMDWin.Views
             if (sender is not System.Windows.Controls.RadioButton btn) return;
             if (!int.TryParse(btn.Tag?.ToString(), out int secs)) return;
             SettingsService.Current.ChartWindowSeconds = secs;
+            RepaintDashChartGrids();   // the columns are time steps: they change with the window
             _chartTimeRangeSeconds = secs;
             SettingsService.Save();
             // Resize queues to new window

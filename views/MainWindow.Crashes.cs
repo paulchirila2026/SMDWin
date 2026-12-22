@@ -155,8 +155,8 @@ namespace SMDWin.Views
                            : n == 0 ? _LS("Crash", "EmptyNoneDetail") + (noDumps ? "  " + PT("Note: Windows is set not to keep dump files, so a future blue screen would leave no file either.") : "")
                                     : _LS("Crash", "EmptyNoFileDetail") + (noDumps ? "  " + PT("Windows is set not to keep dump files (System → Advanced → Startup and Recovery).") : "");
                 if (FindName("TxtCrashEmptyBtn") is TextBlock b) b.Text = _LS("Crash", "EmptyBtn");
-                if (FindName("CrashEmptyDot") is System.Windows.Shapes.Ellipse dot)
-                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, n == 0 && !locked ? "StatusGoodBrush" : "StatusCheckBrush");
+                if (FindName("CrashEmptyDot") is StatusMark dot)
+                    dot.SetResourceReference(StatusMark.FillProperty, n == 0 && !locked ? "StatusGoodBrush" : "StatusCheckBrush");
             }
             catch (Exception ex) { AppLogger.Warning(ex, "UpdateCrashEmptyState"); }
         }

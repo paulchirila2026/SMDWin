@@ -182,41 +182,40 @@
                         </RadioButton>
                         <RadioButton x:Name="RbStyleGraphite" Tag="Graphite" GroupName="ThemeStyleGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeStyle_Checked">
                           <StackPanel>
-                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#ECEEF1" Stroke="#1F000000" StrokeThickness="1"/>
+                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#DFE2E6" Stroke="#1F000000" StrokeThickness="1"/>
                               <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Stroke="#C9CED5" StrokeThickness="0.6">
-                                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FDFDFE" Offset="0"/><GradientStop Color="#DDE1E6" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
-                              <Rectangle Canvas.Left="6" Canvas.Top="10" Width="2" Height="5" Fill="#B0683A"/>
+                                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#EEF0F3" Offset="0"/><GradientStop Color="#C6CCD3" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+                              <Rectangle Canvas.Left="6.5" Canvas.Top="9" Width="11" Height="5" RadiusX="1" RadiusY="1"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#B06534" Offset="0"/><GradientStop Color="#85451F" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
                               <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF" Stroke="#D6DBE0" StrokeThickness="0.6"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF" Stroke="#D6DBE0" StrokeThickness="0.6"/>
                               <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="4" RadiusX="2" RadiusY="2">
                                 <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#C78457" Offset="0"/><GradientStop Color="#94512A" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
-                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#A0562A" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#9A4F22" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas></Viewbox>
                             <TextBlock Text="Metal" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="136" Margin="0,6,0,1"/>
                           </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="RbStyleDuotone" Tag="Duotone" GroupName="ThemeStyleGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeStyle_Checked">
                           <StackPanel>
-                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F3F6FB" Stroke="#1F000000" StrokeThickness="1"/>
+                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F4F4FA" Stroke="#1F000000" StrokeThickness="1"/>
                               <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2">
-                                <Rectangle.Fill><LinearGradientBrush StartPoint="0.4,0" EndPoint="0.6,1"><GradientStop Color="#4338CA" Offset="0"/><GradientStop Color="#6D28D9" Offset="0.6"/><GradientStop Color="#0E7490" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
-                              <Rectangle Canvas.Left="7" Canvas.Top="10" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#67E8F9"/><Rectangle Canvas.Left="7" Canvas.Top="16" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#6366F1"/><Rectangle Canvas.Left="7" Canvas.Top="22" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#6366F1"/>
+                                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#46428F" Offset="0"/><GradientStop Color="#3A3680" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+                              <Rectangle Canvas.Left="7" Canvas.Top="10" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#6FDDE4"/><Rectangle Canvas.Left="7" Canvas.Top="16" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#6A66B0"/><Rectangle Canvas.Left="7" Canvas.Top="22" Width="10" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#6A66B0"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
                               <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="4" RadiusX="2" RadiusY="2">
-                                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#4F46E5" Offset="0"/><GradientStop Color="#0891B2" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
-                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#0891B2" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#564FD0" Offset="0.4"/><GradientStop Color="#9545C8" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#564FD0" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas></Viewbox>
                             <TextBlock Text="Duotone" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="136" Margin="0,6,0,1"/>
                           </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="RbStyleSections" Tag="Sections" GroupName="ThemeStyleGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeStyle_Checked">
                           <StackPanel>
-                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F6F6FB" Stroke="#1F000000" StrokeThickness="1"/>
-                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#FFFFFF"/>
-                              <Ellipse Canvas.Left="9" Canvas.Top="10" Width="6" Height="6" Fill="#4F46E5"/><Ellipse Canvas.Left="9" Canvas.Top="19" Width="6" Height="6" Fill="#0891B2"/><Ellipse Canvas.Left="9" Canvas.Top="28" Width="6" Height="6" Fill="#DB2777"/>
+                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F4F5F6" Stroke="#1F000000" StrokeThickness="1"/>
+                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#E4E7EA"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
                               <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
-                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#4F46E5"/>
-                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#4F46E5" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#1F86C9" Offset="0"/><GradientStop Color="#8A3FD0" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,9 6,7 11,8 16,1 21,5 26,4 32,7" StrokeThickness="1.4" StrokeLineJoin="Round"><Polyline.Stroke><LinearGradientBrush StartPoint="0,1" EndPoint="0,0"><GradientStop Color="#0F8F94" Offset="0"/><GradientStop Color="#3B8A2E" Offset="0.35"/><GradientStop Color="#B57A00" Offset="0.65"/><GradientStop Color="#CF2338" Offset="1"/></LinearGradientBrush></Polyline.Stroke></Polyline></Canvas></Viewbox>
                             <TextBlock Text="Spectrum" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="136" Margin="0,6,0,1"/>
                           </StackPanel>
                         </RadioButton>

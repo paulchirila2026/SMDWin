@@ -1261,8 +1261,8 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <!-- margin, corners and the left mark come from the theme: Metal (S170) draws the selection as a graphite bar across
-               the whole menu, square, without the mark — like the Finder of older macOS -->
+          <!-- margin, corners and the left mark come from the theme: Metal draws the selection as a glossy
+               copper bar without the mark — like the Finder of older macOS -->
           <Grid Margin="{DynamicResource SbItemActiveMargin}" Height="{StaticResource NavItemHeight}">
             <Border x:Name="BgBorder" CornerRadius="{DynamicResource SbItemActiveRadius}" BorderThickness="0,1,0,1"
                     BorderBrush="{DynamicResource SbItemActiveEdge}"
@@ -2519,7 +2519,7 @@
     <Setter Property="FontSize"   Value="{StaticResource FontSizeSectionTitle}"/>
     <Setter Property="FontWeight" Value="Bold"/>
     <Setter Property="FontFamily" Value="{StaticResource AppFontDisplay}"/>
-    <!-- the page title: the text colour, or the page colour with Spectrum (S169) -->
+    <!-- the page title: the text colour -->
     <Setter Property="Foreground" Value="{DynamicResource PageTitleBrush}"/>
     <Setter Property="Margin"     Value="0,0,0,2"/>
   </Style>

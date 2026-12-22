@@ -181,7 +181,7 @@ namespace SMDWin.Views
             double fVal = Frac(_value), fPeak = Frac(ShownPeak);
             var data = GaugeArc.ColorOf(Accent, DataInk.Base(this));
             Color? tip = Accent == null ? DataInk.Tip(this) : null;   // a set Accent stays plain
-            GaugeArc.Draw(dc, this, cx, cy, R, fVal, x => DataInk.At(data, tip, fVal > 0.001 ? x / fVal : 0), ShownPeak > 0 ? fPeak : double.NaN);
+            GaugeArc.Draw(dc, this, cx, cy, R, fVal, x => Accent == null && ValueInk.On ? ValueInk.At(SMDWin.Services.ScaleKind.Load, x * 100, this) : DataInk.At(data, tip, fVal > 0.001 ? x / fVal : 0), ShownPeak > 0 ? fPeak : double.NaN);
 
             // The typical zone — a thin green line on the outside of the arc
             if (BandHigh > BandLow && BandHigh > 0)

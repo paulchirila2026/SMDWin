@@ -296,7 +296,7 @@ namespace SMDWin.Views
                 Text = L("System Information", "Informații Sistem", "Systeminformationen", "Informations système"),
                 FontSize = 22, FontWeight = FontWeights.SemiBold,
             };
-            title.SetResourceReference(TextBlock.ForegroundProperty, "PageTitleBrush");   // Spectrum: the page colour (item 121)
+            title.SetResourceReference(TextBlock.ForegroundProperty, "PageTitleBrush");
             title.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
             _txtHeaderSubtitle = new TextBlock
             {

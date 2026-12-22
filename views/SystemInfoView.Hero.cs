@@ -350,8 +350,8 @@ namespace SMDWin.Views
                 string kindText = d.Kind == "Unknown" ? "" : d.TypeText + (d.UsbConnected.Length > 0 ? " · " + d.UsbConnected.Split(" · ")[0] : "");
                 var line = new StackPanel { Orientation = WpfOrientation.Horizontal, Margin = new Thickness(0, 1, 0, 0) };
                 line.Children.Add(HeroText(string.Join(" · ", new[] { kindText, d.Size }.Where(x => !string.IsNullOrWhiteSpace(x))), Ui.FontS, "TextSecondaryBrush"));
-                var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Margin = new Thickness(10, 1, 5, 0), VerticalAlignment = WpfVAlign.Center };
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, healthKey);
+                var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(10, 1, 5, 0), VerticalAlignment = WpfVAlign.Center };
+                dot.SetResourceReference(StatusMark.FillProperty, healthKey);
                 line.Children.Add(dot);
                 line.Children.Add(HeroText(healthText, Ui.FontS, healthKey == "TextSecondaryBrush" ? "TextSecondaryBrush" : "TextPrimaryBrush"));
                 info.Children.Add(line);

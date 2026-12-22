@@ -126,19 +126,6 @@ namespace SMDWin.Views
             }
 
             NavIcons.Apply(allIcons, activeIconMap.TryGetValue(panel, out var an) ? an : null);
-            // Sections: every page's icon in its own colour, so the menu reads as a colour map of the app
-            if (ThemeManager.StyleName == "Sections")
-            {
-                bool light = ThemeManager.IsLight(ThemeManager.Normalize(SettingsService.Current.ThemeName == "Auto" ? ThemeManager.ResolveAuto() : SettingsService.Current.ThemeName));
-                foreach (var el in allIcons)
-                {
-                    var page = activeIconMap.FirstOrDefault(kv => kv.Value == el.Name).Key;
-                    if (page == null) continue;
-                    var br = new System.Windows.Media.SolidColorBrush(ThemeManager.ParseHex(ThemeManager.SectionHex(page, light)));
-                    br.Freeze();
-                    el.SetValue(System.Windows.Documents.TextElement.ForegroundProperty, br);
-                }
-            }
             if (!activeIconMap.TryGetValue(panel, out var activeName)) return;
             foreach (var el in allIcons.Where(i => i.Name == activeName))
                 el.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "SbItemActiveIconBrush");
@@ -422,6 +409,7 @@ namespace SMDWin.Views
             ThemeManager.SetNavPageAccent(_currentPanel ?? "Dashboard", Application.Current.Resources);
             HighlightActiveNavIcon(_currentPanel ?? "Dashboard");
             StyleSidebarSearch();
+            EngraveSidebar();
             ApplySidebarShadow(SettingsService.Current.ThemeName);
             RefreshChartPens(SettingsService.Current.ThemeName);
             __Lap("SidebarShadow+ChartPens");
@@ -734,6 +722,47 @@ namespace SMDWin.Views
                 }
             }
             catch (Exception ex) { AppLogger.Swallowed(ex); }
+        }
+
+        /// <summary>
+        /// Metal: the menu text and icons look engraved — a hard light edge under them on Light, a dark one above them on Dark — and
+        /// the menu has a soft shade at its right edge, where the page begins. No blur, so it costs almost nothing; not used when
+        /// the PC draws without graphics acceleration.
+        /// </summary>
+        private void EngraveSidebar()
+        {
+            try
+            {
+                bool metal = ThemeManager.StyleName == "Graphite";
+                bool dark = ThemeManager.IsDark(ThemeManager.Normalize(SettingsService.Current.ThemeName == "Auto" ? ThemeManager.ResolveAuto() : SettingsService.Current.ThemeName));
+                bool engrave = metal && (System.Windows.Media.RenderCapability.Tier >> 16) > 0;
+                foreach (var part in new UIElement?[] { NavStackPanel, NavBottomPanel, BtnAbout })
+                {
+                    if (part == null) continue;
+                    if (!engrave) { part.Effect = null; continue; }
+                    var fx = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        BlurRadius = 0, ShadowDepth = 1, Direction = dark ? 90 : 270, Opacity = dark ? 0.55 : 0.8,
+                        Color = dark ? System.Windows.Media.Colors.Black : System.Windows.Media.Colors.White,
+                        RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance,
+                    };
+                    fx.Freeze();
+                    part.Effect = fx;
+                }
+                if (SidebarAccentGlow != null)
+                {
+                    if (!metal) SidebarAccentGlow.Background = System.Windows.Media.Brushes.Transparent;
+                    else
+                    {
+                        var shade = new System.Windows.Media.LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 0) };
+                        shade.GradientStops.Add(new System.Windows.Media.GradientStop(WpfColor.FromArgb(0, 0, 0, 0), 0.968));
+                        shade.GradientStops.Add(new System.Windows.Media.GradientStop(WpfColor.FromArgb(dark ? (byte)0x55 : (byte)0x26, 0, 0, 0), 1));
+                        shade.Freeze();
+                        SidebarAccentGlow.Background = shade;
+                    }
+                }
+            }
+            catch (Exception ex) { AppLogger.Debug($"EngraveSidebar: {ex.Message}"); }
         }
 
         /// <summary>Blue · Graphite · Duotone · Sections (on top of Light / Dark).</summary>

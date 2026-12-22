@@ -238,9 +238,9 @@ namespace SMDWin.Views
             Grid.SetColumn(datePanel, 3); g.Children.Add(datePanel);
 
             var state = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
             string stateKey = problem ? "StatusCheckBrush" : !d.IsSigned ? "StatusCheckBrush" : "StatusGoodBrush";
-            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, stateKey);
+            dot.SetResourceReference(StatusMark.FillProperty, stateKey);
             var st = new TextBlock { Text = problem ? (d.IsMissing ? PT("No driver") : PT("Problem")) : !d.IsSigned ? PT("Unsigned") : "OK", FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold };
             st.SetResourceReference(TextBlock.ForegroundProperty, stateKey);
             state.Children.Add(dot); state.Children.Add(st);

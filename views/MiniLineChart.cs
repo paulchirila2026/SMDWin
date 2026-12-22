@@ -38,6 +38,9 @@ namespace SMDWin.Views
         /// <summary>S171: a fixed line colour ("#38BDF8") instead of the theme's data colour — the Process Monitor cards give each
         /// measurement its own colour.</summary>
         public string? LineColorHex { get; set; }
+        /// <summary>The colour scale used with the Spectrum style: Heat reads the values as °C; Load colours the height of the line on
+        /// the chart (its top = 100 %).</summary>
+        public SMDWin.Services.ScaleKind Scale { get; set; } = SMDWin.Services.ScaleKind.Load;
         /// <summary>For the automatic scale (<see cref="Max"/> = NaN): the upper limit computed from the data peak, usually
         /// rounded to a "nice" value (<see cref="SMDWin.Services.ChartScale"/>). null = the peak + 10 %.</summary>
         public Func<double, double>? NiceMax { get; set; }
@@ -444,8 +447,17 @@ namespace SMDWin.Views
 
             var res = R();
             var accent = res.Accent;
-            // the shared chart grid: 4 rows, automatic columns, lines fading towards their ends, no frame
-            ChartGrid.Draw(dc, new Rect(0, 0, W, H), ChartGrid.LineColor(this), 4, 0, ChartGrid.Scale(this));
+            // the shared chart grid; with a per-second history its columns are round time steps ("10 s/div")
+            var (divCols, divSec) = _bucketSec > 0 ? SMDWin.Services.ChartTime.Division(Capacity * _bucketSec, W) : (0, 0);
+            ChartGrid.Draw(dc, new Rect(0, 0, W, H), ChartGrid.LineColor(this), 4, divCols, ChartGrid.Scale(this));
+            if (divSec > 0 && H >= 56 && W >= 170 && SMDWin.Services.SettingsService.Current.ShowChartGridlines)
+            {
+                // written on the grid, behind the line, where the line rarely comes
+                var dt = Text(SMDWin.Services.ChartTime.Label(divSec), 9.5, res.TextSecondary);
+                dc.PushOpacity(0.6);
+                dc.DrawText(dt, new Point(W - dt.Width - 4, H - dt.Height - (_hasMarkSeries ? 9 : 2)));
+                dc.Pop();
+            }
             if (_vals.Count < 2 || SMDWin.Services.SeriesRuns.Finite(_vals).Count == 0) { DrawEmptyText(dc, W, H); return; }
             // the continuous runs: a NaN (a second without a read) breaks the line instead of being joined or drawn as 0
             var runs = SMDWin.Services.SeriesRuns.Finite(_vals);
@@ -478,6 +490,14 @@ namespace SMDWin.Views
             double HeadY(List<double> vals, int i, double from) =>
                 i == vals.Count - 1 && blend < 1 && double.IsFinite(from) ? Y(from) + (Y(vals[i]) - Y(from)) * blend : Y(vals[i]);
             Point P(int i) => new(X(i, _vals.Count), HeadY(_vals, i, _headFrom));
+
+            // Spectrum: the line, its fill and the bars take the colour of the value at each height
+            bool byValue = ValueInk.On;
+            double sLo = Scale == SMDWin.Services.ScaleKind.Heat ? lo : hi > 0 ? lo / hi * 100 : 0, sHi = Scale == SMDWin.Services.ScaleKind.Heat ? hi : 100;
+            Brush? vLine = byValue ? ValueInk.Along(Scale, bot, top, sLo, sHi, this) : null;
+            double newest = _vals[_vals.Count - 1];
+            if (byValue && double.IsFinite(newest))
+                accent = GaugeArc.PenOf(ValueInk.At(Scale, Scale == SMDWin.Services.ScaleKind.Heat ? newest : hi > 0 ? newest / hi * 100 : 0, this), 1).Brush as SolidColorBrush ?? accent;
 
             if (double.IsFinite(WarnLine) && WarnLine > lo && WarnLine < hi)
             {
@@ -520,12 +540,12 @@ namespace SMDWin.Views
                 double bw1 = two ? Math.Max(1, bw / 2 - 0.5) : bw;
                 double r = Math.Min(2, bw1 / 2);
                 long FloorDiv(long a, long b) => a >= 0 ? a / b : -((-a + b - 1) / b);
-                var brush1 = BarBrush(res.Line.Brush); var brush2 = BarBrush(res.Line2.Brush);
+                var brush1 = vLine ?? BarBrush(res.Line.Brush); var brush2 = BarBrush(res.Line2.Brush);
                 // the test period: a lighter red, so a temperature over its limit (solid red) still stands out inside it
                 var brushRed = BarBrush(res.Crit, 0.55);
                 // temperature charts (they have a limit line): orange in the last 10 degrees before the limit, red over it.
                 // Load, clock and network charts keep their own colour — no rainbow.
-                bool hot = double.IsFinite(WarnLine);
+                bool hot = double.IsFinite(WarnLine) && !byValue;   // the heat scale already turns red
                 var brushWarn = BarBrush(res.Warn); var brushHot = BarBrush(res.Crit);
                 int iNewest = n - 1;
                 long gNewest = FloorDiv(_seq, step);
@@ -604,7 +624,7 @@ namespace SMDWin.Views
                 }
             }
             area.Freeze();
-            dc.DrawGeometry(res.Fill, null, area);
+            dc.DrawGeometry(byValue ? ValueInk.Along(Scale, bot, top, sLo, sHi, this, fade: true) : res.Fill, null, area);
             if (_vals2.Count >= 2)
             {
                 // the second series, right-aligned like the first
@@ -622,7 +642,13 @@ namespace SMDWin.Views
                 l2.Freeze();
                 dc.DrawGeometry(null, res.Line2, l2);
             }
-            dc.DrawGeometry(null, string.IsNullOrEmpty(LineColorHex) ? DataInk.Line(res.Line, 0, W) : res.Line, line);
+            if (vLine != null)
+            {
+                var vPen = new Pen(vLine, res.Line.Thickness) { LineJoin = PenLineJoin.Round };
+                vPen.Freeze();
+                dc.DrawGeometry(null, vPen, line);
+            }
+            else dc.DrawGeometry(null, string.IsNullOrEmpty(LineColorHex) ? DataInk.Line(res.Line, 0, W) : res.Line, line);
             if (double.IsFinite(_vals[_vals.Count - 1]))
             {
                 ChartPulse.Draw(dc, P(_vals.Count - 1), accent.Color);
@@ -655,9 +681,9 @@ namespace SMDWin.Views
                     if (right - left < 2) left = right - 2;
                     dc.PushClip(new RectangleGeometry(new Rect(left, 0, right - left, H)));
                     dc.DrawGeometry(redFill, null, area);
-                    dc.DrawGeometry(null, redPen, line);
+                    if (!byValue) dc.DrawGeometry(null, redPen, line);   // Spectrum: the line keeps the colour of its values
                     dc.Pop();
-                    if (span.ToEnd && double.IsFinite(_vals[_vals.Count - 1])) dc.DrawEllipse(red, null, P(_vals.Count - 1), 3, 3);
+                    if (!byValue && span.ToEnd && double.IsFinite(_vals[_vals.Count - 1])) dc.DrawEllipse(red, null, P(_vals.Count - 1), 3, 3);
                 }
             }
             if (markStrip)

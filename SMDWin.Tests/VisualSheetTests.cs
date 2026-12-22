@@ -90,6 +90,17 @@ namespace SMDWin.Tests
             var chart = new MiniLineChart { Width = 520, Height = 90, Max = 100, Capacity = 60 };
             for (int i = 0; i < 60; i++) chart.Push(45 + 30 * Math.Sin(i / 6.0) + 8 * Math.Sin(i * 1.7));
             bars.Children.Add(chart);
+            var heat = new MiniLineChart { Width = 520, Height = 90, Min = 20, Max = 105, Capacity = 60, Scale = ScaleKind.Heat, WarnLine = 95, WarnText = "95 °C" };
+            for (int i = 0; i < 60; i++) heat.Push(58 + 38 * Math.Exp(-Math.Pow((i - 34) / 7.0, 2)));
+            bars.Children.Add(heat);
+            var lamps = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+            foreach (var key in new[] { "StatusGoodBrush", "AccentBrush", "StatusCheckBrush", "StatusProblemBrush", "TextSecondaryBrush" })
+            {
+                var m = new StatusMark { Width = 14, Height = 14, Margin = new Thickness(0, 0, 14, 0) };
+                m.SetResourceReference(StatusMark.FillProperty, key);
+                lamps.Children.Add(m);
+            }
+            bars.Children.Add(lamps);
             root.Children.Add(bars);
             var logos = Row();
             foreach (double s in new[] { 128.0, 64, 48, 32, 24, 16 }) logos.Children.Add(new SmdLogo { Width = s, Height = s, Margin = new Thickness(8) });

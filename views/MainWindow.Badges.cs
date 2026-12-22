@@ -390,8 +390,8 @@ namespace SMDWin.Views
                     "Ok"       => "StatusGoodBrush",
                     _          => "StatusNaBrush",
                 };
-                if (FindName("HealthDot") is System.Windows.Shapes.Ellipse dot)
-                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
+                if (FindName("HealthDot") is StatusMark dot)
+                    dot.SetResourceReference(StatusMark.FillProperty, key);
                 UpdateAuroraAlert();   // the Dark background follows the same state as the dot
 
                 if (FindName("BtnHealthCheck") is System.Windows.Controls.Border btn)

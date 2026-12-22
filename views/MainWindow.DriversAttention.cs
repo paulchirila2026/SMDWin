@@ -114,8 +114,8 @@ namespace SMDWin.Views
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey);
+            var dot = new StatusMark { Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            dot.SetResourceReference(StatusMark.FillProperty, brushKey);
             row.Children.Add(dot);
 
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };

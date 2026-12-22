@@ -358,8 +358,8 @@ namespace SMDWin.Views
                 var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = WpfVAlign.Center };
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey);
+                var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = WpfVAlign.Center };
+                dot.SetResourceReference(StatusMark.FillProperty, brushKey);
                 row.Children.Add(dot);
                 var t = HeroText(text, Ui.FontS, "TextPrimaryBrush", wrap: true);
                 t.VerticalAlignment = WpfVAlign.Center;

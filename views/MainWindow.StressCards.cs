@@ -36,6 +36,7 @@ namespace SMDWin.Views
         {
             if (FindName(name) is not MiniLineChart c) return;
             c.Min = min; c.Max = max; c.WarnLine = warn;
+            c.Scale = name.EndsWith("Temp", StringComparison.Ordinal) ? ScaleKind.Heat : ScaleKind.Load;
             c.WarnText = name.EndsWith("Temp", StringComparison.Ordinal) && double.IsFinite(warn) ? $"{TempUnit.Fmt(warn, 0, true)} limit" : null;
             bool gpu = series >= 3;
             c.ShowMarksA = SettingsService.Current.StressChartShowTests;

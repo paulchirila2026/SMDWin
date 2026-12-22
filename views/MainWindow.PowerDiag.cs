@@ -189,8 +189,8 @@ namespace SMDWin.Views
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, VerticalAlignment = VerticalAlignment.Center };
-            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dotKey);
+            var dot = new StatusMark { Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center };
+            dot.SetResourceReference(StatusMark.FillProperty, dotKey);
             g.Children.Add(dot);
             var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             var n = DiagText(name, "TextPrimaryBrush", true); n.TextWrapping = TextWrapping.NoWrap; n.TextTrimming = TextTrimming.CharacterEllipsis;

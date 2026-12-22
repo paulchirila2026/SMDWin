@@ -65,6 +65,53 @@ namespace SMDWin.Views
     }
 
     /// <summary>
+    /// The Spectrum style: charts, dials and bars take the colour of the VALUE (<see cref="ValueScale"/>); everything around them
+    /// stays neutral. The gradient is tied to the axis of the chart, so 90 °C has the same colour on every chart.
+    /// </summary>
+    internal static class ValueInk
+    {
+        public static bool On => ThemeManager.StyleName == "Sections";
+
+        private static bool Light(FrameworkElement? fe)
+        {
+            var t = ((fe?.TryFindResource("TextPrimaryBrush") ?? System.Windows.Application.Current?.TryFindResource("TextPrimaryBrush")) as SolidColorBrush)?.Color;
+            return t is Color c && c.R + c.G + c.B < 384;
+        }
+
+        private static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+
+        public static Color At(ScaleKind kind, double value, FrameworkElement? fe = null) => C(ValueScale.ColorAt(kind, value, Light(fe)));
+
+        private static readonly Dictionary<(ScaleKind, bool, bool, int, int, int, int, bool), Brush> Cache = new();
+
+        /// <summary>
+        /// The gradient of a scale between two positions: value <paramref name="lo"/> at <paramref name="p0"/>, <paramref name="hi"/>
+        /// at <paramref name="p1"/> (vertical for charts, horizontal for bars). <paramref name="fade"/> = the soft fill under a line.
+        /// </summary>
+        public static Brush Along(ScaleKind kind, double p0, double p1, double lo, double hi, FrameworkElement? fe, bool fade = false, bool horizontal = false)
+        {
+            bool light = Light(fe);
+            var key = (kind, light, fade, (int)Math.Round(p0), (int)Math.Round(p1), (int)Math.Round(lo * 2), (int)Math.Round(hi * 2), horizontal);
+            if (Cache.TryGetValue(key, out var hit)) return hit;
+            if (Cache.Count > 300) Cache.Clear();
+            var g = new LinearGradientBrush
+            {
+                MappingMode = BrushMappingMode.Absolute,
+                StartPoint = horizontal ? new Point(p0, 0) : new Point(0, p0), EndPoint = horizontal ? new Point(p1, 0) : new Point(0, p1),
+            };
+            if (hi - lo < 0.001) hi = lo + 1;
+            byte A(double t) => fade ? (byte)(t * (light ? 0x3A : 0x34)) : (byte)255;
+            void Add(double v) { double t = (v - lo) / (hi - lo); g.GradientStops.Add(new GradientStop(C(ValueScale.ColorAt(kind, v, light), A(t)), t)); }
+            Add(lo);
+            foreach (var (at, _) in ValueScale.Stops(kind, light)) if (at > lo && at < hi) Add(at);
+            Add(hi);
+            g.Freeze();
+            Cache[key] = g;
+            return g;
+        }
+    }
+
+    /// <summary>
     /// The one drawing used by every dial of the app, made like the face of a measuring instrument: a thin arc, a fine scale
     /// outside it whose marks light up softly along the value, a bright index at the value and a short mark at the recent maximum.
     /// </summary>

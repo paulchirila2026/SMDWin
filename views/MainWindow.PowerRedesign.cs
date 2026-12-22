@@ -1115,8 +1115,8 @@ namespace SMDWin.Views
                 {
                     int idx = i;
                     var sp = new StackPanel { Orientation = Orientation.Horizontal };
-                    var dot = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VAlign.Center };
-                    dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, tabs[i].Dot);
+                    var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VAlign.Center };
+                    dot.SetResourceReference(StatusMark.FillProperty, tabs[i].Dot);
                     sp.Children.Add(dot);
                     sp.Children.Add(PrText(tabs[i].Caption, "TextSecondaryBrush", Ui.FontS, bold: true));
                     var tb = new Border { Child = sp, CornerRadius = new CornerRadius(7), Padding = new Thickness(12, 5, 12, 5), Cursor = System.Windows.Input.Cursors.Hand, Background = System.Windows.Media.Brushes.Transparent };

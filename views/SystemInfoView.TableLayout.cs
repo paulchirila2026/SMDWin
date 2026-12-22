@@ -345,8 +345,8 @@ namespace SMDWin.Views
                 var chip = new Border { CornerRadius = new CornerRadius(14), Padding = new Thickness(9, 3, 11, 3), Margin = new Thickness(0, 2, 8, 2), BorderThickness = new Thickness(1) };
                 chip.SetResourceReference(Border.BorderBrushProperty, brush);
                 var sp = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-                var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = WpfVAlign.Center };
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brush);
+                var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = WpfVAlign.Center };
+                dot.SetResourceReference(StatusMark.FillProperty, brush);
                 sp.Children.Add(dot);
                 sp.Children.Add(HeroText(t, Ui.FontS, "TextPrimaryBrush"));
                 chip.Child = sp;
@@ -472,8 +472,8 @@ namespace SMDWin.Views
                 chip.SetResourceReference(Border.BorderBrushProperty, brush);
                 chip.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
                 var sp = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-                var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = WpfVAlign.Center };
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brush);
+                var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = WpfVAlign.Center };
+                dot.SetResourceReference(StatusMark.FillProperty, brush);
                 sp.Children.Add(dot);
                 sp.Children.Add(HeroText(t, Ui.FontS, "TextPrimaryBrush"));
                 chip.Child = sp;
@@ -1147,8 +1147,8 @@ namespace SMDWin.Views
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             void Dot(int col, string key)
             {
-                var e = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, VerticalAlignment = WpfVAlign.Center };
-                e.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
+                var e = new StatusMark { Width = 12, Height = 12, VerticalAlignment = WpfVAlign.Center };
+                e.SetResourceReference(StatusMark.FillProperty, key);
                 Grid.SetColumn(e, col); line.Children.Add(e);
             }
             void Bar(int col, string key)

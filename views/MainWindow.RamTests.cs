@@ -83,7 +83,7 @@ namespace SMDWin.Views
             {
                 FillRamTestInfo();
                 if (FindName("TxtRamDiagState") is not TextBlock st || FindName("TxtRamDiagLast") is not TextBlock last
-                    || FindName("RamDiagDot") is not System.Windows.Shapes.Ellipse dot) return;
+                    || FindName("RamDiagDot") is not StatusMark dot) return;
                 var r = TestResultStore.Load().Ram;
                 string brush;
                 if (r == null) { st.Text = PT("Not tested"); last.Text = ""; brush = "TextSecondaryBrush"; }
@@ -97,7 +97,7 @@ namespace SMDWin.Views
                                  : r.Incomplete.Count > 0 ? PT("Did not finish: {0}", string.Join(", ", r.Incomplete)) : null;
                 }
                 st.SetResourceReference(TextBlock.ForegroundProperty, brush == "StatusGoodBrush" ? "TextPrimaryBrush" : brush);
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brush);
+                dot.SetResourceReference(StatusMark.FillProperty, brush);
             }
             catch (Exception ex) { AppLogger.Debug($"UpdateRamDiagHeader: {ex.Message}"); }
         }
@@ -350,8 +350,8 @@ namespace SMDWin.Views
 
             // two small lines: the test name with the status dot, then the result; the details stay in the tooltip
             var head = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 1) };
-            var led = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
-            led.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, ledKey);
+            var led = new StatusMark { Width = 12, Height = 12, VerticalAlignment = System.Windows.VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
+            led.SetResourceReference(StatusMark.FillProperty, ledKey);
             head.Children.Add(led);
             var lblName = new System.Windows.Controls.TextBlock { Text = name, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Opacity = 0.8 };
             lblName.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");

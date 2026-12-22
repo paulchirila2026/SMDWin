@@ -46,7 +46,8 @@ namespace SMDWin.Views
             dc.DrawRoundedRectangle(track, null, new Rect(0, 0, W, H), r, r);
             double f = double.IsFinite(_percent) ? Math.Clamp(_percent / 100.0, 0, 1) : 0;
             if (f <= 0) return;
-            var fill = _fill ?? TryFindResource(_fillKey) as Brush ?? TryFindResource("DataBrush") as Brush ?? Brushes.SteelBlue;
+            var fill = _fill ?? (_fillKey == "DataBarBrush" && ValueInk.On ? ValueInk.Along(ScaleKind.Load, 0, W, 0, 100, this, horizontal: true) : null)
+                       ?? TryFindResource(_fillKey) as Brush ?? TryFindResource("DataBrush") as Brush ?? Brushes.SteelBlue;
             dc.DrawRoundedRectangle(fill, null, new Rect(0, 0, Math.Max(H, W * f), H), r, r);
         }
     }

@@ -1027,7 +1027,7 @@ namespace SMDWin.Services
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.unknown"); }
 
-            // the page title: the text colour (Spectrum: the page colour, ApplyStyleExtras / ApplySectionAccent)
+            // the page title: the text colour
             resources["PageTitleBrush"] = resources.Contains("TextPrimaryBrush") ? resources["TextPrimaryBrush"] : new SolidColorBrush(ParseHex(isLight ? "#15181D" : "#F1F2F6"));
             ApplyStyleExtras(style, isLight, accentHex, resources);
 
@@ -1279,7 +1279,6 @@ namespace SMDWin.Services
 
         public static void SetNavPageAccent(string pageTag, ResourceDictionary resources)
         {
-            if (StyleName == "Sections" && SectionColors.ContainsKey(pageTag)) ApplySectionAccent(pageTag, resources);
             if (!NavPageAccents.ContainsKey(pageTag)) return;
             try
             {
@@ -1303,34 +1302,9 @@ namespace SMDWin.Services
         /// <summary>Graphite on Dark has a light grey accent: the text on it is dark.</summary>
         public static bool OnAccentIsDark => false;   // Graphite on Dark now uses a mid grey (#71717A) that takes white text
 
-        private static string _sectionPage = "Dashboard";
 
-        /// <summary>True while ThemeChanged is raised for a page colour (Spectrum), not for a new theme.</summary>
+        /// <summary>True while ThemeChanged is raised for a new accent only, not for a new theme.</summary>
         public static bool AccentOnlyChange { get; private set; }
-
-        /// <summary>Sections: one colour per page (Light, Dark). No green, amber or red — those are for states only.</summary>
-        public static readonly Dictionary<string, (string Light, string Dark)> SectionColors = new()
-        {
-            ["Dashboard"] = ("#4F46E5", "#818CF8"),
-            ["SysInfo"]   = ("#2563EB", "#60A5FA"),
-            ["Stress"]    = ("#7C3AED", "#A78BFA"),
-            ["Benchmark"] = ("#DB2777", "#F472B6"),
-            ["Disk"]      = ("#0891B2", "#22D3EE"),
-            ["Storage"]   = ("#0891B2", "#22D3EE"),
-            ["Ram"]       = ("#9333EA", "#C084FC"),
-            ["RAM"]       = ("#9333EA", "#C084FC"),
-            ["Battery"]   = ("#C026D3", "#E879F9"),
-            ["Network"]   = ("#0284C7", "#38BDF8"),
-            ["Apps"]      = ("#4338CA", "#818CF8"),
-            ["Services"]  = ("#6D28D9", "#A78BFA"),
-            ["Processes"] = ("#1D4ED8", "#60A5FA"),
-            ["Startup"]   = ("#BE185D", "#F472B6"),
-            ["Tools"]     = ("#0E7490", "#22D3EE"),
-            ["Events"]    = ("#6366F1", "#818CF8"),
-            ["Crash"]     = ("#A21CAF", "#E879F9"),
-            ["Drivers"]   = ("#0369A1", "#38BDF8"),
-            ["Settings"]  = ("#4F46E5", "#818CF8"),
-        };
 
         /// <summary>
         /// The colour the far end of dials, bars and chart lines leans towards: a neighbour of the data colour (its hue turned by
@@ -1363,9 +1337,6 @@ namespace SMDWin.Services
             r["DataBarBrush"] = bar;
         }
 
-        public static string SectionHex(string page, bool isLight) =>
-            SectionColors.TryGetValue(page, out var c) ? (isLight ? c.Light : c.Dark) : (isLight ? "#4F46E5" : "#818CF8");
-
         private static Color Lighten(Color c, double t) =>
             Color.FromRgb((byte)(c.R + (255 - c.R) * t), (byte)(c.G + (255 - c.G) * t), (byte)(c.B + (255 - c.B) * t));
 
@@ -1377,30 +1348,31 @@ namespace SMDWin.Services
             switch (style)
             {
                 case "Graphite":   // shown as "Metal" (S169): titanium greys, clean aluminium menu, copper accents
-                    O("#ECEEF1", "#17181B", "BgDark");
-                    O("#FFFFFF", "#24272C", "BgCard");
+                    O("#DFE2E6", "#1A1B1D", "BgDark");
+                    O("#FFFFFF", "#282A2E", "BgCard");
                     O("#E6E9ED", "#2C3036", "BgHover");
                     O("#15181D", "#F3F4F6", "TextPrimary");
-                    O("#565D67", "#A7ADB5", "TextSecondary");
-                    O("#D6DBE0", "#353940", "Border");
-                    O("#E6E9ED", "#1F2125", "SidebarBg");
+                    O("#4F5660", "#ADB1B7", "TextSecondary");
+                    O("#BCC2C9", "#3B3E43", "Border");
+                    O("#D9DDE2", "#303338", "SidebarBg");
                     O("#E1E5EA", "#33363C", "NavActive");
                     break;
                 case "Duotone":
-                    O("#F3F6FB", "#0B1020", "BgDark");
-                    O("#FFFFFF", "#151A2E", "BgCard");     // S170: a muted indigo — the saturated one looked like a bug next to the cards
-                    O("#EAF0F8", "#1B2139", "BgHover");
-                    O("#141A2E", "#E6ECFF", "TextPrimary");
-                    O("#4B5578", "#A3AFCF", "TextSecondary");
-                    O("#DDE3EF", "#262E4D", "Border");
-                    O("#3B3790", "#2F2B6E", "SidebarBg");
+                    O("#F4F4FA", "#13141F", "BgDark");
+                    O("#FFFFFF", "#1D1F2E", "BgCard");     // 22.12: indigo-grey, one family with the menu
+                    O("#EDEDF7", "#25283A", "BgHover");
+                    O("#17172B", "#F1F1FA", "TextPrimary");
+                    O("#565A78", "#A9ACC6", "TextSecondary");
+                    O("#DEDFF0", "#2E3146", "Border");
+                    O("#403C88", "#2C295C", "SidebarBg");
                     break;
                 case "Sections":
-                    O("#F6F6FB", "#121320", "BgDark");
-                    O("#FFFFFF", "#1E1F33", "BgCard");
-                    O("#EFEFF7", "#25263D", "BgHover");
-                    O("#5F6180", "#A3A5C2", "TextSecondary");
-                    O("#E3E3EE", "#2E3050", "Border");
+                    O("#F4F5F6", "#131417", "BgDark");   // 22.12: neutral greys, so only the values have colour
+                    O("#FFFFFF", "#1D1F23", "BgCard");
+                    O("#ECEEF1", "#26292E", "BgHover");
+                    O("#545C68", "#A5ACB7", "TextSecondary");
+                    O("#DFE2E6", "#2F3238", "Border");
+                    O("#ECEEF0", "#17181C", "SidebarBg");
                     break;
             }
             return d;
@@ -1409,8 +1381,8 @@ namespace SMDWin.Services
         private static string StyleAccentHex(string style, bool isLight, string blueAccent) => style switch
         {
             "Graphite" => isLight ? "#B0683A" : "#D08A5A",
-            "Duotone"  => isLight ? "#4F46E5" : "#818CF8",
-            "Sections" => SectionHex(_sectionPage, isLight),
+            "Duotone"  => isLight ? "#564FD0" : "#9A94FF",
+            "Sections" => isLight ? "#2467C9" : "#7FB2FF",   // one calm blue for selection and buttons; the values bring the colours
             _ => blueAccent,
         };
 
@@ -1419,7 +1391,7 @@ namespace SMDWin.Services
         private static readonly string[] StyleOnlyKeys =
         {
             "AccentButtonBackground", "AccentButtonBackgroundPointerOver", "AccentButtonBackgroundPressed", "AccentButtonForeground",
-            "AccentControlElevationBorderBrush", "StyleSidebarBrush", "DuotoneSidebarBrush",
+            "AccentControlElevationBorderBrush", "StyleSidebarBrush", "DuotoneSidebarBrush", "StyleTitleBarBrush", "StyleTitleLineBrush", "DataSecondColor",
         };
 
         private static LinearGradientBrush Grad(double angle, params (string Hex, double At)[] stops)
@@ -1444,22 +1416,20 @@ namespace SMDWin.Services
             if (style == "Graphite") ApplyMetal(isLight, r);
             if (style == "Duotone")
             {
-                // U1 (S169): the whole menu is an indigo → violet → teal gradient with a soft light in the corner, white text;
-                // the buttons, switches and dials run indigo → cyan
-                // S170: the same colours, about half as saturated (Paul: strident on both themes)
-                var side = isLight
-                    ? Grad(175, ("#3B3790", 0), ("#4A3487", 0.55), ("#1F4E66", 1.2))
-                    : Grad(175, ("#2F2B6E", 0), ("#3A2A6B", 0.55), ("#173A52", 1.2));
+                // 22.12: the menu is one indigo, about 10 % deeper at the bottom (three hues in one gradient were too much, Paul's
+                // choice of three previews); the teal is the second data colour and the mark of the open page
+                var side = isLight ? Grad(180, ("#46428F", 0), ("#3A3680", 1)) : Grad(180, ("#322F66", 0), ("#272553", 1));
                 // one surface for cards and tables: the opaque card colour (tables were indigo, cards navy)
-                if (!isLight) { r["CardSurfaceBrush"] = B("#151A2E"); r["CardEdgeBrush"] = B("#232B48"); }
+                if (!isLight) { r["CardSurfaceBrush"] = B("#1D1F2E"); r["CardEdgeBrush"] = B("#2E3146"); }
                 r["DuotoneSidebarBrush"] = side;
                 r["StyleSidebarBrush"] = side;
-                r["AccentButtonBackground"] = isLight ? Grad(100, ("#4F46E5", 0), ("#0891B2", 1)) : Grad(100, ("#6366F1", 0), ("#0E9FBF", 1));
-                r["AccentButtonBackgroundPointerOver"] = isLight ? Grad(100, ("#5B53EE", 0), ("#0EA5C8", 1)) : Grad(100, ("#7378F5", 0), ("#22B5D3", 1));
-                r["AccentButtonBackgroundPressed"] = isLight ? Grad(100, ("#4338CA", 0), ("#0E7490", 1)) : Grad(100, ("#4F46E5", 0), ("#0891B2", 1));
+                r["AccentButtonBackground"] = isLight ? Grad(180, ("#625BDB", 0), ("#4E47C6", 1)) : Grad(180, ("#7A73F0", 0), ("#655DDC", 1));
+                r["AccentButtonBackgroundPointerOver"] = isLight ? Grad(180, ("#6F68E3", 0), ("#5952D0", 1)) : Grad(180, ("#8780F5", 0), ("#7169E4", 1));
+                r["AccentButtonBackgroundPressed"] = isLight ? Grad(180, ("#4A43BE", 0), ("#554EC9", 1)) : Grad(180, ("#5E56D2", 0), ("#6961DD", 1));
                 r["AccentButtonForeground"] = B("#FFFFFF");
-                r["AccentSwitchGradientBrush"] = isLight ? Grad(100, ("#4F46E5", 0), ("#0891B2", 1)) : Grad(100, ("#818CF8", 0), ("#22D3EE", 1));
-                r["DataEndColor"] = ParseHex(isLight ? "#7C3AED" : "#A78BFA");   // dials: indigo → violet → cyan along the arc
+                r["AccentSwitchGradientBrush"] = isLight ? Grad(90, ("#564FD0", 0), ("#8447C8", 1)) : Grad(90, ("#8A84FA", 0), ("#B98FF5", 1));
+                r["DataEndColor"] = ParseHex(isLight ? "#7C3AED" : "#A78BFA");
+                r["DataSecondColor"] = ParseHex(isLight ? "#0B7F8C" : "#4FD0D8");
                 r["SidebarTextColor"] = ParseHex("#E0E7FF");
                 r["SidebarTextBrush"] = B("#E0E7FF");
                 r["SidebarTextPrimaryColor"] = ParseHex("#FFFFFF");
@@ -1469,19 +1439,18 @@ namespace SMDWin.Services
                 r["SbItemActiveBase"] = B("#29FFFFFF");
                 r["SbItemActiveBg"] = B("#29FFFFFF");
                 r["SbItemActivePillFg"] = B("#FFFFFF");
-                r["SbItemActiveIconBrush"] = B("#67E8F9");
-                r["SbRailBrush"] = B("#22D3EE");
-                r["NavAccentBarColor"] = ParseHex("#22D3EE");
-                r["NavAccentBarBrush"] = B("#22D3EE");
+                r["SbItemActiveIconBrush"] = B("#6FDDE4");
+                r["SbRailBrush"] = B("#4FD0D8");
+                r["NavAccentBarColor"] = ParseHex("#4FD0D8");
+                r["NavAccentBarBrush"] = B("#4FD0D8");
                 r["NavCatFgColor"] = ParseHex("#C7D2FE");
                 r["NavCatFgBrush"] = B("#C7D2FE");
             }
             if (style == "Sections")
             {
                 TintActivePill(ParseHex(accentHex), isLight, r);
-                var c = ParseHex(accentHex);
-                var t = new SolidColorBrush(isLight ? c : Lighten(c, 0.15)); t.Freeze();
-                r["PageTitleBrush"] = t;
+                r["SbItemActiveBase"] = B(isLight ? "#DFE3E8" : "#282B31");
+                r["SbItemActiveBg"] = B(isLight ? "#DFE3E8" : "#282B31");
             }
         }
 
@@ -1492,20 +1461,23 @@ namespace SMDWin.Services
         private static void ApplyMetal(bool isLight, ResourceDictionary r)
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
-            // S171, variant M2 (Paul: the closest to the standard style): a soft rounded background, a thin graphite bar on the
-            // left, the text in its normal colour, semibold — no coloured or square bar
-            r["SbItemActiveMargin"] = new Thickness(6, 2, 6, 2);
-            r["SbItemActiveRadius"] = new CornerRadius(6);
-            r["SbItemActiveMarkOpacity"] = 1.0;
-            r["SbItemActivePillFg"] = B(isLight ? "#15191E" : "#F3F4F6");
+            // 22.12, "Finder in copper" (Paul's choice): a brushed-light aluminium menu and title bar, engraved text (MainWindow.Theme.cs,
+            // EngraveSidebar) and the open page as a glossy copper bar with white text, like the selection of the classic Mac Finder
+            r["SbItemActiveMargin"] = new Thickness(4, 2, 4, 2);
+            r["SbItemActiveRadius"] = new CornerRadius(5);
+            r["SbItemActiveMarkOpacity"] = 0.0;   // the bar itself is the mark
+            r["SbItemActivePillFg"] = B("#FFFFFF");
+            r["SbItemActiveIconBrush"] = B("#FFFFFF");
+            var pill = isLight ? Grad(180, ("#B06534", 0), ("#85451F", 1)) : Grad(180, ("#A8602F", 0), ("#7D4220", 1));
+            r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
+            r["SbItemActiveEdge"] = Grad(180, (isLight ? "#66FFFFFF" : "#4DFFFFFF", 0), ("#4D000000", 1));   // light on top, shade below
+            r["StyleSidebarBrush"] = isLight ? Grad(180, ("#E6E9ED", 0), ("#CBD1D8", 1)) : Grad(180, ("#3A3D42", 0), ("#26282C", 1));
+            r["StyleTitleBarBrush"] = isLight ? Grad(180, ("#F1F3F5", 0), ("#E4E7EA", 0.06), ("#C3C8CE", 1)) : Grad(180, ("#54585F", 0), ("#43474D", 0.06), ("#2C2F33", 1));
+            r["StyleTitleLineBrush"] = B(isLight ? "#9DA4AD" : "#141517");
             if (isLight)
             {
-                r["StyleSidebarBrush"] = Grad(180, ("#F4F5F7", 0), ("#E9EBEE", 0.5), ("#E0E3E7", 1));
-                var pill = B("#1A3C4652");   // rgba(60,70,82,.10)
-                r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = System.Windows.Media.Brushes.Transparent;
-                r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F5F6F8", 1));
-                r["CardEdgeBrush"] = B("#D6DBE0");
+                r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F6F7F8", 1));
+                r["CardEdgeBrush"] = B("#BCC2C9");
                 r["AccentButtonBackground"] = Grad(180, ("#C78457", 0), ("#94512A", 1));
                 r["AccentButtonBackgroundPointerOver"] = Grad(180, ("#D18F62", 0), ("#A05A31", 1));
                 r["AccentButtonBackgroundPressed"] = Grad(180, ("#94512A", 0), ("#B06A3D", 1));
@@ -1514,12 +1486,8 @@ namespace SMDWin.Services
             }
             else
             {
-                r["StyleSidebarBrush"] = Grad(180, ("#2E3137", 0), ("#1D1F23", 1));
-                var pill = B("#14FFFFFF");   // rgba(255,255,255,.08)
-                r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-                r["SbItemActiveEdge"] = System.Windows.Media.Brushes.Transparent;
-                r["CardSurfaceBrush"] = Grad(180, ("#26292E", 0), ("#1F2125", 1));
-                r["CardEdgeBrush"] = B("#33373D");
+                r["CardSurfaceBrush"] = Grad(180, ("#2C2E33", 0), ("#26282C", 1));
+                r["CardEdgeBrush"] = B("#3B3E43");
                 r["AccentButtonBackground"] = Grad(180, ("#C98552", 0), ("#9A5A2E", 1));
                 r["AccentButtonBackgroundPointerOver"] = Grad(180, ("#D69463", 0), ("#A86537", 1));
                 r["AccentButtonBackgroundPressed"] = Grad(180, ("#9A5A2E", 0), ("#B8713F", 1));
@@ -1527,12 +1495,9 @@ namespace SMDWin.Services
                 r["AccentSwitchGradientBrush"] = Grad(180, ("#E3A173", 0), ("#B9703F", 1));
             }
             r["AccentButtonForeground"] = B("#FFFFFF");
-            var copper = ParseHex(isLight ? "#B0683A" : "#E3A173");
-            r["SbItemActiveIconBrush"] = B(isLight ? "#15191E" : "#F3F4F6");
-            // the thin bar on the left: graphite (M2), not copper
-            r["SbRailBrush"] = B(isLight ? "#4B5563" : "#CFD5DC");
-            r["NavAccentBarColor"] = ParseHex(isLight ? "#4B5563" : "#CFD5DC");
-            r["NavAccentBarBrush"] = B(isLight ? "#4B5563" : "#CFD5DC");
+            r["SbRailBrush"] = B(isLight ? "#A0562A" : "#DC9A6C");
+            r["NavAccentBarColor"] = ParseHex(isLight ? "#A0562A" : "#DC9A6C");
+            r["NavAccentBarBrush"] = B(isLight ? "#A0562A" : "#DC9A6C");
         }
 
         private static void TintActivePill(Color c, bool isLight, ResourceDictionary r)
@@ -1545,59 +1510,6 @@ namespace SMDWin.Services
             r["SbRailBrush"] = icon;
             r["NavAccentBarColor"] = c;
             r["NavAccentBarBrush"] = icon;
-        }
-
-        /// <summary>
-        /// Sections: a new page brings its colour — the accent, the data colour, the selected menu item and the WPF-UI buttons
-        /// change together. Only these keys are replaced (a full Apply would be too slow on every click).
-        /// </summary>
-        private static void ApplySectionAccent(string page, ResourceDictionary r)
-        {
-            try
-            {
-                _sectionPage = page;
-                string theme = Normalize(SettingsService.Current.ThemeName == "Auto" ? ResolveAuto() : SettingsService.Current.ThemeName);
-                bool isLight = IsLight(theme);
-                string hex = SectionHex(page, isLight);
-                if (hex == CurrentAccentHex)
-                {
-                    // the same accent (first page, or two pages with one colour): the title still takes the page colour (item 121)
-                    var pc = ParseHex(hex);
-                    var tb = new SolidColorBrush(isLight ? pc : Lighten(pc, 0.15)); tb.Freeze();
-                    r["PageTitleBrush"] = tb;
-                    return;
-                }
-                CurrentAccentHex = hex;
-                var c = ParseHex(hex);
-                SolidColorBrush Br(Color col) { var b = new SolidColorBrush(col); b.Freeze(); return b; }
-                r["AccentColor"] = c;
-                r["AccentBrush"] = Br(c);
-                r["AccentGradientBrush"] = Br(c);
-                r["PurpleGradientBrush"] = Br(c);
-                r["AccentTextBrush"] = Br(isLight ? c : Lighten(c, 0.2));
-                var hover = isLight ? Color.FromRgb((byte)Math.Max(0, c.R - 20), (byte)Math.Max(0, c.G - 20), (byte)Math.Max(0, c.B - 20)) : Lighten(c, 0.12);
-                r["AccentHoverColor"] = hover;
-                r["AccentHoverBrush"] = Br(hover);
-                r["RowSelectBrush"] = Br(Color.FromArgb(isLight ? (byte)55 : (byte)42, c.R, c.G, c.B));
-                r["DataColor"] = c;
-                r["DataBrush"] = Br(c);
-                r["DataSoftBrush"] = Br(Color.FromArgb(isLight ? (byte)0x18 : (byte)0x22, c.R, c.G, c.B));
-                r["DataEndColor"] = Lighten(c, isLight ? 0.35 : 0.25);
-                SetDataTip(r, c, TipOf(c, isLight));
-                r["AccentSwitchGradientBrush"] = Br(c);
-                r["PageTitleBrush"] = Br(isLight ? c : Lighten(c, 0.15));   // Spectrum: the page colour shows in its title (item 48)
-                TintActivePill(c, isLight, r);
-                var tertiary = Color.FromRgb((byte)Math.Max(0, c.R - 28), (byte)Math.Max(0, c.G - 28), (byte)Math.Max(0, c.B - 28));
-                Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(c, c, c, tertiary);
-                _lastAppliedSignature = null;   // the next full Apply must repaint with the page colour
-                // only the accent changed: the listeners redraw their colours, but the heavy work of a real theme change
-                // (walking the whole window to re-tie status colours, the themed icons, the background) is skipped — it made
-                // every page change take ~0.5 s with Spectrum (log of 12.12)
-                AccentOnlyChange = true;
-                try { RaiseThemeChanged("accent"); }
-                finally { AccentOnlyChange = false; }
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "ThemeManager.ApplySectionAccent"); }
         }
     }
 }

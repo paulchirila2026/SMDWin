@@ -486,7 +486,7 @@ namespace SMDWin.Views
         private static void DialFigureColor(TextBlock tb, PercentGauge? g, float value)
         {
             double warn = g?.WarnAt ?? 75, crit = g?.CritAt ?? 90;
-            ColorFx.Foreground(tb, value >= crit ? "StatusCritBrush" : value >= warn ? "StatusWarnBrush" : "TextPrimaryBrush");
+            ColorFx.Foreground(tb, g?.ByValue == true ? "TextPrimaryBrush" : value >= crit ? "StatusCritBrush" : value >= warn ? "StatusWarnBrush" : "TextPrimaryBrush");
         }
 
         // ══ Min / max under the dials (the chart interval) ══════════════════

@@ -198,8 +198,8 @@ namespace SMDWin.Views
             if (status.Length > 0)
             {
                 var st = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VAlign.Center };
-                var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VAlign.Center };
-                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, statusKey);
+                var dot = new StatusMark { Width = 12, Height = 12, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VAlign.Center };
+                dot.SetResourceReference(StatusMark.FillProperty, statusKey);
                 var tx = new TextBlock { Text = status, Style = TryFindResource("CompStatusText") as Style };
                 tx.SetResourceReference(TextBlock.ForegroundProperty, statusKey);
                 st.Children.Add(dot); st.Children.Add(tx);

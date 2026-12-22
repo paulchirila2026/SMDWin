@@ -197,7 +197,7 @@ namespace SMDWin.Views
             note = SMDWin.Services.LiteralTexts.Translate(note);
             TxtNetChainStatus.Text = title;
             TxtNetChainStatus.SetResourceReference(TextBlock.ForegroundProperty, HopBrushKey(s));
-            NetChainDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, HopBrushKey(s));
+            NetChainDot.SetResourceReference(StatusMark.FillProperty, HopBrushKey(s));
             // The explanation line has a fixed place in the header (one line): when everything works, the times are already under
             // each step, so the neutral text stays; on a problem the explanation appears, with the full text in the tooltip.
             bool problem = s != HopState.Ok && !string.IsNullOrWhiteSpace(note);

@@ -98,8 +98,8 @@ namespace SMDWin.Views
                 StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, VerticalAlignment = VerticalAlignment.Center,
             };
             icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextPrimaryBrush");
-            var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center };
-            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dv?.BrushKey ?? "TextSecondaryBrush");
+            var dot = new StatusMark { Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center };
+            dot.SetResourceReference(StatusMark.FillProperty, dv?.BrushKey ?? "TextSecondaryBrush");
 
             // One line in both sizes (S141): picture, letter, [model · size], state dot.
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };

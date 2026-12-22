@@ -1021,7 +1021,7 @@ namespace SMDWin.Views
         internal Wpf.Ui.Controls.Button BtnOpenRouter => PageNetwork?.BtnOpenRouter!;
         internal System.Windows.Controls.ScrollViewer NetTabOverview => PageNetwork?.NetTabOverview!;
         internal System.Windows.Controls.TextBlock TxtNetChainNote => PageNetwork?.TxtNetChainNote!;
-        internal System.Windows.Shapes.Ellipse NetChainDot => PageNetwork?.NetChainDot!;
+        internal StatusMark NetChainDot => PageNetwork?.NetChainDot!;
         internal System.Windows.Controls.TextBlock TxtNetChainStatus => PageNetwork?.TxtNetChainStatus!;
         internal System.Windows.Controls.Border NetHop0Ring => PageNetwork?.NetHop0Ring!;
         internal System.Windows.Controls.TextBlock NetHop0Name => PageNetwork?.NetHop0Name!;

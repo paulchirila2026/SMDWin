@@ -274,7 +274,7 @@
                   <Grid>
                                         <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGridRange}">
-                      <local:PercentGauge x:Name="StCpuGauge" ShowPeak="True" ShowValue="False" WarnAt="80" CritAt="90"/>
+                      <local:PercentGauge x:Name="StCpuGauge" ShowPeak="True" IsLoad="True" ShowValue="False" WarnAt="80" CritAt="90"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}" Text="{DynamicResource TempUnitSymbol}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtStCpuTemp" Text="—"/>
@@ -350,7 +350,7 @@
                   <Grid>
                                         <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGridRange}">
-                      <local:PercentGauge x:Name="StGpuGauge" ShowPeak="True" ShowValue="False" WarnAt="80" CritAt="90"/>
+                      <local:PercentGauge x:Name="StGpuGauge" ShowPeak="True" IsLoad="True" ShowValue="False" WarnAt="80" CritAt="90"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}" Text="{DynamicResource TempUnitSymbol}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtStGpuTemp" Text="—"/>

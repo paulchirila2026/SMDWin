@@ -76,7 +76,7 @@
                     <TextBlock x:Name="TxtNetChainNote" Text="Each step is checked every 10 seconds" Style="{StaticResource CompSub}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse x:Name="NetChainDot" Width="8" Height="8" Fill="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <local:StatusMark x:Name="NetChainDot" Width="13" Height="13" Fill="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBlock x:Name="TxtNetChainStatus" Text="Checking…" Style="{StaticResource CompStatusText}"/>
                   </StackPanel>
                 </Grid>

@@ -113,7 +113,7 @@ namespace SMDWin.Views
                 Caption = "used",
                 WarnBrush = new SolidColorBrush(WarnColor),
                 CritBrush = new SolidColorBrush(HotColor),
-                HasValue = false,
+                HasValue = false, IsLoad = true,
             };
             outer.Children.Add(_gauge);
 

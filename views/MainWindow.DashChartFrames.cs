@@ -13,8 +13,7 @@ using Pen   = System.Windows.Media.Pen;
 namespace SMDWin.Views
 {
     /// <summary>
-    /// The Dashboard chart grids: no frame, only the shared chart grid (<see cref="ChartGrid"/>: thin neutral lines that fade
-    /// towards their ends). The Border around each chart canvas (…Frame in DashboardPage.xaml) is kept as a plain container;
+    /// The Dashboard chart grids: no frame, only the shared chart grid (<see cref="ChartGrid"/>: a dotted graticule). The Border around each chart canvas (…Frame in DashboardPage.xaml) is kept as a plain container;
     /// the grid is the canvas background, redrawn when the chart changes size or the theme changes.
     /// </summary>
     public partial class MainWindow
@@ -55,9 +54,12 @@ namespace SMDWin.Views
         {
             try
             {
-                // no frame: only the shared grid (thin lines that fade towards their ends), the same as on every other chart
+                // no frame: only the shared grid (the dotted graticule, with its time step), the same as on every other chart
                 if (chart.Parent is Border frame) { frame.BorderThickness = new Thickness(0); frame.BorderBrush = null; }
-                chart.Background = ChartGrid.Background(chart.ActualWidth, chart.ActualHeight, ChartGrid.LineColor(chart), 4, 0, ChartGrid.Scale(chart))
+                int seconds = SettingsService.Current.ChartWindowSeconds;
+                var (cols, step) = ChartTime.Division(seconds, chart.ActualWidth);
+                chart.Background = ChartGrid.Background(chart.ActualWidth, chart.ActualHeight, ChartGrid.LineColor(chart), 4, cols, ChartGrid.Scale(chart),
+                                                        step > 0 && chart.ActualHeight >= 48 && chart.ActualWidth >= 120 ? ChartTime.Label(step) : null)
                                    ?? (Brush)Brushes.Transparent;
             }
             catch (Exception ex) { AppLogger.Debug($"PaintChartFrame: {ex.Message}"); }
