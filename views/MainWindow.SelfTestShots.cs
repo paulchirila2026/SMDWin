@@ -172,6 +172,7 @@ namespace SMDWin.Views
                         ("Health",        () => new HealthCheckWindow("C:", this) { Owner = this }, 9000),
                         ("PowerHistory",  () => new PowerHistoryWindow { Owner = this }, 3000),
                         ("BatteryTest",   () => new BatteryTestWindow { Owner = this }, 1500),
+                        ("GameTest",      () => new GameTestWindow(_ => { }, null) { Owner = this }, 1200),
                         ("AutoClean",     () => new AutoCleanDialog(light) { Owner = this }, 5000),
                         ("Notifications", () => new NotificationCenterWindow { Owner = this }, 1200),
                         ("Manual",        () => new ManualWindow { Owner = this }, 1500),

@@ -47,4 +47,6 @@ SMD Win uses the following open-source components and data. Each remains under i
 | Country centres for the maps (`Services/NetRouteInfo.cs`) | Computed from the same Natural Earth outlines | Public domain |
 | Owner and city of public addresses (optional, only after the user agrees, not shipped) | [ipinfo.io](https://ipinfo.io) free lookup, at run time | ipinfo.io terms of service |
 | MAC vendor list (`Assets/oui_database.csv`) | IEEE OUI registry, via the Wireshark `manuf` file | Public IEEE data / Wireshark |
+| Coast line of the game test scene (in `Assets/Scene/kotor.pak`) | [ASTER Water Body Dataset V001](https://doi.org/10.5067/ASTER/ASTWBD.001), NASA / METI / AIST, Japan Space Systems, and U.S./Japan ASTER Science Team | free to use and redistribute |
+| Trees, leaves and bark of the game test scene | [ez-tree](https://github.com/dgreenheck/ez-tree) 1.1.0, Copyright (c) 2024 Daniel Greenheck; bark pictures from Poly Haven and texturecan.com | MIT (bark pictures: CC0) |
 | Windows event explanations (`Data/EventDB`) | Written for SMD Win; sources listed in `Data/EventDB/SOURCES.md` | Same as SMD Win |

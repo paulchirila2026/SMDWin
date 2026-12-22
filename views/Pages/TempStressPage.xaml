@@ -182,6 +182,9 @@
                       <TextBlock x:Name="TxtBtnStressStart" Text="Start test" VerticalAlignment="Center" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
                     </StackPanel>
                   </ui:Button>
+                  <ui:Button x:Name="BtnGameTest" Appearance="Secondary" Click="GameTest_Click" Padding="14,6" Margin="10,0,0,4" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtBtnGameTest" Text="Game test" VerticalAlignment="Center"/>
+                  </ui:Button>
                 </WrapPanel>
                 <TextBlock x:Name="TxtStressPlanHint" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"
                            TextWrapping="Wrap" Margin="2,2,0,0"/>

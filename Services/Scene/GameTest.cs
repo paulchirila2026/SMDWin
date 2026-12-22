@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+using System.Threading;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using SharpDX.Direct3D;
+using SharpDX.Direct3D11;
+using SharpDX.DXGI;
+using Buffer = SharpDX.Direct3D11.Buffer;
+using Device = SharpDX.Direct3D11.Device;
+using Forms = System.Windows.Forms;
+
+namespace SMDWin.Services.Scene
+{
+    /// <summary>The choices of the game test (kept in the settings).</summary>
+    public sealed class GameTestOptions
+    {
+        public string Card { get; set; } = "";              // empty = the dedicated card (the one with the most memory of its own)
+        public int Level { get; set; }                      // 0 = automatic, 1..4 = Low .. Ultra
+        public int Minutes { get; set; } = 20;              // 0 = until stopped
+        public bool[] Parts { get; set; } = { true, true, true, true, true, true };   // graphics, processor, memory, disk, power jumps, all
+        public int CpuLimit { get; set; } = 97;             // °C, 0 = no limit
+        public int GpuLimit { get; set; } = 90;
+        public int VideoMemoryPct { get; set; } = 90;
+        public int FpsCap { get; set; }                     // 0 = none
+        public int Light { get; set; }                      // 0 = slow day, 1 = morning, 2 = noon, 3 = sunset
+        public int Info { get; set; }                       // 0 = everything, 1 = only the clock, 2 = nothing
+    }
+
+    public sealed class GameTestResult
+    {
+        public string Reason = ""; public bool Problem; public TimeSpan Ran; public string Card = "", Level = "", Stage = "";
+        public float CpuMax, GpuMax, FpsAvg, FpsLow; public int Errors, VideoErrors; public long VideoTestedMB;
+    }
+
+    /// <summary>
+    /// Runs the game test: its own window and threads (a busy program window cannot slow it down), the scene, the load of the parts in
+    /// stages, the check of the video memory, the temperature limits and the black box.
+    /// </summary>
+    public sealed class GameTest
+    {
+        public static readonly string[] StageNames = { "Graphics card", "Processor", "Memory", "Disk", "Power jumps", "Everything at once" };
+        private static readonly double[] StageShare = { 1.4, 1, 1, .7, 1, 1.4 };
+
+        private readonly GameTestOptions _o; private readonly System.Drawing.Rectangle _screen; private readonly Func<string, string> _tr;
+        private volatile bool _stop; private volatile string _reason = "";
+        private readonly CpuStressor _cpu = new CpuStressor(); private readonly PsuStressService _ramDisk = new PsuStressService(); private PowerPulse? _pulse;
+        private int _stage = -1; private long _t0; private double _stageFrac; private double _left = -1; private readonly List<int> _plan = new List<int>();
+        private int _hotCpu, _hotGpu; private float _cpuMax, _gpuMax; private volatile string _levelName = ""; private string _cardName = "";
+        private double _fpsSum; private int _fpsN; private float _fpsLow = 9999; private volatile float _fps; private readonly float[] _frameMs = new float[120]; private int _frameAt;
+        private volatile bool _ready; private long _videoTested; public GameTestResult Result { get; } = new GameTestResult();
+        public event Action<GameTestResult>? Ended;
+
+        public GameTest(GameTestOptions o, System.Drawing.Rectangle screen, Func<string, string> translate) { _o = o; _screen = screen; _tr = translate; }
+
+        public void Start()
+        {
+            for (int i = 0; i < 6; i++) if (i >= _o.Parts.Length || _o.Parts[i]) _plan.Add(i); if (_plan.Count == 0) _plan.Add(0);
+            var t = new Thread(WindowThread) { IsBackground = true, Name = "SMDWin-GameWindow" }; t.SetApartmentState(ApartmentState.STA); t.Start();
+        }
+        public void Stop(string reason) { if (_reason.Length == 0) _reason = reason; _stop = true; }
+
+        // ── the window ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+        private sealed class SceneForm : Forms.Form
+        {
+            public SceneForm() { SetStyle(Forms.ControlStyles.Opaque | Forms.ControlStyles.UserPaint | Forms.ControlStyles.AllPaintingInWmPaint, true); }
+            protected override void OnPaintBackground(Forms.PaintEventArgs e) { }
+        }
+
+        [DllImport("kernel32.dll")] private static extern uint SetThreadExecutionState(uint f);
+
+        private void WindowThread()
+        {
+            Thread? render = null;
+            try
+            {
+                using var f = new SceneForm { Text = "SMD Win — " + _tr("Game test"), BackColor = System.Drawing.Color.Black, StartPosition = Forms.FormStartPosition.Manual, FormBorderStyle = Forms.FormBorderStyle.None, Bounds = _screen, KeyPreview = true, ShowInTaskbar = true };
+                try { f.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? ""); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                void Toggle()
+                {
+                    if (f.FormBorderStyle == Forms.FormBorderStyle.None) { var s = Forms.Screen.FromControl(f).WorkingArea; f.FormBorderStyle = Forms.FormBorderStyle.Sizable; f.Bounds = new System.Drawing.Rectangle(s.X + s.Width / 8, s.Y + s.Height / 8, s.Width * 3 / 4, s.Height * 3 / 4); }
+                    else { var s = Forms.Screen.FromControl(f).Bounds; f.FormBorderStyle = Forms.FormBorderStyle.None; f.Bounds = s; }
+                }
+                f.KeyDown += (_, e) => { if (e.KeyCode == Forms.Keys.Escape) Stop("stopped"); else if (e.KeyCode is Forms.Keys.F11 or Forms.Keys.F) Toggle(); else if (e.KeyCode == Forms.Keys.H) _o.Info = (_o.Info + 1) % 3; };
+                f.DoubleClick += (_, _) => Toggle();
+                f.FormClosing += (_, e) => { if (!_closing) { e.Cancel = true; Stop("stopped"); } };
+                long moved = Environment.TickCount64; bool hidden = false; var at = System.Drawing.Point.Empty;
+                f.MouseMove += (_, e) => { if (e.Location == at) return; at = e.Location; moved = Environment.TickCount64; if (hidden) { Forms.Cursor.Show(); hidden = false; } };
+                var tick = new Forms.Timer { Interval = 200 }; tick.Tick += (_, _) => { BlackBox.UiAlive(); if (!hidden && f.Focused && f.FormBorderStyle == Forms.FormBorderStyle.None && Environment.TickCount64 - moved > 2500) { Forms.Cursor.Hide(); hidden = true; } if (_closing) f.Close(); }; tick.Start();
+                f.Shown += (_, _) =>
+                {
+                    SetThreadExecutionState(0x80000003); IntPtr h = f.Handle; f.Activate();
+                    render = new Thread(() => RenderThread(h, () => f.ClientSize)) { IsBackground = true, Name = "SMDWin-GameScene" }; render.SetApartmentState(ApartmentState.MTA); render.Start();
+                    new Thread(ControlThread) { IsBackground = true, Name = "SMDWin-GameControl", Priority = ThreadPriority.AboveNormal }.Start();
+                };
+                Forms.Application.Run(f); if (hidden) Forms.Cursor.Show(); SetThreadExecutionState(0x80000000);
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "GameTest window"); if (_reason.Length == 0) { _reason = "could not start: " + ex.Message; Result.Problem = true; } _stop = true; Finish(); }
+        }
+        private volatile bool _closing; private int _finished;
+
+        private void Finish()
+        {
+            if (Interlocked.Exchange(ref _finished, 1) != 0) return;
+            Load(-1); BlackBox.GpuResting(); BlackBox.RamDiskResting(); Result.Reason = _reason.Length > 0 ? _reason : "finished"; BlackBox.Stop(Result.Reason);
+            Result.Ran = _ready ? TimeSpan.FromMilliseconds(Environment.TickCount64 - _t0) : TimeSpan.Zero; Result.CpuMax = _cpuMax; Result.GpuMax = _gpuMax; Result.FpsAvg = _fpsN > 0 ? (float)(_fpsSum / _fpsN) : 0; Result.FpsLow = _fpsN > 0 ? _fpsLow : 0;
+            Result.Errors = CpuStressor.IntegrityErrorCount + PsuStressService.IntegrityErrorCount; Result.VideoErrors = BlackBox.VideoMemoryErrors; Result.VideoTestedMB = _videoTested; Result.Card = _cardName; Result.Level = _levelName; Result.Stage = _stage >= 0 ? StageNames[_stage] : ""; if (Result.Errors + Result.VideoErrors > 0) Result.Problem = true;
+            _closing = true; try { Ended?.Invoke(Result); } catch (Exception ex) { AppLogger.Warning(ex, "GameTest.Ended"); }
+        }
+
+        // ── stages, limits, sensors ────────────────────────────────────────────────────────────────────────────────────────
+
+        private void ControlThread()
+        {
+            var reader = TempReader.Borrow(out bool owned); bool reading = false; long lastRead = 0;
+            try
+            {
+                while (!_stop)
+                {
+                    Thread.Sleep(100); if (!_ready) continue; double sec = (Environment.TickCount64 - _t0) / 1000.0; double total = _o.Minutes * 60.0;
+                    if (total > 0 && sec >= total) { Stop("finished"); break; }
+                    // without an end, a full pass takes 20 minutes and starts again
+                    double pass = total > 0 ? total : 1200, x = sec % pass, sum = _plan.Sum(p => StageShare[p]), at = 0; int stage = _plan[_plan.Count - 1]; _stageFrac = 1;
+                    foreach (int p in _plan) { double len = pass * StageShare[p] / sum; if (x < at + len) { stage = p; _stageFrac = (x - at) / len; break; } at += len; }
+                    _left = total > 0 ? total - sec : -1; if (stage != _stage) { _stage = stage; BlackBox.Stage = StageNames[stage]; Load(stage); }
+                    _pulse?.Step(sec);
+                    if (!reading && Environment.TickCount64 - lastRead > 900) { reading = true; lastRead = Environment.TickCount64; ThreadPool.UnsafeQueueUserWorkItem(_ => { try { if (BlackBox.LastSensors is not { } s || s.Age.TotalMilliseconds > 850) reader.Read(); } catch (Exception ex) { AppLogger.Debug($"GameTest sensors: {ex.Message}"); } finally { reading = false; } }, null); Limits(); }
+                }
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "GameTest control"); Stop("stopped"); }
+            finally { if (owned) try { reader.CloseSafely(2000); } catch (Exception ex) { AppLogger.Swallowed(ex); } }
+        }
+
+        private void Limits()
+        {
+            var t = BlackBox.LastSensors; if (t == null || !t.IsFresh(TimeSpan.FromSeconds(6))) return; float c = t.CpuTemp ?? 0, g = t.GpuTempIsCpu ? 0 : t.GpuTemp ?? 0; _cpuMax = Math.Max(_cpuMax, c); _gpuMax = Math.Max(_gpuMax, g);
+            _hotCpu = _o.CpuLimit > 0 && c >= _o.CpuLimit ? _hotCpu + 1 : 0; _hotGpu = _o.GpuLimit > 0 && g >= _o.GpuLimit ? _hotGpu + 1 : 0;   // three reads in a row: one odd value does not stop the test
+            if (_hotCpu >= 3) { Result.Problem = true; Stop("processor too hot"); } else if (_hotGpu >= 3) { Result.Problem = true; Stop("graphics card too hot"); }
+        }
+
+        private void Load(int stage)
+        {
+            try
+            {
+                bool cpu = stage is 1 or 5, ram = stage is 2 or 5, disk = stage is 3 or 5; if (!cpu && _cpu.Running) _cpu.Stop(); if (_ramDisk.IsRunning) _ramDisk.Stop(); if (stage != 4) { _pulse?.Dispose(); _pulse = null; }
+                if (cpu && !_cpu.Running) { _cpu.IntensityPct = 100; _cpu.Start(Environment.ProcessorCount, stage == 5 ? 2 : 1); } if (ram || disk) _ramDisk.Start(ram, disk); if (stage == 4) _pulse = new PowerPulse(Math.Max(1, Environment.ProcessorCount - 1));
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "GameTest.Load"); }
+        }
+
+        /// <summary>Power jumps: everything at full load for two seconds, then nothing for two seconds, all threads at the same moment.</summary>
+        private sealed class PowerPulse : IDisposable
+        {
+            private volatile bool _on, _end; public bool On => _on;
+            public PowerPulse(int n)
+            {
+                for (int i = 0; i < n; i++) new Thread(() =>
+                {
+                    var x = Vector256.Create(1.1f); var y = Vector256.Create(1.3f); var a = Vector256.Create(1.0000001f); var b = Vector256.Create(.0000001f); double d = 1;
+                    while (!_end) { if (!_on) { Thread.Sleep(4); continue; } if (Fma.IsSupported) for (int k = 0; k < 20000; k++) { x = Fma.MultiplyAdd(x, a, b); y = Fma.MultiplyAdd(y, a, b); } else for (int k = 0; k < 20000; k++) d = Math.Sqrt(d * 1.0000001 + 1e-7); }
+                    GC.KeepAlive(x.GetElement(0) + y.GetElement(0) + d);
+                }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "SMDWin-PowerJumps" }.Start();
+            }
+            public void Step(double sec) => _on = sec % 4 < 2;
+            public void Dispose() => _end = true;
+        }
+
+        // ── the picture ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+        internal static Stream Resource(string name) => typeof(GameTest).Assembly.GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
+        internal static string ShaderText() { using var r = new StreamReader(Resource("SMDWinScene/Kotor.hlsl")); return r.ReadToEnd(); }
+        internal static byte[] Decode(byte[] file, int size)
+        {
+            BitmapSource b; using (var m = new MemoryStream(file)) b = BitmapDecoder.Create(m, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+            b = new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0); if (b.PixelWidth != size) b = new TransformedBitmap(b, new ScaleTransform(size / (double)b.PixelWidth, size / (double)b.PixelHeight));
+            var p = new byte[size * size * 4]; b.CopyPixels(p, size * 4, 0); for (int i = 0; i < p.Length; i += 4) (p[i], p[i + 2]) = (p[i + 2], p[i]); return p;
+        }
+
+        /// <summary>The level by the memory of the card; after a few seconds of flight it goes down if the card cannot keep up, then stays fixed.</summary>
+        public static int AutoLevel(long vramMB) => vramMB >= 7400 ? 3 : vramMB >= 4800 ? 2 : vramMB >= 1800 ? 1 : 0;
+
+        private void RenderThread(IntPtr hwnd, Func<System.Drawing.Size> client)
+        {
+            Device? dev = null; SwapChain? swap = null; KotorScene? scene = null; RenderTargetView? back = null; VideoMemory? vm = null; HudPainter? hud = null; HudTextures? ht = null; var fences = new Queue<Query>();
+            try
+            {
+                Adapter1? pick = null; long best = -1; using (var fac = new Factory1())
+                {
+                    for (int i = 0; i < fac.GetAdapterCount1(); i++) { var a = fac.GetAdapter1(i); var d = a.Description1; long v = (d.Flags & AdapterFlags.Software) != 0 || d.VendorId == 0x1414 ? -1 : (long)d.DedicatedVideoMemory; if (v >= 0 && _o.Card.Length > 0 && string.Equals(d.Description.Trim(), _o.Card, StringComparison.OrdinalIgnoreCase)) v = long.MaxValue / 2; if (v > best) { pick?.Dispose(); pick = a; best = v; } else a.Dispose(); }
+                }
+                if (pick == null) throw new InvalidOperationException(_tr("No hardware graphics card was found")); _cardName = pick.Description1.Description.Trim(); long vram = (long)pick.Description1.DedicatedVideoMemory / 1048576;
+                dev = new Device(pick, DeviceCreationFlags.BgraSupport, FeatureLevel.Level_11_1, FeatureLevel.Level_11_0); pick.Dispose(); var ctx = dev.ImmediateContext;
+                var size = client(); int w = Math.Max(64, size.Width), h = Math.Max(64, size.Height);
+                using (var dx = dev.QueryInterface<SharpDX.DXGI.Device>()) using (var ad = dx.Adapter) using (var fa = ad.GetParent<Factory>())
+                {
+                    swap = new SwapChain(fa, dev, new SwapChainDescription { BufferCount = 1, ModeDescription = new ModeDescription(w, h, new Rational(0, 1), Format.R8G8B8A8_UNorm), IsWindowed = true, OutputHandle = hwnd, SampleDescription = new SampleDescription(1, 0), SwapEffect = SwapEffect.Discard, Usage = Usage.RenderTargetOutput }); fa.MakeWindowAssociation(hwnd, WindowAssociationFlags.IgnoreAll);
+                }
+                void Back() { using var t = swap!.GetBackBuffer<Texture2D>(0); back = new RenderTargetView(dev, t); } Back();
+                hud = new HudPainter(_tr); hud.Start(); int level = _o.Level > 0 ? _o.Level - 1 : AutoLevel(vram); string hlsl = ShaderText(); bool auto = _o.Level == 0; long seenHud = -1;
+                ht = new HudTextures(dev); ctx.ClearRenderTargetView(back, new SharpDX.Color4(.03f, .045f, .07f, 1)); swap.Present(0, 0);
+                void Build() { scene?.Dispose(); scene = null; var L = SceneLevel.All[level]; KotorWorld wo; using (var s = Resource("SMDWinScene/kotor.pak")) wo = KotorScene.Load(s, L); scene = new KotorScene(dev!, wo, L, hlsl, Decode); scene.Resize(w, h); _levelName = L.Name; }
+                Build(); var clock = Stopwatch.StartNew(); double flight = 0, last = 0; int probe = 0; double probeFrom = 0; var quads = new List<HudQuad>(); long fpsFrom = Environment.TickCount64; int fpsCount = 0;
+                AppLogger.Info("Game test: {0}, {1} MB, level {2}{3}", _cardName, vram, _levelName, auto ? " (automatic)" : "");
+                while (!_stop)
+                {
+                    size = client(); if (size.Width > 0 && size.Height > 0 && (size.Width != w || size.Height != h)) { w = size.Width; h = size.Height; ctx.ClearState(); back?.Dispose(); back = null; swap.ResizeBuffers(1, w, h, Format.R8G8B8A8_UNorm, SwapChainFlags.None); Back(); scene!.Resize(w, h); }
+                    double now = clock.Elapsed.TotalSeconds, dt = now - last; last = now; flight += Math.Min(dt, .1);   // after a hitch the flight goes on from where it was
+                    double hour = _o.Light switch { 1 => 8.6, 2 => 12.2, 3 => 19.1, _ => KotorScene.SlowDay(flight) };
+                    float S = Math.Clamp(Math.Min(h / 1080f, w / 1500f), .62f, 2.2f); if (hud.Latest is { } card && card.Version != seenHud) { seenHud = card.Version; ht.Update(ctx, card); }
+                    hud.Ask(new HudState { Scale = S, Info = _o.Info, Ran = _ready ? (Environment.TickCount64 - _t0) / 1000.0 : 0, Left = _left, Fps = _fps, Stage = _stage, StageNumber = _stage < 0 ? 0 : _plan.IndexOf(_stage) + 1, StageCount = _plan.Count, StageFrac = _stageFrac, Level = _levelName, Auto = auto, Card = _cardName, VideoTestedMB = Interlocked.Read(ref _videoTested), VideoHeldMB = vm?.HeldMB ?? 0, VramMB = vram, Ready = _ready, FrameMs = _frameMs, FrameAt = _frameAt });
+                    ht.Quads(quads, w, S, _o.Info, DateTime.Now); scene!.Render(back!, flight, hour, quads);
+                    if (vm != null && _ready) { bool heavy = _stage is 2 or 5; if (heavy || fpsCount % 24 == 0) { vm.Step(ctx, heavy ? 2 : 1); _videoTested = vm.TestedMB; BlackBox.VideoMemoryErrors = vm.Errors; } BlackBox.VideoMemoryMB = vm.HeldMB + scene.BytesUsed / 1048576; }
+                    swap.Present(0, 0); BlackBox.ImageAlive();
+                    // at most two pictures on their way: the wait is where a card that stopped answering is noticed
+                    var q = new Query(dev, new QueryDescription { Type = QueryType.Event }); ctx.End(q); fences.Enqueue(q);
+                    while (fences.Count > (_ready ? 2 : 1)) { var f = fences.Peek(); if (ctx.GetData(f, AsynchronousFlags.None, out SharpDX.Mathematics.Interop.RawBool done) && done) { fences.Dequeue().Dispose(); BlackBox.GpuAlive(); } else if (_stop) break; else Thread.Sleep(0); }
+                    var rm = dev.DeviceRemovedReason; if (rm.Failure) throw new SharpDX.SharpDXException(rm);
+                    _frameMs[_frameAt] = (float)((clock.Elapsed.TotalSeconds - now) * 1000); _frameAt = (_frameAt + 1) % _frameMs.Length; fpsCount++; long tk = Environment.TickCount64; if (tk - fpsFrom >= 1000) { _fps = fpsCount * 1000f / (tk - fpsFrom); fpsFrom = tk; fpsCount = 0; BlackBox.Fps = _fps; if (_ready && !(_pulse != null)) { _fpsSum += _fps; _fpsN++; _fpsLow = Math.Min(_fpsLow, _fps); } }
+                    if (!_ready)
+                    {
+                        // the measuring at the start (10 seconds in all): too heavy → one level down and measured again
+                        if (probe == 0) { probe = 1; probeFrom = now; }
+                        else if (now - probeFrom > (auto ? 4 : 1.5)) { if (auto && level > 0 && _fps < 28) { level--; Build(); probe = 0; continue; } if (_o.VideoMemoryPct > 0) vm = new VideoMemory(dev, vram, _o.VideoMemoryPct, scene.BytesUsed / 1048576); _t0 = Environment.TickCount64; _ready = true; BlackBox.Start("Game test", _tr("graphics") + ": " + _tr(_levelName)); }
+                    }
+                    double cap = _pulse != null && !_pulse.On ? 12 : _o.FpsCap; if (cap > 0) { double rest = 1 / cap - (clock.Elapsed.TotalSeconds - now); if (rest > .001) Thread.Sleep((int)(rest * 1000)); }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warning(ex, "GameTest scene"); Result.Problem = true; bool reset = ex is SharpDX.SharpDXException s && (uint)s.ResultCode.Code is 0x887A0005 or 0x887A0006 or 0x887A0007 or 0x887A0020;
+                if (_reason.Length == 0) _reason = reset ? "graphics driver restarted" : "could not start: " + ex.Message; _stop = true;
+            }
+            finally
+            {
+                foreach (var q in fences) q.Dispose(); hud?.Dispose(); try { dev?.ImmediateContext.ClearState(); vm?.Dispose(); ht?.Dispose(); scene?.Dispose(); back?.Dispose(); swap?.Dispose(); dev?.ImmediateContext.Flush(); dev?.Dispose(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                Finish();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Fills the free video memory with values that can be calculated again, and checks them block by block while the scene is drawn; each
+    /// checked block gets new values. A wrong value means a fault of the video memory (or an overclock that is too high).
+    /// </summary>
+    internal sealed class VideoMemory : IDisposable
+    {
+        private const int BlockMB = 64; private readonly List<(Buffer B, UnorderedAccessView U)> _blocks = new(); private readonly List<uint> _seed = new(); private readonly ComputeShader _fill, _check; private readonly Buffer _cb, _count, _read; private readonly UnorderedAccessView _countU; private int _next; private int _waiting; private uint _run = 1; private readonly HashSet<int> _bad = new();
+        public int Errors { get; private set; } public long TestedMB { get; private set; } public long HeldMB => _blocks.Count * (long)BlockMB;
+        private const string Src = @"RWByteAddressBuffer B : register(u0); RWByteAddressBuffer C : register(u1); cbuffer P : register(b0) { uint seed; uint a, b, c; };
+uint4 V(uint i) { uint4 x = i * 4u + uint4(0, 1, 2, 3); x = (x ^ seed) * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return x; }
+[numthreads(256, 1, 1)] void Fill(uint3 t : SV_DispatchThreadID) { uint i = t.x + t.y * 65536; B.Store4(i * 16, V(i)); }
+[numthreads(256, 1, 1)] void Check(uint3 t : SV_DispatchThreadID) { uint i = t.x + t.y * 65536; uint4 d = B.Load4(i * 16) ^ V(i); if (any(d != 0)) C.InterlockedAdd(0, 1); }";
+        public VideoMemory(Device d, long vramMB, int pct, long usedMB)
+        {
+            ComputeShader Cs(string n) { using var r = SharpDX.D3DCompiler.ShaderBytecode.Compile(Src, n, "cs_5_0"); if (r.Bytecode == null) throw new InvalidOperationException(r.Message); return new ComputeShader(d, r.Bytecode.Data); }
+            _fill = Cs("Fill"); _check = Cs("Check"); _cb = new Buffer(d, 16, ResourceUsage.Default, BindFlags.ConstantBuffer, CpuAccessFlags.None, ResourceOptionFlags.None, 0);
+            _count = new Buffer(d, 16, ResourceUsage.Default, BindFlags.UnorderedAccess, CpuAccessFlags.None, ResourceOptionFlags.BufferAllowRawViews, 0); _countU = Raw(d, _count, 16); _read = new Buffer(d, 16, ResourceUsage.Staging, BindFlags.None, CpuAccessFlags.Read, ResourceOptionFlags.None, 0);
+            // a card without memory of its own borrows the computer's: a small part is enough there. A reserve stays for Windows and the screen.
+            long goal = vramMB < 900 ? 256 : Math.Max(0, vramMB * pct / 100 - usedMB - 350); var x = d.ImmediateContext;
+            while ((_blocks.Count + 1) * (long)BlockMB <= goal)
+            {
+                try { var b = new Buffer(d, BlockMB * 1048576, ResourceUsage.Default, BindFlags.UnorderedAccess, CpuAccessFlags.None, ResourceOptionFlags.BufferAllowRawViews, 0); _blocks.Add((b, Raw(d, b, BlockMB * 1048576))); _seed.Add(_run++ * 7919); Run(x, _fill, _blocks.Count - 1); if (_blocks.Count % 8 == 0) x.Flush(); }
+                catch (SharpDX.SharpDXException ex) when ((uint)ex.ResultCode.Code == 0x8007000E) { break; }   // full
+            }
+            AppLogger.Info("Video memory check: {0} MB held of {1} MB", HeldMB, vramMB);
+        }
+        private static UnorderedAccessView Raw(Device d, Buffer b, int bytes) => new(d, b, new UnorderedAccessViewDescription { Format = Format.R32_Typeless, Dimension = UnorderedAccessViewDimension.Buffer, Buffer = new UnorderedAccessViewDescription.BufferResource { FirstElement = 0, ElementCount = bytes / 4, Flags = UnorderedAccessViewBufferFlags.Raw } });
+        private void Run(DeviceContext x, ComputeShader s, int i) { var p = new SharpDX.Int4((int)_seed[i], 0, 0, 0); x.UpdateSubresource(ref p, _cb); x.ComputeShader.Set(s); x.ComputeShader.SetConstantBuffer(0, _cb); x.ComputeShader.SetUnorderedAccessViews(0, _blocks[i].U, _countU); x.Dispatch(256, BlockMB * 1048576 / 16 / 65536, 1); x.ComputeShader.SetUnorderedAccessViews(0, null, null); }
+        public void Step(DeviceContext x, int blocks)
+        {
+            if (_blocks.Count == 0) return;
+            if (_waiting > 0) { try { var m = x.MapSubresource(_read, 0, MapMode.Read, SharpDX.Direct3D11.MapFlags.DoNotWait); if (m.DataPointer != IntPtr.Zero) { int e = Marshal.ReadInt32(m.DataPointer); x.UnmapSubresource(_read, 0); TestedMB += _waiting * BlockMB; _waiting = 0; if (e > 0) { Errors += e; AppLogger.Warning("Video memory check: {0} wrong values", e); } } } catch (SharpDX.SharpDXException ex) when ((uint)ex.ResultCode.Code == 0x887A000A) { return; } if (_waiting > 0) return; }
+            x.ClearUnorderedAccessView(_countU, new SharpDX.Mathematics.Interop.RawInt4(0, 0, 0, 0));
+            for (int k = 0; k < blocks; k++) { int i = _next; _next = (_next + 1) % _blocks.Count; Run(x, _check, i); _seed[i] = _run++ * 7919; Run(x, _fill, i); _waiting++; } x.CopyResource(_count, _read);
+        }
+        public void Dispose() { foreach (var (b, u) in _blocks) { u.Dispose(); b.Dispose(); } _countU.Dispose(); _count.Dispose(); _read.Dispose(); _cb.Dispose(); _fill.Dispose(); _check.Dispose(); }
+    }
+}

@@ -1374,7 +1374,7 @@ namespace SMDWin.Views
 
                 // Signal the background tasks to stop (OnBgMonitorTick etc.)
                 _appExiting = true;
-                BlackBox.Stop("program closed");
+                _gameTest?.Stop("program closed"); BlackBox.Stop("program closed");
 
                 // Orderly shutdown. The native resources (LHM / driver) are closed FIRST and AWAITED (with a time limit) — a Task.Run
                 // without waiting would be cut by Environment.Exit in App.OnExit within milliseconds, and the driver would not close.

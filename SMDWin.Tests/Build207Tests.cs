@@ -72,3 +72,53 @@ namespace SMDWin.Tests
             => Assert.Equal(V.Suspect.Heat, V.Judge(Box(x => { x.CpuTemp = 101; x.CpuAge = 2000; }), Win(400)).Suspect);
     }
 }
+
+namespace SMDWin.Tests
+{
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Windows.Media.Imaging;
+    using SharpDX.Direct3D;
+    using SharpDX.Direct3D11;
+    using SharpDX.DXGI;
+    using SMDWin.Services.Scene;
+
+    /// <summary>The scene of the game test drawn by Windows' own software renderer, with the card of data over it.</summary>
+    public class GameSceneTests
+    {
+        [Fact]
+        public void Scene_IsDrawn_WithTheClockAndTheCard()
+        {
+            const int w = 1600, h = 900; Exception? err = null; double bright = 0; string? dir = Environment.GetEnvironmentVariable("SMDWIN_VISUAL_DIR");
+            var th = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    using var dev = new SharpDX.Direct3D11.Device(DriverType.Warp, DeviceCreationFlags.BgraSupport, FeatureLevel.Level_11_0); var level = SceneLevel.All[1]; KotorWorld world; using (var s = GameTest.Resource("SMDWinScene/kotor.pak")) world = KotorScene.Load(s, level);
+                    using var scene = new KotorScene(dev, world, level, GameTest.ShaderText(), GameTest.Decode); scene.Resize(w, h);
+                    var d = new Texture2DDescription { Width = w, Height = h, MipLevels = 1, ArraySize = 1, Format = Format.R8G8B8A8_UNorm, SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget }; using var rt = new Texture2D(dev, d); using var rv = new RenderTargetView(dev, rt); d.BindFlags = 0; d.Usage = ResourceUsage.Staging; d.CpuAccessFlags = CpuAccessFlags.Read; using var st = new Texture2D(dev, d);
+                    BlackBox.LastSensors = new TempSnapshot { CapturedUtc = DateTime.UtcNow, CpuTemp = 82, GpuTemp = 71, GpuHotSpot = 84, GpuFreqMHz = 1935, GpuPowerW = 118, CpuFreqMHz = 3980, CpuPowerW = 64, CpuLoadPct = 97, Rail12V = 12.04f, Rail5V = 5.02f, Rail3V3 = 3.31f };
+                    var painter = new HudPainter(x => LiteralTexts.Translate(x)); using var ht = new HudTextures(dev); float S = .9f; ht.Update(dev.ImmediateContext, painter.Paint(new HudState { Scale = S, Ran = 496, Left = 704, Fps = 72, Stage = 2, StageNumber = 3, StageCount = 6, StageFrac = .4, Level = "High", Auto = true, Card = "NVIDIA GeForce GTX 1660 SUPER", VideoTestedMB = 92000, Ready = true }));
+                    var q = new List<HudQuad>(); ht.Quads(q, w, S, 0, new DateTime(2026, 12, 23, 11, 23, 24, 318));
+                    foreach (var (name, t, hour) in new[] { ("scena-dimineata.png", 0.0, 10.0), ("scena-perast.png", 330.0, 15.0), ("scena-apus.png", 60.0, 19.2) })
+                    {
+                        scene.Render(rv, t, hour, q); dev.ImmediateContext.CopyResource(rt, st); var m = dev.ImmediateContext.MapSubresource(st, 0, MapMode.Read, SharpDX.Direct3D11.MapFlags.None); var px = new byte[w * h * 4]; for (int y = 0; y < h; y++) System.Runtime.InteropServices.Marshal.Copy(m.DataPointer + y * m.RowPitch, px, y * w * 4, w * 4); dev.ImmediateContext.UnmapSubresource(st, 0); for (int i = 0; i < px.Length; i += 4) { (px[i], px[i + 2]) = (px[i + 2], px[i]); bright += px[i + 1]; }
+                        if (string.IsNullOrEmpty(dir)) continue; Directory.CreateDirectory(dir); var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, h, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, px, w * 4))); using var f = File.Create(Path.Combine(dir, name)); enc.Save(f);
+                    }
+                    bright /= w * h * 3.0;
+                    // the check of the video memory: right values pass
+                    using var vm = new VideoMemory(dev, 700, 90, 0); for (int i = 0; i < 40 && vm.TestedMB < 128; i++) { vm.Step(dev.ImmediateContext, 1); dev.ImmediateContext.Flush(); System.Threading.Thread.Sleep(50); } Assert.True(vm.TestedMB >= 128); Assert.Equal(0, vm.Errors);
+                }
+                catch (Exception ex) { err = ex; }
+            }); th.SetApartmentState(System.Threading.ApartmentState.STA); th.Start(); th.Join(); if (err != null) throw new Exception(err.ToString()); Assert.InRange(bright, 50, 200);
+        }
+
+        [Fact]
+        public void Clock_IsReadable_AlmostAlways()
+        {
+            // whole digits for the first 870 ms of every second; the milliseconds never stand between two digits
+            foreach (int ms in new[] { 0, 318, 869 }) foreach (var (_, _, v) in HudTextures.Layout(new DateTime(2026, 12, 23, 11, 23, 24, ms))) Assert.Equal(Math.Round(v), v);
+            foreach (var t in new[] { new DateTime(2026, 1, 1, 23, 59, 59, 999), new DateTime(2026, 1, 1, 9, 59, 59, 950) }) foreach (var (_, _, v) in HudTextures.Layout(t)) Assert.InRange(v, 0, 10);
+        }
+    }
+}

@@ -118,6 +118,8 @@ namespace SMDWin.Views
                 SetPlanText("TxtStressIntLabel", SP("PlanIntensityLabel", "Intensity:"));
                 SetPlanText("TxtStressDurLabel", SP("PlanStopAfterLabel", "Stop after:"));
                 SetPlanText("TxtStressWhatCpu", "CPU");
+                SetPlanText("TxtBtnGameTest", PT("Game test"));
+                if (FindName("BtnGameTest") is Wpf.Ui.Controls.Button game) game.IsEnabled = !running;
                 SetPlanText("TxtStressWhatGpu", "GPU");
                 SetPlanText("TxtStressWhatBoth", "CPU + GPU");
                 SetPlanText("TxtStressWhatSystem", SP("PlanWhatSystem", "System"));

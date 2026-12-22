@@ -70,6 +70,7 @@
     <Resource Include="Assets\smdwin.ico" />
     <Resource Include="Assets\smdwin.png" />
     <Resource Include="Assets\grain_texture.png" />
+    <Resource Include="Assets\Scene\kotor.jpg" />
   </ItemGroup>
   <!-- The language packs and Tools (smartctl) are embedded as resources in the exe and extracted by
        AppPaths.BundleDirectory, when first needed, into %TEMP%\SMDWin\bundle\<build>\ (a few files).
@@ -101,6 +102,11 @@
   <!-- Country of public IP addresses (Network › Apps), offline: DB-IP Lite, CC BY 4.0 — built by _private/scripts/build-geo-country.py -->
   <ItemGroup Condition="Exists('Assets\geo-country-v4.bin')">
     <EmbeddedResource Include="Assets\geo-country-v4.bin" LogicalName="SMDWinGeo/geo-country-v4.bin" />
+  </ItemGroup>
+  <!-- the scene of the game test: relief, houses, trees, materials (made by Tools/Scene, see THIRD-PARTY-NOTICES) and its shaders -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Scene\kotor.pak" LogicalName="SMDWinScene/kotor.pak" />
+    <EmbeddedResource Include="Services\Scene\Kotor.hlsl" LogicalName="SMDWinScene/Kotor.hlsl" />
   </ItemGroup>
   <ItemGroup Condition="Exists('Assets\oui_database.csv')">
     <EmbeddedResource Include="Assets\oui_database.csv" />

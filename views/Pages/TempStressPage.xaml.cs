@@ -99,6 +99,7 @@ namespace SMDWin.Views.Pages
         private void ToggleCpuStress_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ToggleCpuStress_Click(sender, e); }
         private void ToggleEnduranceMode_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ToggleEnduranceMode_Click(sender, e); }
         private void ToggleGpuStress_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ToggleGpuStress_Click(sender, e); }
+        private void GameTest_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.GameTest_Click(sender, e); }
         private void VramTest_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.VramTest_Click(sender, e); }
         private void CoreCheck_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.CoreCheck_Click(sender, e); }
         private void ToggleMaxLoad_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ToggleMaxLoad_Click(sender, e); }

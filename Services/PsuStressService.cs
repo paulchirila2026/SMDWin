@@ -19,7 +19,9 @@ namespace SMDWin.Services
         private Thread? _ramThread;
         private Thread? _diskThread;
 
-        public void Start()
+        public void Start() => Start(true, true);
+        /// <summary>Only the memory, only the disk or both (the game test loads them in separate stages).</summary>
+        public void Start(bool ram, bool disk)
         {
             if (IsRunning) return;
             StressPriorityCoordinator.NotifyStressStarted();
@@ -78,11 +80,11 @@ namespace SMDWin.Services
             // BelowNormal — the same principle as CpuStressor/GpuStressService: fills idle time, but the scheduler preempts it
             // instantly when the UI needs the CPU.
             { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PsuStress_RAM" };
-            _ramThread.Start();
+            if (ram) _ramThread.Start(); else _ramThread = null;
 
             _diskThread = new Thread(() => DiskLoop(ct))
             { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PsuStress_Disk" };
-            _diskThread.Start();
+            if (disk) _diskThread.Start(); else _diskThread = null;
 
             StatusText = "Running — RAM + Disk at maximum load";
         }

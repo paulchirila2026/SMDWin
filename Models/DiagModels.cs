@@ -1532,6 +1532,7 @@ namespace SMDWin.Models
     {
         public int    SettingsVersion { get; set; } = 0;   // used for incremental migration
         public bool   PingBackgroundTrackingEnabled { get; set; } = true;
+        public SMDWin.Services.Scene.GameTestOptions GameTest { get; set; } = new();
         /// <summary>S171: Network › Apps groups by program by default; the choice is remembered.</summary>
         public bool   NetAppsGroupByProgram { get; set; } = true;
         public string PingBackgroundHost { get; set; } = "8.8.8.8";
