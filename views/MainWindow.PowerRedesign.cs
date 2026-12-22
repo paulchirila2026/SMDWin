@@ -318,6 +318,7 @@ namespace SMDWin.Views
             plan.Children.Add(_prUsePcLine);
             if (FindName("TxtUltimateRow") is FrameworkElement ult) ult.Visibility = Visibility.Collapsed;
             pb.Children.Add(plan);
+            _prPlanHost = pb;
             pb.SizeChanged += (_, _) => FitPlanDial(pb);
 
             // When the PC is not used
@@ -352,6 +353,7 @@ namespace SMDWin.Views
             PrFinishHead(eh, ett);
             _prEventsBody = new StackPanel();
             var evScroll = new ScrollViewer { Content = _prEventsBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            _prEventsScroll = evScroll;
             evScroll.SizeChanged += (_, _) => FitEventRows(evScroll);
             eb.Children.Add(evScroll);
 
@@ -537,6 +539,9 @@ namespace SMDWin.Views
 
         // ── b206: the cards fill their height with content instead of staying half empty ──
         private StackPanel? _prPlanStack;
+        private FrameworkElement? _prPlanHost;
+        private ScrollViewer? _prEventsScroll;
+        private bool _prFitQueued;
         private double _prDialBase = 132;
         private int _prEventRows;              // rows that fit in the card (0 = the minimum)
         private bool _prNoUse;                 // this PC gives no reading of the power use
@@ -547,6 +552,20 @@ namespace SMDWin.Views
         {
             if (_prDial != null) { _prDial.Height = _prDialBase; _prDial.Width = _prDialBase * 1.7; }
             if (_prEventRows != 0) { _prEventRows = 0; RenderEventsCard(); }
+            QueuePowerFit();
+        }
+
+        /// <summary>Once the layout is done: a card that kept its size sends no SizeChanged, so the fit is asked for here.</summary>
+        private void QueuePowerFit()
+        {
+            if (_prFitQueued) return;
+            _prFitQueued = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _prFitQueued = false;
+                if (_prPlanHost != null) FitPlanDial(_prPlanHost);
+                if (_prEventsScroll != null) FitEventRows(_prEventsScroll);
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         /// <summary>The plan card is as tall as the two cards beside it: the dial takes the free height, up to a limit.</summary>
@@ -1236,6 +1255,7 @@ namespace SMDWin.Views
                 _prEvents = ev;
                 _prHoursPerDay = PowerEventsService.HoursOnPerDay(ev);
                 RenderEventsCard();
+                QueuePowerFit();
                 RenderPowerUse();
             }
             catch (Exception ex) { AppLogger.Debug($"ReadPowerEventsAsync: {ex.Message}"); }
