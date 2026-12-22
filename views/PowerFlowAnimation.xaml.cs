@@ -121,12 +121,12 @@ namespace SMDWin.Views
                         || (Ok(rail33) && Math.Abs(rail33!.Value - 3.3f) > 0.165f);
             if (railBad) TxtPsuRails.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush");
             else TxtPsuRails.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            TxtPsuRails.ToolTip = railBad ? "A rail is outside the ±5% ATX tolerance — check under load; a tired PSU often shows it on +12 V." : "Within the ±5% ATX tolerance";
+            TxtPsuRails.ToolTip = railBad ? MainWindow.PT("A rail is outside the ±5% ATX tolerance — check under load; a tired PSU often shows it on +12 V.") : MainWindow.PT("Within the ±5% ATX tolerance");
 
             if (Ok(cmosV))
             {
                 BoardChip.Visibility = Visibility.Visible;
-                TxtCmosInfo.Text = $"CMOS battery {cmosV:F2} V";
+                TxtCmosInfo.Text = MainWindow.PTF($"CMOS battery {cmosV:F2} V");
                 TxtCmosInfo.SetResourceReference(TextBlock.ForegroundProperty,
                     cmosV < 2.5f ? "StatusCritBrush" : cmosV < 2.8f ? "StatusWarnBrush" : "TextSecondaryBrush");
             }

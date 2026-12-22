@@ -325,7 +325,7 @@ namespace SMDWin.Views
                 {
                     SummaryCaption(host, PT("Suggestions"), first); first = false;
                     if (slow.Count > 0)
-                        SummaryRow(host, PT("{0} programs slow the start noticeably", slow.Count),
+                        SummaryRow(host, slow.Count == 1 ? PT("One program slows the start noticeably") : PT("{0} programs slow the start noticeably", slow.Count),
                                    string.Join(", ", slow.Take(3).Select(e => e.Name)) + " · " + PT("turning them off is reversible"),
                                    () => Select(slow[0]));
                     if (broken.Count > 0)

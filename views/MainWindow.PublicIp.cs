@@ -55,7 +55,7 @@ namespace SMDWin.Views
             {
                 try { System.Windows.Clipboard.SetText(ip); }
                 catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                if (TxtPublicStatus != null) TxtPublicStatus.Text = "✓ Copied to clipboard";
+                if (TxtPublicStatus != null) TxtPublicStatus.Text = PT("✓ Copied to clipboard");
             }
         }
 
@@ -110,7 +110,7 @@ namespace SMDWin.Views
             if (TxtPublicAsn      != null) TxtPublicAsn.Text      = result.Asn.Length > 40 ? result.Asn[..40] + "…" : result.Asn;
             if (TxtPublicTimezone != null) TxtPublicTimezone.Text = result.Timezone;
             if (TxtPublicStatus   != null) TxtPublicStatus.Text   = PT("Last updated: {0}", DateTime.Now.ToString("HH:mm:ss"))
-                + (result.Provider == "ipapi.co" ? " (fallback source)" : "");
+                + (result.Provider == "ipapi.co" ? PT(" (fallback source)") : "");
 
             // None of the providers used here offers proxy/hosting/VPN detection on the free tier — the badge always stays hidden
             // (more honest than a false negative).

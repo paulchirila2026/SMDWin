@@ -195,12 +195,12 @@ namespace SMDWin.Views
                 var sys = disks.SelectMany(d => d.Partitions)
                                .FirstOrDefault(p => (p.Letter ?? "").TrimEnd('\\').Equals(sysLetter, StringComparison.OrdinalIgnoreCase));
                 hint.Text = full.Count == 0
-                    ? (sys != null ? $"{sysLetter} (Windows) has {G1(sys.FreeGB)} free. Nothing to do right now."
-                                   : "No drive is close to full. Nothing to do right now.")
+                    ? (sys != null ? PT("{0} (Windows) has {1} free. Nothing to do right now.", sysLetter, G1(sys.FreeGB))
+                                   : PT("No drive is close to full. Nothing to do right now."))
                     // a short sentence; the details (the percentages) stay in the tooltip
                     : full.Count == 1 ? PT("{0} is almost full", (full[0].Letter ?? "").TrimEnd('\\')) : PT("{0} drives are almost full", full.Count);
                 hint.ToolTip = full.Count == 0 ? null
-                    : string.Join("\n", full.Take(5).Select(p => $"{(p.Letter ?? "").TrimEnd('\\')} {p.UsedPct:F0}% full · {DisplayFormat.SizeGb(p.FreeGB)} free"))
+                    : string.Join("\n", full.Take(5).Select(p => PT("{0} {1}% full · {2} free", (p.Letter ?? "").TrimEnd('\\'), p.UsedPct.ToString("F0"), DisplayFormat.SizeGb(p.FreeGB))))
                       + "\n" + PT("Windows slows down when the system drive is almost full.");
                 hint.SetResourceReference(TextBlock.ForegroundProperty,
                     full.Count == 0 ? "TextSecondaryBrush" : full[0].UsedPct >= 95 ? "StatusCritBrush" : "StatusWarnBrush");
@@ -264,7 +264,7 @@ namespace SMDWin.Views
         private static string KindLabel(DiskHealthEntry d)
         {
             string usb = d.UsbConnected.Length == 0 ? ""
-                       : d.UsbSlowLink ? $" · ⚠ {d.UsbConnected.Split(" · ")[0]} (device supports {d.UsbSupported.Split(" · ")[0]})"
+                       : d.UsbSlowLink ? " · ⚠ " + PT("{0} (device supports {1})", d.UsbConnected.Split(" · ")[0], d.UsbSupported.Split(" · ")[0])
                        : " · " + d.UsbConnected.Split(" · ")[0];
             return d.TypeText + usb;
         }
@@ -353,7 +353,7 @@ namespace SMDWin.Views
             // 2. type, name, interface, state
             bool isSys = d.Partitions.Any(p => p.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
             var info = new StackPanel { VerticalAlignment = VAlign.Center, Margin = new Thickness(16, 0, 16, 0) };
-            var cap = new TextBlock { Text = KindLabel(d) + (isSys ? " · SYSTEM" : ""), Style = TryFindResource("DashRowCaption") as Style };
+            var cap = new TextBlock { Text = KindLabel(d) + (isSys ? " · " + PT("with Windows") : ""), Style = TryFindResource("DashRowCaption") as Style };
             info.Children.Add(cap);
             // the model was cut ("WDC PC SN520 SDAPNUW-…") with room left in the row — a little more width and a
             // second line when needed, the full name in the tooltip

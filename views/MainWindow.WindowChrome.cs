@@ -57,7 +57,7 @@ namespace SMDWin.Views
                     "Apps"      => TxtAppSearch      as System.Windows.Controls.TextBox,
                     "Services"  => TxtSvcSearch      as System.Windows.Controls.TextBox,
                     "Startup"   => TxtStartupSearch  as System.Windows.Controls.TextBox,
-                    _           => null
+                    _           => TxtSidebarSearch
                 };
                 if (box != null) { box.Focus(); box.SelectAll(); e.Handled = true; return; }
             }

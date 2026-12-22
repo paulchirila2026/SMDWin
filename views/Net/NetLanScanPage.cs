@@ -75,8 +75,8 @@ namespace SMDWin.Views.Net
                 FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"), Margin = new Thickness(0,2,0,0), Opacity = 0.7 });
             Grid.SetColumn(titleStack, 0); hdrLan.Children.Add(titleStack);
             var lanActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Tag = "ActionPanel" };
-            _btnScan = NetWindowHelper.PrimaryButton("▶ Scan", "Scan your local network for active devices");
-            _btnStop = NetWindowHelper.DangerButton("■ Stop", "Stop the current scan");
+            _btnScan = NetWindowHelper.PrimaryButton("▶ Scan", MainWindow.PT("Scan your local network for active devices"));
+            _btnStop = NetWindowHelper.DangerButton("■ Stop", MainWindow.PT("Stop the current scan"));
             _btnStop.IsEnabled = false;
             _btnScan.Click += LanScanStart_Click;
             _btnStop.Click += LanScanStop_Click;
@@ -108,7 +108,7 @@ namespace SMDWin.Views.Net
             routerTrigger.Setters.Add(new Setter(DataGridRow.BackgroundProperty,
                 new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(28, 96, 175, 255))));
             routerTrigger.Setters.Add(new Setter(DataGridRow.ToolTipProperty,
-                "This is your router (default gateway)"));
+                MainWindow.PT("This is your router (default gateway)")));
             rowStyle.Triggers.Add(routerTrigger);
             _grid.RowStyle = rowStyle;
             _grid.Columns.Add(new DataGridTextColumn { Header = "IP",        Binding = new System.Windows.Data.Binding("IpAddress"),  Width = new DataGridLength(1, DataGridLengthUnitType.SizeToCells), MinWidth = 130 });
@@ -172,7 +172,7 @@ namespace SMDWin.Views.Net
             };
             ctx.Items.Add(miIp); ctx.Items.Add(miMac); ctx.Items.Add(new Separator()); ctx.Items.Add(miPing); ctx.Items.Add(miWeb);
             _grid.ContextMenu = ctx;
-            var _phLan = NetWindowHelper.MakePlaceholder("No devices found — run a scan", "🖥");
+            var _phLan = NetWindowHelper.MakePlaceholder(MainWindow.PT("No devices found — run a scan"), "🖥");
             _grid.Tag = null; // ensure no conflict
             gridHost.Children.Add(_grid);
             gridHost.Children.Add(_phLan);
@@ -262,10 +262,10 @@ namespace SMDWin.Views.Net
             detailRoot.Children.Add(_detailItems);
 
             var actionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,12,0,0) };
-            var btnPing = NetWindowHelper.SecondaryButton("📡 Ping Again");
+            var btnPing = NetWindowHelper.SecondaryButton(MainWindow.PT("📡 Ping Again"));
             btnPing.Padding = new Thickness(10,5,10,5);
             btnPing.Click += async (_, _) => { if (_selectedDevice != null) await ShowDeviceDetailAsync(_selectedDevice); };
-            var btnPS = NetWindowHelper.SecondaryButton("Port Scan", "Run a port scan on the selected device");
+            var btnPS = NetWindowHelper.SecondaryButton(MainWindow.PT("Port Scan"), MainWindow.PT("Run a port scan on the selected device"));
             btnPS.Padding = new Thickness(10,5,10,5);
             btnPS.Margin = new Thickness(8,0,0,0);
             btnPS.Click += (_, _) =>
@@ -488,11 +488,11 @@ namespace SMDWin.Views.Net
             {
                 new("IP Address",   dev.IpAddress),
                 new("Hostname",     dev.Hostname != "—" ? dev.Hostname : "Resolving…"),
-                new("MAC Address",  dev.MacAddress),
-                new("Vendor / OUI", dev.Vendor),
+                new(MainWindow.PT("MAC Address"),  dev.MacAddress),
+                new(MainWindow.PT("Vendor / OUI"), dev.Vendor),
                 new("Ping",         dev.PingDisplay),
                 new("Status",       dev.Status),
-                new("Common ports", "Checking…"),
+                new(MainWindow.PT("Common ports"), "Checking…"),
             };
             _detailItems.ItemsSource = items;
             _detailTitle.Text = dev.IpAddress;
@@ -533,17 +533,17 @@ namespace SMDWin.Views.Net
                     catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                 }).ToArray();
                 await System.Threading.Tasks.Task.WhenAll(portTasks);
-                string portsText = openPorts.Count > 0 ? string.Join(", ", openPorts.OrderBy(p => p)) : "None of the common ports respond";
+                string portsText = openPorts.Count > 0 ? string.Join(", ", openPorts.OrderBy(p => p)) : MainWindow.PT("None of the common ports respond");
 
                 Dispatcher.Invoke(() => _detailItems.ItemsSource = new List<DeviceDetailRow>
                 {
                     new("IP Address",   dev.IpAddress),
                     new("Hostname",     hostname),
-                    new("MAC Address",  dev.MacAddress),
-                    new("Vendor / OUI", dev.Vendor),
+                    new(MainWindow.PT("MAC Address"),  dev.MacAddress),
+                    new(MainWindow.PT("Vendor / OUI"), dev.Vendor),
                     new("Ping",         dev.PingDisplay),
                     new("Status",       dev.Status),
-                    new("Common ports", portsText),
+                    new(MainWindow.PT("Common ports"), portsText),
                 });
             });
         }

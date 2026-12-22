@@ -1149,7 +1149,7 @@ namespace SMDWin.Views
                     {
                         // Autoscale + visual marking of a large lag (tooltip on the card)
                         if (FindName("TxtDashPingAvgMax") is System.Windows.Controls.TextBlock pam2)
-                            pam2.ToolTip = $"⚠ High latency detected: {curMax:F0} ms";
+                            pam2.ToolTip = PT("High latency: {0} ms", curMax.ToString("F0"));
                         // Snap to a multiple of 25 to avoid alternating labels
                         curMax = (float)(Math.Ceiling(curMax / 25.0) * 25.0);
                     }

@@ -76,7 +76,7 @@ namespace SMDWin.Views
             var weekEnd = _weekStart.AddDays(6);
             var weekLbl = new TextBlock
             {
-                Text = $"Week  {_weekStart:dd MMM} – {weekEnd:dd MMM yyyy}",
+                Text = MainWindow.PT("Week") + $"  {_weekStart.ToString("d MMM", _uiCulture)} – {weekEnd.ToString("d MMM yyyy", _uiCulture)}",
                 FontSize = Ui.FontXL, FontWeight = FontWeights.Bold,
                 Foreground = Res("TextPrimaryBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -84,7 +84,7 @@ namespace SMDWin.Views
             };
             Grid.SetColumn(weekLbl, 1); navGrid.Children.Add(weekLbl);
 
-            var btnPrev = MakeNavArrow("‹ Previous week");
+            var btnPrev = MakeNavArrow("‹ " + MainWindow.PT("Previous week"));
             btnPrev.Click += (_, _) =>
             {
                 _weekStart = _weekStart.AddDays(-7);
@@ -93,7 +93,7 @@ namespace SMDWin.Views
             };
             Grid.SetColumn(btnPrev, 0); navGrid.Children.Add(btnPrev);
 
-            var btnNext = MakeNavArrow("Next week ›");
+            var btnNext = MakeNavArrow(MainWindow.PT("Next week") + " ›");
             bool canGoNext = _weekStart.AddDays(7) <= today;
             btnNext.IsEnabled = canGoNext;
             btnNext.Click += (_, _) =>
@@ -200,7 +200,7 @@ namespace SMDWin.Views
                     {
                         bool wasSelected2 = _filterDay.HasValue && _filterDay.Value == capturedDate;
                         _filterDay = wasSelected2 ? (DateTime?)null : capturedDate;
-                        _filterLabel.Text = _filterDay.HasValue ? $"Filtered: {_filterDay.Value:ddd dd MMM}" : "";
+                        _filterLabel.Text = _filterDay.HasValue ? MainWindow.PT("Only: {0}", _filterDay.Value.ToString("ddd d MMM", _uiCulture)) : "";
                         _filterLabel.Visibility = _filterDay.HasValue ? Visibility.Visible : Visibility.Collapsed;
                         if (_filterLabel.Tag is Button cb)
                             cb.Visibility = _filterDay.HasValue ? Visibility.Visible : Visibility.Collapsed;
@@ -255,7 +255,7 @@ namespace SMDWin.Views
             // Capete zile (Mon..Sun)
             var dowGrid = new Grid();
             for (int i = 0; i < 7; i++) dowGrid.ColumnDefinitions.Add(new ColumnDefinition());
-            string[] dows = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+            string[] dows = Enumerable.Range(1, 7).Select(i => _uiCulture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(i % 7))).ToArray();
             for (int i = 0; i < 7; i++)
             {
                 var dl = new TextBlock
@@ -343,7 +343,7 @@ namespace SMDWin.Views
                     {
                         bool wasSelected = _filterDay == captured;
                         _filterDay = wasSelected ? (DateTime?)null : captured;
-                        _filterLabel.Text = _filterDay.HasValue ? $"Filtered: {_filterDay.Value:ddd dd MMM}" : "";
+                        _filterLabel.Text = _filterDay.HasValue ? MainWindow.PT("Only: {0}", _filterDay.Value.ToString("ddd d MMM", _uiCulture)) : "";
                         _filterLabel.Visibility = _filterDay.HasValue ? Visibility.Visible : Visibility.Collapsed;
                         if (_filterLabel.Tag is Button cb)
                             cb.Visibility = _filterDay.HasValue ? Visibility.Visible : Visibility.Collapsed;
@@ -369,14 +369,14 @@ namespace SMDWin.Views
 
             // Legenda
             var legend = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
-            legend.Children.Add(new TextBlock { Text = "Less", FontSize = Ui.FontXS, Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+            legend.Children.Add(new TextBlock { Text = MainWindow.PT("Less"), FontSize = Ui.FontXS, Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
             foreach (var u in new[] { 1.0, 5.0, 10.0, 18.0 })
             {
                 legend.Children.Add(new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Background = CalCellColor(u, 0, false), Margin = new Thickness(2, 0, 2, 0) });
             }
             legend.Children.Add(new TextBlock { Text = MainWindow.PT("More uptime"), FontSize = Ui.FontXS, Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 14, 0) });
             legend.Children.Add(new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(WpfColor.FromRgb(239, 68, 68)), Margin = new Thickness(0, 0, 6, 0) });
-            legend.Children.Add(new TextBlock { Text = "Crash", FontSize = Ui.FontXS, Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center });
+            legend.Children.Add(new TextBlock { Text = MainWindow.PT("Crash"), FontSize = Ui.FontXS, Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center });
             _timelinePanel.Children.Add(legend);
         }
 
@@ -535,10 +535,10 @@ namespace SMDWin.Views
             // Is cursor inside a running segment?
             var seg = day.Segments.FirstOrDefault(s => frac >= s.StartFrac && frac <= s.EndFrac);
             string state = seg != default
-                ? (seg.IsBad ? "⚡ Crashed" : seg.IsUnknown ? "❔ Unknown (no data)" : seg.IsSleep ? "💤 Sleep / Standby" : "✅ Running")
-                : "— Offline";
+                ? MainWindow.PT(seg.IsBad ? "Crash / Unexpected" : seg.IsUnknown ? "Unknown (no data)" : seg.IsSleep ? "Sleep / Standby" : "PC running")
+                : MainWindow.PT("Offline");
 
-            _hoverTip.Content = $"{day.Date:ddd dd MMM}  {time:HH:mm}\n{state}";
+            _hoverTip.Content = $"{day.Date.ToString("ddd d MMM", _uiCulture)}  {time:HH:mm}\n{state}";
             _hoverTip.IsOpen  = true;
         }
 
@@ -560,19 +560,19 @@ namespace SMDWin.Views
             double avgUptime    = _daysSum.Where(d => d.UptimeHours > 0)
                                           .DefaultIfEmpty().Average(d => d?.UptimeHours ?? 0);
 
-            string secNote = hasSecLog ? "" : "  ·  logon/logoff: Admin required";
+            string secNote = hasSecLog ? "" : "  ·  " + MainWindow.PT("sign-ins: only as administrator");
 
             _txtStats.Text =
-                $"Uptime avg: {(int)avgUptime}h {(int)((avgUptime % 1) * 60):D2}m   │   " +
-                $"Active: {(int)totalOnline}h   Sleep: {(int)totalSleep}h   Offline: {(int)totalOffline}h   │   " +
-                $"Boots: {totalBoots}   │   " +
-                $"Avg boot hour: {avgBoot}" + secNote;
-            _txtStats.ToolTip = $"\"Avg boot hour\" = ora medie la care porneste sistemul (nu durata boot-ului). Calculat din {bootTimes.Count} boot-uri in ultimele {_days} zile.";
+                MainWindow.PT("On per day: {0} h {1} min", (int)avgUptime, ((int)((avgUptime % 1) * 60)).ToString("D2")) + "  ·  " +
+                MainWindow.PT("on {0} h, asleep {1} h, off {2} h", (int)totalOnline, (int)totalSleep, (int)totalOffline) + "  ·  " +
+                MainWindow.PT("Starts: {0}", totalBoots) + "  ·  " +
+                MainWindow.PT("Usual start time: {0}", avgBoot) + secNote;
+            _txtStats.ToolTip = MainWindow.PT("The usual start time is the average hour at which the PC is turned on, from {0} starts in the last {1} days.", bootTimes.Count, _days);
 
             // Crash badge
             if (recentCrash > 0)
             {
-                _txtCrash.Text         = $"⚡ {recentCrash} crash{(recentCrash > 1 ? "es" : "")} (7d)";
+                _txtCrash.Text         = recentCrash == 1 ? MainWindow.PT("One crash in 7 days") : MainWindow.PT("{0} crashes in 7 days", recentCrash);
                 _crashBadge.Visibility = Visibility.Visible;
             }
             else

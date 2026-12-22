@@ -69,7 +69,7 @@ namespace SMDWin.Views.Net
             var root = new Grid();
             var header = NetWindowHelper.ToolHeader(
                 "Network Apps",
-                "TCP and UDP traffic per program · double-click for the addresses and a chart",
+                MainWindow.PT("TCP and UDP traffic per program · double-click for the addresses and a chart"),
                 out var actions);
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -101,16 +101,16 @@ namespace SMDWin.Views.Net
             _txtStatus = new TextBlock { FontSize = Ui.FontS, Foreground = NetWindowHelper.Res("TextSecondaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,12,0) };
             actions.Children.Add(_txtStatus);
-            _btnRefresh = NetWindowHelper.SecondaryButton("↻ Refresh", "Reload network connections per application");
+            _btnRefresh = NetWindowHelper.SecondaryButton("↻ Refresh", MainWindow.PT("Reload network connections per application"));
             _btnRefresh.Click += async (_, _) => await RefreshAsync();
             actions.Children.Add(_btnRefresh);
 
-            var btnExport = NetWindowHelper.SecondaryButton("Export", "Saves the list of programs and their traffic as a CSV file");
+            var btnExport = NetWindowHelper.SecondaryButton("Export", MainWindow.PT("Saves the list of programs and their traffic as a CSV file"));
             btnExport.Margin = new Thickness(8, 0, 0, 0);
             btnExport.Click += (_, _) => ExportCsv();
             actions.Children.Add(btnExport);
 
-            _btnAlerts = NetWindowHelper.SecondaryButton("Alerts", "Network alerts in the notification centre (all off by default)");
+            _btnAlerts = NetWindowHelper.SecondaryButton("Alerts", MainWindow.PT("Network alerts in the notification centre (all off by default)"));
             _btnAlerts.Margin = new Thickness(8, 0, 0, 0);
             _btnAlerts.Click += (_, _) => ShowAlertsMenu();
             actions.Children.Add(_btnAlerts);
@@ -224,7 +224,7 @@ namespace SMDWin.Views.Net
             actionCol.CellTemplate = actionTpl;
             _grid.Columns.Add(actionCol);
 
-            var _placeholderApps = NetWindowHelper.MakePlaceholder("No active network connections found", "⊘");
+            var _placeholderApps = NetWindowHelper.MakePlaceholder(MainWindow.PT("No active network connections found"), "⊘");
             var gridStack = new Grid();
             gridStack.Children.Add(_grid);
             gridStack.Children.Add(_placeholderApps);
@@ -248,7 +248,7 @@ namespace SMDWin.Views.Net
         private class BlockLabelConverter : System.Windows.Data.IValueConverter
         {
             public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-                => (value is bool b && b) ? MainWindow.PT("Unblock") : MainWindow.PT("Block");
+                => (value is bool b && b) ? MainWindow.PT("Unblock") : MainWindow.PT("Block program");
             public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
                 => throw new NotSupportedException();
         }
@@ -308,8 +308,8 @@ namespace SMDWin.Views.Net
             if (mon.Running && mon.RawEvents == 0 && DateTime.UtcNow - mon.StartedUtc > TimeSpan.FromSeconds(30))
                 _txtStatus.Text += " · " + MainWindow.PT("Windows sends no network events here — traffic per program comes from the TCP counters only");
             _txtStatus.ToolTip = mon.Running
-                ? $"Traffic counted from Windows' network events (TCP + UDP, IPv4 + IPv6) since {mon.StartedUtc.ToLocalTime():HH:mm:ss}"
-                : "Traffic from the TCP connection counters only (UDP and IPv6 not counted)" +
+                ? MainWindow.PTF($"Traffic counted from Windows' network events (TCP + UDP, IPv4 + IPv6) since {mon.StartedUtc.ToLocalTime():HH:mm:ss}")
+                : MainWindow.PT("Traffic from the TCP connection counters only (UDP and IPv6 not counted)") +
                   (mon.LastError.Length > 0 ? $" — the network event session did not start: {mon.LastError}" : "");
         }
 
@@ -390,15 +390,15 @@ namespace SMDWin.Views.Net
             var menu = new ContextMenu { PlacementTarget = _btnAlerts, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             void Changed() { SettingsService.Save(); NetAlerts.Apply(); UpdateAlertsButton(); }
 
-            var newApp = new MenuItem { Header = "A program uses the internet for the first time", IsCheckable = true, IsChecked = s.NetAlertNewApp,
+            var newApp = new MenuItem { Header = MainWindow.PT("A program uses the internet for the first time"), IsCheckable = true, IsChecked = s.NetAlertNewApp,
                 ToolTip = MainWindow.PT("Compared with the programs already seen on this PC. The first 2 minutes after switching it on only learn what already runs.") };
             newApp.Click += (_, _) => { s.NetAlertNewApp = newApp.IsChecked; Changed(); };
             menu.Items.Add(newApp);
 
-            var traffic = new MenuItem { Header = s.NetAlertMbPerMin > 0 ? $"A program moves more than {s.NetAlertMbPerMin} MB in a minute" : "A program moves a lot of data in a minute" };
+            var traffic = new MenuItem { Header = s.NetAlertMbPerMin > 0 ? MainWindow.PTF($"A program moves more than {s.NetAlertMbPerMin} MB in a minute") : MainWindow.PT("A program moves a lot of data in a minute") };
             foreach (int mb in new[] { 0, 50, 100, 250, 500, 1000 })
             {
-                var opt = new MenuItem { Header = mb == 0 ? "Off" : $"More than {mb} MB / minute", IsCheckable = true, IsChecked = s.NetAlertMbPerMin == mb };
+                var opt = new MenuItem { Header = mb == 0 ? "Off" : MainWindow.PTF($"More than {mb} MB / minute"), IsCheckable = true, IsChecked = s.NetAlertMbPerMin == mb };
                 opt.Click += (_, _) => { s.NetAlertMbPerMin = mb; Changed(); };
                 traffic.Items.Add(opt);
             }
@@ -415,8 +415,8 @@ namespace SMDWin.Views.Net
             menu.Items.Add(reset);
             menu.Items.Add(new MenuItem
             {
-                Header = NetAlerts.AnyOn ? "While an alert is on, the traffic monitor keeps running in the background"
-                                         : "The alerts appear in the notification centre (the bell)",
+                Header = NetAlerts.AnyOn ? MainWindow.PT("While an alert is on, the traffic monitor keeps running in the background")
+                                         : MainWindow.PT("The alerts appear in the notification centre (the bell)"),
                 IsEnabled = false,
             });
             menu.IsOpen = true;

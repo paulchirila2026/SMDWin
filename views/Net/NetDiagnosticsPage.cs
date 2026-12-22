@@ -38,8 +38,8 @@ namespace SMDWin.Views.Net
         private UIElement BuildUI()
         {
             var root = NetWindowHelper.BuildWindowRoot(
-                "Network Diagnostics",
-                "Find out where a connection problem is — router, ISP, DNS, or the site itself",
+                MainWindow.PT("Network Diagnostics"),
+                MainWindow.PT("Find out where a connection problem is — router, ISP, DNS, or the site itself"),
                 out var header);
 
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header
@@ -82,10 +82,10 @@ namespace SMDWin.Views.Net
                 Background = NetWindowHelper.Res("CardEdgeBrush") });
 
             string gateway = DetectGateway() ?? "192.168.1.1";
-            AddRow(tableStack, "Loopback", "127.0.0.1", "Tests this PC's own network adapter — catches a disabled adapter or a broken driver.");
-            AddRow(tableStack, "Router", gateway, "Your router — if this fails, the problem is your local network (cable/Wi-Fi), not the internet.");
-            AddRow(tableStack, "DNS", "google.com", "Resolves a domain name — if the router works but this fails, it's likely DNS or your ISP.");
-            AddRow(tableStack, "Web", "https://google.com", "Actually connects to a website — the final, most complete check.");
+            AddRow(tableStack, "Loopback", "127.0.0.1", MainWindow.PT("Tests this PC's own network adapter — catches a disabled adapter or a broken driver."));
+            AddRow(tableStack, "Router", gateway, MainWindow.PT("Your router — if this fails, the problem is your local network (cable/Wi-Fi), not the internet."));
+            AddRow(tableStack, "DNS", "google.com", MainWindow.PT("Resolves a domain name — if the router works but this fails, it's likely DNS or your ISP."));
+            AddRow(tableStack, "Web", "https://google.com", MainWindow.PT("Actually connects to a website — the final, most complete check."));
 
             {
                 var withHead = new Grid();
@@ -203,19 +203,19 @@ namespace SMDWin.Views.Net
                         var (webOk, webDetail) = await CheckWebAsync(_rows[3].Target);
                         SetRowStatus(_rows[3], webOk, webDetail);
                     }
-                    else SetRowStatus(_rows[3], null, "Skipped — DNS failed first.");
+                    else SetRowStatus(_rows[3], null, MainWindow.PT("Skipped — DNS failed first."));
                 }
                 else
                 {
-                    SetRowStatus(_rows[2], null, "Skipped — router unreachable.");
-                    SetRowStatus(_rows[3], null, "Skipped — router unreachable.");
+                    SetRowStatus(_rows[2], null, MainWindow.PT("Skipped — router unreachable."));
+                    SetRowStatus(_rows[3], null, MainWindow.PT("Skipped — router unreachable."));
                 }
             }
             else
             {
-                SetRowStatus(_rows[1], null, "Skipped — no active network adapter.");
-                SetRowStatus(_rows[2], null, "Skipped — no active network adapter.");
-                SetRowStatus(_rows[3], null, "Skipped — no active network adapter.");
+                SetRowStatus(_rows[1], null, MainWindow.PT("Skipped — no active network adapter."));
+                SetRowStatus(_rows[2], null, MainWindow.PT("Skipped — no active network adapter."));
+                SetRowStatus(_rows[3], null, MainWindow.PT("Skipped — no active network adapter."));
             }
 
             _btnRecheck.IsEnabled = true;
@@ -230,9 +230,9 @@ namespace SMDWin.Views.Net
                     && ni.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback
                     && ni.GetIPProperties().UnicastAddresses.Any(a =>
                         a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork));
-                return any ? (true, "Network adapter is up.") : (false, "No active adapter with an IP address found — check if it's disabled or the driver is missing.");
+                return any ? (true, MainWindow.PT("Network adapter is up.")) : (false, MainWindow.PT("No active adapter with an IP address found — check if it's disabled or the driver is missing."));
             }
-            catch (Exception ex) { return (false, $"Could not check adapters: {ex.Message}"); }
+            catch (Exception ex) { return (false, MainWindow.PTF($"Could not check adapters: {ex.Message}")); }
         }
 
         private static async Task<(bool ok, string detail)> CheckRouterAsync(string gateway)
@@ -254,7 +254,7 @@ namespace SMDWin.Views.Net
             {
                 var entry = await System.Net.Dns.GetHostEntryAsync(host);
                 var ip = entry.AddressList.FirstOrDefault();
-                return ip != null ? (true, $"→ {ip}") : (false, "No address returned.");
+                return ip != null ? (true, $"→ {ip}") : (false, MainWindow.PT("No address returned."));
             }
             catch (Exception ex) { return (false, $"Failed: {ex.Message}"); }
         }
@@ -311,15 +311,15 @@ namespace SMDWin.Views.Net
 
             if (received == 0)
             {
-                SetRowStatus(row, false, "No reply — 100% loss");
+                SetRowStatus(row, false, MainWindow.PT("No reply — 100% loss"));
             }
             else
             {
                 double avg = total / (double)received;
                 double lossPct = 100.0 * (sent - received) / sent;
                 SetRowStatus(row, true, lossPct > 0
-                    ? $"min {min} · avg {avg:F0} · max {max} ms · {lossPct:F0}% loss"
-                    : $"min {min} · avg {avg:F0} · max {max} ms");
+                    ? MainWindow.PTF($"min {min} · avg {avg:F0} · max {max} ms · {lossPct:F0}% loss")
+                    : MainWindow.PTF($"min {min} · avg {avg:F0} · max {max} ms"));
             }
             row.PingBtn.IsEnabled = true;
         }

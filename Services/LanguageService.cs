@@ -139,6 +139,33 @@ namespace SMDWin.Services
         }
 
 
+        /// <summary>The words that the English pack uses and the current pack never does (for the self-test: a text made of them is
+        /// still in English).</summary>
+        public static HashSet<string> WordsMissingFromCurrent()
+        {
+            var english = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                string en = Path.Combine(LangFolder, "en.json");
+                if (_currentCode == "en" || !File.Exists(en)) return english;
+                static void Words(string text, HashSet<string> into)
+                {
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"\p{L}{3,}")) into.Add(m.Value);
+                }
+                var root = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(File.ReadAllText(en));
+                if (root == null) return english;
+                foreach (var sec in root.Values)
+                    if (sec.ValueKind == JsonValueKind.Object)
+                        foreach (var p in sec.EnumerateObject())
+                            if (p.Value.ValueKind == JsonValueKind.String) Words(p.Value.GetString() ?? "", english);
+                var here = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var sec in _data.Values) foreach (string v in sec.Values) Words(v, here);
+                english.ExceptWith(here);
+            }
+            catch (Exception ex) { AppLogger.Debug($"WordsMissingFromCurrent: {ex.Message}"); }
+            return english;
+        }
+
         // ── Get a string ───────────────────────────────────────────────────────
         public static string Get(string section, string key, string? fallback = null)
         {

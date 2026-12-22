@@ -98,7 +98,7 @@ namespace SMDWin.Views
         {
             try
             {
-                if (TxtStartupCount != null) TxtStartupCount.Text += " · loading scheduled tasks…";
+                if (TxtStartupCount != null) TxtStartupCount.Text += " · " + PT("loading scheduled tasks…");
                 var tasks = await _startupSvc.GetScheduledTaskEntriesAsync();
                 await Task.Run(() => { foreach (var en in tasks) { try { en.AnalyzeTarget(); } catch (Exception ex) { AppLogger.Debug($"AnalyzeTarget {en.Name}: {ex.Message}"); } } });
                 // the list was reloaded in the meantime: the old result is discarded
@@ -188,9 +188,9 @@ namespace SMDWin.Views
                     CornerRadius = new CornerRadius(3, 3, 0, 0), Margin = new Thickness(3, 0, 3, 0),
                     Opacity = latest ? 1.0 : 0.75,
                     ToolTip = $"{SMDWin.Services.DateFormatHelper.FormatDate(b.BootDate)} {b.BootDate:HH:mm} — {FormatBootMs(b.TotalBootMs)}" +
-                              $"\nWindows part: {FormatBootMs(b.MainPathBootMs)} · after sign-in: {FormatBootMs(b.PostBootDisplay)}" +
+                              "\n" + PT("Windows part: {0} · after sign-in: {1}", FormatBootMs(b.MainPathBootMs), FormatBootMs(b.PostBootDisplay)) +
                               (b.LogonWaitMs > 1000 ? "\n" + PT("Waited at the sign-in screen: {0} (not counted)", FormatBootMs(b.LogonWaitMs)) : "") +
-                              (b.IsDegradation ? "\nWindows marked this start as slower than usual" : ""),
+                              (b.IsDegradation ? "\n" + PT("Windows marked this start as slower than usual") : ""),
                 };
                 bar.SetResourceReference(Border.BackgroundProperty, slow ? "StatusWarningBrush" : "AccentBrush");
                 Grid.SetColumn(bar, i);
@@ -217,7 +217,7 @@ namespace SMDWin.Views
             var avgLbl = new Border { Padding = new Thickness(4, 0, 4, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
                                       VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, Math.Max(0, avgY - 16), 0, 0), IsHitTestVisible = false };
             avgLbl.SetResourceReference(Border.BackgroundProperty, "BgCardBrush");
-            var avgTxt = new TextBlock { Text = $"avg {FormatBootMs((int)avgMs)}", FontSize = Ui.FontXS };
+            var avgTxt = new TextBlock { Text = PT("avg {0}", FormatBootMs((int)avgMs)), FontSize = Ui.FontXS };
             avgTxt.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             avgLbl.Child = avgTxt;
             host.Children.Add(avgLbl);
@@ -255,7 +255,7 @@ namespace SMDWin.Views
             int high = all.Count(e => e.IsEnabled && e.ImpactRating == "High");
             int broken = all.Count(e => e.IsBroken);
             TxtStartupCount.Text = PT("{0} entries · {1} on", all.Count, on) + (q.Length > 0 ? " · " + PT("{0} match", view.Count) : "");
-            TxtStartupFootOn.Text = $"{on} on · {off} off";
+            TxtStartupFootOn.Text = PT("{0} on · {1} off", on, off);
             TxtStartupFootHigh.Text = high.ToString();
             TxtStartupFootHigh.SetResourceReference(TextBlock.ForegroundProperty, high > 0 ? "StatusWarningBrush" : "TextPrimaryBrush");
             TxtStartupFootBroken.Text = broken.ToString();
@@ -291,24 +291,24 @@ namespace SMDWin.Views
             StDetPillBg.SetResourceReference(StatusMark.FillProperty, brush);
 
             TxtStDetAbout.Text = en.IsBroken
-                ? "The program this entry starts no longer exists — it was probably uninstalled or moved. The entry does nothing and can be removed."
+                ? PT("The program this entry starts no longer exists — it was probably uninstalled or moved. The entry does nothing and can be removed.")
                 : en.ImpactRating == "High"
-                    ? "A large program that loads in the background at every start. It still opens normally when you click it — turning it off here only stops the automatic start."
+                    ? PT("A large program that loads in the background at every start. It still opens normally when you click it — turning it off here only stops the automatic start.")
                     : en.IsSystemEntry
-                        ? "Part of Windows or of a driver. Usually best left on."
-                        : "Starts automatically when you sign in. Turning it off here does not uninstall it.";
+                        ? PT("Part of Windows or of a driver. Usually best left on.")
+                        : PT("Starts automatically when you sign in. Turning it off here does not uninstall it.");
 
             TxtStDetCommand.Text = en.Command;
             TxtStDetPublisher.Text = string.IsNullOrWhiteSpace(en.Publisher) ? "—" : en.Publisher;
             TxtStDetPublisher.ToolTip = en.Publisher;
             if (en.IsBroken)
             {
-                TxtStDetFile.Text = "missing";
+                TxtStDetFile.Text = PT("missing");
                 TxtStDetFile.SetResourceReference(TextBlock.ForegroundProperty, "StatusErrorBrush");
             }
             else if (en.TargetSizeBytes > 0)
             {
-                TxtStDetFile.Text = "found · " + FormatBytesShort(en.TargetSizeBytes);
+                TxtStDetFile.Text = PT("found") + " · " + FormatBytesShort(en.TargetSizeBytes);
                 TxtStDetFile.SetResourceReference(TextBlock.ForegroundProperty, "StatusSuccessBrush");
             }
             else
@@ -319,14 +319,14 @@ namespace SMDWin.Views
             TxtStDetFile.ToolTip = en.TargetPath;
             TxtStDetWhere.Text = en.WhereLabel;
             TxtStDetWhere.ToolTip = string.IsNullOrWhiteSpace(en.RegistryKey) ? en.Location : en.RegistryKey;
-            TxtStDetStatus.Text = en.IsEnabled ? "On at start" : "Off";
+            TxtStDetStatus.Text = en.IsEnabled ? PT("On at start") : PT("Off");
             TxtStDetStatus.SetResourceReference(TextBlock.ForegroundProperty, en.IsEnabled ? "StatusSuccessBrush" : "TextSecondaryBrush");
 
             BtnDisableStartup.Visibility = en.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
             BtnEnableStartup.Visibility  = en.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
             BtnStartupOpenFolder.IsEnabled = en.TargetPath.Length > 0 && File.Exists(en.TargetPath);
-            TxtStDetBackup.Text = "kept in a backup folder";
-            TxtStDetApply.Text  = "at the next sign-in";
+            TxtStDetBackup.Text = PT("kept in a backup folder");
+            TxtStDetApply.Text  = PT("at the next sign-in");
         }
 
         private static string FormatBytesShort(long b) =>

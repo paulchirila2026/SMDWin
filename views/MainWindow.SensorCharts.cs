@@ -273,7 +273,7 @@ namespace SMDWin.Views
                 case "CpuTemp": case "GpuTemp": case "DiskTemp":
                     double warn = tag == "CpuTemp" ? s.TempWarnCpu : tag == "GpuTemp" ? s.TempWarnGpu : double.NaN;
                     chart.Min = 20; chart.Max = tag == "DiskTemp" ? 80 : 105; chart.WarnLine = warn;
-                    chart.WarnText = double.IsFinite(warn) && warn > 0 ? $"{TempUnit.Fmt(warn, 0, true)} limit" : null;
+                    chart.WarnText = double.IsFinite(warn) && warn > 0 ? PT("{0} limit", TempUnit.Fmt(warn, 0, true)) : null;
                     break;
                 case "CpuLoad": case "GpuLoad": case "RamLoad":
                     chart.Max = 100; break;
@@ -365,8 +365,8 @@ namespace SMDWin.Views
                 {
                     int activeSlot = Array.IndexOf(_slotTags, tag);
                     tRow.ToolTip = activeSlot >= 0
-                        ? $"Active in slot {activeSlot + 1} — click to remove"
-                        : "Active — click to remove";
+                        ? PTF($"Active in slot {activeSlot + 1} — click to remove")
+                        : PT("Active — click to remove");
                 }
                 else
                 {

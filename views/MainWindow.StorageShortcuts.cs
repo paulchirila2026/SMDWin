@@ -44,7 +44,7 @@ namespace SMDWin.Views
         {
             // the same dialog and the same safe rules as Tools → Auto-Clean (one copy of the clean-up code, not two)
             try { AutoClean_Click(sender, e); }
-            catch (Exception ex) { SetShortcutResult($"Could not open Auto Clean: {ex.Message}"); }
+            catch (Exception ex) { SetShortcutResult(PTF($"Could not open Auto Clean: {ex.Message}")); }
         }
 
 
@@ -85,7 +85,7 @@ namespace SMDWin.Views
                     string cleanMsg = cleanLines.FirstOrDefault(l =>
                         l.StartsWith("Total space", StringComparison.OrdinalIgnoreCase) ||
                         l.StartsWith("Allocations", StringComparison.OrdinalIgnoreCase))
-                        ?? (ok ? "TRIM completed" : cleanLines.FirstOrDefault() ?? "Failed");
+                        ?? (ok ? PT("TRIM completed") : cleanLines.FirstOrDefault() ?? "Failed");
 
                     if (cleanMsg.Length > 70) cleanMsg = cleanMsg[..70] + "…";
                     lines.Add($"{(ok ? "✓" : "✗")}  {letter}\\  —  {cleanMsg}");
@@ -100,7 +100,7 @@ namespace SMDWin.Views
                 if (TxtTrimResult != null)
                     TxtTrimResult.Text = lines.Count > 0
                         ? sb.ToString().TrimEnd()
-                        : "No NTFS fixed drives found.";
+                        : PT("No NTFS fixed drives found.");
 
                 // Refresh the TRIM status list — it may have changed after retrim
                 try
@@ -117,7 +117,7 @@ namespace SMDWin.Views
             }
             catch (Exception ex)
             {
-                if (TxtTrimResult != null) TxtTrimResult.Text = $"TRIM error: {ex.Message}";
+                if (TxtTrimResult != null) TxtTrimResult.Text = PTF($"TRIM error: {ex.Message}");
             }
         }
 

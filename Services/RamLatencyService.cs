@@ -34,7 +34,7 @@ namespace SMDWin.Services
             {
                 int elementCount = (BufferSizeMB * 1024 * 1024) / sizeof(int);
 
-                progress?.Invoke("Building access pattern…");
+                progress?.Invoke(LiteralTexts.Translate("Building access pattern…"));
                 // Build a random permutation of indices — ensures pointer chasing
                 // visits every cache line exactly once in pseudo-random order
                 var arr  = new int[elementCount];
@@ -62,7 +62,7 @@ namespace SMDWin.Services
                 for (int p = 0; p < Passes; p++)
                 {
                     if (ct.IsCancellationRequested) return -1;
-                    progress?.Invoke($"Measuring latency — pass {p + 1}/{Passes}…");
+                    progress?.Invoke(LiteralTexts.TranslateF($"Measuring latency — pass {p + 1}/{Passes}…"));
 
                     var sw    = System.Diagnostics.Stopwatch.StartNew();
                     int idx   = 0;

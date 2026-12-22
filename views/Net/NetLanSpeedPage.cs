@@ -65,18 +65,18 @@ namespace SMDWin.Views.Net
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            var hdrSpd = NetWindowHelper.ToolHeader("LAN Speed Test", "Gateway latency · LAN TCP throughput", out var spdActions);
+            var hdrSpd = NetWindowHelper.ToolHeader(MainWindow.PT("LAN Speed Test"), MainWindow.PT("Gateway latency · LAN TCP throughput"), out var spdActions);
             spdActions.Children.Add(NetWindowHelper.HeaderLabel("Target IP:"));
-            _txtTarget = NetWindowHelper.HeaderBox("", 130, "Local IP of another PC running SMDWin (e.g. 192.168.1.5). Leave empty for Self-test.");
+            _txtTarget = NetWindowHelper.HeaderBox("", 130, MainWindow.PT("Local IP of another PC running SMDWin (e.g. 192.168.1.5). Leave empty for Self-test."));
             spdActions.Children.Add(_txtTarget);
             spdActions.Children.Add(NetWindowHelper.HeaderLabel("Seconds:"));
-            _txtDuration = NetWindowHelper.HeaderBox("5", 44, "Duration of each TCP test in seconds.");
+            _txtDuration = NetWindowHelper.HeaderBox("5", 44, MainWindow.PT("Duration of each TCP test in seconds."));
             spdActions.Children.Add(_txtDuration);
-            _btnSelf = NetWindowHelper.SecondaryButton("🖥 Self-test", "Test local disk speed as baseline");
+            _btnSelf = NetWindowHelper.SecondaryButton("🖥 Self-test", MainWindow.PT("Test local disk speed as baseline"));
             _btnSelf.Click += LanSpeedSelf_Click;
             spdActions.Children.Add(_btnSelf);
-            _btnRun  = NetWindowHelper.PrimaryButton("▶ Run Test", "Start LAN speed test to the selected server");
-            _btnStop = NetWindowHelper.DangerButton("■ Stop", "Stop the speed test");
+            _btnRun  = NetWindowHelper.PrimaryButton("▶ Run Test", MainWindow.PT("Start LAN speed test to the selected server"));
+            _btnStop = NetWindowHelper.DangerButton("■ Stop", MainWindow.PT("Stop the speed test"));
             _btnStop.IsEnabled = false;
             _btnRun.Click  += LanSpeedRun_Click;
             _btnStop.Click += LanSpeedStop_Click;

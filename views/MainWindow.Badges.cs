@@ -93,7 +93,7 @@ namespace SMDWin.Views
                 var events = await _eventService.GetEventsAsync(sinceBoot, DateTime.Now.AddMinutes(1), "All");
                 int realErrorCount = events.Count(ev => ev.Level == "Error" || ev.Level == "Critical");
                 if (realErrorCount > 0)
-                    UpdateSidebarBadge("Events", realErrorCount, $"{realErrorCount} error(s) since this PC started");
+                    UpdateSidebarBadge("Events", realErrorCount, PT("{0} errors since this PC started", realErrorCount));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "CheckEventsBadgeOnStartupAsync"); }
         }

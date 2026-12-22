@@ -319,12 +319,12 @@ namespace SMDWin.Views
                             skipRow = true; eolColor = "#94A3B8"; eolIcon = ""; eolText = "";
                         }
                         else if (yearsLeft < 0)      { eolColor = "#94A3B8"; eolIcon = "ℹ"; eolText = basis; }
-                        else if (yearsLeft <= 1) { eolColor = "#EF4444"; eolIcon = "⚠"; eolText = yearsLeft < 0.1 ? "Wear detected — a backup is recommended." : $"~{yearsLeft:F1} years remaining  ·  {basis}"; }
-                        else if (yearsLeft <= 3) { eolColor = "#F59E0B"; eolIcon = "⚠"; eolText = $"~{yearsLeft:F1} years remaining  ·  {basis}"; }
-                        else if (yearsLeft <= 10) { eolColor = "#22C55E"; eolIcon = "✓"; eolText = $"~{yearsLeft:F1} years remaining  ·  {basis}"; }
+                        else if (yearsLeft <= 1) { eolColor = "#EF4444"; eolIcon = "⚠"; eolText = yearsLeft < 0.1 ? PT("Wear detected — a backup is recommended.") : PTF($"~{yearsLeft:F1} years remaining  ·  {basis}"); }
+                        else if (yearsLeft <= 3) { eolColor = "#F59E0B"; eolIcon = "⚠"; eolText = PTF($"~{yearsLeft:F1} years remaining  ·  {basis}"); }
+                        else if (yearsLeft <= 10) { eolColor = "#22C55E"; eolIcon = "✓"; eolText = PTF($"~{yearsLeft:F1} years remaining  ·  {basis}"); }
                         else
                         {
-                            eolColor = "#22C55E"; eolIcon = "✓"; eolText = $">10 years remaining  ·  {basis}";
+                            eolColor = "#22C55E"; eolIcon = "✓"; eolText = PTF($">10 years remaining  ·  {basis}");
                         }
 
                         // The remaining-life estimate is very approximate: it sits in the tooltip of the Health percentage.
@@ -352,7 +352,7 @@ namespace SMDWin.Views
                             BorderBrush     = new SolidColorBrush(System.Windows.Media.Color.FromArgb(60, eolWpf.R, eolWpf.G, eolWpf.B)),
                             Background      = new SolidColorBrush(System.Windows.Media.Color.FromArgb(15, eolWpf.R, eolWpf.G, eolWpf.B)),
                             ToolTip = L(
-                                "Rough estimate only, based on current SMART wear data and usage pattern — not a guarantee. Actual lifespan can vary significantly.",
+                                PT("Rough estimate only, based on current SMART wear data and usage pattern — not a guarantee. Actual lifespan can vary significantly."),
                                 "Doar o estimare aproximativă, bazată pe datele SMART actuale de uzură și pe ritmul de utilizare — nu e o garanție. Durata reală poate varia semnificativ.",
                                 "Nur eine grobe Schätzung, basierend auf aktuellen SMART-Verschleißdaten und Nutzungsmuster — keine Garantie. Die tatsächliche Lebensdauer kann erheblich abweichen.",
                                 "Estimation approximative uniquement, basée sur les données SMART actuelles d'usure et le rythme d'utilisation — ce n'est pas une garantie. La durée de vie réelle peut varier considérablement.")

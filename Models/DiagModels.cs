@@ -723,6 +723,9 @@ namespace SMDWin.Models
         public string DisplayName { get; set; } = "";
         public string Status { get; set; } = "";
         public string StartType { get; set; } = "";
+        /// <summary>State and start type in the chosen language (Status / StartType stay in English: the code compares them).</summary>
+        public string StatusText => LiteralTexts.Translate(Status == "Running" ? "Started" : Status);
+        public string StartTypeText => LiteralTexts.Translate(StartType);
         public bool IsKnown { get; set; }
         public bool IsCritical { get; set; }
         public string Description { get; set; } = "";
@@ -862,9 +865,9 @@ namespace SMDWin.Models
         // the detail stays in the tooltip.
         public string ParentDisplay => ParentPid <= 0 || string.IsNullOrEmpty(ParentName) ? "—"
             : $"{ParentName} ({ParentPid})";
-        public string ParentTooltip => ParentPid <= 0 ? "No parent process"
-            : string.IsNullOrEmpty(ParentName) ? $"Started by PID {ParentPid}, which has already closed"
-            : $"Started by {ParentName} (PID {ParentPid})";
+        public string ParentTooltip => ParentPid <= 0 ? LiteralTexts.Translate("No parent process")
+            : string.IsNullOrEmpty(ParentName) ? LiteralTexts.TranslateF($"Started by PID {ParentPid}, which has already closed")
+            : LiteralTexts.TranslateF($"Started by {ParentName} (PID {ParentPid})");
 
         public string ExtraInfo      { get; set; } = "";
 
@@ -1226,7 +1229,7 @@ namespace SMDWin.Models
         public string ImpactText => SMDWin.Views.MainWindow.PT(IsBroken ? "None" : ImpactRating switch { "High" => "High", "Medium" => "Medium", "Low" => "Low", _ => "Unknown" });
         public string PublisherLine => string.IsNullOrWhiteSpace(Publisher) ? SMDWin.Views.MainWindow.PT("Unknown publisher") : Publisher;
 
-        public string BrokenTooltip => IsBroken ? $"File not found: {TargetPath}\nThe program was probably uninstalled or moved — this entry can be removed." : "";
+        public string BrokenTooltip => IsBroken ? LiteralTexts.Translate("File not found") + $": {TargetPath}\n" + LiteralTexts.Translate("The program was probably uninstalled or moved — this entry can be removed.") : "";
 
         // Startup — impact rating
         /// <summary>High/Medium/Low boot impact based on entry type and source.</summary>

@@ -83,15 +83,15 @@ namespace SMDWin.Services
                         double mb = kb / 1024.0;
                         if (mb > s.NetAlertMbPerMin && Cool($"mb|{a.Pid}", TimeSpan.FromMinutes(10)))
                             NotificationCenter.Add(NotifCategory.Network, NotifSeverity.Warning,
-                                $"{name} moved {mb:F0} MB in the last minute (limit {s.NetAlertMbPerMin} MB).");
+                                LiteralTexts.TranslateF($"{name} moved {mb:F0} MB in the last minute (limit {s.NetAlertMbPerMin} MB)."));
                     }
 
                     if (s.NetAlertBlocklist && _blocklist.Count > 0)
                         foreach (var r in a.Remotes)
                             if (_blocklist.Contains(r.Address) && Cool($"bl|{path}|{r.Address}", TimeSpan.FromHours(1)))
                                 NotificationCenter.Add(NotifCategory.Network, NotifSeverity.Critical,
-                                    $"{name} connected to {r.Address}, an address on the Feodo Tracker list of malware control servers. " +
-                                    "Check this program with an antivirus scan.");
+                                    LiteralTexts.TranslateF($"{name} connected to {r.Address}, an address on the Feodo Tracker list of malware control servers. ") +
+                                    LiteralTexts.Translate("Check this program with an antivirus scan."));
                 }
                 if (_knownDirty && _tickCount % 30 == 0) SaveKnown();
                 if (s.NetAlertBlocklist && DateTime.UtcNow - _blocklistLoadedUtc > TimeSpan.FromHours(24)) _ = RefreshBlocklistAsync(force: false);
@@ -108,7 +108,7 @@ namespace SMDWin.Services
             _knownDirty = true;
             if (DateTime.UtcNow < _learnUntilUtc) return;
             NotificationCenter.Add(NotifCategory.Network, NotifSeverity.Info,
-                $"{name} used the internet for the first time on this PC ({path}).");
+                LiteralTexts.TranslateF($"{name} used the internet for the first time on this PC ({path})."));
         }
 
         private static bool Cool(string key, TimeSpan span)

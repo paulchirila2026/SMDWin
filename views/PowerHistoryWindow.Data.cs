@@ -76,10 +76,10 @@ namespace SMDWin.Views
                         events.Add(new PowerEvent
                         {
                             Time  = t, Kind = kind.Value,
-                            Notes = rec.Id == 41   ? "Kernel-Power 41 (crash/power loss)"
-                                  : rec.Id == 6008 ? "System did not shut down cleanly"
-                                  : rec.Id == 42   ? "System entered sleep/standby"
-                                  : rec.Id == 107  ? "System resumed from sleep" : ""
+                            Notes = rec.Id == 41   ? MainWindow.PT("Kernel-Power 41 (crash or power loss)")
+                                  : rec.Id == 6008 ? MainWindow.PT("Windows was not shut down normally")
+                                  : rec.Id == 42   ? MainWindow.PT("The PC went to sleep")
+                                  : rec.Id == 107  ? MainWindow.PT("The PC woke up from sleep") : ""
                         });
                     }
             }

@@ -367,7 +367,7 @@ namespace SMDWin.Views
                     _dialAnimTimer?.Stop(); _dialAnimTimer = null;
                     _chartSampleTimer?.Stop(); _chartSampleTimer = null;
                     AppLogger.Info($"Benchmark chart: {_seqWriteCnt.Count(filled => filled > 0)} intervals with writes, {_seqReadCnt.Count(filled => filled > 0)} with reads (of {SeqBuckets}), volume {_seqTotalMB:0} MB");
-                    if (TxtBenchPhase    != null) TxtBenchPhase.Text    = "✓ Benchmark complete";
+                    if (TxtBenchPhase    != null) TxtBenchPhase.Text    = PT("✓ Benchmark complete");
                     if (TxtBenchAnimSpeed != null) TxtBenchAnimSpeed.Text = "";
                     if (TxtBenchAnimUnit  != null) TxtBenchAnimUnit.Text  = "";
 

@@ -105,7 +105,7 @@ namespace SMDWin.Views.Net
             _btnGroup.Margin = new Thickness(0, 0, 8, 0);
             _btnGroup.Click += (_, _) => { _grouped = !_grouped; ApplyFilter(); };
             hdrRight.Children.Add(_btnGroup);
-            _btnLoad = NetWindowHelper.SecondaryButton("↻ Refresh", "Reload current Windows Firewall rules");
+            _btnLoad = NetWindowHelper.SecondaryButton("↻ Refresh", MainWindow.PT("Reload current Windows Firewall rules"));
             _btnLoad.Click += LoadFirewallRules_Click;
             hdrRight.Children.Add(_btnLoad);
             NetWindowHelper.AddCloseButton(this, hdrRight);
@@ -186,7 +186,7 @@ namespace SMDWin.Views.Net
             statusTpl.VisualTree = statusFef; statusCol.CellTemplate = statusTpl;
             _grid.Columns.Add(statusCol);
 
-            var _phFw = NetWindowHelper.MakePlaceholder("No firewall rules found", "🛡");
+            var _phFw = NetWindowHelper.MakePlaceholder(MainWindow.PT("No firewall rules found"), "🛡");
             var _fwWrap = new Grid();
             _fwWrap.Children.Add(_grid);
             // S171: the grouped view is a list of program cards of its own (the DataGrid groups showed no rows when

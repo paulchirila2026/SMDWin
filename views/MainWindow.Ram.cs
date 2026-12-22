@@ -96,11 +96,11 @@ namespace SMDWin.Views
                         {
                             TxtRamChannel.Text = channelInfo.Status switch
                             {
-                                SMDWin.Services.DualChannelStatus.QuadChannel => "Quad Channel",
-                                SMDWin.Services.DualChannelStatus.DualChannel => "Dual Channel",
-                                SMDWin.Services.DualChannelStatus.FlexMode    => "Flex Mode",
-                                SMDWin.Services.DualChannelStatus.SingleChannel => "Single Channel",
-                                _                                             => LikelyDualChannel(modules) ? PT("Dual Channel (likely)") : "Not reported",
+                                SMDWin.Services.DualChannelStatus.QuadChannel => PT("Quad Channel"),
+                                SMDWin.Services.DualChannelStatus.DualChannel => PT("Dual Channel"),
+                                SMDWin.Services.DualChannelStatus.FlexMode    => PT("Flex Mode"),
+                                SMDWin.Services.DualChannelStatus.SingleChannel => PT("Single Channel"),
+                                _                                             => LikelyDualChannel(modules) ? PT("Dual Channel (likely)") : PT("Not reported"),
                             };
                             TxtRamChannel.ToolTip = PT(channelInfo.Description);
                             TxtRamChannel.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
@@ -280,8 +280,8 @@ namespace SMDWin.Views
                             // A short explanation under the status: "vulnerable" does not mean faulty.
                             if (FindName("TxtRowhammerExplain") is System.Windows.Controls.TextBlock rhEx)
                                 rhEx.Text = vulnerable
-                                    ? "A theoretical security weakness of older memory types (DDR3/DDR4 without extra protection). It is not a defect and does not affect stability or normal use."
-                                    : "This memory has built-in protection (DDR5 on-die ECC or ECC modules).";
+                                    ? PT("A theoretical security weakness of older memory types (DDR3/DDR4 without extra protection). It is not a defect and does not affect stability or normal use.")
+                                    : PT("This memory has built-in protection (DDR5 on-die ECC or ECC modules).");
                         }
                         catch (Exception ex) { AppLogger.Warning(ex, "LoadRamPageAsync.Rowhammer"); }
                     }

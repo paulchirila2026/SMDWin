@@ -1157,18 +1157,18 @@ namespace SMDWin.Views
                     if (AdminLed != null) AdminLed.Fill = new System.Windows.Media.SolidColorBrush(ledColor);
                     if (AdminLed?.Effect is System.Windows.Media.Effects.DropShadowEffect dse)
                         dse.Color = ledColor;
-                    if (TxtAdminLedTitle != null) TxtAdminLedTitle.Text = isAdmin ? "Administrator Mode" : "User Mode";
+                    if (TxtAdminLedTitle != null) TxtAdminLedTitle.Text = isAdmin ? PT("Administrator Mode") : PT("User Mode");
                     if (RunAdminLedDesc != null)
                         RunAdminLedDesc.Text = isAdmin
-                            ? "Full access — all features available:"
-                            : "Some features require Administrator privileges:";
+                            ? PT("Full access — all features available:")
+                            : PT("Some features require Administrator privileges:");
                     var featureColor = isAdmin
                         ? (System.Windows.Media.Brush)FindResource("StatusOkBrush")
                         : (System.Windows.Media.Brush)FindResource("StatusErrorBrush");
-                    if (RunFeature1 != null) { RunFeature1.Text = isAdmin ? "✓ CPU/GPU sensor temperatures" : "• CPU/GPU sensor temperatures"; RunFeature1.Foreground = featureColor; }
-                    if (RunFeature2 != null) { RunFeature2.Text = isAdmin ? "✓ SMART disk health details"   : "• SMART disk health details";   RunFeature2.Foreground = featureColor; }
-                    if (RunFeature3 != null) { RunFeature3.Text = isAdmin ? "✓ Hardware performance counters": "• Hardware performance counters"; RunFeature3.Foreground = featureColor; }
-                    if (RunAdminLedAction != null) RunAdminLedAction.Text = isAdmin ? "" : "Click to restart as Administrator →";
+                    if (RunFeature1 != null) { RunFeature1.Text = isAdmin ? PT("✓ CPU/GPU sensor temperatures") : PT("• CPU/GPU sensor temperatures"); RunFeature1.Foreground = featureColor; }
+                    if (RunFeature2 != null) { RunFeature2.Text = isAdmin ? PT("✓ SMART disk health details")   : PT("• SMART disk health details");   RunFeature2.Foreground = featureColor; }
+                    if (RunFeature3 != null) { RunFeature3.Text = isAdmin ? PT("✓ Hardware performance counters"): PT("• Hardware performance counters"); RunFeature3.Foreground = featureColor; }
+                    if (RunAdminLedAction != null) RunAdminLedAction.Text = isAdmin ? "" : PT("Click to restart as Administrator →");
                     if (BdrRestartAdmin != null)
                         BdrRestartAdmin.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
                     UpdateSensorBackendLabel();
@@ -1195,14 +1195,14 @@ namespace SMDWin.Views
                         ledLbl.Text = isAdmin ? "ADMIN" : "USER";
                     }
                     if (FindName("TxtAdminStatusTitle") is System.Windows.Controls.TextBlock statusTitle)
-                        statusTitle.Text = isAdmin ? "Administrator Mode" : "User Mode";
+                        statusTitle.Text = isAdmin ? PT("Administrator Mode") : PT("User Mode");
 
                     if (FindName("RunAdminStatusDesc") is System.Windows.Documents.Run descRun)
                         descRun.Text = isAdmin
                             ? _LS("Admin", "AdminDesc")
-                            : "Some features require Administrator privileges.";
+                            : PT("Some features require Administrator privileges.");
                     if (FindName("RunAdminStatusAction") is System.Windows.Documents.Run actionRun)
-                        actionRun.Text = isAdmin ? "" : "Click to restart as Administrator →";
+                        actionRun.Text = isAdmin ? "" : PT("Click to restart as Administrator →");
                 }
 
                 // ── Dashboard admin info banner — hidden, replaced by LED ──
@@ -1599,7 +1599,7 @@ namespace SMDWin.Views
                         $"A PC shutdown is scheduled for {_shutdownTargetTime:HH:mm}.\n\n" +
                         "Yes = keep it scheduled (the PC will still shut down after SMDWin is closed, open apps are closed without saving).\n" +
                         "No = cancel the shutdown.",
-                        "Shutdown timer is active");
+                        PT("Shutdown timer is active"));
                     if (!keep)
                     {
                         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown", "/a") { CreateNoWindow = true, UseShellExecute = false });

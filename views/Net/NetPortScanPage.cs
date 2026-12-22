@@ -40,7 +40,7 @@ namespace SMDWin.Views.Net
         {
             var root = NetWindowHelper.BuildWindowRoot(
                 "Port Scanner",
-                "TCP port scan on any host (max 5 000 ports per scan)",
+                MainWindow.PT("TCP port scan on any host (max 5 000 ports per scan)"),
                 out var header);
 
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -59,8 +59,8 @@ namespace SMDWin.Views.Net
             Lbl("Host:"); _txtHost = Box("127.0.0.1", 130);
             Lbl("Ports:"); _txtPortStart = Box("1", 56);
             Lbl("–"); _txtPortStop  = Box("1024", 56);
-            _btnScan = NetWindowHelper.PrimaryButton("▶ Scan", "Start TCP port scan on the specified host");
-            _btnStop = NetWindowHelper.DangerButton("■ Stop", "Stop the current port scan");
+            _btnScan = NetWindowHelper.PrimaryButton("▶ Scan", MainWindow.PT("Start TCP port scan on the specified host"));
+            _btnStop = NetWindowHelper.DangerButton("■ Stop", MainWindow.PT("Stop the current port scan"));
             _btnScan.Click += ScanRun_Click;
             _btnStop.Click += ScanStop_Click;
             _btnStop.IsEnabled = false;   // the toggle shows Scan until a scan runs
@@ -142,7 +142,7 @@ namespace SMDWin.Views.Net
                 var withHead = new Grid();
                 withHead.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 withHead.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                withHead.Children.Add(NetWindowHelper.CardHead("Open ports", "TCP ports that answered", "M6 11h12v10H6z M9 11V7a3 3 0 0 1 6 0v4"));
+                withHead.Children.Add(NetWindowHelper.CardHead("Open ports", MainWindow.PT("TCP ports that answered"), "M6 11h12v10H6z M9 11V7a3 3 0 0 1 6 0v4"));
                 Grid.SetRow(_gridWrap, 1); withHead.Children.Add(_gridWrap);
                 gridBorder.Child = withHead;
             }
@@ -168,12 +168,12 @@ namespace SMDWin.Views.Net
             pStart = Math.Max(1, Math.Min(65535, pStart));
             pStop  = Math.Max(pStart, Math.Min(65535, pStop));
             var list = _presetPorts; _presetPorts = null;
-            if (list == null && pStop - pStart > 5000) { NetWindowHelper.ShowInfo("Max 5 000 ports per scan.", "SMD Win", this); return; }
+            if (list == null && pStop - pStart > 5000) { NetWindowHelper.ShowInfo(MainWindow.PT("Max 5 000 ports per scan."), "SMD Win", this); return; }
             var listeners = IsThisPc(host) ? ListeningPrograms() : new System.Collections.Generic.Dictionary<int, string>();
 
             _btnScan.IsEnabled = false; _btnStop.IsEnabled = true;
             int total = list?.Length ?? pStop - pStart + 1;
-            _txtStatus.Text = list != null ? MainWindow.PT("Checking {0} common ports of {1}…", total, host) : $"Scanning {host} ports {pStart}–{pStop}…";
+            _txtStatus.Text = list != null ? MainWindow.PT("Checking {0} common ports of {1}…", total, host) : MainWindow.PTF($"Scanning {host} ports {pStart}–{pStop}…");
             var results = new ObservableCollection<PortScanResult>();
             _grid.ItemsSource = results;
             int scanned = 0;
@@ -189,7 +189,7 @@ namespace SMDWin.Views.Net
                 scanned++;
                 _bar.Value = (double)scanned / Math.Max(1, total);
                 if (scanned % 25 == 0 || scanned == total)
-                    _txtStatus.Text = $"Scanned {scanned}/{total} — {results.Count} open";
+                    _txtStatus.Text = MainWindow.PTF($"Scanned {scanned}/{total} — {results.Count} open");
             });
             try
             {

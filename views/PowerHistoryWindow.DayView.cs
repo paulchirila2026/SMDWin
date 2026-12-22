@@ -65,7 +65,7 @@ namespace SMDWin.Views
 
             var btnPrevDay = MakeNavArrow("‹");
             btnPrevDay.IsEnabled = hasPrev;
-            btnPrevDay.ToolTip   = hasPrev ? $"Previous day: {prevDay:ddd dd MMM}" : "No data for previous day";
+            btnPrevDay.ToolTip   = hasPrev ? MainWindow.PT("Previous day: {0}", prevDay.ToString("ddd d MMM", _uiCulture)) : MainWindow.PT("No data for the previous day");
             btnPrevDay.Click += (_, _) =>
             {
                 _filterDay = prevDay;
@@ -106,16 +106,16 @@ namespace SMDWin.Views
             // Computes the active uptime (between Boot and Shutdown/Sleep, that day)
             TimeSpan activeTime = ComputeActiveTime(evts, day);
 
-            if (bootCount  > 0) AddStat("⚡", $"{bootCount} boot{(bootCount>1?"s":"")}", "#22c55e");
-            if (activeTime > TimeSpan.Zero) AddStat("🕐", activeTime.ToString(@"h\hm\m"), "#3b82f6");
-            if (sleepCount > 0) AddStat("💤", $"{sleepCount}×", "#f59e0b");
-            if (crashCount > 0) AddStat("💥", $"{crashCount}", "#ef4444");
+            if (bootCount  > 0) AddStat("▲", bootCount == 1 ? MainWindow.PT("one start") : MainWindow.PT("{0} starts", bootCount), "#22c55e");
+            if (activeTime > TimeSpan.Zero) AddStat("●", activeTime.ToString(@"h\hm\m"), "#3b82f6");
+            if (sleepCount > 0) AddStat("◐", $"{sleepCount}×", "#f59e0b");
+            if (crashCount > 0) AddStat("✕", $"{crashCount}", "#ef4444");
 
             Grid.SetColumn(statsPanel, 2); hdrGrid.Children.Add(statsPanel);
 
             var btnNextDay = MakeNavArrow("›");
             btnNextDay.IsEnabled = hasNext;
-            btnNextDay.ToolTip   = hasNext ? $"Next day: {nextDay:ddd dd MMM}" : "No data for next day";
+            btnNextDay.ToolTip   = hasNext ? MainWindow.PT("Next day: {0}", nextDay.ToString("ddd d MMM", _uiCulture)) : MainWindow.PT("No data for the next day");
             btnNextDay.Click += (_, _) =>
             {
                 _filterDay = nextDay;
@@ -144,7 +144,7 @@ namespace SMDWin.Views
                     Foreground = Res("TextSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center
                 });
             }
-            AddLegend("#22c55e", "Running");
+            AddLegend("#22c55e", "PC running");
             AddLegend("#f59e0b", "Sleep / Standby");
             AddLegend("#ef4444", "Crash / Unexpected");
             AddLegend("#7d838f", "Unknown (no data)");
@@ -323,7 +323,7 @@ namespace SMDWin.Views
                 // Re-sort: the most recent at the top
                 var sorted = existing.OrderByDescending(e => e.Time).ToList();
                 _grid.ItemsSource = new ObservableCollection<PowerEvent>(sorted);
-                _txtStatus.Text = $"Showing {sorted.Count} events + warnings for {day:ddd dd MMM yyyy}.";
+                _txtStatus.Text = MainWindow.PT("{0} events and warnings on {1}.", sorted.Count, day.ToString("ddd d MMM yyyy", _uiCulture));
             }
             }
             catch (OperationCanceledException) { /* timeout 8s */ }

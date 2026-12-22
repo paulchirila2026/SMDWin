@@ -170,7 +170,7 @@ namespace SMDWin.Views
                 && (DateTime.Now - dt).TotalDays >= 5 * 365)
                 return ("#22C55E", "#22C55E", ro
                     ? $"Driver OK · din {dt.Year}. E normal ca hardware-ul mai vechi să nu mai primească drivere noi."
-                    : $"Driver OK · from {dt.Year}. Older hardware often has no newer driver, and that's fine.");
+                    : PTF($"Driver OK · from {dt.Year}. Older hardware often has no newer driver, and that's fine."));
             return ("#22C55E", "#22C55E", ro ? "Driver OK" : "Driver OK");
         }
 
@@ -520,7 +520,7 @@ namespace SMDWin.Views
                 // Rezumat: dispozitive · probleme · nesemnate
                 int issues   = filtered.Count(d => d.IsMissing);
                 int unsigned = filtered.Count(d => !d.IsSigned);
-                var parts = new List<string> { $"{filtered.Count} device{(filtered.Count != 1 ? "s" : "")}" };
+                var parts = new List<string> { filtered.Count == 1 ? PT("one device") : PT("{0} devices", filtered.Count) };
                 if (issues > 0)   parts.Add($"{issues} with issues");
                 if (unsigned > 0) parts.Add($"{unsigned} unsigned");
                 if (issues == 0 && unsigned == 0) parts.Add("no problems");
@@ -583,9 +583,9 @@ namespace SMDWin.Views
             TxtDetailVersion.Text  = version;
             TxtDetailProvider.Text = provider;
             TxtDetailDate.Text     = date;
-            TxtDetailVersion.ToolTip  = version  == "n/a" ? "Not reported by this driver" : null;
-            TxtDetailProvider.ToolTip = provider == "n/a" ? "Not reported by this driver" : null;
-            TxtDetailDate.ToolTip     = date     == "n/a" ? "Not reported by this driver" : null;
+            TxtDetailVersion.ToolTip  = version  == "n/a" ? PT("Not reported by this driver") : null;
+            TxtDetailProvider.ToolTip = provider == "n/a" ? PT("Not reported by this driver") : null;
+            TxtDetailDate.ToolTip     = date     == "n/a" ? PT("Not reported by this driver") : null;
 
             // Age badge
             var (ageLabel, ageColor, _) = GetDriverAgeBadge(date);
@@ -917,7 +917,7 @@ namespace SMDWin.Views
 
             if (TxtGlobalBlockStatus != null)
             {
-                TxtGlobalBlockStatus.Text       = globalBlocked ? "BLOCKED by policy" : "Auto-update ON";
+                TxtGlobalBlockStatus.Text       = globalBlocked ? PT("BLOCKED by policy") : PT("Auto-update ON");
                 TxtGlobalBlockStatus.Foreground = globalBlocked
                     ? new SolidColorBrush(redColor)
                     : new SolidColorBrush(greenColor);
@@ -933,18 +933,18 @@ namespace SMDWin.Views
             }
             if (BtnToggleGlobalBlock != null)
             {
-                BtnToggleGlobalBlock.Content = globalBlocked ? "Allow driver updates" : "Block driver updates";
+                BtnToggleGlobalBlock.Content = globalBlocked ? PT("Allow driver updates") : PT("Block driver updates");
                 BtnToggleGlobalBlock.ToolTip = globalBlocked
-                    ? "Windows Update does not install drivers now — click to allow it again"
-                    : "Windows Update installs drivers automatically — click to stop it for all devices";
+                    ? PT("Windows Update does not install drivers now — click to allow it again")
+                    : PT("Windows Update installs drivers automatically — click to stop it for all devices");
             }
 
             // Per-device blocked list
             var blocked = SMDWin.Services.DriverUpdateBlocker.GetBlockedDevices();
             if (TxtBlockedCount != null)
                 TxtBlockedCount.Text = blocked.Count == 0
-                    ? "0 devices blocked"
-                    : $"{blocked.Count} device{(blocked.Count > 1 ? "s" : "")} blocked";
+                    ? PT("0 devices blocked")
+                    : (blocked.Count == 1 ? PT("one device blocked") : PT("{0} devices blocked", blocked.Count));
 
             if (BlockedDevicesList != null)
                 BlockedDevicesList.ItemsSource = blocked.Select(x => new BlockedDriverItem
@@ -1120,7 +1120,7 @@ namespace SMDWin.Views
             bool ok = AppDialog.Confirm(
                 "Block Windows from installing or updating the driver for this device?\n\n" + hardwareId +
                 "\n\nThe driver already installed is NOT removed. You can unblock it later from the same list.",
-                "Block driver updates");
+                PT("Block driver updates"));
             ToolActivityLog.Add("Driver blocker", (ok ? "Blocked: " : "Cancelled: ") + hardwareId, ok ? "ok" : "info");
             return ok;
         }

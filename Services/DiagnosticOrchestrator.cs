@@ -790,7 +790,9 @@ namespace SMDWin.Services
                         result.Severity = ageDays > 90 ? DiagnosticSeverity.Warning : DiagnosticSeverity.Ok;
                         result.Success = result.Severity == DiagnosticSeverity.Ok;
                         result.Summary = newest.HasValue
-                            ? Tx("{0} — newest from {1:dd MMM yyyy} ({2}d ago)", TxN(count, "restore point", "restore points"), newest.Value, ageDays)
+                            ? (ageDays == 0 ? Tx("{0} — newest from today", TxN(count, "restore point", "restore points"))
+                               : ageDays == 1 ? Tx("{0} — newest from yesterday", TxN(count, "restore point", "restore points"))
+                               : Tx("{0} — newest from {1:dd MMM yyyy} ({2}d ago)", TxN(count, "restore point", "restore points"), newest.Value, ageDays))
                             : Tx("{0} found", TxN(count, "restore point", "restore points"));
                     }
                     result.Details["Count"] = count.ToString();

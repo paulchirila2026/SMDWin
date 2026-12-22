@@ -51,6 +51,9 @@ namespace SMDWin.Views
         internal static string PT(string en) => LiteralTexts.Translate(en);
         internal static string PT(string en, params object?[] args) => string.Format(LiteralTexts.Translate(en), args);
 
+        /// <summary>Same as <see cref="PT(string)"/>, for a text with values written as $"…{value}…".</summary>
+        internal static string PTF(FormattableString text) => LiteralTexts.TranslateF(text);
+
         private enum LiteralPass
         {
             Capture,     // only captures the English XAML text of each element

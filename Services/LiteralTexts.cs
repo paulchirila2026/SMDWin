@@ -65,6 +65,17 @@ namespace SMDWin.Services
             => Translate(english, LanguageService.CurrentCode, key => LanguageService.Get(Section, key, Missing) is var v && v != Missing ? v : null);
 
         /// <summary>
+        /// Translation of a text with values, written as an interpolated string: TranslateF($"Scanned {a} of {b}").
+        /// The key is made from the English text with the values as {0}, {1}…; the values are put back in after.
+        /// </summary>
+        public static string TranslateF(FormattableString text)
+        {
+            string t = Translate(text.Format);
+            try { return string.Format(t, text.GetArguments()); }
+            catch (FormatException) { return text.ToString(); }   // a broken translation must not break the page
+        }
+
+        /// <summary>
         /// Translation of a text with the language pack given as a function (key → translation or null).
         /// In English the text stays exactly as on the page.
         /// </summary>

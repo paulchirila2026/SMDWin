@@ -198,8 +198,8 @@ namespace SMDWin.Services
                 try
                 {
                     progress?.Report(isClassicSlash24
-                        ? $"Scanning network {baseIp}.0/24 …"
-                        : $"Scanning network {FromUInt32(baseNet)}/{prefixLen} ({hostCount} addresses) …");
+                        ? LiteralTexts.TranslateF($"Scanning network {baseIp}.0/24 …")
+                        : LiteralTexts.TranslateF($"Scanning network {FromUInt32(baseNet)}/{prefixLen} ({hostCount} addresses) …"));
                 }
                 catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
 
@@ -257,7 +257,7 @@ namespace SMDWin.Services
                                 found.Add(dev);
                                 // the page shows each device as soon as it answers (the table no longer waits for the whole scan)
                                 try { onFound?.Invoke(dev); } catch (Exception cbEx) { AppLogger.Debug($"LAN onFound: {cbEx.Message}"); }
-                                try { progress?.Report($"Found: {ip}  ({found.Count} devices so far)"); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
+                                try { progress?.Report(LiteralTexts.TranslateF($"Found: {ip}  ({found.Count} devices so far)")); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
                             }
                         }
                         catch (OperationCanceledException) { }

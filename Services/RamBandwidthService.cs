@@ -30,7 +30,7 @@ namespace SMDWin.Services
         {
             int threads = Math.Clamp(Environment.ProcessorCount, 1, 8);
 
-            progress?.Invoke("Allocating memory…");
+            progress?.Invoke(LiteralTexts.Translate("Allocating memory…"));
             var buffers = new byte[threads][];
             for (int t = 0; t < threads; t++)
             {
@@ -50,7 +50,7 @@ namespace SMDWin.Services
             int writeDone = 1;
             for (int p = 2; p <= writePasses; p++)
             {
-                progress?.Invoke($"RAM Write — pass {p}/{writePasses}…");
+                progress?.Invoke(LiteralTexts.TranslateF($"RAM Write — pass {p}/{writePasses}…"));
                 writeTotalGBps += MeasureWritePass(buffers, threads);
                 writeDone++;
             }
@@ -67,7 +67,7 @@ namespace SMDWin.Services
             int readDone = 1;
             for (int p = 2; p <= readPasses; p++)
             {
-                progress?.Invoke($"RAM Read — pass {p}/{readPasses}…");
+                progress?.Invoke(LiteralTexts.TranslateF($"RAM Read — pass {p}/{readPasses}…"));
                 readTotalGBps += MeasureReadPass(buffers, threads);
                 readDone++;
             }

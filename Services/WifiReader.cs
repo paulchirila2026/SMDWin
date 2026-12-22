@@ -223,11 +223,17 @@ namespace SMDWin.Services
                             // Security string
                             result.Security = sec.dot11AuthAlgorithm switch
                             {
-                                1 => "Open",
-                                2 => "WPA-TKIP",
-                                3 => "WPA-AES",
-                                6 => sec.dot11CipherAlgorithm == 4 ? "WPA2-TKIP" : "WPA2",
-                                7 => "WPA3",
+                                // DOT11_AUTH_ALGORITHM (wlantypes.h). Until b202 the list was shifted: WPA2-Personal (7) was shown as "WPA3".
+                                1  => sec.dot11CipherAlgorithm is 1 or 5 or 0x101 ? "WEP" : "Open",
+                                2  => "WEP",
+                                3  => "WPA-Enterprise",
+                                4  => "WPA-Personal",
+                                6  => "WPA2-Enterprise",
+                                7  => "WPA2-Personal",
+                                8  => "WPA3-Enterprise",
+                                9  => "WPA3-Personal",
+                                10 => "Enhanced Open",
+                                11 => "WPA3-Enterprise",
                                 _ => $"Auth{sec.dot11AuthAlgorithm}"
                             };
 

@@ -72,7 +72,7 @@ namespace SMDWin.Services
             var result = new SpeedTestResult();
 
             // ── Ping & Jitter ─────────────────────────────────────────────────
-            progress?.Report("Measuring latency (ping)...");
+            progress?.Report(LiteralTexts.Translate("Measuring latency (ping)..."));
             try
             {
                 var pings = new double[8];
@@ -107,7 +107,7 @@ namespace SMDWin.Services
 
             if (ct.IsCancellationRequested) return result;
 
-            progress?.Report("Measuring download speed...");
+            progress?.Report(LiteralTexts.Translate("Measuring download speed..."));
             phase?.Report("download");
             const double TargetTestSeconds = PhaseSeconds;
             const int DownloadStreams = 4, UploadStreams = 3;
@@ -150,11 +150,11 @@ namespace SMDWin.Services
             }
 
             if (!result.Success && string.IsNullOrEmpty(result.Error))
-                result.Error = "Could not reach any test server.";
+                result.Error = LiteralTexts.Translate("Could not reach any test server.");
 
             if (result.Success && !ct.IsCancellationRequested)
             {
-                progress?.Report("Measuring upload speed...");
+                progress?.Report(LiteralTexts.Translate("Measuring upload speed..."));
                 phase?.Report("upload");
                 const int uploadChunkBytes = 4 * 1024 * 1024; // 4 MB per request, sent in blocks: the speed is reported while it uploads
                 var uploadData = new byte[uploadChunkBytes];

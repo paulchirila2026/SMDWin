@@ -275,10 +275,10 @@ namespace SMDWin.Views
             if (LstAppDrain != null) LstAppDrain.ItemsSource = items;
             UpdatePowerTopList(rawItems.Select(r => (r.FriendlyName, r.ProcName, r.CpuPct)).ToList());
             string chosenStatus = items.Count > 0
-                ? $"Top {items.Count} processes by current CPU usage — auto-refreshes every 10s  •  double-click for details"
+                ? PTF($"Top {items.Count} processes by current CPU usage — auto-refreshes every 10s  •  double-click for details")
                 : _prevCpuSnapshot.Count > 0
-                    ? "Refreshing — first reading in progress…"
-                    : "No data available";
+                    ? PT("Refreshing — first reading in progress…")
+                    : PT("No data available");
             if (TxtAppDrainStatus != null) TxtAppDrainStatus.Text = chosenStatus;
             AppLogger.Info("AppDrain: refresh #{0} complet — {1} items afisate, status=\"{2}\".",
                 _appDrainCallCount, items.Count, chosenStatus);

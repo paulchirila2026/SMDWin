@@ -129,8 +129,8 @@ namespace SMDWin.Views.Net
                     PingStart_Click(this, new RoutedEventArgs());
             };
             pingActions.Children.Add(btnDefault);
-            _btnStart = NetWindowHelper.PrimaryButton("▶ Start", "Begin continuous ping to the specified host");
-            _btnStop  = NetWindowHelper.DangerButton("■ Stop", "Stop the current ping session");
+            _btnStart = NetWindowHelper.PrimaryButton("▶ Start", MainWindow.PT("Begin continuous ping to the specified host"));
+            _btnStop  = NetWindowHelper.DangerButton("■ Stop", MainWindow.PT("Stop the current ping session"));
             _btnStop.IsEnabled = false;
             _btnStart.Click += PingStart_Click;
             _btnStop.Click  += PingStop_Click;
@@ -409,12 +409,12 @@ namespace SMDWin.Views.Net
             if (events.Count == 0)
             {
                 string noTimeoutMsg = SettingsService.Current.PingUptimeSustainedOnly
-                    ? "No timeouts recorded this session."
+                    ? MainWindow.PT("No timeouts recorded this session.")
                     : (lostInWindow > 0
                         ? string.Format(
-                            "No sustained outages ({0}+ in a row). {1} isolated packet(s) lost this session.",
+                            MainWindow.PT("No sustained outages ({0}+ in a row). {1} isolated packet(s) lost this session."),
                             SMDWin.Views.MainWindow.PingLossThreshold, lostInWindow)
-                        : "No timeouts recorded this session.");
+                        : MainWindow.PT("No timeouts recorded this session."));
                 _logPanel.Children.Add(new TextBlock
                 {
                     Text = noTimeoutMsg, FontSize = Ui.FontS, Opacity = 0.6,

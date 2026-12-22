@@ -52,18 +52,18 @@ namespace SMDWin.Views
             public bool      IsWarning => Category != null;
 
             public string KindIcon  => WarnIcon ?? Kind switch {
-                EventKind.Boot               => "⚡",
-                EventKind.Shutdown           => "🔵",
-                EventKind.UnexpectedShutdown => "🟠",
-                EventKind.Crash              => "🔴",
+                EventKind.Boot               => "▲",
+                EventKind.Shutdown           => "■",
+                EventKind.UnexpectedShutdown => "!",
+                EventKind.Crash              => "✕",
                 EventKind.Logon              => "→",
                 EventKind.Logoff             => "←",
-                EventKind.Sleep              => "💤",
-                EventKind.Resume             => "☀",
+                EventKind.Sleep              => "◐",
+                EventKind.Resume             => "○",
                 _                            => "•"
             };
-            public string KindLabel => Category != null ? Category : Kind switch {
-                EventKind.Boot               => "Boot",
+            public string KindLabel => Category != null ? Category : MainWindow.PT(Kind switch {
+                EventKind.Boot               => "Start-up",
                 EventKind.Shutdown           => "Shutdown",
                 EventKind.UnexpectedShutdown => "Unexpected shutdown",
                 EventKind.Crash              => "Crash / Power loss",
@@ -72,7 +72,7 @@ namespace SMDWin.Views
                 EventKind.Sleep              => "Sleep / Standby",
                 EventKind.Resume             => "Resume from sleep",
                 _                            => "Unknown"
-            };
+            });
             public string Duration { get; set; } = "—";
             public string Notes    { get; set; } = "";
             public bool   IsBad    => Category == null && Kind is EventKind.Crash or EventKind.UnexpectedShutdown;
@@ -220,23 +220,23 @@ namespace SMDWin.Views
             {
                 filtered = _events.Where(e =>
                     e.Time.Year == _calMonth.Year && e.Time.Month == _calMonth.Month).ToList();
-                statusText = $"Showing {{0}} events for {_calMonth:MMMM yyyy}.";
+                statusText = MainWindow.PT("{0} events in {1}.", "{0}", _calMonth.ToString("MMMM yyyy", _uiCulture));
             }
             else if (_viewMode == "week" && !_filterDay.HasValue)
             {
                 var weekEnd = _weekStart.AddDays(7);
                 filtered = _events.Where(e => e.Time.Date >= _weekStart && e.Time.Date < weekEnd).ToList();
-                statusText = $"Showing {{0}} events for week {_weekStart:dd MMM} – {_weekStart.AddDays(6):dd MMM}.";
+                statusText = MainWindow.PT("{0} events in the week {1} – {2}.", "{0}", _weekStart.ToString("d MMM", _uiCulture), _weekStart.AddDays(6).ToString("d MMM", _uiCulture));
             }
             else if (_filterDay.HasValue)
             {
                 filtered = _events.Where(e => e.Time.Date == _filterDay.Value).ToList();
-                statusText = $"Showing {{0}} events for {_filterDay.Value:ddd dd MMM yyyy}.";
+                statusText = MainWindow.PT("{0} events in {1}.", "{0}", _filterDay.Value.ToString("ddd d MMM yyyy", _uiCulture));
             }
             else
             {
                 filtered = _events;
-                statusText = $"{{0}} events loaded from the last {_days} days.";
+                statusText = MainWindow.PT("{0} events in the last {1} days.", "{0}", _days);
             }
 
             // Applies the event type filter
@@ -261,7 +261,7 @@ namespace SMDWin.Views
         // ── Export CSV ────────────────────────────────────────────────────────
         private void ExportCsv_Click(object s, RoutedEventArgs e)
         {
-            if (!_events.Any()) { MessageBox.Show("No data to export.", "SMD Win"); return; }
+            if (!_events.Any()) { MessageBox.Show(MainWindow.PT("No data to export."), "SMD Win"); return; }
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 FileName = $"PowerHistory_{DateTime.Now:yyyyMMdd_HHmm}.csv",
@@ -275,7 +275,7 @@ namespace SMDWin.Views
                 lines.AddRange(_events.OrderByDescending(e2 => e2.Time).Select(e2 =>
                     $"\"{e2.Time:yyyy-MM-dd HH:mm:ss}\",\"{e2.KindLabel}\",\"{e2.Duration}\",\"{e2.Notes}\""));
                 File.WriteAllLines(dlg.FileName, lines);
-                MessageBox.Show($"Exported {_events.Count} events.", "SMD Win");
+                MessageBox.Show(MainWindow.PT("Exported {0} events.", _events.Count), "SMD Win");
             }
             catch (Exception ex) { MessageBox.Show($"Export failed: {ex.Message}", "SMD Win"); }
         }
@@ -316,7 +316,7 @@ namespace SMDWin.Views
         {
             var b = new Button
             {
-                Content = text, Padding = new Thickness(14, 7, 14, 7),
+                Content = MainWindow.PT(text), Padding = new Thickness(14, 7, 14, 7),
                 Margin  = new Thickness(0, 0, 4, 0), Cursor = Cursors.Hand
             };
             b.Style = active

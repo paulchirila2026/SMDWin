@@ -341,12 +341,12 @@ namespace SMDWin.Views
                     int errCount = SMDWin.Services.CpuStressor.IntegrityErrorCount;
                     if (errCount > 0)
                     {
-                        tCpu.Text = elapsed + $" · ⚠ {errCount} integrity error(s)";
-                        tCpu.ToolTip = "NaN detected in test calculations — a real sign of hardware instability (bit-flip), not just a normal arithmetic overflow. If it persists across multiple sessions at normal temperatures, consider checking RAM (memtest) or an eventual overclock.";
+                        tCpu.Text = elapsed + " · ⚠ " + PT("{0} integrity errors", errCount);
+                        tCpu.ToolTip = PT("NaN detected in test calculations — a real sign of hardware instability (bit-flip), not just a normal arithmetic overflow. If it persists across multiple sessions at normal temperatures, consider checking RAM (memtest) or an eventual overclock.");
                     }
                     else if (!cpuOn && _cpuStressStartUtc == null && _lastCpuStressHadRun)
                     {
-                        tCpu.Text = "✓ Last session: no integrity errors";
+                        tCpu.Text = "✓ " + PT("Last session: no integrity errors");
                         tCpu.ToolTip = MainWindow.PT("The test verifies calculation results (FMA), not just temperature — a CPU can be unstable even without overheating.");
                     }
                     else
@@ -368,12 +368,12 @@ namespace SMDWin.Views
                     int errCountGpu = SMDWin.Services.GpuStressService.IntegrityErrorCount;
                     if (errCountGpu > 0)
                     {
-                        tGpu.Text = elapsedGpu + $" · ⚠ {errCountGpu} integrity error(s)";
+                        tGpu.Text = elapsedGpu + " · ⚠ " + PT("{0} integrity errors", errCountGpu);
                         tGpu.ToolTip = MainWindow.PT("Divergence detected between the GPU result and the expected value — a real sign of hardware instability (GPU memory, silicon, or driver), not just a normal arithmetic overflow.");
                     }
                     else if (!gpuOn && _gpuStressStartUtc == null && _lastGpuStressHadRun)
                     {
-                        tGpu.Text = "✓ Last session: no integrity errors";
+                        tGpu.Text = "✓ " + PT("Last session: no integrity errors");
                         tGpu.ToolTip = MainWindow.PT("The test verifies GPU calculation results, not just temperature.");
                     }
                     else
@@ -401,12 +401,12 @@ namespace SMDWin.Views
                     int errCountRam = SMDWin.Services.PsuStressService.IntegrityErrorCount;
                     if (errCountRam > 0)
                     {
-                        tRam.Text = ramDiskElapsed + $" · ⚠ {errCountRam} integrity error(s)";
+                        tRam.Text = ramDiskElapsed + " · ⚠ " + PT("{0} integrity errors", errCountRam);
                         tRam.ToolTip = MainWindow.PT("Discrepancy detected between what was written and what was read back from the buffer — a real sign of RAM instability. If it persists across multiple sessions, consider Windows Memory Diagnostic (RAM Memory page) or testing modules individually.");
                     }
                     else if (!ramDiskOn && _ramDiskStressStartUtc == null && _lastRamDiskStressHadRun)
                     {
-                        tRam.Text = "✓ Last session: no integrity errors";
+                        tRam.Text = "✓ " + PT("Last session: no integrity errors");
                         tRam.ToolTip = MainWindow.PT("The test verifies what is read back from the buffer against what was written, not just bandwidth.");
                     }
                     else

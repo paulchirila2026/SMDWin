@@ -111,7 +111,7 @@ namespace SMDWin.Services
                     .FirstOrDefault(n => n.EndsWith("PawnIO_setup.exe", StringComparison.OrdinalIgnoreCase));
                 if (resName != null)
                 {
-                    progress?.Report("Extracting bundled PawnIO installer…");
+                    progress?.Report(LiteralTexts.Translate("Extracting bundled PawnIO installer…"));
                     using var rs = asm.GetManifestResourceStream(resName);
                     if (rs != null && rs.Length > 10000)
                     {
@@ -130,7 +130,7 @@ namespace SMDWin.Services
             // 2) FALLBACK: if it is not bundled, download it from GitHub (needs internet).
             if (!haveLocal)
             {
-                progress?.Report("Checking internet connection…");
+                progress?.Report(LiteralTexts.Translate("Checking internet connection…"));
                 try
                 {
                     using var pingCts = SMDWin.Services.SharedHttp.TimeoutCts(TimeSpan.FromSeconds(3));
@@ -140,11 +140,11 @@ namespace SMDWin.Services
                 catch (Exception ex)
                 {
                     AppLogger.Warning(ex, "PawnIOService.InstallAsync connectivity check");
-                    progress?.Report("No internet connection detected, and no bundled installer was found. Connect to the internet and try again.");
+                    progress?.Report(LiteralTexts.Translate("No internet connection detected, and no bundled installer was found. Connect to the internet and try again."));
                     return false;
                 }
 
-                progress?.Report("Downloading PawnIO installer… 0%");
+                progress?.Report(LiteralTexts.Translate("Downloading PawnIO installer… 0%"));
                 try
                 {
                     using var dlCts = SMDWin.Services.SharedHttp.TimeoutCts(TimeSpan.FromSeconds(180));
@@ -172,13 +172,13 @@ namespace SMDWin.Services
                                 if (pct >= lastReportedPct + 5)
                                 {
                                     lastReportedPct = pct;
-                                    progress?.Report($"Downloading PawnIO installer… {pct}%");
+                                    progress?.Report(LiteralTexts.TranslateF($"Downloading PawnIO installer… {pct}%"));
                                 }
                             }
                             else
                             {
                                 // No Content-Length (rare, but possible) — report at least how many MB arrived, so progress is visible.
-                                progress?.Report($"Downloading PawnIO installer… {readTotal / 1024 / 1024:F1} MB");
+                                progress?.Report(LiteralTexts.TranslateF($"Downloading PawnIO installer… {readTotal / 1024 / 1024:F1} MB"));
                             }
                         }
                     }
@@ -192,19 +192,19 @@ namespace SMDWin.Services
                     // HttpClient.Timeout expires as TaskCanceledException, not TimeoutException — a specific message, distinct from a
                     // real network error.
                     AppLogger.Warning(ex, "PawnIOService.InstallAsync download timeout");
-                    progress?.Report("Download timed out after 3 minutes — the network may be slow. Try again, or check your connection.");
+                    progress?.Report(LiteralTexts.Translate("Download timed out after 3 minutes — the network may be slow. Try again, or check your connection."));
                     return false;
                 }
                 catch (System.Net.Http.HttpRequestException ex)
                 {
                     AppLogger.Warning(ex, "PawnIOService.InstallAsync download");
-                    progress?.Report($"Download failed — {ex.Message}");
+                    progress?.Report(LiteralTexts.TranslateF($"Download failed — {ex.Message}"));
                     return false;
                 }
                 catch (Exception ex)
                 {
                     AppLogger.Warning(ex, "PawnIOService.InstallAsync download");
-                    progress?.Report($"Download failed — {ex.Message}");
+                    progress?.Report(LiteralTexts.TranslateF($"Download failed — {ex.Message}"));
                     return false;
                 }
             }
@@ -234,12 +234,12 @@ namespace SMDWin.Services
             if (pinnedLock == null && !IsExpectedPublisher(installer, out string? actualSubject))
             {
                 AppLogger.Warning("PawnIOService.InstallAsync: valid signature, but unexpected publisher ({0}) for {1} — the install does NOT continue.", actualSubject ?? "necunoscut", installer);
-                progress?.Report("Security check failed: the installer is signed by an unexpected publisher. Installation aborted.");
+                progress?.Report(LiteralTexts.Translate("Security check failed: the installer is signed by an unexpected publisher. Installation aborted."));
                 try { File.Delete(installer); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 return false;
             }
 
-            progress?.Report("Installing driver (approve the UAC prompt)…");
+            progress?.Report(LiteralTexts.Translate("Installing driver (approve the UAC prompt)…"));
             try
             {
                 var psi = new ProcessStartInfo
@@ -255,19 +255,19 @@ namespace SMDWin.Services
                 if (p == null) return false;
                 await p.WaitForExitAsync().ConfigureAwait(false);
                 bool ok = p.ExitCode == 0;
-                progress?.Report(ok ? "PawnIO installed." : $"Installer exited with code {p.ExitCode}.");
+                progress?.Report(ok ? LiteralTexts.Translate("PawnIO installed.") : LiteralTexts.TranslateF($"Installer exited with code {p.ExitCode}."));
                 return ok;
             }
             catch (System.ComponentModel.Win32Exception)
             {
                 // the user declined UAC
-                progress?.Report("Installation cancelled.");
+                progress?.Report(LiteralTexts.Translate("Installation cancelled."));
                 throw;
             }
             catch (Exception ex)
             {
                 AppLogger.Warning(ex, "PawnIOService.InstallAsync run");
-                progress?.Report("Installation failed.");
+                progress?.Report(LiteralTexts.Translate("Installation failed."));
                 return false;
             }
             finally { pinnedLock?.Dispose(); }

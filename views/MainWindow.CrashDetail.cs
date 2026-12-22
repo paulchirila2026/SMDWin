@@ -65,7 +65,7 @@ namespace SMDWin.Views
                 BtnCrDetPage.Content = adv.PageLabel ?? "Open";
 
                 TxtCrDetCode.Text = string.IsNullOrWhiteSpace(c.StopCode) ? name : c.StopCode;
-                TxtCrDetModule.Text = string.IsNullOrWhiteSpace(c.FaultingModule) ? "not identified" : c.FaultingModule;
+                TxtCrDetModule.Text = string.IsNullOrWhiteSpace(c.FaultingModule) ? PT("not identified") : c.FaultingModule;
                 TxtCrDetParams.Text = string.IsNullOrWhiteSpace(c.BugcheckParams) ? "—" : c.BugcheckParams.Replace(", ", "\n").Replace(" · ", "\n");
                 TxtCrDetFile.Text = c.FileName;
 
@@ -73,8 +73,8 @@ namespace SMDWin.Views
                 var same = all.Where(x => !ReferenceEquals(x, c) &&
                     ((!string.IsNullOrEmpty(c.FaultingModule) && string.Equals(x.FaultingModule, c.FaultingModule, StringComparison.OrdinalIgnoreCase))
                      || string.Equals(x.StopCode, c.StopCode, StringComparison.OrdinalIgnoreCase))).ToList();
-                TxtCrDetSame.Text = same.Count == 0 ? "no — the only one like this"
-                    : $"yes · {same.Count} more ({string.Join(", ", same.Take(3).Select(x => x.CrashTime.ToString("dd.MM")))})";
+                TxtCrDetSame.Text = same.Count == 0 ? PT("no — the only one like this")
+                    : PT("yes · {0} more ({1})", same.Count, string.Join(", ", same.Take(3).Select(x => x.CrashTime.ToString("dd.MM"))));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ShowCrashDetail"); }
         }

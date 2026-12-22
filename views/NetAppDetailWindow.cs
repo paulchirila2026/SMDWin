@@ -69,7 +69,7 @@ namespace SMDWin.Views
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             var hdr = NetWindowHelper.ToolHeader(_name, string.IsNullOrEmpty(_path) ? $"PID {_pid}" : $"PID {_pid} · {_path}", out var actions);
-            var btnExport = NetWindowHelper.SecondaryButton("Export CSV", "Saves the list of addresses as a CSV file (opens in Excel)");
+            var btnExport = NetWindowHelper.SecondaryButton("Export CSV", MainWindow.PT("Saves the list of addresses as a CSV file (opens in Excel)"));
             btnExport.Margin = new Thickness(0, 0, 8, 0);
             btnExport.Click += (_, _) => ExportCsv();
             actions.Children.Add(btnExport);
@@ -89,11 +89,11 @@ namespace SMDWin.Views
             {
                 Capacity = 300, Min = 0, MinSpan = 8,
                 ScaleText = v => v >= 1024 ? $"{v / 1024:F1} MB/s" : $"{v:F0} KB/s",
-                EmptyText = "Collecting… (one point per second, last 5 minutes)",
+                EmptyText = MainWindow.PT("Collecting… (one point per second, last 5 minutes)"),
             };
             var chartCard = new Border { Background = NetWindowHelper.Res("BgCardBrush"), CornerRadius = new CornerRadius(NetWindowHelper.CurrentRadiusCard()),
                 Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 12), Child = _chart,
-                ToolTip = "Blue: download · grey: upload" };
+                ToolTip = MainWindow.PT("Blue: download · grey: upload") };
             Grid.SetRow(chartCard, 2); root.Children.Add(chartCard);
 
             _grid = NetWindowHelper.StandardDataGrid();
@@ -127,7 +127,7 @@ namespace SMDWin.Views
                 if (!mon.EnsureStarted())
                 {
                     _txtNow.Text = MainWindow.PT("Live traffic per address is not available");
-                    _txtTotals.Text = mon.LastError.Length > 0 ? $"Windows did not start the network event session ({mon.LastError})." : "";
+                    _txtTotals.Text = mon.LastError.Length > 0 ? MainWindow.PTF($"Windows did not start the network event session ({mon.LastError}).") : "";
                     return;
                 }
                 var t = mon.Get(_pid);
@@ -138,7 +138,7 @@ namespace SMDWin.Views
                     return;
                 }
                 _txtNow.Text = $"↓ {Rate(t.RecvKBs)}   ↑ {Rate(t.SendKBs)}";
-                _txtTotals.Text = $"Since {mon.StartedUtc.ToLocalTime():HH:mm:ss}:  ↓ {Bytes(t.Recv)}  ·  ↑ {Bytes(t.Sent)}  ·  {t.Remotes.Count} addresses";
+                _txtTotals.Text = MainWindow.PTF($"Since {mon.StartedUtc.ToLocalTime():HH:mm:ss}:  ↓ {Bytes(t.Recv)}  ·  ↑ {Bytes(t.Sent)}  ·  {t.Remotes.Count} addresses");
                 _chart.SetData(t.HistRecv, t.HistSend);
 
                 if (_tick++ % 2 != 0) return;   // the table every 2 s: it keeps the selection and scroll steadier
@@ -222,6 +222,6 @@ namespace SMDWin.Views
                                               : b >= 1UL << 20 ? $"{b / (double)(1UL << 20):F1} MB"
                                               : b >= 1024 ? $"{b / 1024.0:F0} KB" : $"{b} B";
         private static string Ago(TimeSpan t) => t.TotalSeconds < 5 ? "now" : t.TotalMinutes < 1 ? $"{t.TotalSeconds:F0} s ago"
-                                              : t.TotalHours < 1 ? $"{t.TotalMinutes:F0} min ago" : $"{t.TotalHours:F0} h ago";
+                                              : t.TotalHours < 1 ? MainWindow.PTF($"{t.TotalMinutes:F0} min ago") : $"{t.TotalHours:F0} h ago";
     }
 }

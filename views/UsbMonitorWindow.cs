@@ -110,15 +110,15 @@ namespace SMDWin.Views
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // status
 
             var hdr = NetWindowHelper.ToolHeader("USB Monitor",
-                "Watches USB devices connect and drop out — leave it open while the problem happens", out var actions);
+                MainWindow.PT("Watches USB devices connect and drop out — leave it open while the problem happens"), out var actions);
             _chkSound = new CheckBox { Content = MainWindow.PT("Sound on disconnect"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 12, 0), Foreground = NetWindowHelper.Res("TextSecondaryBrush") };
             actions.Children.Add(_chkSound);
-            var btnSave = NetWindowHelper.SecondaryButton("Save log", "Saves the devices and the log as a text report");
+            var btnSave = NetWindowHelper.SecondaryButton(MainWindow.PT("Save log"), MainWindow.PT("Saves the devices and the log as a text report"));
             btnSave.Margin = new Thickness(0, 0, 8, 0);
             btnSave.Click += (_, _) => SaveLog();
             actions.Children.Add(btnSave);
-            var btnClear = NetWindowHelper.SecondaryButton("Clear", "Clears the log and the drop counters");
+            var btnClear = NetWindowHelper.SecondaryButton("Clear", MainWindow.PT("Clears the log and the drop counters"));
             btnClear.Margin = new Thickness(0, 0, 8, 0);
             btnClear.Click += (_, _) => { _events.Clear(); foreach (var d in _devices) d.Drops = 0; RefreshGrid(); HideAlert(); };
             actions.Children.Add(btnClear);
@@ -138,7 +138,7 @@ namespace SMDWin.Views
             // three checks
             var checks = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 0, 0, 12) };
             checks.Children.Add(CheckCard("USB power saving",
-                "Windows may switch off idle USB ports (selective suspend) — the most common cause of a mouse that drops out now and then.",
+                MainWindow.PT("Windows may switch off idle USB ports (selective suspend) — the most common cause of a mouse that drops out now and then."),
                 out _txtSuspend, out _btnFixSuspend, "Turn off"));
             _btnFixSuspend.Click += async (_, _) =>
             {
@@ -148,7 +148,7 @@ namespace SMDWin.Views
             };
             checks.Children.Add(CheckCard("Devices Windows may turn off",
                 "\"Allow the computer to turn off this device to save power\" in Device Manager, on USB devices and hubs.",
-                out _txtPowerOff, out _btnFixPowerOff, "Don't allow"));
+                out _txtPowerOff, out _btnFixPowerOff, MainWindow.PT("Don't allow")));
             _btnFixPowerOff.Click += async (_, _) =>
             {
                 _btnFixPowerOff.IsEnabled = false;
@@ -156,7 +156,7 @@ namespace SMDWin.Views
                 await RefreshChecksAsync();
             };
             checks.Children.Add(CheckCard("Reconnections since Windows started",
-                "From the Windows event log: devices started more than once since boot were unplugged or dropped out.",
+                MainWindow.PT("From the Windows event log: devices started more than once since boot were unplugged or dropped out."),
                 out _txtReconnects, out var btnNone, ""));
             btnNone.Visibility = Visibility.Collapsed;
             Grid.SetRow(checks, 2); root.Children.Add(checks);
@@ -181,7 +181,7 @@ namespace SMDWin.Views
             grid.Columns.Add(TextCol("Since boot", nameof(UsbDeviceState.ReconnectsText), new DataGridLength(90)));
             grid.Columns.Add(TextCol("Last change", nameof(UsbDeviceState.LastChangeText), new DataGridLength(100)));
             var devCard = NetWindowHelper.CardWithHead("Devices", "USB devices", grid);
-            ToolTipService.SetToolTip(devCard, "Drops now: disconnections seen while this window is open · Since boot: reconnections recorded by Windows since it started");
+            ToolTipService.SetToolTip(devCard, MainWindow.PT("Drops now: disconnections seen while this window is open · Since boot: reconnections recorded by Windows since it started"));
             Grid.SetColumn(devCard, 0); body.Children.Add(devCard);
 
             var log = NetWindowHelper.StandardDataGrid();
@@ -341,7 +341,7 @@ namespace SMDWin.Views
             _btnFixSuspend.IsEnabled = true;
 
             var (allowed, total) = await Task.Run(UsbMonitorService.ReadDevicePowerOff);
-            _txtPowerOff.Text = total == 0 ? "Not available" : $"{allowed} of {total}";
+            _txtPowerOff.Text = total == 0 ? MainWindow.PT("Not available") : $"{allowed} of {total}";
             _txtPowerOff.Foreground = NetWindowHelper.Res(allowed > 0 ? "StatusWarningBrush" : "TextPrimaryBrush");
             _btnFixPowerOff.Visibility = allowed > 0 ? Visibility.Visible : Visibility.Collapsed;
             _btnFixPowerOff.IsEnabled = true;

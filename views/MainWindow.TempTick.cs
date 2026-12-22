@@ -1407,8 +1407,8 @@ namespace SMDWin.Views
                     {
                         // Sensor unavailable — show actionable message
                         string noTempMsg = snap.Backend.StartsWith("none")
-                            ? "Run as Admin for temps"
-                            : "No sensor data";
+                            ? PT("Run as Admin for temps")
+                            : PT("No sensor data");
                         if (TxtDashCpuTemp != null) TxtDashCpuTemp.Text = noTempMsg;
                         // Show persistent banner when sensors unavailable
                         {
@@ -1668,7 +1668,7 @@ namespace SMDWin.Views
                             if (TxtTempBackend != null)
                                 if (TxtTempBackend != null) TxtTempBackend.Text = _tempReader != null
                                     ? $"Sensor: {_tempReader.Backend} (restarted)"
-                                    : "Sensor unavailable — run as Admin";
+                                    : PT("Sensor unavailable — run as Admin");
                         });
                     });
                 }

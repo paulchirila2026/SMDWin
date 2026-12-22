@@ -70,6 +70,14 @@ namespace SMDWin.Views
 
 namespace SMDWin.Views
 {
+    /// <summary>A fixed text inside a list template (those are not reached by the page walk):
+    /// Text="{Binding Source='New', Converter={StaticResource LocText}}".</summary>
+    public sealed class LocTextConverter : System.Windows.Data.IValueConverter
+    {
+        public object Convert(object value, Type t, object p, CultureInfo c) => SMDWin.Services.LiteralTexts.Translate(value?.ToString() ?? "");
+        public object ConvertBack(object v, Type t, object p, CultureInfo c) => throw new NotImplementedException();
+    }
+
     /// <summary>A colour from the model (text "#22C55E" or a brush) → the brush to display, with the status colours of the
     /// current theme.</summary>
     public sealed class ThemeStatusBrushConverter : System.Windows.Data.IValueConverter

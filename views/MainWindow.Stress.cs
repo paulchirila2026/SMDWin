@@ -81,13 +81,13 @@ namespace SMDWin.Views
                     icon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "TextSecondaryBrush");
             }
             if (FindName("TxtBtnEnduranceMode") is TextBlock tb)
-                tb.Text = _enduranceModeOn ? "Long test: ON" : "Long test";
+                tb.Text = _enduranceModeOn ? PT("Long test: ON") : PT("Long test");
 
             // The "active" state is visible in the table too, next to CPU/GPU — the STRESS badge becomes ENDURANCE while the mode
             // is on (see UpdateStressTimers).
             ShowToast(_enduranceModeOn
-                ? "Endurance mode ON — stress will run at a sustained 80% (long-duration testing)."
-                : "Endurance mode OFF — stress runs at 100% again.",
+                ? PT("Endurance mode ON — stress will run at a sustained 80% (long-duration testing).")
+                : PT("Endurance mode OFF — stress runs at 100% again."),
                 "", 2500);
         }
 
@@ -389,7 +389,7 @@ namespace SMDWin.Views
             if (TxtKpiGpuLoad != null)
             {
                 TxtKpiGpuLoad.Text = load.HasValue ? $"{load.Value:F0}%" : "—";
-                TxtKpiGpuLoad.ToolTip = load.HasValue ? null : "Sensor unavailable right now";
+                TxtKpiGpuLoad.ToolTip = load.HasValue ? null : PT("Sensor unavailable right now");
                 // GPU temp inline in the card header — with the unit, like the other place that writes it (UpdateStressTempLabel).
                 if (TxtStressGpuTemp != null)
                     TxtStressGpuTemp.Text = snap?.GpuTemp.HasValue == true
@@ -710,7 +710,7 @@ namespace SMDWin.Views
 
             SetStressButtonState(BtnMaxLoad, TxtBtnMaxLoad,
                 "M6,6 H18 V18 H6 Z",
-                "Stop Max Load", "RedButtonStyle", fillIcon: true);
+                PT("Stop Max Load"), "RedButtonStyle", fillIcon: true);
 
             // 21.12: it loads everything at once; it does not certify the power supply — said once, plainly
             ShowToast(_LS("Stress", "MaxLoadActiveWarning") + " " + PT("This is a load test, not a power supply certification."),

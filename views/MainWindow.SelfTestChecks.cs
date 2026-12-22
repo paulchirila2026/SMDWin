@@ -269,6 +269,18 @@ namespace SMDWin.Views
             return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
         }
 
+        private static HashSet<string>? _englishOnly;
+        private static string _englishOnlyFor = "";
+
+        /// <summary>The words of the English pack that never appear in the pack of the current language.</summary>
+        private static HashSet<string> EnglishOnly()
+        {
+            if (_englishOnly != null && _englishOnlyFor == LanguageService.CurrentCode) return _englishOnly;
+            _englishOnlyFor = LanguageService.CurrentCode;
+            _englishOnly = LanguageService.WordsMissingFromCurrent();
+            return _englishOnly;
+        }
+
         /// <summary>A text that still reads English while the app runs in another language.</summary>
         private static void CheckEnglish(string text, Action<string, string, string> add)
         {
@@ -279,6 +291,13 @@ namespace SMDWin.Views
             bool hasKey = LiteralTexts.HasTranslation(t) && LiteralTexts.Translate(t) != t;
             int english = words.Count(w => EnglishWords.Contains(w));
             bool looksEnglish = english >= 2 && english * 2 >= words.Count;
+            // b203: also by the language packs — words that exist in the English pack and nowhere in the current one. The list above
+            // let through "Every router on the way, in order" or "20 services worth knowing · 11 running".
+            if (!looksEnglish)
+            {
+                int only = words.Count(w => w.Length >= 3 && EnglishOnly().Contains(w));
+                looksEnglish = only >= 2 && only * 2 >= words.Count(w => w.Length >= 3);
+            }
             if (hasKey) add("Untranslated", t, "a translation exists but the English text is shown");
             else if (looksEnglish) add("Untranslated", t, "no translation key");
         }

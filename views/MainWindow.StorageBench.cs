@@ -51,14 +51,14 @@ namespace SMDWin.Views
                 top.Children.Add(GaugeCard("READ", "Sequential read", r.ReadAvgMBps, r.ReadMaxMBps, 0));
                 top.Children.Add(GaugeCard("WRITE", "Sequential write", r.WriteAvgMBps, r.WriteMaxMBps, 2));
                 // the chart from the test, kept: the write on the left, the read on the right (the same data as on the live screen)
-                var passes = BenchCard("M3 12h4l3-8 4 16 3-8h4", "SPEED DURING THE TEST", "Write first, then read — MB/s over time", "");
+                var passes = BenchCard("M3 12h4l3-8 4 16 3-8h4", PT("SPEED DURING THE TEST"), PT("Write first, then read — MB/s over time"), "");
                 FillSeqChartFromResult(r);
                 _seqLive = false;
                 var chart = new Canvas { MinHeight = 170, Margin = new Thickness(0, 4, 0, 6) };
                 chart.SizeChanged += (_, _) => DrawSeqChart(chart);
                 var note = new StackPanel();
-                var sum = Small($"write {r.WriteMinMBps:F0}–{r.WriteMaxMBps:F0} · read {r.ReadMinMBps:F0}–{r.ReadMaxMBps:F0} MB/s", 0.8, true);
-                var hint = Small("The dashed lines are the averages. If the write line drops, the drive's fast cache filled up.", 0.8, true);
+                var sum = Small(PTF($"write {r.WriteMinMBps:F0}–{r.WriteMaxMBps:F0} · read {r.ReadMinMBps:F0}–{r.ReadMaxMBps:F0} MB/s"), 0.8, true);
+                var hint = Small(PT("The dashed lines are the averages. If the write line drops, the drive's fast cache filled up."), 0.8, true);
                 hint.TextWrapping = TextWrapping.Wrap; hint.TextTrimming = TextTrimming.None;
                 note.Children.Add(sum); note.Children.Add(hint);
                 BenchCardFill(passes, chart, note);
@@ -70,8 +70,8 @@ namespace SMDWin.Views
                 // the typical range is for reading with a queue (Q8); a simple read (QD1) is slower by nature,
                 // so the verdict uses the best sequential result
                 double bestSeq = Math.Max(r.ReadAvgMBps, r.SeqReadQ8MBps);
-                string verdict = noData ? "No result — the test could not measure the drive"
-                               : bestSeq >= typ.seqLo * 0.9 ? $"As expected for a {kind}" : bestSeq >= typ.seqLo * 0.6 ? $"A bit slow for a {kind}" : $"Slow for a {kind}";
+                string verdict = noData ? PT("No result — the test could not measure the drive")
+                               : bestSeq >= typ.seqLo * 0.9 ? PTF($"As expected for a {kind}") : bestSeq >= typ.seqLo * 0.6 ? PTF($"A bit slow for a {kind}") : PTF($"Slow for a {kind}");
                 string vKey = noData ? "StatusWarnBrush"
                             : bestSeq >= typ.seqLo * 0.9 ? "StatusOkBrush" : bestSeq >= typ.seqLo * 0.6 ? "StatusWarnBrush" : "StatusCritBrush";
                 var res = BenchCard("M4 6h16 M4 12h16 M4 18h10", "RESULTS",
@@ -98,19 +98,19 @@ namespace SMDWin.Views
 
                 // footer: latencies · previous run · difference · rating
                 string lat = r.LatencyP50Us > 0 ? $"{r.LatencyP50Us / 1000:F2} / {r.LatencyP95Us / 1000:F2} / {r.LatencyP99Us / 1000:F2} ms" : "—";
-                string prevTxt = prev != null ? $"{prev.Date:dd.MM} · {prev.SeqReadMBps:F0} / {prev.SeqWriteMBps:F0} MB/s" : "first run";
+                string prevTxt = prev != null ? $"{prev.Date:dd.MM} · {prev.SeqReadMBps:F0} / {prev.SeqWriteMBps:F0} MB/s" : PT("first run");
                 string change = "—"; string chKey = "";
                 if (prev != null && prev.SeqReadMBps > 0)
                 {
                     double d = (r.ReadAvgMBps - prev.SeqReadMBps) / prev.SeqReadMBps * 100;
-                    change = Math.Abs(d) < 5 ? "same speed" : d > 0 ? $"+{d:F0}% faster" : $"{d:F0}% slower";
+                    change = Math.Abs(d) < 5 ? PT("same speed") : d > 0 ? PT("{0}% faster", d.ToString("+0")) : PT("{0}% slower", (-d).ToString("0"));
                     chKey = Math.Abs(d) < 5 || d > 0 ? "StatusOkBrush" : d > -15 ? "StatusWarnBrush" : "StatusCritBrush";
                 }
                 var foot = new Border { Style = TryFindResource("CompFootBand") as Style, Margin = new Thickness(-18, 12, -18, 0) };
                 var fg = new UGrid { Rows = 1 };
                 // the typical response time (P50); P95 / P99 stay in the tooltip
                 string latShort = r.LatencyP50Us > 0 ? $"{r.LatencyP50Us / 1000:F2} ms typical" : "—";
-                foreach (var (k, v, key, first) in new[] { ("Response time", latShort, "", true), ("Previous run", prevTxt, "", false), ("Change", change, chKey, false), ("Rating", SMDWin.Views.Net.NetWindowHelper.Clean(r.Rating), "", false) })   // no emoji: it renders as an empty box in the app font
+                foreach (var (k, v, key, first) in new[] { (PT("Response time"), latShort, "", true), (PT("Previous run"), prevTxt, "", false), (PT("Difference"), change, chKey, false), (PT("Rating"), SMDWin.Views.Net.NetWindowHelper.Clean(r.Rating), "", false) })   // no emoji: it renders as an empty box in the app font
                 {
                     var cb = new Border { Style = TryFindResource(first ? "CompFootCellFirst" : "CompFootCell") as Style };
                     var cs = new StackPanel();
@@ -134,7 +134,7 @@ namespace SMDWin.Views
                 var c = BenchCard("M13 2L4 14h7l-2 8 11-13h-7z", cap, name, "");
                 var g = new SpeedGauge { MinWidth = 210, MinHeight = 180, MaxHeight = 360, Stops = DiskGaugeStops, Unit = "MB/s", Margin = new Thickness(0, 4, 0, 4) };
                 g.Value = max; g.Value = avg;   // the peak stays marked, the value shown = the average
-                BenchCardFill(c, g, Small(max > 0 ? "average of all passes" : "no data", 0.8, true));
+                BenchCardFill(c, g, Small(max > 0 ? PT("average of all passes") : PT("no data"), 0.8, true));
                 Grid.SetColumn(c, col);
                 return c;
             }
@@ -230,7 +230,7 @@ namespace SMDWin.Views
         {
             var g = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             foreach (var w in BenchCols) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            string[] h = { "Test", "Read", "", "Write", "", "Typical for this type" };
+            string[] h = { PT("What was measured"), PT("Read"), "", PT("Write"), "", PT("Typical for this type") };
             for (int i = 0; i < h.Length; i++)
             {
                 var t = Small(h[i], 0.75); if (i == 5) t.HorizontalAlignment = HAlign.Right;

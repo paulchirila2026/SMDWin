@@ -524,7 +524,7 @@ namespace SMDWin
             dc.DrawText(pctFt, new WpfPoint(cx - pctFt.Width / 2, by + BatH + 7));
 
             // "click to change" hint
-            var hintFt = new FormattedText("click to change style", System.Globalization.CultureInfo.InvariantCulture,
+            var hintFt = new FormattedText(MainWindow.PT("click to change style"), System.Globalization.CultureInfo.InvariantCulture,
                 WpfFlow.LeftToRight, smallFont, 9,
                 new SolidColorBrush(WpfColor.FromArgb(70, 200, 210, 230)), dpi);
             dc.DrawText(hintFt, new WpfPoint(cx - hintFt.Width / 2, by + BatH + 24));

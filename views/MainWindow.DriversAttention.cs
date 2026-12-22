@@ -68,17 +68,17 @@ namespace SMDWin.Views
                 }
                 TxtDriversAttnCaption.Text = PT("Needs attention");
                 var parts = new List<string>();
-                if (missing.Count > 0)  parts.Add($"{missing.Count} without driver");
-                if (errors.Count > 0)   parts.Add($"{errors.Count} with errors");
-                if (unsigned.Count > 0) parts.Add($"{unsigned.Count} not signed");
-                TxtDriversAttnSub.Text = $"{total} of {_allDevices.Count} devices · " + string.Join(" · ", parts);
+                if (missing.Count > 0)  parts.Add(PT("{0} without driver", missing.Count));
+                if (errors.Count > 0)   parts.Add(PT("{0} with errors", errors.Count));
+                if (unsigned.Count > 0) parts.Add(PT("{0} not signed", unsigned.Count));
+                TxtDriversAttnSub.Text = PT("{0} of {1} devices", total, _allDevices.Count) + " · " + string.Join(" · ", parts);
                 DriversAttnIcon.Data = SMDWin.Services.FluentIcons.Get("warning");
 
                 // a short list by default: with many missing drivers it would fill the page and the installed ones would no longer be visible
                 var rowsAll = new List<FrameworkElement>();
-                foreach (var d in missing)  rowsAll.Add(AttentionRow(d, "StatusCritBrush", "No driver installed" + WhereFrom(d), true));
-                foreach (var d in errors)   rowsAll.Add(AttentionRow(d, "StatusCritBrush", $"{(string.IsNullOrWhiteSpace(d.Status) ? "Error" : d.Status)} · code {d.ErrorCode}", true));
-                foreach (var d in unsigned) rowsAll.Add(AttentionRow(d, "StatusWarningBrush", "Driver not signed — works, but Windows can't verify who made it", false));
+                foreach (var d in missing)  rowsAll.Add(AttentionRow(d, "StatusCritBrush", PT("No driver installed") + WhereFrom(d), true));
+                foreach (var d in errors)   rowsAll.Add(AttentionRow(d, "StatusCritBrush", PT("{0} · code {1}", PT(string.IsNullOrWhiteSpace(d.Status) ? "Error" : d.Status), d.ErrorCode), true));
+                foreach (var d in unsigned) rowsAll.Add(AttentionRow(d, "StatusWarningBrush", PT("Driver not signed — works, but Windows can't verify who made it"), false));
                 const int Collapsed = 6;
                 bool tooMany = rowsAll.Count > Collapsed;
                 foreach (var r in (_driversAttnExpanded || !tooMany) ? rowsAll : rowsAll.Take(Collapsed)) DriversAttentionList.Children.Add(r);
@@ -119,7 +119,7 @@ namespace SMDWin.Views
             row.Children.Add(dot);
 
             var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-            var name = new TextBlock { Text = string.IsNullOrWhiteSpace(d.Name) ? "(unknown device)" : d.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = d.HardwareId };
+            var name = new TextBlock { Text = string.IsNullOrWhiteSpace(d.Name) ? PT("(unknown device)") : d.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = d.HardwareId };
             name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             var sub = new TextBlock { Text = why, FontSize = Ui.FontS, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = why };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");

@@ -86,8 +86,11 @@
     <!-- Windows events explained (Event Viewer) — Data/EventDB/events.json, see SOURCES.md -->
     <EmbeddedResource Include="Data\EventDB\events.json" LogicalName="SMDWinBundle/EventDB/events.json" />
     <EmbeddedResource Include="Data\WindowsLifecycle.json" LogicalName="SMDWinBundle/WindowsLifecycle.json" />
+    <EmbeddedResource Include="Data\Manual.json" LogicalName="SMDWinBundle/Manual.json" />
     <EmbeddedResource Include="Data\BsodCodes.json" LogicalName="SMDWinBundle/BsodCodes.json" />
-    <EmbeddedResource Include="Data\EventDB\events.ro.json" LogicalName="SMDWinBundle/EventDB/events.ro.json" />
+    <!-- WithCulture=false: "x.ro.json" was taken for a Romanian satellite resource and never reached the program, so the
+         explanations stayed in English until b202 -->
+    <EmbeddedResource Include="Data\EventDB\events.ro.json" LogicalName="SMDWinBundle/EventDB/events.ro.json" WithCulture="false" />
   </ItemGroup>
   <!-- PAWNIO OFFLINE: if PawnIO_setup.exe is present in Assets, it is packed as an embedded resource, so the install works
        without internet. The Exists() condition avoids a build error when the file is not added — then the app falls back to

@@ -120,7 +120,7 @@
                       <Button Grid.Column="2" Content="✕" Tag="{Binding Id}"
                               Click="BtnClearOne_Click" Style="{StaticResource GhostButtonStyle}"
                               FontSize="10" Padding="6,2"
-                              VerticalAlignment="Top" Cursor="Hand" ToolTip="Dismiss"/>
+                              VerticalAlignment="Top" Cursor="Hand" ToolTip="{Binding Source='Dismiss', Converter={StaticResource LocText}}"/>
                     </Grid>
                   </Grid>
                 </Border>

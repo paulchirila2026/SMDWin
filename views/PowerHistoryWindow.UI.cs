@@ -55,7 +55,7 @@ namespace SMDWin.Views
             });
             titleSp.Children.Add(new TextBlock
             {
-                Text = "Boot, shutdown and crash events from Windows Event Log",
+                Text = MainWindow.PT("Starts, shutdowns and crashes, from the Windows event log"),
                 FontSize = Ui.FontS, Foreground = Res("TextSecondaryBrush"),
                 Margin = new Thickness(0, 2, 0, 0), Opacity = 0.7
             });
@@ -223,7 +223,7 @@ namespace SMDWin.Views
             // ── Legend culori ─────────────────────────────────────────────────
             // wraps onto a second line in a narrow window instead of running past the edge
             var legend = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            legend.Children.Add(LegendItem(WpfColor.FromRgb(34, 197, 94),          "Running"));
+            legend.Children.Add(LegendItem(WpfColor.FromRgb(34, 197, 94),          "PC running"));
             legend.Children.Add(LegendItem(WpfColor.FromRgb(251, 191, 36),         "Sleep / Standby"));
             legend.Children.Add(LegendItem(WpfColor.FromRgb(239, 68, 68),          "Crash / Unexpected"));
             legend.Children.Add(LegendItem(WpfColor.FromRgb(125, 131, 143),        "Unknown (no data)"));
@@ -301,12 +301,12 @@ namespace SMDWin.Views
             _grid.Columns.Add(new DataGridTextColumn
             {
                 Header  = MainWindow.PT("Date / Time"),
-                Binding = new System.Windows.Data.Binding("Time") { StringFormat = "dd MMM yyyy  HH:mm:ss" },
+                Binding = new System.Windows.Data.Binding("Time") { StringFormat = "dd MMM yyyy  HH:mm:ss", ConverterCulture = _uiCulture },
                 Width   = new DataGridLength(175)
             });
 
             // Event column with colour
-            var eventCol = new DataGridTemplateColumn { Header = "Event", Width = new DataGridLength(165) };
+            var eventCol = new DataGridTemplateColumn { Header = MainWindow.PT("Event"), Width = new DataGridLength(165) };
             var eventTpl = new DataTemplate();
             var eventFef = new FrameworkElementFactory(typeof(TextBlock));
             eventFef.SetBinding(TextBlock.TextProperty,       new System.Windows.Data.Binding("KindLabel"));

@@ -135,7 +135,7 @@ namespace SMDWin.Views
 
             var total = TimeSpan.FromSeconds(_shutdownTotalSeconds);
             TxtShutdownCountdown.Text = remaining.ToString(@"hh\:mm\:ss");
-            TxtShutdownETA.Text       = $"turns off at {_shutdownTargetTime:HH:mm}";
+            TxtShutdownETA.Text       = PTF($"turns off at {_shutdownTargetTime:HH:mm}");
             TxtShutdownETA.Visibility = Visibility.Visible;
 
             double pct = 1.0 - remaining.TotalSeconds / _shutdownTotalSeconds;

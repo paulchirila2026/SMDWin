@@ -274,7 +274,7 @@ namespace SMDWin.Views
             string when(DateTime? t) => t is DateTime d ? (d.Date == DateTime.Today ? L("today", "azi", "heute", "aujourd'hui") : DateFormatHelper.FormatDate(d)) : "";
             string shutLine = v.Shutdowns == 0 ? "" :
                 L($"Also {v.Shutdowns} unexpected shutdown(s) in 30 days" + (v.WorstDayCount >= 3 ? $", {v.WorstDayCount} of them on one day ({when(v.WorstDay)})." : "."),
-                  $"Plus {v.Shutdowns} opriri bruște în 30 de zile" + (v.WorstDayCount >= 3 ? $", {v.WorstDayCount} dintre ele într-o singură zi ({when(v.WorstDay)})." : "."),
+                  (v.Shutdowns == 1 ? "Plus o oprire bruscă în 30 de zile" : $"Plus {v.Shutdowns} opriri bruște în 30 de zile") + (v.WorstDayCount >= 3 ? $", {v.WorstDayCount} dintre ele într-o singură zi ({when(v.WorstDay)})." : "."),
                   $"Außerdem {v.Shutdowns} unerwartete Abschaltung(en) in 30 Tagen" + (v.WorstDayCount >= 3 ? $", {v.WorstDayCount} davon an einem Tag ({when(v.WorstDay)})." : "."),
                   $"Aussi {v.Shutdowns} arrêt(s) inattendu(s) en 30 jours" + (v.WorstDayCount >= 3 ? $", dont {v.WorstDayCount} le même jour ({when(v.WorstDay)})." : "."));
             string sure(CrashIncidents.Confidence c) => c switch
@@ -289,7 +289,7 @@ namespace SMDWin.Views
                     return (L("No system crashes in the last 30 days.", "Nicio blocare de sistem în ultimele 30 de zile.", "Keine Systemabstürze in den letzten 30 Tagen.", "Aucun plantage système ces 30 derniers jours."),
                             L("No blue screens and no unexpected shutdowns.", "Fără ecrane albastre și fără opriri bruște.", "Keine Bluescreens und keine unerwarteten Abschaltungen.", "Pas d'écran bleu ni d'arrêt inattendu."), "StatusGoodBrush", sure(v.Confidence));
                 case CrashIncidents.VerdictKind.ShutdownsOnly:
-                    return (L($"{v.Shutdowns} unexpected shutdown(s), no blue screen.", $"{v.Shutdowns} opriri bruște, fără ecran albastru.", $"{v.Shutdowns} unerwartete Abschaltung(en), kein Bluescreen.", $"{v.Shutdowns} arrêt(s) inattendu(s), sans écran bleu."),
+                    return (L(v.Shutdowns == 1 ? "One unexpected shutdown, no blue screen." : $"{v.Shutdowns} unexpected shutdowns, no blue screen.", v.Shutdowns == 1 ? "O oprire bruscă, fără ecran albastru." : $"{v.Shutdowns} opriri bruște, fără ecran albastru.", $"{v.Shutdowns} unerwartete Abschaltung(en), kein Bluescreen.", $"{v.Shutdowns} arrêt(s) inattendu(s), sans écran bleu."),
                             L("Windows did not shut down cleanly: power was lost, the PC froze, or the power button was held. On a laptop: the battery, the charger or the power jack; on any PC: overheating.",
                               "Windows nu s-a închis normal: s-a pierdut curentul, PC-ul a înghețat sau butonul de pornire a fost ținut apăsat. La laptop: bateria, încărcătorul sau mufa; la orice PC: supraîncălzirea.",
                               "Windows wurde nicht sauber beendet: Strom weg, eingefroren oder Einschaltknopf gehalten. Beim Laptop: Akku, Netzteil oder Buchse; allgemein: Überhitzung.",
@@ -578,7 +578,7 @@ namespace SMDWin.Views
             var list = _crashIncidents.Where(i => _crashDayFilter == null || i.Day == _crashDayFilter).ToList();
             int bs = _crashIncidents.Count(i => i.BlueScreen || i.HardwareFatal), sh = _crashIncidents.Count - bs;
             if (_crashListSub != null)
-                _crashListSub.Text = L($"{bs} blue screen(s) · {sh} shutdown(s) · newest first", $"{bs} ecrane albastre · {sh} opriri · cele mai noi primele", $"{bs} Bluescreens · {sh} Abschaltungen", $"{bs} écrans bleus · {sh} arrêts");
+                _crashListSub.Text = L($"{bs} blue screen{(bs == 1 ? "" : "s")} · {sh} shutdown{(sh == 1 ? "" : "s")} · newest first", (bs == 1 ? "un ecran albastru" : $"{bs} ecrane albastre") + " · " + (sh == 1 ? "o oprire bruscă" : $"{sh} opriri bruște") + " · cele mai noi primele", $"{bs} Bluescreens · {sh} Abschaltungen", $"{bs} écrans bleus · {sh} arrêts");
             if (list.Count == 0)
             {
                 host.Children.Add(Wrap(Txt(L("Nothing to show.", "Nimic de arătat.", "Nichts anzuzeigen.", "Rien à afficher."), Ui.FontM, "TextSecondaryBrush")));

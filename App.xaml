@@ -14,6 +14,7 @@
       <local:NeutralUnlessAlertConverter x:Key="NeutralUnlessAlert"/>
         <local:DashFactVisibilityConverter x:Key="HasTextVis"/>
       <local:ThemeStatusBrushConverter x:Key="ThemeStatusBrush"/>
+      <local:LocTextConverter x:Key="LocText"/>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

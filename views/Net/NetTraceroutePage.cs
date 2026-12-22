@@ -110,7 +110,7 @@ namespace SMDWin.Views.Net
             var withHead = new Grid();
             withHead.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             withHead.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            withHead.Children.Add(NetWindowHelper.CardHead("Route", "Every router on the way, in order", "M4 6h16 M4 12h16 M4 18h10"));
+            withHead.Children.Add(NetWindowHelper.CardHead("Route", MainWindow.PT("Every router on the way, in order"), "M4 6h16 M4 12h16 M4 18h10"));
             Grid.SetRow(gridWrap, 1); withHead.Children.Add(gridWrap);
             gridBorder.Child = withHead;
             Grid.SetRow(gridBorder, 3); root.Children.Add(gridBorder);

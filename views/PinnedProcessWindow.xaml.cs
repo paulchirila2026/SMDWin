@@ -170,7 +170,7 @@ namespace SMDWin.Views
             {
                 int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
                 AppLogger.Warning($"PinnedProcessWindow: OpenProcess({pid}) failed, Win32 {err}");
-                TxtProcessSub.Text = $"PID {pid} · access denied";
+                TxtProcessSub.Text = MainWindow.PTF($"PID {pid} · access denied");
                 return;
             }
             // The first read = the reference for differences (CPU / disk)
@@ -266,7 +266,7 @@ namespace SMDWin.Views
         {
             _ended = true;
             _timer.Stop();
-            TxtProcessSub.Text = $"PID {_pid} · process ended";
+            TxtProcessSub.Text = MainWindow.PTF($"PID {_pid} · process ended");
             TxtProcessSub.Foreground = new SolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
             TxtCpuVal.Text = "—"; TxtDiskVal.Text = "—"; TxtDiskSplit.Text = "";
             if (FindName("CardBorder") is UIElement cardEl) cardEl.Opacity = 0.7;

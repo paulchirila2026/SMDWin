@@ -65,7 +65,7 @@ namespace SMDWin.Views
         // Histogram of response times: time per MB read (ms), in 6 intervals:
         // <10 | 10-30 | 30-120 | 120-500 | >500 | read error. The 120/500 thresholds are the same as for "slow" on the map, so
         // the two views say the same thing.
-        private static readonly string[] SurfaceHistLabels = { "< 10 ms", "10–30 ms", "30–120 ms", "120–500 ms", "> 500 ms", "Read error" };
+        private static readonly string[] SurfaceHistLabels = { "< 10 ms", "10–30 ms", "30–120 ms", "120–500 ms", "> 500 ms", "Unreadable" };
         private static readonly string[] SurfaceHistBrushes = { "StatusOkBrush", "StatusOkBrush", "AccentBrush", "StatusWarningBrush", "YellowBrush", "RedBrush" };
         private readonly long[] _surfaceHist = new long[6];
         private System.Windows.Controls.ColumnDefinition[]? _histFillCols, _histRestCols;
@@ -338,7 +338,7 @@ namespace SMDWin.Views
             long total = list.Count + overflow;
             int badAreas = list.Count(p => p.Bad), slowAreas = list.Count - badAreas;
             TxtSurfaceProblemsCount.Text = total == 0 ? ""
-                : $"{total:N0} area{(total == 1 ? "" : "s")}" + (badAreas > 0 ? $" · {badAreas:N0} unreadable" : "") + (slowAreas > 0 ? $" · {slowAreas:N0} slow" : "");
+                : (total == 1 ? PT("one area") : PTF($"{total:N0} areas")) + (badAreas > 0 ? " · " + PTF($"{badAreas:N0} unreadable") : "") + (slowAreas > 0 ? " · " + PTF($"{slowAreas:N0} slow") : "");
             SurfaceProblemsList.Children.Clear();
             _surfaceSelectedProblemRow = null;
 
@@ -381,7 +381,7 @@ namespace SMDWin.Views
 
                 var sev = new TextBlock
                 {
-                    Text = pr.Bad ? "read error" : $"{pr.PeakMsPerMB:F0} ms / MB",
+                    Text = pr.Bad ? PT("unreadable") : $"{pr.PeakMsPerMB:F0} ms / MB",
                     FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
                 };
@@ -404,7 +404,7 @@ namespace SMDWin.Views
             {
                 var more = new TextBlock
                 {
-                    Text = $"+ {total - shownMax:N0} more areas (the full list of unreadable sectors can be exported)",
+                    Text = PTF($"+ {total - shownMax:N0} more areas (the full list of unreadable sectors can be exported)"),
                     FontSize = Ui.FontS, Margin = new Thickness(6, 6, 0, 0),
                 };
                 more.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
@@ -1284,7 +1284,7 @@ namespace SMDWin.Views
                     SetSurfaceScanned(scannedGB, totalGB);
                 }
                 string nonMediaNote = finalNonMediaErrors > 0
-                    ? $" ({finalNonMediaErrors} non-media I/O anomal{(finalNonMediaErrors == 1 ? "y" : "ies")} skipped, not counted as bad)"
+                    ? " (" + PTF($"{finalNonMediaErrors} connection errors skipped, not counted as bad areas") + ")"
                     : "";
                 string notTested = PT("{0}% of the drive was read; the rest was not tested.", readPct.ToString("F1"));
                 string recoveredNote = recoveredBlocks > 0 ? "  " + PT("{0} blocks were read only on a second try (shown as slow).", recoveredBlocks) : "";
@@ -1315,12 +1315,12 @@ namespace SMDWin.Views
                     if (finalBad == 0 && (reallocRaw > 0 || pendingRaw > 0))
                     {
                         ShowToastWarning(
-                            $"Surface Scan found no bad sectors, but SMART reports {reallocRaw} reallocated / {pendingRaw} pending sector(s) — likely already remapped by the drive's firmware, or in an area not rewritten yet. Doesn't mean the drive is fully clear.", 5000);
+                            PTF($"Surface Scan found no bad sectors, but SMART reports {reallocRaw} reallocated / {pendingRaw} pending sector(s) — likely already remapped by the drive's firmware, or in an area not rewritten yet. Doesn't mean the drive is fully clear."), 5000);
                     }
                     else if (finalBad > 0 && reallocRaw == 0 && pendingRaw == 0)
                     {
                         ShowToastWarning(
-                            $"Surface Scan found {finalBad} bad sector(s), but SMART doesn't show them yet as reallocated/pending — firmware sometimes only updates those counters on the next write. Treat the scan result as real.", 5000);
+                            PTF($"Surface Scan found {finalBad} bad sector(s), but SMART doesn't show them yet as reallocated/pending — firmware sometimes only updates those counters on the next write. Treat the scan result as real."), 5000);
                     }
 
                     // 2) A specific note for USB disks — a bad cable/adapter can give real CRC errors (code 23) that are still not a

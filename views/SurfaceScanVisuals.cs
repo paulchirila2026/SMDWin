@@ -321,7 +321,7 @@ namespace SMDWin.Views
             // X axis: the start, the middle and the end of the displayed area (the position on the disk)
             var ftS = Txt(TotalBytes > 0 && vs > 0 ? Gb(TotalBytes * vs) : "0 GB");
             dc.DrawText(ftS, new Point(LeftAxis, H - ftS.Height));
-            var ftE = Txt(TotalBytes > 0 ? Gb(TotalBytes * ve) : "end");
+            var ftE = Txt(TotalBytes > 0 ? Gb(TotalBytes * ve) : MainWindow.PT("end of the drive"));
             dc.DrawText(ftE, new Point(W - ftE.Width, H - ftE.Height));
             if (TotalBytes > 0)
             {

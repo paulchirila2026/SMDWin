@@ -110,8 +110,8 @@ namespace SMDWin.Views.Net
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });                       // 5: starea
 
             // The standard header: title on the left, Start / Stop on the right
-            var hdr = NetWindowHelper.ToolHeader("Internet Speed Test", "Download · Upload · Ping · Jitter", out var hdrBtns);
-            _btnRun = NetWindowHelper.PrimaryButton("▶ Start Test", "Run internet speed test — measures download, upload, ping and jitter");
+            var hdr = NetWindowHelper.ToolHeader("Internet Speed Test", MainWindow.PT("Download · Upload · Ping · Jitter"), out var hdrBtns);
+            _btnRun = NetWindowHelper.PrimaryButton("▶ Start Test", MainWindow.PT("Run internet speed test — measures download, upload, ping and jitter"));
             _btnRun.Click += RunTest_Click;
             _btnStop = NetWindowHelper.DangerButton("■ Stop");
             _btnStop.IsEnabled = false;
@@ -191,7 +191,7 @@ namespace SMDWin.Views.Net
             _avgDl = Figure("↓ AVERAGE", "TextPrimaryBrush");
             _peakUl = Figure("↑ PEAK", "TextPrimaryBrush");
             _avgUl = Figure("↑ AVERAGE", "TextPrimaryBrush");
-            _dataUsed = Figure("DATA USED", "TextSecondaryBrush");
+            _dataUsed = Figure(MainWindow.PT("DATA USED"), "TextSecondaryBrush");
 
             // legend: blue = discharge, green = charge
             var legend = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
@@ -205,7 +205,7 @@ namespace SMDWin.Views.Net
             }
             LegendItem("Download", DlColor2);
             LegendItem("Upload", UlColor1);
-            var legendNote = new TextBlock { Text = "each test lasts 20 s", FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center };
+            var legendNote = new TextBlock { Text = MainWindow.PT("each test lasts 20 s"), FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center };
             legendNote.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             legend.Children.Add(legendNote);
 

@@ -90,7 +90,7 @@ namespace SMDWin.Views
             public string SubLine => !string.IsNullOrEmpty(Ssid) ? $"{Type} · {Ssid}{(string.IsNullOrEmpty(Signal) ? "" : " · " + Signal)}" : Type;
             public string AdapterTooltip => $"MAC {MacAddress}\nGateway {Gateway}\nDNS {Dns}"
                 + (string.IsNullOrEmpty(Ipv6) ? "" : $"\nIPv6 {Ipv6}")
-                + (string.IsNullOrEmpty(TotalRecv) ? "" : $"\nSince boot: ↓ {TotalRecv} · ↑ {TotalSent}");
+                + (string.IsNullOrEmpty(TotalRecv) ? "" : "\n" + MainWindow.PT("Since boot: ↓ {0} · ↑ {1}", TotalRecv, TotalSent));
 
             // Aliases for compact card template
             public string Ip4        => IpAddress;
@@ -513,7 +513,7 @@ namespace SMDWin.Views
         private static string NameOrEnded(int pid)
         {
             try { using var p = System.Diagnostics.Process.GetProcessById(pid); return p.ProcessName; }
-            catch (ArgumentException) { return $"(ended) PID {pid}"; }
+            catch (ArgumentException) { return PT("(ended)") + $" PID {pid}"; }
             catch (Exception ex) { AppLogger.Debug($"NameOrEnded {pid}: {ex.Message}"); return $"PID {pid}"; }
         }
 
@@ -703,7 +703,7 @@ namespace SMDWin.Views
                     Run("/release");
                     Run("/renew");
                 });
-                if (TxtNetUtilStatus != null) TxtNetUtilStatus.Text = "IP released and renewed successfully.";
+                if (TxtNetUtilStatus != null) TxtNetUtilStatus.Text = PT("IP released and renewed successfully.");
             }
             catch (Exception ex) { if (TxtNetUtilStatus != null) TxtNetUtilStatus.Text = LanguageService.S("Common", "ErrorPrefix") + ex.Message; }
         }
@@ -744,9 +744,9 @@ PT("This will reset the Winsock catalog.\nA system restart is required afterward
                     }
                     return 576;
                 });
-                string quality = optimalMtu >= 1500 ? "Excellent (standard)" :
-                                 optimalMtu >= 1400 ? "Slightly reduced (VPN/tunnel?)" :
-"Low — may affect performance";
+                string quality = optimalMtu >= 1500 ? PT("Excellent (standard)") :
+                                 optimalMtu >= 1400 ? PT("Slightly reduced (VPN/tunnel?)") :
+PT("Low — may affect performance");
                 if (TxtMtuResult  != null) TxtMtuResult.Text  = PT("Optimal MTU: {0} bytes — {1}", optimalMtu, quality);
                 if (TxtNetUtilStatus != null) TxtNetUtilStatus.Text = "";
             }

@@ -55,7 +55,7 @@ namespace SMDWin.Views
             PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Close(); };
 
             TxtProcName.Text     = procName;
-            TxtProcSubtitle.Text = $"PID: {pid}  |  Monitoring…";
+            TxtProcSubtitle.Text = MainWindow.PTF($"PID: {pid}  |  Monitoring…");
 
             // Extract the real icon of the process (like Task Manager)
             LoadProcessIcon(pid);
@@ -145,7 +145,7 @@ namespace SMDWin.Views
             }
             catch (ArgumentException)
             {
-                TxtProcSubtitle.Text = $"PID: {_pid}  |  ⚠ Process has ended.";
+                TxtProcSubtitle.Text = MainWindow.PTF($"PID: {_pid}  |  ⚠ Process has ended.");
                 _timer.Stop();
                 return;
             }
@@ -204,7 +204,7 @@ namespace SMDWin.Views
             if (TxtTotalDiskRead  != null) TxtTotalDiskRead.Text  = FmtTotal(_totalReadMB);
             if (TxtTotalDiskWrite != null) TxtTotalDiskWrite.Text = FmtTotal(_totalWriteMB);
 
-            TxtSampleCount.Text = $"Samples: {Math.Min(_hist.Stored, ChartWindowSec())} / {ChartWindowSec()}  •  Interval: 1s";
+            TxtSampleCount.Text = MainWindow.PTF($"Samples: {Math.Min(_hist.Stored, ChartWindowSec())} / {ChartWindowSec()}  •  Interval: 1s");
             // Hide loading overlay after first sample arrives
             if (firstSample && LoadingOverlay != null)
                 LoadingOverlay.Visibility = System.Windows.Visibility.Collapsed;
@@ -301,9 +301,9 @@ namespace SMDWin.Views
                             TxtProcSubtitle.Text = sign.Status switch
                             {
                                 "signed"    => $"PID: {pid}  |  {(string.IsNullOrWhiteSpace(sign.Publisher) ? "Signed" : sign.Publisher)}",
-                                "untrusted" => $"PID: {pid}  |  Signed (untrusted)",
-                                "unsigned"  => $"PID: {pid}  |  Unsigned",
-                                _           => $"PID: {pid}  |  Monitoring…"
+                                "untrusted" => MainWindow.PTF($"PID: {pid}  |  Signed (untrusted)"),
+                                "unsigned"  => MainWindow.PTF($"PID: {pid}  |  Unsigned"),
+                                _           => MainWindow.PTF($"PID: {pid}  |  Monitoring…")
                             };
                         });
                     }

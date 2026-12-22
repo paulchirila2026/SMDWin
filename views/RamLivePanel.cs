@@ -301,7 +301,7 @@ namespace SMDWin.Views
                         });
                     if (_pageFaultsPerSec >= 1000)
                     {
-                        _lblPressure.Text = $"⚠ High memory pressure — {_pageFaultsPerSec:F0} page faults/s";
+                        _lblPressure.Text = MainWindow.PTF($"⚠ High memory pressure — {_pageFaultsPerSec:F0} page faults/s");
                         _lblPressure.Foreground = new SolidColorBrush(WarnColor);
                         _lblPressure.Visibility = Visibility.Visible;
                     }

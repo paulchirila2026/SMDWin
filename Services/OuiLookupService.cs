@@ -33,7 +33,7 @@ namespace SMDWin.Services
                                 int comma = line.IndexOf(',');
                                 if (comma != 6) continue; // "XXXXXX,Name" — the OUI is always exactly 6 hex characters
                                 string oui = line[..6];
-                                string name = line[(comma + 1)..];
+                                string name = line[(comma + 1)..].Trim().TrimEnd(',').Trim();
                                 table[oui] = name;
                             }
                         }
@@ -59,7 +59,7 @@ namespace SMDWin.Services
             if (clean.Length >= 2)
             {
                 int firstByte = Convert.ToInt32(clean[..2], 16);
-                if ((firstByte & 0x02) != 0) return "(randomized/private MAC — vendor hidden by design)";
+                if ((firstByte & 0x02) != 0) return LiteralTexts.Translate("private address (hidden on purpose)");
             }
             return GetTable().TryGetValue(oui, out var name) ? name : null;
         }

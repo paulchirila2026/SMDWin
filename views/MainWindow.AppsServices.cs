@@ -56,13 +56,13 @@ namespace SMDWin.Views
 
             TxtSvcDetailName.Text = string.IsNullOrEmpty(svc.DisplayName) ? svc.Name : svc.DisplayName;
             TxtSvcDetailId.Text   = svc.Name;
-            TxtSvcDetailDesc.Text = string.IsNullOrWhiteSpace(svc.Description) ? "No description provided by Windows." : svc.Description;
+            TxtSvcDetailDesc.Text = string.IsNullOrWhiteSpace(svc.Description) ? PT("No description provided by Windows.") : svc.Description;
 
             (string advice, string brush) = svc.RiskLevel switch
             {
-                "no"   => ("Needed by Windows or by security — keep it as it is.", "StatusErrorBrush"),
-                "safe" => ("Safe to set to Manual or Disabled if the feature is not used; it can be turned back on at any time.", "StatusSuccessBrush"),
-                _      => ("Change it only if you know this PC does not need it — some features may stop working.", "StatusWarningBrush"),
+                "no"   => (PT("Needed by Windows or by security — keep it as it is."), "StatusErrorBrush"),
+                "safe" => (PT("Safe to set to Manual or Disabled if the feature is not used; it can be turned back on at any time."), "StatusSuccessBrush"),
+                _      => (PT("Change it only if you know this PC does not need it — some features may stop working."), "StatusWarningBrush"),
             };
             TxtSvcDetailAdvice.Text = advice;
             TxtSvcDetRisk.Text = svc.RiskLabel;
@@ -216,14 +216,14 @@ namespace SMDWin.Views
             if (app.IsBloat)
                 about.Add("Often preinstalled by the PC maker or bundled with other software. Check whether it is still needed — removing it frees space and background activity.");
             if (app.IsRecent)
-                about.Add("Installed in the last 30 days. If the problems started recently, new programs are a good place to look.");
+                about.Add(PT("Installed in the last 30 days. If the problems started recently, new programs are a good place to look."));
             if (app.IsLarge)
-                about.Add("One of the larger programs on this PC.");
+                about.Add(PT("One of the larger programs on this PC."));
             if (about.Count == 0 && app.InstallDateRaw.HasValue)
             {
                 var days = (DateTime.Now - app.InstallDateRaw.Value).TotalDays;
-                about.Add(days >= 365 ? $"Installed about {(int)(days / 365)} year{((int)(days / 365) == 1 ? "" : "s")} ago."
-                                      : $"Installed about {Math.Max(1, (int)(days / 30))} month{((int)(days / 30) <= 1 ? "" : "s")} ago.");
+                about.Add(days >= 365 ? ((int)(days / 365) == 1 ? PT("Installed about a year ago.") : PT("Installed about {0} years ago.", (int)(days / 365)))
+                                      : ((int)(days / 30) <= 1 ? PT("Installed about a month ago.") : PT("Installed about {0} months ago.", (int)(days / 30))));
             }
             TxtAppDetAbout.Text = string.Join(" ", about);
             TxtAppDetAbout.Visibility = about.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -237,7 +237,7 @@ namespace SMDWin.Views
             if (app.UpdatedDateRaw is DateTime upd)
                 TxtAppDetInstalled.Text += " · " + PT("updated {0}", SMDWin.Services.DateFormatHelper.FormatDate(upd));
             TxtAppDetScope.Text     = app.Hive == "HKCU" ? PT("This account") : PT("All users");
-            TxtAppDetLocation.Text  = string.IsNullOrWhiteSpace(app.InstallLocation) ? "Not reported by the installer" : app.InstallLocation;
+            TxtAppDetLocation.Text  = string.IsNullOrWhiteSpace(app.InstallLocation) ? PT("Not reported by the installer") : app.InstallLocation;
             BtnAppOpenFolder.IsEnabled = !string.IsNullOrWhiteSpace(app.InstallLocation) && Directory.Exists(app.InstallLocation);
 
             // The Startup Manager entries that start something from the program folder
@@ -255,7 +255,7 @@ namespace SMDWin.Views
             // when it starts with Windows, the row is a link to Startup Manager
             TxtAppDetStartup.Cursor = startupHits > 0 ? System.Windows.Input.Cursors.Hand : null;
             TxtAppDetStartup.TextDecorations = startupHits > 0 ? TextDecorations.Underline : null;
-            TxtAppDetStartup.ToolTip = startupHits > 0 ? "Click to see it in Startup Manager" : null;
+            TxtAppDetStartup.ToolTip = startupHits > 0 ? PT("Click to see it in Startup Manager") : null;
             if (startupHits < 0)
             {
                 TxtAppDetStartup.Text = MainWindow.PT("Open Startup Manager to check");
@@ -263,12 +263,12 @@ namespace SMDWin.Views
             }
             else if (startupHits == 0)
             {
-                TxtAppDetStartup.Text = "No";
+                TxtAppDetStartup.Text = PT("No");
                 TxtAppDetStartup.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             }
             else
             {
-                TxtAppDetStartup.Text = startupHits == 1 ? "Yes · 1 entry" : $"Yes · {startupHits} entries";
+                TxtAppDetStartup.Text = startupHits == 1 ? PT("Yes · 1 entry") : PT("Yes · {0} entries", startupHits);
                 TxtAppDetStartup.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarningBrush");
             }
 
@@ -408,8 +408,8 @@ namespace SMDWin.Views
             if (TxtSvcTableCaption != null) TxtSvcTableCaption.Text = _servicesThirdView ? PT("Non-Microsoft services") : _servicesAllView ? PT("All services") : PT("Key services");
             if (TxtSvcTableSub != null)
                 TxtSvcTableSub.Text = (_servicesThirdView ? PT("{0} from other makers", _servicesList.Count)
-                                     : _servicesAllView ? $"{_servicesList.Count} services" : $"{_servicesList.Count} services worth knowing")
-                                    + $" · {running} running" + (q.Length > 0 ? $" · {v.Count} match" : "");
+                                     : _servicesAllView ? PT("{0} services", _servicesList.Count) : PT("{0} services worth knowing", _servicesList.Count))
+                                    + " · " + PT("{0} running", running) + (q.Length > 0 ? " · " + PT("{0} match", v.Count) : "");
             RefreshServicesSummary();
         }
 

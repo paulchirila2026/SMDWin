@@ -173,11 +173,11 @@ namespace SMDWin.Views
             var byArea = crashes.GroupBy(c => c.AdviceArea).OrderByDescending(g => g.Count()).First();
             string text;
             if (byDriver != null && byDriver.Count() >= 2)
-                text = $"Pattern: {byDriver.Key} appears in {byDriver.Count()} of {crashes.Count} blue screens — the most likely cause.";
+                text = PTF($"Pattern: {byDriver.Key} appears in {byDriver.Count()} of {crashes.Count} blue screens — the most likely cause.");
             else if (byArea.Count() >= 2 && byArea.Key != "Unknown")
-                text = $"Pattern: {byArea.Count()} of {crashes.Count} blue screens point to {byArea.Key.ToLowerInvariant()}.";
+                text = PTF($"Pattern: {byArea.Count()} of {crashes.Count} blue screens point to {byArea.Key.ToLowerInvariant()}.");
             else
-                text = $"{crashes.Count} blue screens with different causes — often a sign of RAM, power or overheating problems.";
+                text = PTF($"{crashes.Count} blue screens with different causes — often a sign of RAM, power or overheating problems.");
             tb.Text = text;
             tb.Visibility = Visibility.Visible;
         }

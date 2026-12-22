@@ -560,7 +560,7 @@ namespace SMDWin.Views
                 _cachedSeconds = Math.Max(1, (int)Math.Round(_sw.Elapsed.TotalSeconds));
                 _cachedTestStamp = TestStamp();
                 _shownRunAt = _cachedAt; _shownRunSeconds = _cachedSeconds;
-                _txtStatus.Text = $"{counted.Count} checks · read-only";
+                _txtStatus.Text = MainWindow.PTF($"{counted.Count} checks · read-only");
                 _txtStatus.ToolTip = P("Nothing is changed on the PC. Right-click a row to copy it.");
             }
             catch (OperationCanceledException) { _txtStatus.Text = P("Cancelled."); }

@@ -707,7 +707,7 @@ namespace SMDWin.Views
 
             var timerItem = new MenuItem
             {
-                Header = _timerActive ? "Hide timer" : "Show timer",
+                Header = _timerActive ? MainWindow.PT("Hide timer") : MainWindow.PT("Show timer"),
                 IsEnabled = _timerActive
             };
             timerItem.Click += (_, _) =>
@@ -730,7 +730,7 @@ namespace SMDWin.Views
 
             menu.Items.Add(new Separator());
 
-            var clickItem = new MenuItem { Header = _clickThrough ? "Disable click-through" : "Enable click-through",
+            var clickItem = new MenuItem { Header = _clickThrough ? MainWindow.PT("Disable click-through") : MainWindow.PT("Enable click-through"),
                 ToolTip = MainWindow.PT("When enabled, mouse clicks pass through the widget") };
             clickItem.Click += (_, _) => EnableClickThrough(!_clickThrough);
             menu.Items.Add(clickItem);

@@ -101,7 +101,7 @@ namespace SMDWin.Views
 
             var titleTb = new TextBlock
             {
-                Text = MainWindow.PT("Event Details — {0}", ev.Time.ToString("dd MMM yyyy  HH:mm:ss")),
+                Text = MainWindow.PT("Event Details — {0}", ev.Time.ToString("d MMM yyyy  HH:mm:ss", LanguageService.UiCulture)),
                 FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold,
                 Foreground = Res("TextPrimaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center
@@ -180,10 +180,10 @@ namespace SMDWin.Views
                 body.Children.Add(row);
             }
 
-            AddRow("Event type:", ev.KindLabel);
-            AddRow("Date / Time:", ev.Time.ToString("dd MMM yyyy  HH:mm:ss"));
-            AddRow("Duration:", ev.Duration);
-            AddRow("Notes:", ev.Notes);
+            AddRow(MainWindow.PT("Event") + ":", ev.KindLabel);
+            AddRow(MainWindow.PT("Date / Time") + ":", ev.Time.ToString("d MMM yyyy  HH:mm:ss", LanguageService.UiCulture));
+            AddRow(MainWindow.PT("Duration") + ":", ev.Duration);
+            AddRow(MainWindow.PT("Note") + ":", ev.Notes);
 
             // Earlier occurrences of the same event type
             var similar = all

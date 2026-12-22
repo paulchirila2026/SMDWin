@@ -438,7 +438,7 @@ namespace SMDWin.Views.Net
                 _liveSsid.Text = info.Ssid;
                 _routerPicture.Drawing = NetworkArt.BuildWifi(info.SignalPct, true);
                 _routerCaption.Text = $"{info.Ssid} · " + SMDWin.Views.MainWindow.PT("signal {0} of 4 bars", NetworkArt.SignalBars(info.SignalPct));
-                _liveSignalPct.Text = $"{info.SignalPct}%  ({info.Rssi} dBm, {info.RssiLabel})";
+                _liveSignalPct.Text = $"{info.SignalPct}%  ({info.Rssi} dBm, {MainWindow.PT(info.RssiLabel).ToLower()})";
                 _liveBand.Text = string.IsNullOrEmpty(info.Band) ? "—" : info.Band;
                 _liveSpeed.Text = info.LinkMbps > 0 ? $"{info.LinkMbps} Mbps" : "—";
                 _liveSecurity.Text = string.IsNullOrEmpty(info.Security) ? "—" : info.Security;
@@ -548,9 +548,9 @@ namespace SMDWin.Views.Net
                 {
                     $"IP {id.Gateway}",
                     id.Mac.Length > 0 ? $"MAC {id.Mac}" : "",
-                    id.Vendor.Length > 0 ? $"Vendor (from MAC): {id.Vendor}" : "",
-                    id.Manufacturer.Length > 0 ? $"Manufacturer (UPnP): {id.Manufacturer}" : "",
-                    id.Model.Length > 0 ? $"Model (UPnP): {id.Model}" : id.HasModel ? "" : SMDWin.Views.MainWindow.PT("Model: the router does not announce it"),
+                    id.Vendor.Length > 0 ? MainWindow.PT("Vendor (from MAC): {0}", id.Vendor) : "",
+                    id.Manufacturer.Length > 0 ? MainWindow.PT("Manufacturer (UPnP): {0}", id.Manufacturer) : "",
+                    id.Model.Length > 0 ? MainWindow.PT("Model (UPnP): {0}", id.Model) : id.HasModel ? "" : SMDWin.Views.MainWindow.PT("Model: the router does not announce it"),
                 }.Where(x => x.Length > 0));
             }
             catch (Exception ex)

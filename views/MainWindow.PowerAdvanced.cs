@@ -69,7 +69,7 @@ namespace SMDWin.Views
                     BtnBoostModeDropdown.ToolTip = mode.HasValue ? null
                         : lastSet.HasValue
                             ? null
-                            : "Could not read the current value from this system — showing \"Enabled\" (Windows default) as a starting point, not a confirmed reading. Administrator rights may be required.";
+                            : PT("Could not read the current value from this system — showing \"Enabled\" (Windows default) as a starting point, not a confirmed reading. Administrator rights may be required.");
                 }
             }
             catch (Exception ex) { AppLogger.Debug($"LoadAdvancedPowerSection.BoostMode: {ex.Message}"); }

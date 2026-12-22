@@ -1457,7 +1457,7 @@ namespace SMDWin.Services
                     if (hw.Cpu != null)
                     {
                         s.Cpu       = hw.Cpu.Name;
-                        s.CpuCores  = $"{hw.Cpu.Cores} cores / {hw.Cpu.Threads} threads";
+                        s.CpuCores  = LiteralTexts.TranslateF($"{hw.Cpu.Cores} cores / {hw.Cpu.Threads} threads");
                         s.CpuMaxMHz = hw.Cpu.MaxClockMHz > 0 ? $"{hw.Cpu.MaxClockMHz} MHz" : "";
                         var cacheparts = new List<string>();
                         if (hw.Cpu.L2KB > 0) cacheparts.Add($"L2: {(hw.Cpu.L2KB >= 1024 ? $"{hw.Cpu.L2KB/1024} MB" : $"{hw.Cpu.L2KB} KB")}");

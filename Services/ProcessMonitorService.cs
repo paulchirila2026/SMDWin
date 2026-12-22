@@ -415,7 +415,7 @@ namespace SMDWin.Services
                                         entry.Publisher  = sign.Publisher;
                                         // our own (unsigned) program is not marked as suspicious
                                         if (string.Equals(exePathOut, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-                                        { entry.SignStatus = ""; entry.Publisher = "SMD Win (this program)"; }
+                                        { entry.SignStatus = ""; entry.Publisher = LiteralTexts.Translate("SMD Win (this program)"); }
 
                                         if (!_pidIsNewCache.TryGetValue(p.Id, out bool isNew))
                                         {

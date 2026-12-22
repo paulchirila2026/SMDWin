@@ -271,7 +271,7 @@ namespace SMDWin.Views
             bool ro = LanguageService.CurrentCode == "ro";
             if (FindName("TxtBatDrawStats") is TextBlock st)
                 st.Text = ro ? $"acum {now:F1} W  ·  vârf {peak:F1} W  ·  medie {avg:F1} W"
-                             : $"now {now:F1} W  ·  peak {peak:F1} W  ·  average {avg:F1} W";
+                             : PTF($"now {now:F1} W  ·  peak {peak:F1} W  ·  average {avg:F1} W");
 
             // fixed time axis: 10 minutes, new data enters from the right (like the other charts)
             double max = Math.Max(5, Math.Ceiling(peak * 1.2 / 5) * 5);

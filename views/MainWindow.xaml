@@ -2297,10 +2297,10 @@
                                 Tag="{Binding Index}"
                                 Click="UnblockDriver_Click"
                                 Padding="8,4" Height="26" FontSize="{StaticResource FontSizeS}"
-                                ToolTip="Permite din nou auto-update">
+                                ToolTip="{Binding Source='Allow automatic updates again', Converter={StaticResource LocText}}">
                           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Viewbox Width="11" Height="11" Margin="0,0,4,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}" Data="F1 M18.75,1 A4.75,4.75 0 0 1 23.5,5.75 L23.5,6.25 A0.75,0.75 0 0 1 22,6.25 L22,5.75 A3.25,3.25 0 0 0 15.5,5.75 L15.5,8 L16.75,8 C18.55,8 20,9.46 20,11.25 L20,18.75 C20,20.55 18.54,22 16.75,22 L7.25,22 A3.25,3.25 0 0 1 4,18.75 L4,11.25 C4,9.45 5.46,8 7.25,8 L14,8 L14,5.75 A4.75,4.75 0 0 1 18.75,1 M7.25,9.5 C6.28,9.5 5.5,10.28 5.5,11.25 L5.5,18.75 C5.5,19.72 6.28,20.5 7.25,20.5 L16.75,20.5 C17.72,20.5 18.5,19.72 18.5,18.75 L18.5,11.25 C18.5,10.28 17.72,9.5 16.75,9.5 Z M12,13.75 A1.25,1.25 0 0 1 12,16.25 A1.25,1.25 0 0 1 12,13.75"/></Canvas></Viewbox>
-                            <TextBlock Text="Unblock" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Source='Unblock', Converter={StaticResource LocText}}" VerticalAlignment="Center"/>
                           </StackPanel>
                         </ui:Button>
                       </Grid>
@@ -2548,21 +2548,21 @@
                                   <Style.Triggers><DataTrigger Binding="{Binding IsRecent}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource AccentBrush}"/>
-                                <TextBlock Text="New" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock Text="{Binding Source='New', Converter={StaticResource LocText}}" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
                               </Grid>
-                              <Grid Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Commonly preinstalled or promotional software — check whether the user needs it">
+                              <Grid Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{Binding Source='Commonly preinstalled or promotional software — check whether the user needs it', Converter={StaticResource LocText}}">
                                 <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/>
                                   <Style.Triggers><DataTrigger Binding="{Binding IsBloat}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource StatusWarningBrush}"/>
-                                <TextBlock Text="Possibly unwanted" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource StatusWarningBrush}"/>
+                                <TextBlock Text="{Binding Source='Possibly unwanted', Converter={StaticResource LocText}}" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource StatusWarningBrush}"/>
                               </Grid>
-                              <Grid Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="A note was left for this program — see the Selected card">
+                              <Grid Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{Binding Source='A note was left for this program — see the Selected card', Converter={StaticResource LocText}}">
                                 <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/>
                                   <Style.Triggers><DataTrigger Binding="{Binding HasNote}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource TextSecondaryBrush}"/>
-                                <TextBlock Text="Note" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <TextBlock Text="{Binding Source='Note', Converter={StaticResource LocText}}" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                               </Grid>
                             </StackPanel>
                           </Grid>
@@ -2911,12 +2911,12 @@
                           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- running / stopped is not a health state: a small, quiet dot -->
                             <Ellipse Width="6" Height="6" Margin="0,0,8,0" Opacity="0.85" Fill="{Binding StatusColor, Converter={StaticResource ThemeStatusBrush}}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding Status}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center"/>
                           </StackPanel>
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Starts" Binding="{Binding StartType}" SortMemberPath="StartTypeSortOrder" Width="130">
+                    <DataGridTextColumn Header="Starts" Binding="{Binding StartTypeText}" SortMemberPath="StartTypeSortOrder" Width="130">
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
@@ -3245,7 +3245,7 @@
                                        VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding ItemCount}" FontSize="{StaticResource FontSizeS}"
                                        Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                            <TextBlock Text=" processes" FontSize="{StaticResource FontSizeS}"
+                            <TextBlock Text="{Binding Source=' processes', Converter={StaticResource LocText}}" FontSize="{StaticResource FontSizeS}"
                                        Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                           </StackPanel>
                         </Border>
@@ -3300,8 +3300,8 @@
                             <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding ExeLabel}" Margin="7,0,0,0" FontSize="{StaticResource FontSizeXS}" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.85" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="NEW" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource AccentBrush}" ToolTip="First time seen on this computer"
+                            <TextBlock Text="{Binding Source='NEW', Converter={StaticResource LocText}}" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}" ToolTip="{Binding Source='First time seen on this computer', Converter={StaticResource LocText}}"
                                        Visibility="{Binding IsNew, Converter={StaticResource BoolToVisConv}}"/>
                             <TextBlock Text="{Binding LeakTag}" Margin="6,0,0,0" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" VerticalAlignment="Center"
                                        Foreground="{DynamicResource StatusCheckBrush}" ToolTip="{Binding LeakTip}"
@@ -3559,15 +3559,15 @@
                                   <Style.Triggers><DataTrigger Binding="{Binding IsBroken}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource StatusErrorBrush}"/>
-                                <TextBlock Text="File not found" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource StatusErrorBrush}"/>
+                                <TextBlock Text="{Binding Source='File not found', Converter={StaticResource LocText}}" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource StatusErrorBrush}"/>
                               </Grid>
-                              <Grid Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="The program's file appeared in the last 14 days">
+                              <Grid Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{Binding Source='The program\'s file appeared in the last 14 days', Converter={StaticResource LocText}}">
                                 <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/>
                                   <Style.Triggers><DataTrigger Binding="{Binding AddedRecently}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
                                                   <DataTrigger Binding="{Binding IsBroken}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
                                 </Style></Grid.Style>
                                 <local:StatusMark Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource AccentBrush}"/>
-                                <TextBlock Text="New" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock Text="{Binding Source='New', Converter={StaticResource LocText}}" Margin="17,2,0,2" FontSize="{StaticResource FontSizeXS}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
                               </Grid>
                             </Grid>
                           </DataTemplate>
@@ -3577,7 +3577,7 @@
                       <DataGridTemplateColumn Header="Impact" Width="120" SortMemberPath="ImpactRating">
                         <DataGridTemplateColumn.CellTemplate>
                           <DataTemplate>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="Estimated from the size of the program that starts">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding Source='Estimated from the size of the program that starts', Converter={StaticResource LocText}}">
                               <Border Width="5" Height="6" CornerRadius="1" Margin="0,0,2,0" VerticalAlignment="Bottom" Background="{Binding ImpactColor, Converter={StaticResource ThemeStatusBrush}}" Opacity="{Binding ImpactBar1}"/>
                               <Border Width="5" Height="10" CornerRadius="1" Margin="0,0,2,0" VerticalAlignment="Bottom" Background="{Binding ImpactColor, Converter={StaticResource ThemeStatusBrush}}" Opacity="{Binding ImpactBar2}"/>
                               <Border Width="5" Height="14" CornerRadius="1" Margin="0,0,8,0" VerticalAlignment="Bottom" Background="{Binding ImpactColor, Converter={StaticResource ThemeStatusBrush}}" Opacity="{Binding ImpactBar3}"/>

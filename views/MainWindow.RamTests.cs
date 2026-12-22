@@ -150,7 +150,7 @@ namespace SMDWin.Views
             if (includeFullScan && warningBanner != null) warningBanner.Visibility = Visibility.Collapsed;
 
             int totalSteps = includeFullScan ? 5 : 4;
-            if (statusTb != null) statusTb.Text = $"Running 1/{totalSteps} — Bandwidth...";
+            if (statusTb != null) statusTb.Text = PTF($"Running 1/{totalSteps} — Bandwidth...");
 
             var summary = new System.Collections.Generic.List<(string Icon, string Name, string Value, string Sub, bool? Passed, int LedTier)>();
 
@@ -161,7 +161,7 @@ namespace SMDWin.Views
                 try
                 {
                     var bw = await SMDWin.Services.RamBandwidthService.RunAsync(phase =>
-                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = $"Running 1/{totalSteps} — {phase}"; }));
+                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = PTF($"Running 1/{totalSteps} — {phase}"); }));
                     ct.ThrowIfCancellationRequested();
                     string rating = RateRamBandwidth(bw.ReadGBs, bw.WriteGBs);
                     bwText = $"{bw.ReadGBs:F1} / {bw.WriteGBs:F1} GB/s";
@@ -173,11 +173,11 @@ namespace SMDWin.Views
                 catch (Exception ex) { AppLogger.Warning(ex, "RunRamSequence(Bandwidth)"); summary.Add(("🚀", "Bandwidth", "Test failed", "", false, 0)); }
 
                 // 2/N — Latency
-                if (statusTb != null) statusTb.Text = $"Running 2/{totalSteps} — Latency...";
+                if (statusTb != null) statusTb.Text = PTF($"Running 2/{totalSteps} — Latency...");
                 try
                 {
                     double ns = await SMDWin.Services.RamLatencyBenchmark.RunAsync(ct, phase =>
-                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = $"Running 2/{totalSteps} — {phase}"; }));
+                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = PTF($"Running 2/{totalSteps} — {phase}"); }));
                     ct.ThrowIfCancellationRequested();
                     if (ns > 0)
                     {
@@ -190,7 +190,7 @@ namespace SMDWin.Views
                 catch (Exception ex) { AppLogger.Warning(ex, "RunRamSequence(Latency)"); summary.Add(("⏱", "Latency", "Test failed", "", false, 0)); }
 
                 // 3/N — Integrity (RamTestService — 6 patterns + walking bit over 1GB)
-                if (statusTb != null) statusTb.Text = $"Running 3/{totalSteps} — Integrity...";
+                if (statusTb != null) statusTb.Text = PTF($"Running 3/{totalSteps} — Integrity...");
                 string lastIntegrityStatus = "";
                 SMDWin.Services.RamTestProgress? lastIntegrityProgress = null;
                 try
@@ -199,7 +199,7 @@ namespace SMDWin.Views
                     {
                         lastIntegrityStatus = p.StatusText;
                         lastIntegrityProgress = p;
-                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = $"Running 3/{totalSteps} — {p.StatusText}"; });
+                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = PTF($"Running 3/{totalSteps} — {p.StatusText}"); });
                     });
                     await _ramTestSvc.RunAsync(1024, integrityProgress, ct);
                     ct.ThrowIfCancellationRequested();
@@ -213,7 +213,7 @@ namespace SMDWin.Views
                 catch (Exception ex) { AppLogger.Warning(ex, "RunRamSequence(Integrity)"); summary.Add(("🧩", "Integrity", "Test failed", "", false, 0)); }
 
                 // 4/N — Walking Bit
-                if (statusTb != null) statusTb.Text = $"Running 4/{totalSteps} — Walking Bit...";
+                if (statusTb != null) statusTb.Text = PTF($"Running 4/{totalSteps} — Walking Bit...");
                 string lastWalkingStatus = "";
                 SMDWin.Services.WalkingBitProgress? lastWalkingProgress = null;
                 try
@@ -223,7 +223,7 @@ namespace SMDWin.Views
                     {
                         lastWalkingStatus = p.StatusText;
                         lastWalkingProgress = p;
-                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = $"Running 4/{totalSteps} — {p.StatusText}"; });
+                        Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = PTF($"Running 4/{totalSteps} — {p.StatusText}"); });
                     });
                     await svc.RunWalkingBitTestAsync(1024, wbProgress, ct);
                     ct.ThrowIfCancellationRequested();
@@ -240,7 +240,7 @@ namespace SMDWin.Views
                 bool fullScanSkipped = false;
                 if (includeFullScan)
                 {
-                    if (statusTb != null) statusTb.Text = $"Running 5/{totalSteps} — Full memory scan...";
+                    if (statusTb != null) statusTb.Text = PTF($"Running 5/{totalSteps} — Full memory scan...");
                     try
                     {
                         long targetMB = SMDWin.Services.RamFullScanService.ComputeTargetMB();
@@ -256,7 +256,7 @@ namespace SMDWin.Views
                             var scanProgress = new Progress<SMDWin.Services.RamFullScanService.FullScanProgress>(p =>
                             {
                                 lastScanProgress = p;
-                                _ = Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = $"Running 5/{totalSteps} — {p.StatusText}"; });
+                                _ = Dispatcher.InvokeAsync(() => { if (statusTb != null) statusTb.Text = PTF($"Running 5/{totalSteps} — {p.StatusText}"); });
                             });
                             await SMDWin.Services.RamFullScanService.RunAsync(scanProgress, ct);
                             ct.ThrowIfCancellationRequested();
@@ -268,7 +268,7 @@ namespace SMDWin.Views
                                 : fsIncomplete ? "No errors (partial)" : "No errors";
                             bool? fsPassed = fsErrors < 0 ? (bool?)null : fsErrors == 0;
                             int fsLed = fsErrors < 0 ? 1 : fsErrors > 0 ? 0 : 2;
-                            summary.Add(("🔍", "Full scan", fsValue, $"~{targetMB / 1024.0:F1} GB scanned", fsPassed, fsLed));
+                            summary.Add(("🔍", "Full scan", fsValue, PTF($"~{targetMB / 1024.0:F1} GB scanned"), fsPassed, fsLed));
                         }
                     }
                     catch (OperationCanceledException) { throw; }
@@ -284,7 +284,7 @@ namespace SMDWin.Views
                 {
                     if (tileGrid is System.Windows.Controls.Primitives.UniformGrid ug) { ug.Rows = 1; ug.Columns = Math.Max(1, summary.Count); }
                     foreach (var (icon, name, value, sub, _, ledTier) in summary)
-                        tileGrid.Children.Add(BuildRamResultTile(icon, name, value, sub, ledTier));
+                        tileGrid.Children.Add(BuildRamResultTile(icon, PT(name), PT(value == "PASSED" ? "No errors" : value == "FAILED" ? "Errors found" : value), PT(sub), ledTier));
                     tileGrid.Visibility = summary.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 }
 
@@ -315,8 +315,8 @@ namespace SMDWin.Views
                     // the test description comes back (for the next run), but while the results are shown it is hidden:
                     // the row has room for the title + results, not for a whole sentence too
                     statusTb.Text = includeFullScan
-                        ? "All basic tests + full memory scan — longer, depends on free RAM"
-                        : "Bandwidth, latency, integrity & walking bit — 1-3 minutes";
+                        ? PT("All basic tests + full memory scan — longer, depends on free RAM")
+                        : PT("Bandwidth, latency, integrity & walking bit — 1-3 minutes");
                     statusTb.Visibility = summary.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
                 }
 
@@ -389,11 +389,11 @@ namespace SMDWin.Views
             bool ok = warnCount == 0;
             pill.SetResourceReference(Border.BackgroundProperty, ok ? "StatusOkBgBrush" : "StatusWarnBgBrush");
             txt.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, ok ? "StatusOkBrush" : "StatusWarnBrush");
-            txt.Text = ok ? $"{passedCount}/{totalCount} passed"
-                     : warnings is { Count: 1 } ? $"{passedCount}/{totalCount} · {warnings[0].Name}: {warnings[0].Value}"
-                     : $"{passedCount}/{totalCount} · {warnCount} warning{(warnCount > 1 ? "s" : "")}";
+            txt.Text = ok ? PTF($"{passedCount}/{totalCount} passed")
+                     : warnings is { Count: 1 } ? $"{passedCount}/{totalCount} · {PT(warnings[0].Name)}: {PT(warnings[0].Value == "FAILED" ? "Errors found" : warnings[0].Value).ToLower()}"
+                     : $"{passedCount}/{totalCount} · " + PTF($"{warnCount} warnings");
             pill.ToolTip = ok || warnings == null || warnings.Count == 0 ? null
-                : string.Join("\n", warnings.Select(w => $"{w.Name}: {w.Value}" + (string.IsNullOrEmpty(w.Sub) ? "" : $" — {w.Sub}")));
+                : string.Join("\n", warnings.Select(w => $"{PT(w.Name)}: {PT(w.Value)}" + (string.IsNullOrEmpty(w.Sub) ? "" : $" — {PT(w.Sub)}")));
             pill.Visibility = Visibility.Visible;
         }
 
@@ -433,7 +433,7 @@ namespace SMDWin.Views
                         }
                     }
                     // Details (number of passes + note) — in the tooltip, no visual space taken
-                    descTb.ToolTip = $"{_LS("Ram", "SyntheticTestNote")}  ·  {result.WritePasses} write + {result.ReadPasses} read passes";
+                    descTb.ToolTip = $"{_LS("Ram", "SyntheticTestNote")}  ·  " + PTF($"{result.WritePasses} write + {result.ReadPasses} read passes");
                 }
             }
             catch (Exception ex)
@@ -513,8 +513,8 @@ namespace SMDWin.Views
                         }
                         bool passed = p.Passed;
                         descTb.Text = passed
-                            ? "No errors detected  ·  1 GB"
-                            : $"{p.ErrorCount} error(s) — RAM may be faulty";
+                            ? PT("No errors detected  ·  1 GB")
+                            : PTF($"{p.ErrorCount} error(s) — RAM may be faulty");
                         descTb.Foreground = new SolidColorBrush(passed
                             ? WpfColor.FromRgb(34, 197, 94)   // green
                             : WpfColor.FromRgb(239, 68, 68)); // red

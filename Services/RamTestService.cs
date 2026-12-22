@@ -66,8 +66,8 @@ namespace SMDWin.Services
                             IsFinished = true,
                             ErrorCount = errors > 0 ? errors : -1,
                             StatusText = chunk == 0
-                                ? $"⚠ Not enough free RAM for a {chunkMB} MB test chunk. Try a smaller size."
-                                : $"⚠ Stopped after {mbTested} MB — insufficient RAM for the next chunk. {errors} error(s) found so far."
+                                ? LiteralTexts.TranslateF($"⚠ Not enough free RAM for a {chunkMB} MB test chunk. Try a smaller size.")
+                                : LiteralTexts.TranslateF($"⚠ Stopped after {mbTested} MB — insufficient RAM for the next chunk. {errors} error(s) found so far.")
                         });
                         return;
                     }
@@ -81,8 +81,8 @@ namespace SMDWin.Services
                             PercentDone = stepsDone * 100.0 / totalSteps,
                             ErrorCount = errors,
                             StatusText = chunkCount > 1
-                                ? $"Chunk {chunk + 1}/{chunkCount} — writing pattern: {name}..."
-                                : $"Writing pattern: {name}..."
+                                ? LiteralTexts.TranslateF($"Chunk {chunk + 1}/{chunkCount} — writing pattern: {name}...")
+                                : LiteralTexts.TranslateF($"Writing pattern: {name}...")
                         });
 
                         // Write pass

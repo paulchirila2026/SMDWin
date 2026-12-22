@@ -61,7 +61,7 @@ namespace SMDWin.Views.Net
             _txtHost = NetWindowHelper.HeaderBox("google.com", 190);
             _txtHost.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) Lookup_Click(s, new RoutedEventArgs()); };
             actions.Children.Add(_txtHost);
-            _btnLookup = NetWindowHelper.PrimaryButton("🔍 " + T("LookupButton", "Lookup"), "Resolve DNS records and ping this host");
+            _btnLookup = NetWindowHelper.PrimaryButton("🔍 " + T("LookupButton", "Lookup"), MainWindow.PT("Resolve DNS records and ping this host"));
             _btnLookup.Click += Lookup_Click;
             actions.Children.Add(_btnLookup);
             Grid.SetRow(header, 0); root.Children.Add(header);

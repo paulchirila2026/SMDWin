@@ -773,7 +773,7 @@ namespace SMDWin.Views
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             string s = (value as string ?? "").Trim();
-            bool empty = s.Length == 0 || s is "—" or "-" or "–" or "N/A" or "n/a" or "Unknown" or "?" or "Not reported";
+            bool empty = s.Length == 0 || s is "—" or "-" or "–" or "N/A" or "n/a" or "Unknown" or "?" or "Not reported" || s == MainWindow.PT("Not reported");
             return empty ? Visibility.Collapsed : Visibility.Visible;
         }
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
