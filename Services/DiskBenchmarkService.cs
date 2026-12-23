@@ -228,7 +228,7 @@ namespace SMDWin.Services
         private static long _parallelFailed;
 
         /// <summary>A hard disk whose small random reads came from a cache: the figures of the test on the whole disk take their place, or none at all.</summary>
-        internal static void ApplyRealAccessTime(BenchmarkResult r, DriveTests.AccessResult? real)
+        internal static void ApplyRealAccessTime(BenchmarkResult r, AccessResult? real)
         {
             r.WriteIOPS = 0;   // written into the same cache
             r.Rand4kReadQ32Iops = r.Rand4kWriteQ32Iops = 0;
@@ -943,7 +943,7 @@ namespace SMDWin.Services
                     {
                         AppLogger.Info($"Benchmark: hard disk with a random read time of {result.LatencyP50Us:0} µs — from a cache (file attributes {File.GetAttributes(randTmpFile)}); measured again over the whole disk");
                         Report(progress, "latency", "Access time over the whole disk…", 0, 1, 1, 0.99);
-                        DriveTests.AccessResult? real = null;
+                        AccessResult? real = null;
                         try { if (diskNo >= 0 && diskSize > 0) real = DriveTests.AccessTimeAsync($@"\\.\PhysicalDrive{diskNo}", diskSize, 150, new Progress<DriveTestProgress>(), ct).GetAwaiter().GetResult(); }
                         catch (Exception ex) { AppLogger.Warning(ex, "Benchmark: access time over the whole disk"); }
                         ApplyRealAccessTime(result, real is { Completed: true, Count: >= 20 } ? real : null);

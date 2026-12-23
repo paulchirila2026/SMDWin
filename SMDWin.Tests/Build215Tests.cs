@@ -13,7 +13,7 @@ namespace SMDWin.Tests
         public void HardDiskAnsweringFromACache_GetsTheTimeOfTheWholeDisk()
         {
             var r = new BenchmarkResult { ReadIOPS = 8928, WriteIOPS = 7966, LatencyP50Us = 91, LatencyP95Us = 183 };
-            DiskBenchmarkService.ApplyRealAccessTime(r, new DriveTests.AccessResult(true, 17.2, 16.8, 26, 0, 145, ""));
+            DiskBenchmarkService.ApplyRealAccessTime(r, new AccessResult(true, 17.2, 16.8, 26, 0, 145, ""));
             Assert.Equal((58L, 0L, 16800.0), (r.ReadIOPS, r.WriteIOPS, r.LatencyP50Us));
             Assert.False(string.IsNullOrEmpty(r.CacheWarning)); Assert.False(r.IsSsd);
         }
