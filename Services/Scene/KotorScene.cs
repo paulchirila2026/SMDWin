@@ -169,13 +169,15 @@ namespace SMDWin.Services.Scene
 
         public void Resize(int w, int h)
         {
-            w = Math.Max(64, w); h = Math.Max(64, h); if (w == _winW && h == _winH) return; foreach (var x in _sized) x.Dispose(); _sized.Clear(); _bloom.Clear(); _winW = w; _winH = h; long keep = BytesUsed; _rw = (int)(w * Level.Scale); _rh = (int)(h * Level.Scale);
+            w = Math.Max(64, w); h = Math.Max(64, h); if (w == _winW && h == _winH) return; foreach (var x in _sized) x.Dispose(); _sized.Clear(); _bloom.Clear(); _winW = w; _winH = h; BytesUsed -= _sizedBytes; long fixedPart = BytesUsed; _rw = (int)(w * Level.Scale); _rh = (int)(h * Level.Scale);
             int ms = Level.Msaa; while (ms > 1 && _d.CheckMultisampleQualityLevels(Format.R16G16B16A16_Float, ms) < 1) ms /= 2;
             _ms = ms; DepthStencilView Dv(int a, int b, int m, bool read = false) { using (var t = new Texture2D(_d, new Texture2DDescription { Width = a, Height = b, MipLevels = 1, ArraySize = 1, Format = Format.R32_Typeless, SampleDescription = new SampleDescription(m, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.DepthStencil | BindFlags.ShaderResource })) { BytesUsed += (long)a * b * m * 4; if (read) _depthSrv = Sized(new ShaderResourceView(_d, t, new ShaderResourceViewDescription { Format = Format.R32_Float, Dimension = m > 1 ? ShaderResourceViewDimension.Texture2DMultisampled : ShaderResourceViewDimension.Texture2D, Texture2D = new ShaderResourceViewDescription.Texture2DResource { MipLevels = 1 } })); return Sized(new DepthStencilView(_d, t, new DepthStencilViewDescription { Format = Format.D32_Float, Dimension = m > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D })); } }
             _hdr = MakeTarget(_rw, _rh, Format.R16G16B16A16_Float, 1, false, true); _hdrMs = ms > 1 ? MakeTarget(_rw, _rh, Format.R16G16B16A16_Float, ms, false, true) : null; _dsv = Dv(_rw, _rh, ms, true); _ao = MakeTarget(Math.Max(1, _rw / 2), Math.Max(1, _rh / 2), Format.R8_UNorm, 1, false, true);
             int mw = Math.Max(64, (int)(_rw * Level.Mirror)), mh = Math.Max(64, (int)(_rh * Level.Mirror)); _mirror = MakeTarget(mw, mh, Format.R16G16B16A16_Float, 1, true, true); _mirrorDsv = Dv(mw, mh, 1);
             for (int i = 0, a = _rw / 2, b = _rh / 2; i < 5 && b > 8; i++, a /= 2, b /= 2) _bloom.Add(MakeTarget(a, b, Format.R16G16B16A16_Float, 1, false, true));
+            _sizedBytes = BytesUsed - fixedPart;
         }
+        private long _sizedBytes;
 
         // ── small helpers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -202,6 +204,8 @@ namespace SMDWin.Services.Scene
         }
         /// <summary>From noon to sunset in 45 minutes and back, slowly: the light changes over tens of minutes and never jumps.</summary>
         public static double SlowDay(double seconds) { double t = seconds / 2700 % 2; if (t > 1) t = 2 - t; t = t * t * (3 - 2 * t); return 12 + 7.45 * t; }
+        /// <summary>The hour for a test with a known length: the sunset is reached shortly before its end. Without an end the light goes there and back.</summary>
+        public static double DayAt(double seconds, int minutes) => minutes <= 0 ? SlowDay(seconds) : SlowDay(2700 * Math.Min(1, seconds / (minutes * 60 * .92)));
 
         // ── a frame ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 

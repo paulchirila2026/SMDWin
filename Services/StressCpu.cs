@@ -62,7 +62,7 @@ namespace SMDWin.Services
         }
         private static void WorkerError(int w)
         {
-            System.Threading.Interlocked.Increment(ref _integrityErrorCount);
+            System.Threading.Interlocked.Increment(ref _integrityErrorCount); BlackBox.CpuError();
             var e = _workerErrors; if (w >= 0 && w < e.Length) System.Threading.Interlocked.Increment(ref e[w]);
         }
 

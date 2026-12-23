@@ -30,11 +30,31 @@ namespace SMDWin.Services
         public static void ImageAlive() => Volatile.Write(ref _image, Environment.TickCount64);
         public static void RamAlive()   => Volatile.Write(ref _ram, Environment.TickCount64);
         public static void DiskAlive()  => Volatile.Write(ref _disk, Environment.TickCount64);
+        public static long ImageAt => Volatile.Read(ref _image);
         public static void UiAlive()    => Volatile.Write(ref _ui, Environment.TickCount64);
         public static void GpuResting() { Volatile.Write(ref _gpu, 0); Volatile.Write(ref _image, 0); }
         // which of the two is being tested: a last sign of life after the end of a stage must not look like a part that stopped later
         private static volatile bool _ramTested, _diskTested;
         public static void Expect(bool ram, bool disk) { RamDiskResting(); _ramTested = ram; _diskTested = disk; }
+        // errors of the whole recording: the counters of the single tests start again from zero with every stage, these never go back
+        private static int _errCpu, _errRam, _errGpu, _errDisk, _gpuSeen;
+        public static void CpuError(int n = 1) => Interlocked.Add(ref _errCpu, n);
+        public static void RamError(int n) => Interlocked.Add(ref _errRam, n);
+        public static void DiskError(int n = 1) => Interlocked.Add(ref _errDisk, n);
+        public static int CpuErrors => Volatile.Read(ref _errCpu);
+        public static int RamErrors => Volatile.Read(ref _errRam);
+        public static int DiskErrors => Volatile.Read(ref _errDisk);
+
+        /// <summary>The operation the picture is busy with; written before it starts, so a stop inside it leaves its name.</summary>
+        private static volatile string _step = "";
+        public static string Step { get => _step; set => _step = value; }
+        /// <summary>Where the flight of the scene is, in seconds; a repeated test can start from the same place.</summary>
+        public static double Flight;
+        /// <summary>Incidents marked so far (by the person or by a long pause of the picture).</summary>
+        private static int _marks; public static int Marks => Volatile.Read(ref _marks); public static void Mark() => Interlocked.Increment(ref _marks);
+        /// <summary>Why nothing is recorded (disk full, no rights…); empty = it works.</summary>
+        public static string Failed { get; private set; } = "";
+
         public static void RamDiskResting() { _ramTested = _diskTested = false; Volatile.Write(ref _ram, 0); Volatile.Write(ref _disk, 0); }
 
         /// <summary>The last sensor values read (set by TempReader); the box writes them with their age, it never reads sensors itself.</summary>
@@ -73,7 +93,8 @@ namespace SMDWin.Services
             public int GpuAge = -1, ImageAge = -1, CpuAge = -1, RamAge = -1, DiskAge = -1, UiAge = -1;
             public float? CpuTemp, GpuTemp, GpuHot, GpuVram, CpuMHz, GpuMHz, CpuW, GpuW, VCore, V12, V5, V3, CpuLoad, GpuLoad, Fps, RamPct;
             public long VramMB; public int SensorAge = -1, WriteMs;
-            public int ErrCpu, ErrGpu, ErrRam, ErrVram;
+            public int ErrCpu, ErrGpu, ErrRam, ErrVram, ErrDisk, Mark;
+            public string Step = ""; public double Flight;
         }
 
         public sealed class Session
@@ -83,112 +104,118 @@ namespace SMDWin.Services
             public List<Sample> Samples = new();
             public string? End;                 // why the test ended; null = it never got to end
             public Sample? Last => Samples.Count > 0 ? Samples[^1] : null;
+            /// <summary>The most errors seen anywhere in the recording, not only at its end.</summary>
+            public int Errors(Func<Sample, int> of) => Samples.Count > 0 ? Samples.Max(of) : 0;
         }
 
         public static string Folder => AppPaths.Data("BlackBox");
-        public static bool Running => _thread != null;
+        public static bool Running => _rec != null;
         public static DateTime? LastWrite { get; private set; }
         public static Header? Current { get; private set; }
 
         private static readonly object _lock = new();
-        private static Thread? _thread;
-        private static FileStream? _file;
-        private static volatile bool _stop;
-        private static string _endReason = "";
-        private static long _seq;
+        /// <summary>One recording. Everything that belongs to it is in here: a slow disk can keep the last one busy after the next one has started.</summary>
+        private sealed class Rec { public volatile bool Stop, Dirty; public volatile string End = ""; public long Seq; public int Period = PeriodMs; public Thread? Thread; public volatile string File = ""; }
+        private static volatile Rec? _rec;
+        /// <summary>The file of the recording that runs or ran last.</summary>
+        public static string CurrentFile { get; private set; } = "";
 
         // ── writing ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
         /// <summary>Starts recording (does nothing when it already records). The big file is made on the box's own thread.</summary>
-        public static void Start(string test, string detail = "")
+        public static void Start(string test, string detail = "", int periodMs = PeriodMs)
         {
             lock (_lock)
             {
-                if (_thread != null) return;
-                _stop = false; _seq = 0; _endReason = ""; LastWrite = null;
-                Fps = 0; VideoMemoryErrors = 0; VideoMemoryMB = 0;
+                if (_rec != null) return;
+                LastWrite = null; Failed = ""; Fps = 0; VideoMemoryErrors = 0; VideoMemoryMB = 0; _step = ""; Flight = 0;
+                Interlocked.Exchange(ref _errCpu, 0); Interlocked.Exchange(ref _errRam, 0); Interlocked.Exchange(ref _errDisk, 0); Interlocked.Exchange(ref _errGpu, 0); Interlocked.Exchange(ref _marks, 0); _gpuSeen = GpuStressService.IntegrityErrorCount;
                 var info = new Header { App = AppVersionInfo.Short, Machine = SafeMachine(), Pid = Environment.ProcessId, Started = DateTime.Now, Test = Clean(test), Detail = Clean(detail) };
                 Current = info;
-                _thread = new Thread(() => Loop(info)) { IsBackground = true, Name = "SMDWin-BlackBox", Priority = ThreadPriority.AboveNormal };
-                _thread.Start();
+                var rec = new Rec { Period = periodMs }; _rec = rec;
+                rec.Thread = new Thread(() => Loop(info, rec)) { IsBackground = true, Name = "SMDWin-BlackBox", Priority = ThreadPriority.AboveNormal };
+                rec.Thread.Start();
             }
         }
+
+        /// <summary>Something about the test became known after the start (the card, the level): written into the header.</summary>
+        public static void Describe(string gpu, string detail) { if (Current is { } h && _rec is { } r) { if (gpu.Length > 0) h.Gpu = gpu; h.Detail = Clean(detail); r.Dirty = true; } }
 
         /// <summary>The test ended normally (stopped, time up, temperature limit…).</summary>
         public static void Stop(string reason)
         {
-            Thread? t;
+            Rec? r;
             lock (_lock)
             {
-                t = _thread; if (t == null) return;
-                _endReason = Clean(reason); _stop = true; _thread = null;
+                r = _rec; if (r == null) return;
+                r.End = Clean(reason); r.Stop = true; _rec = null;
             }
-            t.Join(1500);
+            r.Thread?.Join(1500);
             Stage = "";
         }
 
         private static string SafeMachine() { try { return MachineIdentity.Current; } catch (Exception ex) { AppLogger.Swallowed(ex); return ""; } }
 
-        private static void Loop(Header info)
+        private static void Loop(Header info, Rec rec)
         {
             try
             {
                 Directory.CreateDirectory(Folder);
                 Prune();
-                string path = System.IO.Path.Combine(Folder, $"box-{info.Started:yyyyMMdd-HHmmss}.smdbox");
-                using var f = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read, 1, FileOptions.WriteThrough);
-                _file = f;
+                string path = System.IO.Path.Combine(Folder, $"box-{info.Started:yyyyMMdd-HHmmss-fff}.smdbox");
+                using var f = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read, 1, FileOptions.WriteThrough);
+                rec.File = path; CurrentFile = path;
                 WriteHeader(f, info);
+                // the first sample goes in before the rest of the file is made: a freeze right at the start still leaves something
+                f.Position = HeaderRecords * RecordSize; f.Write(Format(Collect(0, rec.Seq++)), 0, RecordSize); f.Flush(true); LastWrite = DateTime.Now;
                 // the whole file exists before the test gets heavy: later writes change no file system information, only its content
                 var zero = new byte[1024 * 1024];
                 long total = (long)(HeaderRecords + RingRecords) * RecordSize;
-                f.Position = HeaderRecords * RecordSize;
+                f.Position = (HeaderRecords + 1) * RecordSize;
                 while (f.Position < total) f.Write(zero, 0, (int)Math.Min(zero.Length, total - f.Position));
                 f.Flush(true);
 
                 // the slower facts (driver, updates, services) come on another thread and are added to the header when they are ready
-                var facts = new Thread(() => { try { FillFacts(info); _headerDirty = true; } catch (Exception ex) { AppLogger.Debug($"BlackBox facts: {ex.Message}"); } })
+                var facts = new Thread(() => { try { FillFacts(info); rec.Dirty = true; } catch (Exception ex) { AppLogger.Debug($"BlackBox facts: {ex.Message}"); } })
                 { IsBackground = true, Name = "SMDWin-BlackBoxFacts" };
                 facts.Start();
 
                 var sw = new Stopwatch(); int lastMs = 0;
                 long next = Environment.TickCount64;
-                while (!_stop)
+                while (!rec.Stop)
                 {
-                    if (_headerDirty) { _headerDirty = false; WriteHeader(f, info); }
-                    byte[] rec = Format(Collect(lastMs));
-                    f.Position = (HeaderRecords + _seq % RingRecords) * (long)RecordSize;
+                    if (rec.Dirty) { rec.Dirty = false; WriteHeader(f, info); }
+                    byte[] line = Format(Collect(lastMs, rec.Seq));
+                    f.Position = (HeaderRecords + rec.Seq % RingRecords) * (long)RecordSize;
                     sw.Restart();
-                    f.Write(rec, 0, rec.Length);
+                    f.Write(line, 0, line.Length);
                     f.Flush(true);
                     lastMs = (int)sw.ElapsedMilliseconds;
                     LastWrite = DateTime.Now;
-                    _seq++;
-                    next += PeriodMs;
+                    rec.Seq++;
+                    next += rec.Period;
                     long wait = next - Environment.TickCount64;
                     if (wait > 0) Thread.Sleep((int)wait); else next = Environment.TickCount64;
                 }
                 f.Position = (HeaderRecords - 1) * RecordSize;
-                f.Write(Pad("END|" + _endReason + "|" + DateTime.Now.ToString("o", CultureInfo.InvariantCulture)), 0, RecordSize);
+                f.Write(Pad("END|" + rec.End + "|" + DateTime.Now.ToString("o", CultureInfo.InvariantCulture)), 0, RecordSize);
                 f.Flush(true);
             }
-            catch (Exception ex) { AppLogger.Warning(ex, "BlackBox"); }
-            finally { _file = null; }
+            catch (Exception ex) { AppLogger.Warning(ex, "BlackBox"); if (ReferenceEquals(_rec, rec)) Failed = ex.Message; }
         }
-
-        private static volatile bool _headerDirty;
 
         private static int Age(long tick) => tick == 0 ? -1 : (int)Math.Clamp(Environment.TickCount64 - tick, 0, int.MaxValue);
 
-        private static Sample Collect(int writeMs)
+        private static Sample Collect(int writeMs, long seq)
         {
+            int g = GpuStressService.IntegrityErrorCount; if (g > _gpuSeen) _errGpu += g - _gpuSeen; _gpuSeen = g;
             var t = LastSensors;
             var s = new Sample
             {
-                Seq = _seq, Time = DateTime.Now, Stage = _stage, WriteMs = writeMs,
+                Seq = seq, Time = DateTime.Now, Stage = _stage, WriteMs = writeMs,
                 GpuAge = Age(Volatile.Read(ref _gpu)), ImageAge = Age(Volatile.Read(ref _image)), CpuAge = Age(CpuStressor.NewestBeat),
                 RamAge = _ramTested ? Age(Volatile.Read(ref _ram)) : -1, DiskAge = _diskTested ? Age(Volatile.Read(ref _disk)) : -1, UiAge = Age(Volatile.Read(ref _ui)),
-                ErrCpu = CpuStressor.IntegrityErrorCount, ErrGpu = GpuStressService.IntegrityErrorCount, ErrRam = PsuStressService.IntegrityErrorCount, ErrVram = VideoMemoryErrors,
+                ErrCpu = CpuErrors, ErrGpu = _errGpu, ErrRam = RamErrors, ErrVram = VideoMemoryErrors, ErrDisk = DiskErrors, Mark = Marks, Step = _step, Flight = Flight,
                 Fps = Fps > 0 ? Fps : null, VramMB = VideoMemoryMB,
             };
             if (t != null)
@@ -213,21 +240,24 @@ namespace SMDWin.Services
                 N(s.CpuTemp), N(s.GpuTemp), N(s.GpuHot), N(s.GpuVram), N(s.CpuMHz, "0"), N(s.GpuMHz, "0"), N(s.CpuW), N(s.GpuW), N(s.VCore, "0.###"),
                 N(s.V12, "0.###"), N(s.V5, "0.###"), N(s.V3, "0.###"), N(s.CpuLoad, "0"), N(s.GpuLoad, "0"), N(s.Fps, "0.#"), N(s.RamPct, "0"),
                 s.VramMB.ToString(c), s.SensorAge.ToString(c), s.WriteMs.ToString(c),
-                s.ErrCpu.ToString(c), s.ErrGpu.ToString(c), s.ErrRam.ToString(c), s.ErrVram.ToString(c), s.Seq.ToString(c));
+                s.ErrCpu.ToString(c), s.ErrGpu.ToString(c), s.ErrRam.ToString(c), s.ErrVram.ToString(c),
+                Clean(s.Step), s.Flight.ToString("0.0", c), s.Mark.ToString(c), s.ErrDisk.ToString(c), s.Seq.ToString(c));
             return Pad(line);
         }
 
         internal static Sample? Parse(string line)
         {
             var p = line.TrimEnd('\0', ' ', '\n', '\r').Split('|');
-            if (p.Length != 34 || p[0] != "S" || p[1] != p[33]) return null;
+            if (p.Length is not (34 or 38) || p[0] != "S" || p[1] != p[^1]) return null;   // 34 = written before build 209
             var c = CultureInfo.InvariantCulture;
             int I(int i) => int.TryParse(p[i], NumberStyles.Integer, c, out int v) ? v : 0;
             float? F(int i) => float.TryParse(p[i], NumberStyles.Float, c, out float v) ? v : null;
             if (!long.TryParse(p[1], NumberStyles.Integer, c, out long seq) ||
                 !DateTime.TryParseExact(p[2], "yyyy-MM-ddTHH:mm:ss.fff", c, DateTimeStyles.None, out var time)) return null;
+            bool more = p.Length == 38;
             return new Sample
             {
+                Step = more ? p[33] : "", Flight = more && double.TryParse(p[34], NumberStyles.Float, c, out double fl) ? fl : 0, Mark = more ? I(35) : 0, ErrDisk = more ? I(36) : 0,
                 Seq = seq, Time = time, Stage = p[3], GpuAge = I(4), ImageAge = I(5), CpuAge = I(6), RamAge = I(7), DiskAge = I(8), UiAge = I(9),
                 CpuTemp = F(10), GpuTemp = F(11), GpuHot = F(12), GpuVram = F(13), CpuMHz = F(14), GpuMHz = F(15), CpuW = F(16), GpuW = F(17), VCore = F(18),
                 V12 = F(19), V5 = F(20), V3 = F(21), CpuLoad = F(22), GpuLoad = F(23), Fps = F(24), RamPct = F(25),
@@ -335,20 +365,24 @@ namespace SMDWin.Services
             {
                 if (Directory.Exists(Folder))
                     foreach (var f in new DirectoryInfo(Folder).GetFiles("box-*.smdbox").OrderByDescending(x => x.Name))
-                        if (!string.Equals(_file?.Name, f.FullName, StringComparison.OrdinalIgnoreCase) && Load(f.FullName) is Session s) list.Add(s);
+                        if (!string.Equals(_rec?.File, f.FullName, StringComparison.OrdinalIgnoreCase) && Load(f.FullName) is Session s) list.Add(s);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "BlackBox.All"); }
             return list;
         }
 
         private static string SeenMark(Session s) => s.Path + ".seen";
-        public static void MarkSeen(Session s) { try { File.WriteAllText(SeenMark(s), ""); } catch (Exception ex) { AppLogger.Swallowed(ex); } }
+        /// <summary>What the person said about the stop ("froze", "restarted" or nothing yet).</summary>
+        public static string SeenAnswer(Session s) { try { return File.Exists(SeenMark(s)) ? File.ReadAllText(SeenMark(s)).Trim() : ""; } catch (Exception ex) { AppLogger.Swallowed(ex); return ""; } }
+        public static void MarkSeen(Session s, string answer = "") { try { File.WriteAllText(SeenMark(s), answer); } catch (Exception ex) { AppLogger.Swallowed(ex); } }
 
         /// <summary>The newest recording that never got to its end, on this PC, not shown yet; null when there is none.</summary>
         public static Session? Unfinished()
         {
             var s = All().FirstOrDefault(x => BlackBoxVerdict.SameMachine(x.Info));
-            return s != null && s.End == null && s.Samples.Count >= 3 && !File.Exists(SeenMark(s)) ? s : null;
+            if (s == null || s.End != null || File.Exists(SeenMark(s))) return null;
+            // a recording of a moment is worth showing only when Windows started again after it (a freeze right at the start of the test)
+            return s.Samples.Count >= 3 || DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64) > s.Info.Started ? s : null;
         }
     }
 }

@@ -18,9 +18,9 @@ namespace SMDWin.Views
     /// </summary>
     internal sealed class BlackBoxWindow : PageWindow
     {
-        private readonly StringBuilder _text = new();
+        private readonly StringBuilder _text = new(); private readonly V.Seen _seen; private readonly Action<V.Seen>? _answer;
 
-        public BlackBoxWindow(BlackBox.Session s, V.Result r, V.Windows w, IReadOnlyList<BlackBox.Session> earlier, Action? repeat)
+        public BlackBoxWindow(BlackBox.Session s, V.Result r, V.Windows w, IReadOnlyList<BlackBox.Session> earlier, Action? repeat, V.Seen seen = V.Seen.Unknown, Action<V.Seen>? answer = null)
             : base(Headline(r), 1160, 860)
         {
             var h = s.Info;
@@ -29,7 +29,7 @@ namespace SMDWin.Views
             TopButtons.Children.Add(Btn(PT("Save the report"), false, Save));
             if (repeat != null) TopButtons.Children.Add(Btn(PT("Repeat the test"), true, () => { Close(); repeat(); }));
 
-            var col = new Grid();
+            _seen = seen; _answer = answer; var col = new Grid();
             for (int i = 0; i < 3; i++) col.RowDefinitions.Add(new RowDefinition { Height = i == 0 ? GridLength.Auto : new GridLength(1, GridUnitType.Star), MinHeight = i == 0 ? 0 : 200 });
             col.ColumnDefinitions.Add(new ColumnDefinition()); col.ColumnDefinitions.Add(new ColumnDefinition());
             void Put(Border b, int row, int c, int span = 1)
@@ -54,13 +54,21 @@ namespace SMDWin.Views
             var (win, all) = await System.Threading.Tasks.Task.Run(() =>
                 (V.ReadWindows(s.Last?.Time ?? s.Info.Started), BlackBox.All().Where(x => V.SameMachine(x.Info)).ToList()));
             var earlier = all.Where(x => x.Path != s.Path && x.Info.Started < s.Info.Started).ToList();
-            var r = V.Judge(s, win, earlier);
-            BlackBox.MarkSeen(s);
-            new BlackBoxWindow(s, r, win, earlier, repeat) { Owner = owner }.Show();
+            // what the person answered the last time is kept beside the recording
+            var seen = BlackBox.SeenAnswer(s) switch { "froze" => V.Seen.Froze, "restarted" => V.Seen.Restarted, _ => V.Seen.Unknown };
+            BlackBox.MarkSeen(s, BlackBox.SeenAnswer(s));
+            void Show(V.Seen a)
+            {
+                BlackBoxWindow? w = null;
+                w = new BlackBoxWindow(s, V.Judge(s, win, earlier, a), win, earlier, repeat, a, b => { BlackBox.MarkSeen(s, b == V.Seen.Froze ? "froze" : "restarted"); var old = w!; Show(b); old.Close(); }) { Owner = owner };
+                w.Show();
+            }
+            Show(seen);
         }
 
         private static string Headline(V.Result r) => r.How switch
         {
+            V.How.Stopped => PT("The PC stopped during the test"),
             V.How.Freeze => PT("The PC froze during the test"),
             V.How.Restart => PT("The PC restarted by itself during the test"),
             V.How.BlueScreen => PT("Blue screen during the test"),
@@ -78,11 +86,11 @@ namespace SMDWin.Views
             V.Suspect.Memory => (PT("RAM"), r.First == V.Part.Ram ? PT("The memory test stopped answering before the other parts.") : PT("The memory gave back wrong values before the stop.")),
             V.Suspect.Processor => (PT("Processor or its settings"), r.First == V.Part.Cpu ? PT("The processor test stopped answering before the other parts.") : PT("The processor calculated wrong before the stop.")),
             V.Suspect.GraphicsCard => (PT("Graphics card or its driver"), r.First is V.Part.Gpu or V.Part.Image
-                ? PT("The graphics card stopped answering first, {0} seconds before the rest.", r.FirstBeforeSeconds.ToString("0.0"))
+                ? PT("The graphics card stopped answering first, {0} seconds before the rest.", r.FirstBeforeSeconds.ToString("0.0")) + (r.Step.Length > 0 ? " " + PT("It was busy with: {0}.", PT(r.Step)) : "")
                 : PT("The graphics card made mistakes or its driver was restarted by Windows.")),
-            V.Suspect.Disk => (PT("Disk or its connection"), PT("The disk stopped answering or became very slow right before the stop.")),
+            V.Suspect.Disk => (PT("Disk or its connection"), PT("The disk stopped answering, became very slow or gave back other data than was written.")),
             V.Suspect.Heat => (PT("Overheating"), PT("The temperature was at the limit in the last seconds.")),
-            V.Suspect.PowerSupply => (PT("Power supply or mains"), PT("Everything stopped at the same moment and the PC started again by itself, or the 12 V line had dropped.")),
+            V.Suspect.PowerSupply => (PT("Power supply or mains"), PT("Everything stopped at the same moment and the PC started again by itself, or the 12 V line had dropped. A processor or a board can do the same: only another power supply tells for sure.")),
             V.Suspect.HardwareReported => (PT("A hardware fault reported by Windows"), PT("Windows noted hardware errors (WHEA) around the stop: usually processor, memory or a card in a PCIe slot.")),
             _ => (PT("Not clear from one test"), r.How == V.How.ProgramClosed
                 ? PT("Windows kept running; only the program ended. This is not a freeze of the PC.")
@@ -102,6 +110,12 @@ namespace SMDWin.Views
             var tt = DialogKit.Text(title, 20, semibold: true); tt.Margin = new Thickness(0, 2, 0, 4); left.Children.Add(tt);
             string more = r.SameStage > 1 ? " " + PT("It stopped in the same stage {0} times out of {1}.", r.SameStage, r.Freezes) : "";
             left.Children.Add(DialogKit.Text(why + more + " " + PT("This is an indication, not a proof."), Ui.FontM, secondary: true));
+            if (_answer != null && r.How is V.How.Stopped or V.How.Freeze or V.How.Restart)
+            {
+                var ask = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; var qn = DialogKit.Text(PT("What was seen?"), Ui.FontM, semibold: true); qn.VerticalAlignment = VerticalAlignment.Center; qn.Margin = new Thickness(0, 0, 12, 0); ask.Children.Add(qn);
+                foreach (var (t, v) in new[] { (PT("The picture froze"), V.Seen.Froze), (PT("It restarted by itself"), V.Seen.Restarted) }) { var b = Btn(t, _seen == v, () => _answer!(v)); b.Margin = new Thickness(0, 0, 8, 0); ask.Children.Add(b); }
+                left.Children.Add(ask);
+            }
             g.Children.Add(left);
             _text.AppendLine(tag.Text + ": " + title).AppendLine(why + more).AppendLine();
 
@@ -166,7 +180,7 @@ namespace SMDWin.Views
             Row(PT("12 V line"), x => x.V12, "V", "0.00"); Row(PT("Video memory used"), x => x.VramMB > 0 ? x.VramMB : null, "MB"); Row(PT("Frames per second"), x => x.Fps, "fps");
             if (last != null)
             {
-                int err = last.ErrCpu + last.ErrGpu + last.ErrRam + last.ErrVram;
+                int err = s.Errors(x => x.ErrCpu) + s.Errors(x => x.ErrGpu) + s.Errors(x => x.ErrRam) + s.Errors(x => x.ErrVram) + s.Errors(x => x.ErrDisk);
                 rows.Add((PT("Calculation and memory errors"), err.ToString(), ""));
             }
             var g = new Grid();
@@ -201,11 +215,12 @@ namespace SMDWin.Views
             }
             string Ago(string iso) => DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? " · " + d.ToString("d", CultureInfo.CurrentCulture) : "";
             bool Recent(string iso) => DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) && (h.Started - d).TotalDays is >= 0 and < 21;
-            var ok = earlier.FirstOrDefault(x => x.End != null && x.Info.GpuDriver.Length > 0);
+            var ok = earlier.FirstOrDefault(x => x.End is "finished" or "stopped" && x.Info.GpuDriver.Length > 0);
             L(PT("Graphics driver"), h.GpuDriver.Length > 0 ? h.GpuDriver + Ago(h.GpuDriverDate) + (ok != null && ok.Info.GpuDriver != h.GpuDriver ? " · " + PT("changed since the last good test") : "") : "", ok != null && ok.Info.GpuDriver != h.GpuDriver);
             L(PT("Last Windows update"), h.LastUpdate.Length > 0 ? h.LastUpdate + Ago(h.LastUpdateDate) : "", Recent(h.LastUpdateDate));
             L(PT("Windows"), h.Windows); L(PT("Processor"), h.Cpu); L(PT("Graphics card"), h.Gpu);
             L(PT("Display driver restart"), w.DisplayDriverReset ? PT("yes, noted by Windows") : PT("no"), w.DisplayDriverReset);
+            foreach (string n in w.Notes) L(PT("Noted by Windows"), n, !n.Contains("Kernel-Power"));
             L(PT("Started again"), w.NextStart is DateTime up && s.Last is BlackBox.Sample l && up > l.Time ? PT("{0} after the stop", Span(up - l.Time)) : "");
             if (earlier.Count > 0)
             {

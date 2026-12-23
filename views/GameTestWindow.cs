@@ -93,8 +93,8 @@ namespace SMDWin.Views
 
         internal static string ReasonText(string r) => r switch
         {
-            "finished" => PT("Finished — no freeze"), "stopped" => PT("Stopped by hand"), "processor too hot" => PT("Stopped: the processor passed the temperature limit"), "graphics card too hot" => PT("Stopped: the graphics card passed the temperature limit"), "graphics driver restarted" => PT("The graphics driver stopped answering and was restarted by Windows"),
-            _ => r.StartsWith("could not start: ", StringComparison.Ordinal) ? PT("The test could not start: {0}", r.Substring(17)) : r,
+            "finished" => PT("Finished — the PC did not stop"), "stopped" => PT("Stopped by hand"), "processor too hot" => PT("Stopped: the processor passed the temperature limit"), "graphics card too hot" => PT("Stopped: the graphics card passed the temperature limit"), "the picture stopped" => PT("The picture stopped, but the PC and the program kept working"), "graphics driver restarted" => PT("The graphics driver stopped answering and was restarted by Windows"),
+            _ => r.StartsWith("could not start: ", StringComparison.Ordinal) ? PT("The test could not start: {0}", r.Substring(17)) : r.StartsWith("ended by an error: ", StringComparison.Ordinal) ? PT("The test ended because of an error: {0}", r.Substring(19)) : r,
         };
 
         /// <summary>What is said after the test, in plain lines.</summary>
@@ -103,8 +103,13 @@ namespace SMDWin.Views
             var l = new List<string> { ReasonText(r.Reason) }; if (r.Ran.TotalSeconds < 1) return l[0];
             l.Add(""); l.Add(PT("Test time: {0} min {1} s · graphics “{2}” on {3}", (int)r.Ran.TotalMinutes, r.Ran.Seconds, Lv(r.Level), r.Card)); if (r.FpsAvg > 0) l.Add(PT("Frames per second: {0} on average, {1} at the lowest", r.FpsAvg.ToString("0"), r.FpsLow.ToString("0")));
             if (r.CpuMax > 0 || r.GpuMax > 0) l.Add(PT("Highest temperature: processor {0}, graphics card {1}", r.CpuMax > 0 ? r.CpuMax.ToString("0") + " °C" : "—", r.GpuMax > 0 ? r.GpuMax.ToString("0") + " °C" : "—"));
-            l.Add(r.Errors > 0 ? PT("Calculation and memory errors: {0}", r.Errors) : PT("No calculation or memory errors")); if (r.VideoTestedMB > 0) l.Add(PT("Video memory checked: {0} GB, wrong values: {1}", (r.VideoTestedMB / 1024.0).ToString("0"), r.VideoErrors));
-            if (r.Reason == "graphics driver restarted") { l.Add(""); l.Add(PT("This points to the graphics card, its driver or its power supply. The driver is the first thing to try: remove it completely and install another version.")); }
+            l.Add(r.Errors > 0 ? PT("Calculation and memory errors: {0}", r.Errors) : PT("No errors found in what was tested")); if (r.VideoTestedMB > 0) l.Add(PT("Video memory checked: {0} GB, about {1} times, wrong values: {2}", (r.VideoHeldMB / 1024.0).ToString("0.0"), Math.Max(1, r.VideoTestedMB / Math.Max(1, r.VideoHeldMB)), r.VideoErrors));
+            if (r.LongestMs >= 250) l.Add(PT("Longest pause of the picture: {0} ms", r.LongestMs) + (r.Pauses > 0 ? " · " + PT("pauses over one second: {0}", r.Pauses) : ""));
+            if (r.Detail.Length > 0) l.Add(PT("Error of the driver: {0}", r.Detail));
+            if (r.NotDone.Count > 0) l.Add(PT("Could not be tested: {0}. The test is not complete.", string.Join(", ", r.NotDone.Select(x => PT(x)))));
+            if (r.NoTemperature) l.Add(PT("The temperatures could not be read all the time, so the limits did not protect the PC."));
+            if (r.NoRecording) l.Add(PT("The black box could not write to the disk: a freeze would have left no trace."));
+            if (r.Reason is "graphics driver restarted" or "the picture stopped") { l.Add(""); l.Add(PT("This points to the graphics card, its driver or its power supply. The driver is the first thing to try: remove it completely and install another version.")); }
             else if (r.VideoErrors > 0) { l.Add(""); l.Add(PT("Wrong values in the video memory usually mean a faulty card or one that is overclocked too much.")); }
             else if (r.Reason.EndsWith("too hot", StringComparison.Ordinal)) { l.Add(""); l.Add(PT("The coolers, the fans and the thermal paste are worth checking before repeating the test.")); }
             return string.Join("\n", l);
@@ -124,7 +129,7 @@ namespace SMDWin.Views
         private GameTest? _gameTest;
         private void StartGameTest(GameTestOptions o)
         {
-            if (GameTestRunning || AnyStressActive) return; if (BlackBox.Running) BlackBox.Stop("stopped"); GameTestRunning = true; SetNavTaskBadge("TaskBadgeStress", true);
+            if (GameTestRunning || AnyStressActive || _vramCts != null) return; if (BlackBox.Running) BlackBox.Stop("stopped"); GameTestRunning = true; SetNavTaskBadge("TaskBadgeStress", true);
             var scr = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).Bounds; _gameTest = new GameTest(o, scr, x => PT(x));
             _gameTest.Ended += r => Dispatcher.BeginInvoke(new Action(() =>
             {

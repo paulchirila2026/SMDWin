@@ -37,25 +37,26 @@ namespace SMDWin.Tests
         public void GraphicsCardSilentFirst_IsTheSuspect()
         {
             var r = V.Judge(Box(x => { x.GpuAge = 3100; x.ImageAge = 2900; }), Win(400));
-            Assert.Equal((V.How.Freeze, V.Suspect.GraphicsCard, V.Part.Gpu, V.Sure.Medium), (r.How, r.Suspect, r.First, r.Sure));
+            Assert.Equal((V.How.Stopped, V.Suspect.GraphicsCard, V.Part.Gpu, V.Sure.Medium), (r.How, r.Suspect, r.First, r.Sure));
         }
 
         [Fact]
-        public void ThreeTimesInTheSameStage_IsFirmer()
+        public void ThreeTimesInTheSameStage_ShowsItRepeats_NotWhichPart()
         {
             var s = Box(x => x.GpuAge = 3100); s.Info.Started = T0.AddDays(1);
             var r = V.Judge(s, Win(400), new[] { Box(path: "b"), Box(path: "c") });
-            Assert.Equal((V.Sure.High, 3, 3), (r.Sure, r.SameStage, r.Freezes));
+            Assert.Equal((V.Sure.Medium, 3, 3), (r.Sure, r.SameStage, r.Freezes));
         }
 
         [Fact]
         public void NothingBefore_IsNotBlamedOnAPart()
-            => Assert.Equal((V.How.Freeze, V.Suspect.Unclear), (V.Judge(Box(), Win(400)).How, V.Judge(Box(), Win(400)).Suspect));
+            => Assert.Equal((V.How.Stopped, V.Suspect.Unclear), (V.Judge(Box(), Win(400)).How, V.Judge(Box(), Win(400)).Suspect));
 
         [Fact]
-        public void BackWithinSeconds_RestartedByItself()
+        public void BackWithinSeconds_ProvesNothing_UntilThePersonSaysSo()
         {
-            var r = V.Judge(Box(), Win(25));
+            foreach (double after in new[] { 20.0, 90 }) Assert.Equal((V.How.Stopped, V.Suspect.Unclear), (V.Judge(Box(), Win(after)).How, V.Judge(Box(), Win(after)).Suspect));
+            var r = V.Judge(Box(), Win(25), null, V.Seen.Restarted);
             Assert.Equal((V.How.Restart, V.Suspect.PowerSupply, V.Sure.Low), (r.How, r.Suspect, r.Sure));
         }
 

@@ -49,24 +49,20 @@ namespace SMDWin.Services
                     }
                     int sz = (int)(targetMB * 1024 * 1024 / sizeof(int));
                     var buf = new int[sz];
+                    int seed = 0x5A5A5A5A;
                     while (!ct.IsCancellationRequested)
                     {
-                        for (int i = 0; i < sz && !ct.IsCancellationRequested; i += 64)
-                            buf[i] = i;
-                        long sum = 0;
-                        int mismatches = 0;
-                        for (int i = 0; i < sz && !ct.IsCancellationRequested; i += 64)
-                        {
-                            int v = buf[i];
-                            if (v != i) mismatches++;
-                            sum += v;
-                        }
+                        // every value of the buffer is written and read back; the pattern changes and is turned over at every pass,
+                        // so each bit is seen both as 0 and as 1
+                        int mismatches = 0; const int Part = 1 << 20;
+                        for (int i = 0; i < sz && !ct.IsCancellationRequested; i += Part) FillPattern(buf.AsSpan(i, Math.Min(Part, sz - i)), i, seed);
+                        for (int i = 0; i < sz && !ct.IsCancellationRequested; i += Part) mismatches += CountWrong(buf.AsSpan(i, Math.Min(Part, sz - i)), i, seed);
+                        seed = seed switch { 0x5A5A5A5A => ~0x5A5A5A5A, ~0x5A5A5A5A => 0x33CC33CC, 0x33CC33CC => ~0x33CC33CC, _ => 0x5A5A5A5A };
                         if (mismatches > 0)
                         {
-                            System.Threading.Interlocked.Add(ref _integrityErrorCount, mismatches);
+                            System.Threading.Interlocked.Add(ref _integrityErrorCount, mismatches); BlackBox.RamError(mismatches);
                             AppLogger.Warning($"PsuStress.RamThread: {mismatches} RAM mismatches detected in a single pass. Session total: {_integrityErrorCount}.");
                         }
-                        GC.KeepAlive(sum);
                         if (!ct.IsCancellationRequested) BlackBox.RamAlive();
                     }
                 }
@@ -83,6 +79,7 @@ namespace SMDWin.Services
             BlackBox.Expect(ram, disk);
             if (ram) _ramThread.Start(); else _ramThread = null;
 
+            if (!KeepWriteLimit) _written = 0;
             _diskThread = new Thread(() => DiskLoop(ct))
             { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PsuStress_Disk" };
             if (disk) _diskThread.Start(); else _diskThread = null;
@@ -102,7 +99,27 @@ namespace SMDWin.Services
         private const int  ReadBlock           = 1024 * 1024;   // a multiple of 4096 (sector alignment)
         public  const string TempFilePrefix    = "psu_stress_";
 
-        private static unsafe void DiskLoop(CancellationToken ct)
+        /// <summary>True = the limit of written data covers all the starts of this object (the game test starts the disk again in every pass).</summary>
+        public bool KeepWriteLimit { get; set; }
+        private long _written;   // bytes
+
+        internal static void FillPattern(Span<int> s, int first, int seed)
+        {
+            int n = System.Numerics.Vector<int>.Count, i = 0; var idx = new int[n]; for (int k = 0; k < n; k++) idx[k] = first + k;
+            var v = new System.Numerics.Vector<int>(idx); var step = new System.Numerics.Vector<int>(n); var x = new System.Numerics.Vector<int>(seed);
+            for (; i <= s.Length - n; i += n) { (v ^ x).CopyTo(s.Slice(i)); v += step; }
+            for (; i < s.Length; i++) s[i] = (first + i) ^ seed;
+        }
+        internal static int CountWrong(ReadOnlySpan<int> s, int first, int seed)
+        {
+            int n = System.Numerics.Vector<int>.Count, i = 0, wrong = 0; var idx = new int[n]; for (int k = 0; k < n; k++) idx[k] = first + k;
+            var v = new System.Numerics.Vector<int>(idx); var step = new System.Numerics.Vector<int>(n); var x = new System.Numerics.Vector<int>(seed);
+            for (; i <= s.Length - n; i += n) { if (new System.Numerics.Vector<int>(s.Slice(i)) != (v ^ x)) for (int k = 0; k < n; k++) if (s[i + k] != ((first + i + k) ^ seed)) wrong++; v += step; }
+            for (; i < s.Length; i++) if (s[i] != ((first + i) ^ seed)) wrong++;
+            return wrong;
+        }
+
+        private unsafe void DiskLoop(CancellationToken ct)
         {
             string tmpDir  = Path.GetTempPath();
             string tmpFile = Path.Combine(tmpDir, $"{TempFilePrefix}{Guid.NewGuid():N}.tmp");
@@ -124,14 +141,15 @@ namespace SMDWin.Services
                 // 1) The working file, written only once
                 byte[] chunk = new byte[4 * 1024 * 1024];
                 new Random().NextBytes(chunk);
-                long writtenBytes = 0;
+                long limit = MaxSessionWriteMB * 1024 * 1024;
+                int fileMB = Interlocked.Read(ref _written) < limit ? DiskFileMB : 64;   // past the limit only a small file, to spare the drive
                 using (var fs = new FileStream(tmpFile, FileMode.CreateNew, FileAccess.Write,
                            FileShare.None, chunk.Length, FileOptions.WriteThrough))
                 {
-                    for (int i = 0; i < DiskFileMB / 4 && !ct.IsCancellationRequested; i++)
+                    for (int i = 0; i < fileMB / 4 && !ct.IsCancellationRequested; i++)
                     {
                         fs.Write(chunk, 0, chunk.Length);
-                        writtenBytes += chunk.Length;
+                        Interlocked.Add(ref _written, chunk.Length);
                     }
                 }
                 if (ct.IsCancellationRequested) return;
@@ -140,7 +158,7 @@ namespace SMDWin.Services
                 aligned = System.Runtime.InteropServices.NativeMemory.AlignedAlloc(ReadBlock, 4096);
                 var span = new Span<byte>(aligned, ReadBlock);
                 const FileOptions NoBuffering = (FileOptions)0x20000000;
-                long blocks = (long)DiskFileMB * 1024 * 1024 / ReadBlock;
+                long blocks = (long)fileMB * 1024 * 1024 / ReadBlock;
                 var rnd = new Random();
                 long iter = 0;
                 using var readHandle = File.OpenHandle(tmpFile, FileMode.Open, FileAccess.Read,
@@ -148,21 +166,25 @@ namespace SMDWin.Services
                 while (!ct.IsCancellationRequested)
                 {
                     long offset = rnd.NextInt64(blocks) * ReadBlock;
-                    RandomAccess.Read(readHandle, span, offset);
+                    int got = RandomAccess.Read(readHandle, span, offset);
+                    if (ct.IsCancellationRequested) break;
+                    // the file is the same 4 MB again and again, so what must come back is known
+                    if (got != ReadBlock) { ReportFault(ref _diskFault, $"Disk load stopped: {got} bytes read instead of {ReadBlock}"); break; }
+                    if (!span.SequenceEqual(chunk.AsSpan((int)(offset % chunk.Length), ReadBlock))) { BlackBox.DiskError(); AppLogger.Warning("PsuStress.Disk: other data read back at {0} MB", offset / ReadBlock); }
                     if (!ct.IsCancellationRequested) BlackBox.DiskAlive();
 
                     // one 4 MB write every ~64 reads, only while the session cap has not been reached
-                    if (++iter % 64 == 0 && writtenBytes < MaxSessionWriteMB * 1024 * 1024)
+                    if (++iter % 64 == 0 && Interlocked.Read(ref _written) < limit)
                     {
                         using var fs = new FileStream(tmpFile, FileMode.Open, FileAccess.Write,
                                            FileShare.ReadWrite, chunk.Length, FileOptions.WriteThrough);
-                        fs.Position = rnd.NextInt64(DiskFileMB / 4) * chunk.Length;
+                        fs.Position = rnd.NextInt64(fileMB / 4) * chunk.Length;
                         fs.Write(chunk, 0, chunk.Length);
-                        writtenBytes += chunk.Length;
+                        Interlocked.Add(ref _written, chunk.Length);
                     }
                 }
                 AppLogger.Info("PsuStress.Disk: stopped; written this session {0} MB (cap {1} MB)",
-                    writtenBytes / (1024 * 1024), MaxSessionWriteMB);
+                    Interlocked.Read(ref _written) / (1024 * 1024), MaxSessionWriteMB);
             }
             catch (ThreadInterruptedException) { }
             catch (Exception ex)
