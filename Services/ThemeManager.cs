@@ -1411,7 +1411,7 @@ namespace SMDWin.Services
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
             foreach (var k in StyleOnlyKeys) if (r.Contains(k)) r.Remove(k);
             // the title bar of Metal: set to nothing, not removed — an element whose resource disappears keeps the last brush it had
-            r["StyleTitleBarBrush"] = Brushes.Transparent; r["StyleTitleLineBrush"] = Brushes.Transparent;
+            r["StyleTitleBarBrush"] = System.Windows.Media.Brushes.Transparent; r["StyleTitleLineBrush"] = System.Windows.Media.Brushes.Transparent;
             r["SbItemActiveMargin"] = new Thickness(6, 3, 6, 3);
             r["SbItemActiveRadius"] = new CornerRadius(5);
             r["SbItemActiveMarkOpacity"] = 1.0;
