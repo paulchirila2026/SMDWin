@@ -29,7 +29,7 @@ namespace SMDWin.Services.Scene
         public int GpuLimit { get; set; } = 90;
         public int VideoMemoryPct { get; set; } = 90;
         public int FpsCap { get; set; }                     // 0 = none
-        public int Light { get; set; }                      // 0 = slow day, 1 = morning, 2 = noon, 3 = sunset
+        public int Light { get; set; }                      // 0 = from noon to sunset, slowly, 1 = morning, 2 = noon, 3 = sunset
         public int Info { get; set; }                       // 0 = everything, 1 = only the clock, 2 = nothing
     }
 
@@ -177,13 +177,18 @@ namespace SMDWin.Services.Scene
 
         // ── the picture ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+        /// <summary>The scene takes a few hundred MB while it runs; after the test the program goes back to the size it had before.</summary>
+        private static void GiveBack() => System.Threading.Tasks.Task.Delay(1500).ContinueWith(_ => { System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true); });
+
         internal static Stream Resource(string name) => typeof(GameTest).Assembly.GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
         internal static string ShaderText() { using var r = new StreamReader(Resource("SMDWinScene/Kotor.hlsl")); return r.ReadToEnd(); }
+        /// <summary>A picture as plain RGBA, brought to size x size; a negative size asks for a strip of eight squares, as the trees have.</summary>
         internal static byte[] Decode(byte[] file, int size)
         {
+            int h = Math.Abs(size), w = size < 0 ? h * 8 : h;
             BitmapSource b; using (var m = new MemoryStream(file)) b = BitmapDecoder.Create(m, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
-            b = new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0); if (b.PixelWidth != size) b = new TransformedBitmap(b, new ScaleTransform(size / (double)b.PixelWidth, size / (double)b.PixelHeight));
-            var p = new byte[size * size * 4]; b.CopyPixels(p, size * 4, 0); for (int i = 0; i < p.Length; i += 4) (p[i], p[i + 2]) = (p[i + 2], p[i]); return p;
+            b = new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0); if (b.PixelWidth != w) b = new TransformedBitmap(b, new ScaleTransform(w / (double)b.PixelWidth, h / (double)b.PixelHeight));
+            var p = new byte[w * h * 4]; b.CopyPixels(p, w * 4, 0); for (int i = 0; i < p.Length; i += 4) (p[i], p[i + 2]) = (p[i + 2], p[i]); return p;
         }
 
         /// <summary>The level by the memory of the card; after a few seconds of flight it goes down if the card cannot keep up, then stays fixed.</summary>
@@ -244,7 +249,7 @@ namespace SMDWin.Services.Scene
             finally
             {
                 foreach (var q in fences) q.Dispose(); hud?.Dispose(); try { dev?.ImmediateContext.ClearState(); vm?.Dispose(); ht?.Dispose(); scene?.Dispose(); back?.Dispose(); swap?.Dispose(); dev?.ImmediateContext.Flush(); dev?.Dispose(); } catch (Exception ex) { AppLogger.Swallowed(ex); }
-                Finish();
+                scene = null; Finish(); GiveBack();
             }
         }
     }

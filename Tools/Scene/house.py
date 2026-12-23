@@ -1,6 +1,6 @@
 import numpy as np, math
-STONE,PLASTER,TILES,WOOD,ROCK,GLASS,DOME,WHITE=5,6,7,8,9,11,12,13
-UV={STONE:1/3.,PLASTER:1/4.,TILES:1/2.6,WOOD:1.,ROCK:1/6.,GLASS:1.,DOME:.3,WHITE:.2}
+STONE,RUBBLE,PLASTER,TILES,WOOD,ROCK,PAVE,GLASS,DOME,WHITE=0,1,2,3,5,6,12,20,21,22
+UV={STONE:1/3.4,RUBBLE:1/2.6,PLASTER:1/4.,TILES:1/2.6,WOOD:1.,ROCK:1/6.,PAVE:1/3.,GLASS:1.,DOME:.3,WHITE:.2}
 class M:
     def __init__(s):s.v=[];s.i=[]
     def poly(s,p,mat,uv=None,ao=None):
@@ -66,13 +66,16 @@ class M:
                 for sg in(-1,1):s.box(P(sg*(w*.75+f),0,.12),(w*.245,h/2,.03),WOOD,rot=rot+sg*.12,skip='b',uv01=True)
     def arr(s):return np.array(s.v,'f4'),np.array(s.i,'u4')
 def house(seed,det):
-    r=np.random.default_rng(seed);m=M();fl=int(r.choice([1,2,2,3,3]));bays=int(r.integers(2,5));bw=r.uniform(2.3,2.9);w=bays*bw+.8;d=r.uniform(6.2,9.);H=fl*r.uniform(2.8,3.15)+.3
-    wm=STONE if r.random()<.62 else PLASTER;m.wm=wm;B=7.
+    r=np.random.default_rng(seed);m=M();pal=seed%10 in(0,3,7)
+    if pal:fl=3;bays=int(r.integers(5,7));bw=r.uniform(2.35,2.7);d=r.uniform(9.,11.)      # the palaces of the captains: wide, regular, all stone
+    else:fl=int(r.choice([2,2,2,3]));bays=int(r.integers(2,5));bw=r.uniform(2.3,2.9);d=r.uniform(6.6,9.2)
+    w=bays*bw+.8;H=fl*r.uniform(2.9,3.3)+.3
+    wm=STONE if pal or r.random()<.66 else PLASTER;m.wm=wm;B=7.
     for sg,ax in((1,'z'),(-1,'z'),(1,'x'),(-1,'x')):
         if ax=='z':p=[(-sg*w/2,-B,sg*d/2),(sg*w/2,-B,sg*d/2),(sg*w/2,H,sg*d/2),(-sg*w/2,H,sg*d/2)]
         else:p=[(sg*w/2,-B,sg*d/2),(sg*w/2,-B,-sg*d/2),(sg*w/2,H,-sg*d/2),(sg*w/2,H,sg*d/2)]
         m.poly(p,wm)
-    hh=d/2*r.uniform(.42,.56);kind='h' if r.random()<.45 else 'g';m.roof(w,d,H,hh,kind)
+    hh=d/2*r.uniform(.42,.56);kind='h' if pal or r.random()<.4 else 'g';m.roof(w,d,H,hh,kind)
     if det and wm==PLASTER:
         for a in(-1,1):
             for b in(-1,1):m.box((a*w/2,H/2-1,b*d/2),(.22,H/2+1,.22),STONE,skip='td')
@@ -86,15 +89,18 @@ def house(seed,det):
         for sg in(1,-1):
             for q in(-1,1):
                 if r.random()<.72:m.window(sg*w/2,f*fh+fh*.54,q*d*.23,sg,0,.85,1.3,det,1)
-    if fl>1 and r.random()<.5:
+    if fl>1 and (pal or r.random()<.45):
         b=(int(r.integers(bays))-(bays-1)/2)*bw;y=fh*1.02;m.box((b,y,d/2+.55),(1.25,.08,.55),STONE,skip='b')
         if det:
             for k in range(11):m.box((b-1.2+.24*k,y+.5,d/2+1.05),(.018,.45,.018),GLASS,skip='td')
             m.box((b,y+.95,d/2+1.05),(1.25,.025,.03),GLASS)
     for _ in range(int(r.integers(1,3))):
         cx=r.uniform(-w*.32,w*.32);cz=r.uniform(-d*.2,d*.2);top=H+hh*(1-abs(cz)/(d/2))+.75;m.box((cx,top-.9,cz),(.32,.9,.32),PLASTER,skip='d');m.box((cx,top+.05,cz),(.4,.06,.4),TILES)
-    if r.random()<.35:
+    if not pal and r.random()<.0:
         aw=w*.55;ah=2.7;m.box((w/2+aw/2-.2,ah/2-B/2,-.4),(aw/2,ah/2+B/2,d*.36),wm,skip='td');o=M();m.roof(aw,d*.72,ah,d*.36*.45,'h',.35,w/2+aw/2-.2,-.4);m.window(w/2+aw*.5,1.45,d*.36-.4,0,1,.9,1.2,det)
+    if pal: # a stone band between the floors and a small gable in the middle of the roof
+        for f in range(1,fl+1):m.box((0,f*fh+.05,0),(w/2+.09,.10,d/2+.09),STONE,skip='')
+        m.box((0,H+.95,d/2-1.3),(1.5,.95,1.3),wm,skip='d');k=M();k.wm=wm;m.roof(3.0,2.6,H+1.9,.8,'g',.25,0,d/2-1.3);m.window(0,H+.95,d/2,0,1,.9,1.1,det,0)
     return m
 def arches(m,c,r,y0,y1,n,ph,wd,det):
     for k in range(n):

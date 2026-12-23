@@ -1802,6 +1802,7 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "from_noon_to_sunset_slowly": "von Mittag bis Sonnenuntergang, langsam",
     "picture_detail_low": "Bilddetail: Niedrig",
     "picture_detail_medium": "Bilddetail: Mittel",
     "picture_detail_high": "Bilddetail: Hoch",

@@ -133,6 +133,18 @@ namespace SMDWin.Tests
         }
 
         [Fact]
+        public void Boats_StayOnTheWater_AndTheDayStartsAtNoon()
+        {
+            KotorWorld world; using (var s = GameTest.Resource("SMDWinScene/kotor.pak")) world = KotorScene.Load(s, SceneLevel.All[0]);
+            for (int i = 0; i < 4; i++) for (int t = 0; t < 1200; t += 5)
+            {
+                var b = KotorWorld.BoatAt(i, t); Assert.True(world.HeightAt(b.X, b.Y) < -3, $"boat {i} on land at {t} s"); Assert.InRange(b.Z * b.Z + b.W * b.W, .99f, 1.01f);
+                foreach (var isl in new[] { KotorWorld.Gospa, KotorWorld.Djordje }) Assert.True(Math.Sqrt((b.X - isl.X) * (b.X - isl.X) + (b.Y - isl.Y) * (b.Y - isl.Y)) > 90, $"boat {i} on an island at {t} s");
+            }
+            Assert.Equal(12, KotorScene.SlowDay(0), 3); Assert.InRange(KotorScene.SlowDay(2700), 19.3, 19.6); for (int t = 0; t < 5400; t++) Assert.True(Math.Abs(KotorScene.SlowDay(t + 1) - KotorScene.SlowDay(t)) < .005);
+        }
+
+        [Fact]
         public void Clock_IsReadable_AlmostAlways()
         {
             // whole digits for the first 870 ms of every second; the milliseconds never stand between two digits

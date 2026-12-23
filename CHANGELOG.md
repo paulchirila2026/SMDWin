@@ -9,6 +9,7 @@ Dates are in day.month.year format.
 - Game test (Temp & Stress): a slow flight over the Bay of Kotor, drawn with Direct3D 11, that loads the parts of the PC in stages — graphics card, processor, memory, disk, power jumps, everything at once. Four levels of detail or automatic, choice of the graphics card, temperature limits, and a clock with milliseconds that stays readable on a frozen screen.
 - Black box: during any stress test, what every part does is written straight to the disk five times a second. After a freeze or a sudden restart the program says at the next start when it happened, in which stage, which part stopped answering first and what to try next.
 - The video memory is filled and checked while the game test runs.
+- The bay is drawn from photographed materials: limestone cliffs, woods made of real trees, stone villages along the slopes, clouds with thin ice clouds above, soft shadows, boats with wakes. The light goes from noon to sunset in 45 minutes. The scene is read only when the test starts and its memory is given back afterwards.
 
 ## [0.4.8 Beta] — 21.12.2026
 

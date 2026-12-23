@@ -19,9 +19,13 @@ namespace SMDWin.Services.Scene
     public sealed class KotorWorld
     {
         public const int N = 2048; public const float Size = 24576f, Cell = 12f;
-        public const int Kinds = 8;
+        public const int Kinds = 16;   // 0-10 single trees and bushes, 11-15 groups of them
         public readonly float[] Height = new float[N * N];
         public readonly byte[] Flow, Cloud;
+        /// <summary>1024 x 1024, two values: how much water runs over the place, how near the houses are.</summary>
+        public readonly byte[] FlowTown = new byte[N * N / 2];
+        /// <summary>Half the side of the picture of every kind of tree, in metres.</summary>
+        public readonly float[] HalfSize = new float[Kinds];
         public readonly byte[] NormalMap = new byte[N * N * 4];
         public readonly Dictionary<string, MeshData> Meshes = new Dictionary<string, MeshData>();
         public readonly Dictionary<string, byte[]> Pictures = new Dictionary<string, byte[]>();
@@ -52,7 +56,7 @@ namespace SMDWin.Services.Scene
                 }
                 byte[] h = Read("height"); int half = N * N;
                 Parallel.For(0, N, y => { int acc = 0; for (int x = 0; x < N; x++) { int k = y * N + x; acc = (acc + (h[k] | h[half + k] << 8)) & 0xffff; Height[k] = acc / 24f - 64f; } });
-                Flow = Read("flow"); Cloud = Read("cloud");
+                Flow = Read("flow"); Cloud = Read("cloud"); byte[] ks = Read("kinds"); Buffer.BlockCopy(ks, 0, HalfSize, 0, Kinds * 4);
                 Item[] Items(byte[] b, float kind)
                 {
                     var f = new float[b.Length / 4]; Buffer.BlockCopy(b, 0, f, 0, b.Length); var r = new Item[f.Length / 8];
@@ -62,7 +66,7 @@ namespace SMDWin.Services.Scene
                 Houses = Items(Read("houses"), 1); Boats = Items(Read("boats"), 2);
                 byte[] tw = Read("tower"); Tower = new Vector4(BitConverter.ToSingle(tw, 0), BitConverter.ToSingle(tw, 4), BitConverter.ToSingle(tw, 8), BitConverter.ToSingle(tw, 12));
             }
-            MakeNormals();
+            MakeNormals(); MakeTown();
             Plant(forestRadius);
         }
 
@@ -97,14 +101,24 @@ namespace SMDWin.Services.Scene
             });
         }
 
+        private static float Sq(float x) => x * x;
+        private void MakeTown()
+        {
+            const int M = N / 2; var t = new float[M * M]; const float C = Size / M;
+            foreach (var h in Houses)
+            {
+                int cx = (int)((h.X + Size / 2) / C), cz = (int)((h.Z + Size / 2) / C);
+                for (int y = Math.Max(0, cz - 1); y <= Math.Min(M - 1, cz + 1); y++) for (int x = Math.Max(0, cx - 1); x <= Math.Min(M - 1, cx + 1); x++) { float dx = (x + .5f) * C - Size / 2 - h.X, dz = (y + .5f) * C - Size / 2 - h.Z; t[y * M + x] += Math.Max(0, 1 - F(Math.Sqrt(dx * dx + dz * dz)) / 27) * .55f; }
+            }
+            for (int k = 0; k < M * M; k++) { FlowTown[k * 2] = Flow[k]; FlowTown[k * 2 + 1] = (byte)(Math.Min(1, t[k]) * 255); }
+        }
+
         private void Plant(float radius)
         {
-            const float P = 96; const float Step = 5.2f; int half = (int)Math.Ceiling(radius / P);
-            var built = new HashSet<long>(); long Key(float x, float z) => ((long)(int)Math.Floor(x / 6) << 32) ^ (uint)(int)Math.Floor(z / 6);
-            foreach (var h in Houses) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) built.Add(Key(h.X + a * 5.5f, h.Z + b * 5.5f));
-            for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) built.Add(Key(Tower.X + a * 5, Tower.Z + b * 5));
-            var town = new Dictionary<long, int>(); long Big(float x, float z) => ((long)(int)Math.Floor(x / 60) << 32) ^ (uint)(int)Math.Floor(z / 60);
-            foreach (var h in Houses) { town.TryGetValue(Big(h.X, h.Z), out int c); town[Big(h.X, h.Z)] = c + 1; }
+            const float P = 96; const float Step = 6f; int half = (int)Math.Ceiling(radius / P);
+            var built = new HashSet<long>(); long Key(float x, float z) => ((long)(int)Math.Floor(x / 4) << 32) ^ (uint)(int)Math.Floor(z / 4);
+            foreach (var h in Houses) { float c = F(Math.Cos(h.Rot)), n = F(Math.Sin(h.Rot)); for (int a = -2; a <= 2; a++) for (int b = -1; b <= 1; b++) { float u = a * 3.4f, v = b * 4f; built.Add(Key(h.X + u * c + v * n, h.Z - u * n + v * c)); } }
+            for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) built.Add(Key(Tower.X + 6 + a * 4, Tower.Z - 4 + b * 4));
             var rows = new Patch?[(2 * half + 1) * (2 * half + 1)];
             Parallel.For(0, 2 * half + 1, j =>
             {
@@ -114,20 +128,32 @@ namespace SMDWin.Services.Scene
                     for (float zz = 0; zz < P; zz += Step)
                         for (float xx = 0; xx < P; xx += Step)
                         {
-                            s++; float r1 = Hash(i * 397 + s, j, 11), r2 = Hash(i * 397 + s, j, 12), r3 = Hash(i * 397 + s, j, 13), r4 = Hash(i * 397 + s, j, 14); float x = x0 + xx + r1 * Step, z = z0 + zz + r2 * Step; float y = HeightAt(x, z); if (y < 1.6f) continue;
-                            int cx = (int)((x + Size / 2) / Cell), cz = (int)((z + Size / 2) / Cell); float d = NormalMap[(cz * N + cx) * 4 + 3] / 255f; bool near = town.TryGetValue(Big(x, z), out int houses); if (near) d = Math.Max(d * .6f, .34f); if (r3 > d * .92f || built.Contains(Key(x, z))) continue;
-                            float k = Hash(i * 397 + s, j, 15); int kind = near ? (k < .10f ? 3 : k < .34f ? 4 : k < .41f ? 2 : k < .56f ? 1 : k < .72f ? 5 : k < .90f ? 6 : 7) : k < .05f + .10f * d ? 0 : k < .36f ? 1 : k < .42f ? 2 : k < .435f ? 3 : k < .47f ? 4 : k < .66f ? 5 : k < .84f ? 6 : 7;
-                            list.Add(new Item { X = x, Y = y - .15f, Z = z, Scale = (kind >= 5 ? .85f + r4 * .9f : .62f + r4 * .55f) * (1 - .35f * Smooth(300, 900, y)), Rot = r1 * 6.283f, Tint = r2, Kind = 0, Extra = kind }); lo = Math.Min(lo, y); hi = Math.Max(hi, y);
+                            s++; float r1 = Hash(i * 397 + s, j, 11), r2 = Hash(i * 397 + s, j, 12), r3 = Hash(i * 397 + s, j, 13), r4 = Hash(i * 397 + s, j, 14), k = Hash(i * 397 + s, j, 15); float x = x0 + xx + r1 * Step, z = z0 + zz + r2 * Step; float y = HeightAt(x, z); if (y < 1.7f) continue;
+                            int cx = (int)((x + Size / 2) / Cell), cz = (int)((z + Size / 2) / Cell); float d = NormalMap[(cz * N + cx) * 4 + 3] / 255f, town = FlowTown[((cz / 2) * (N / 2) + cx / 2) * 2 + 1] / 255f; bool near = town > .06f; if (near) d = Math.Max(d * .5f, .30f);
+                            float up = 1 - F(Math.Sqrt(Math.Max(0, 1 - Sq(NormalMap[(cz * N + cx) * 4] / 127.5f - 1) - Sq(NormalMap[(cz * N + cx) * 4 + 1] / 127.5f - 1)))); if (r3 > d * 1.12f || built.Contains(Key(x, z))) continue;
+                            int kind; float scale;
+                            if (near) { kind = k < .12f ? 3 : k < .18f ? 10 : k < .42f ? 4 : k < .52f ? 1 : k < .57f ? 0 : k < .74f ? 5 : k < .86f ? 6 : k < .96f ? 7 : 2; scale = .75f + r4 * .5f; }
+                            else if (k < (d > .5f ? .82f : d > .28f ? .45f : .12f)) { float g = r4 * 5; kind = 11 + Math.Min(4, (int)g); if (d < .45f && kind != 14) kind = k * 37 % 1 < .5f ? 11 : 14; scale = .80f + (k * 91 % 1) * .55f; }
+                            else { kind = k < .55f ? 5 : k < .68f ? 6 : k < .82f ? 7 : k < .88f ? 1 : k < .93f ? 4 : k < .955f ? 9 : k < .975f ? 2 : k < .99f ? 0 : 3; scale = (kind >= 5 && kind <= 7 ? 1.0f + r4 * 1.0f : .75f + r4 * .5f); }
+                            scale *= 1 - .4f * Smooth(300, 900, y); float sink = (kind >= 11 ? .35f + up * 5.5f : .1f + up * 1.6f) * scale;
+                            list.Add(new Item { X = x, Y = y - sink, Z = z, Scale = scale, Rot = r1 * 6.283f, Tint = r2, Kind = 0, Extra = kind }); lo = Math.Min(lo, y); hi = Math.Max(hi, y);
                         }
-                    if (list.Count > 0) rows[j * (2 * half + 1) + i] = new Patch { Trees = list.ToArray(), Center = new Vector3(x0 + P / 2, (lo + hi) / 2, z0 + P / 2), Radius = F(Math.Sqrt(P * P / 2 + (hi - lo) * (hi - lo) / 4)) + 10 };
+                    if (list.Count > 0) rows[j * (2 * half + 1) + i] = new Patch { Trees = list.ToArray(), Center = new Vector3(x0 + P / 2, (lo + hi) / 2, z0 + P / 2), Radius = F(Math.Sqrt(P * P / 2 + (hi - lo) * (hi - lo) / 4)) + 12 };
                 }
             });
             foreach (var r in rows) if (r != null) Forest.Add(r);
             // St George: the cypresses around the monastery; Our Lady of the Rocks: a few low trees
             var isl = new List<Item>(); var rnd = new Random(4);
-            for (int i = 0; i < 46; i++) { double a = rnd.NextDouble() * 6.283, q = Math.Sqrt(rnd.NextDouble()); float x = F(Math.Cos(a) * q * 46 + 12), z = F(Math.Sin(a) * q * 17); if (x < 4 && Math.Abs(z - 2) < 7 || x > -18 && x < 6 && z < -7) continue; isl.Add(new Item { X = Djordje.X + x, Y = 2.2f, Z = Djordje.Y + z, Scale = F(.85 + rnd.NextDouble() * .55), Rot = F(rnd.NextDouble() * 6.28), Tint = F(rnd.NextDouble() * .5), Extra = i % 7 == 6 ? 2 : 3 }); }
-            foreach (var (x, z, k, s) in new[] { (-20f, 4.5f, 6, 1f), (-31f, 3f, 4, .6f), (37f, 1f, 4, .55f), (-4f, 6f, 6, .8f) }) isl.Add(new Item { X = Gospa.X + x, Y = 1.1f, Z = Gospa.Y + z, Scale = s, Rot = x, Tint = .4f, Extra = k });
+            for (int i = 0; i < 46; i++) { double a = rnd.NextDouble() * 6.283, q = Math.Sqrt(rnd.NextDouble()); float x = F(Math.Cos(a) * q * 46 + 12), z = F(Math.Sin(a) * q * 17); if (x < 4 && Math.Abs(z - 2) < 7 || x > -18 && x < 6 && z < -7) continue; isl.Add(new Item { X = Djordje.X + x, Y = 2.2f, Z = Djordje.Y + z, Scale = F(.72 + rnd.NextDouble() * .42), Rot = F(100 + rnd.NextDouble() * 6.28), Tint = F(rnd.NextDouble() * .6), Extra = i % 9 == 8 ? 9 : i % 9 == 4 ? 1 : i % 5 == 0 ? 10 : 3 }); }
+            foreach (var (x, z, k, s) in new[] { (-20f, 4.5f, 6, 1.1f), (-31f, 3f, 4, .55f), (37f, 1f, 4, .5f), (-4f, 6f, 5, .7f), (-38f, 1f, 3, .38f) }) isl.Add(new Item { X = Gospa.X + x, Y = 1.1f, Z = Gospa.Y + z, Scale = s, Rot = 103 + x * .05f, Tint = .4f, Extra = k });
             Forest.Add(new Patch { Trees = isl.ToArray(), Center = new Vector3((Djordje.X + Gospa.X) / 2, 8, (Djordje.Y + Gospa.Y) / 2), Radius = 230 });
+        }
+
+        /// <summary>Four boats going slowly round the bay: place and direction at a moment.</summary>
+        public static Vector4 BoatAt(int i, double t)
+        {
+            double[] cx = { 60, 420, -420, 760 }, cz = { 470, 700, 400, 520 }, rx = { 560, 420, 200, 330 }, rz = { 170, 150, 110, 110 }, v = { 4.2, 3.0, 3.6, 2.4 }; double a = i * 1.9 + t * v[i] / ((rx[i] + rz[i]) * .5) * (i % 2 == 0 ? 1 : -1);
+            double x = cx[i] + Math.Cos(a) * rx[i], z = cz[i] + Math.Sin(a) * rz[i], dx = -Math.Sin(a) * rx[i], dz = Math.Cos(a) * rz[i]; if (i % 2 == 1) { dx = -dx; dz = -dz; } double l = Math.Sqrt(dx * dx + dz * dz); return new Vector4(F(x), F(z), F(dx / l), F(dz / l));
         }
 
         public static readonly Vector2 Gospa = new Vector2(-205, 22), Djordje = new Vector2(57, 128);   // the two islands in front of Perast (x, z)

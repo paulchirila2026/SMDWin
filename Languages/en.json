@@ -1610,6 +1610,7 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "from_noon_to_sunset_slowly": "from noon to sunset, slowly",
     "picture_detail_low": "Picture detail: Low",
     "picture_detail_medium": "Picture detail: Medium",
     "picture_detail_high": "Picture detail: High",
