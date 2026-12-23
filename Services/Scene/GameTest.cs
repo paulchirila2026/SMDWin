@@ -172,7 +172,8 @@ namespace SMDWin.Services.Scene
         {
             var t = BlackBox.LastSensors; long now = Environment.TickCount64; if (_tempAt == 0) _tempAt = now; if (t != null && t.CapturedUtc != _lastTemp && t.IsFresh(TimeSpan.FromSeconds(6)) && (t.CpuTemp > 0 || t.GpuTemp > 0)) _tempAt = now;
             _blind = now - _tempAt > 15000 && (_o.CpuLimit > 0 || _o.GpuLimit > 0);   // no temperatures: the limits cannot protect the PC, and this is said
-            if (t == null || t.CapturedUtc == _lastTemp || !t.IsFresh(TimeSpan.FromSeconds(6))) return; _lastTemp = t.CapturedUtc;   // every reading counts once float c = t.CpuTemp ?? 0, g = t.GpuTempIsCpu ? 0 : t.GpuTemp ?? 0; _cpuMax = Math.Max(_cpuMax, c); _gpuMax = Math.Max(_gpuMax, g);
+            if (t == null || t.CapturedUtc == _lastTemp /* every reading counts once */ || !t.IsFresh(TimeSpan.FromSeconds(6))) return; _lastTemp = t.CapturedUtc;
+            float c = t.CpuTemp ?? 0, g = t.GpuTempIsCpu ? 0 : t.GpuTemp ?? 0; _cpuMax = Math.Max(_cpuMax, c); _gpuMax = Math.Max(_gpuMax, g);
             _hotCpu = _o.CpuLimit > 0 && c >= _o.CpuLimit ? _hotCpu + 1 : 0; _hotGpu = _o.GpuLimit > 0 && (g >= _o.GpuLimit || t.GpuHotSpot >= _o.GpuLimit + 18 || t.GpuVramTemp >= 110) ? _hotGpu + 1 : 0;   // three reads in a row: one odd value does not stop the test
             if (_hotCpu >= 3) { Result.Problem = true; Stop("processor too hot"); } else if (_hotGpu >= 3) { Result.Problem = true; Stop("graphics card too hot"); }
         }
