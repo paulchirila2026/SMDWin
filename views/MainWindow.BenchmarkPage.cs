@@ -340,7 +340,13 @@ namespace SMDWin.Views
                 case 0:
                     if (_benchTurboWasOff) return PT("Measured with Turbo off — the processor can do much more. Turn Turbo on and run the test again.");
                     if (_benchLastPre?.Count > 0 && BenchOnBattery() && mark < 4) return PT("Measured on battery — plug in the charger and run the test again for the real mark.");
-                    if (_benchSustained is double keep && keep < 0.8) return PT("It slows down under load: clean the cooler and replace the thermal paste.");
+                    if (_benchSustained is double keep && keep < 0.8)
+                        return _benchSlow switch
+                        {
+                            BenchSlowdown.Cause.Heat => PT("It slows down from heat: clean the cooler, then check the thermal paste."),
+                            BenchSlowdown.Cause.Power => _benchBattery ? PT("On battery the processor gets less power — repeat the test with the charger connected.") : PT("The processor is held by its power limit, not by heat (common on laptops and small PCs)."),
+                            _ => PT("It slows down under load and the cause is not clear: repeat the test and watch the temperature and the clock in Temp & Stress."),
+                        };
                     if (mark < 3) return PT("The processor is the limit: fine for web and documents, slow for heavy programs.");
                     return null;
                 case 1:
@@ -1048,7 +1054,7 @@ namespace SMDWin.Views
             {
                 // two graphics adapters (laptop): choose which one is tested; the dedicated one by default
                 // under the title, not beside it: beside it the name was squeezed to "Grap NVI…" (ASUS X550LD of 14.12)
-                var cb = new ComboBox { MaxWidth = 260, HorizontalAlignment = HAlign.Left, Margin = new Thickness(0, 6, 0, 0), ToolTip = PT("Graphics card to test") };
+                var cb = new ComboBox { MaxWidth = 340, HorizontalAlignment = HAlign.Left, Margin = new Thickness(0, 6, 0, 0), ToolTip = PT("Graphics card to test") };
                 foreach (var a in adapters) cb.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Index, ToolTip = a.DedicatedMB > 0 ? $"{a.Name} · {a.DedicatedMB} MB" : a.Name });
                 cb.SelectedIndex = Math.Max(0, adapters.FindIndex(a => a.Index == _benchGpuAdapter));
                 cb.SelectionChanged += (_, _) =>
@@ -1499,8 +1505,12 @@ namespace SMDWin.Views
         }
 
         /// <summary>Every 250 ms while running: the live values from the sensors, the highest temperatures, the clock range.</summary>
+        private BenchSlowdown.Cause _benchSlow; private bool _benchBattery; private RunWatch? _benchWatch;
+        private double _benchCpuStepTemp, _benchLoadMhzMax, _benchLoadMhzMin, _benchThermalSec, _benchPowerSec;
+
         private void BenchTick()
         {
+            _benchWatch?.Beat();
             var snap = _lastTempSnap;
             // one sensor row per second for the record
             if (_benchRec != null && ++_benchTickCount % 4 == 0 && _benchClock != null)
@@ -1519,6 +1529,20 @@ namespace SMDWin.Views
             {
                 if (mhz > _benchCpuMhzMax) _benchCpuMhzMax = mhz;
                 if (_benchCpuMhzMinLate <= 0 || mhz < _benchCpuMhzMinLate) _benchCpuMhzMinLate = mhz;
+            }
+            // what explains a slowdown is only what happens in the processor test itself (23.12: 81 °C from the storage test was taken for its cause)
+            if (_benchStep == 0)
+            {
+                if (snap?.CpuTemp is float t0 && t0 > _benchCpuStepTemp) _benchCpuStepTemp = t0;
+                if (snap?.CpuLoadPct >= 85 && snap.CpuFreqMHz is float full && full > 100)
+                {
+                    if (full > _benchLoadMhzMax) _benchLoadMhzMax = full;
+                    if (_benchLoadMhzMin <= 0 || full < _benchLoadMhzMin) _benchLoadMhzMin = full;
+                }
+                var why = _lastThrottle;
+                if (why?.Reason is ThrottleReason.Thermal or ThrottleReason.VrThermal) _benchThermalSec += 0.25;
+                else if (why?.Reason is ThrottleReason.PowerLimit or ThrottleReason.BatterySaver or ThrottleReason.BdProchot) _benchPowerSec += 0.25;
+                if (BenchOnBattery()) _benchBattery = true;
             }
             string temp(float? v) => v is float f && f > 0 ? $"{f:0} °C" : "";
             switch (_benchStep)
@@ -1558,6 +1582,7 @@ namespace SMDWin.Views
         {
             // the phase timed is not the card shown: the cooling pause shows on the graphics card but is its own phase
             _benchTimeline?.Begin(phase ?? BenchStepNames[step]);
+            BlackBox.Stage = phase == "Cooldown" ? "Cooling down" : step switch { 0 => "Processor", 1 => "Memory", 2 => "Disk", _ => "Graphics card" };
             _benchStep = step;
             _benchStepStart = _benchClock?.Elapsed.TotalSeconds ?? 0;
             _benchSub = sub;
@@ -1605,6 +1630,10 @@ namespace SMDWin.Views
             { var clk = _benchClock; _benchTimeline = new BenchTimeline(() => clk.Elapsed.TotalSeconds); }
             _benchStep = -1;
             _benchTickCount = 0;
+            _benchSlow = BenchSlowdown.Cause.None; _benchBattery = false; _benchCpuStepTemp = _benchLoadMhzMax = _benchLoadMhzMin = _benchThermalSec = _benchPowerSec = 0;
+            var awake = KeepAwake.Begin("benchmark");
+            _benchWatch = new RunWatch(() => _benchTimeline?.Current ?? "");
+            if (!BlackBox.Running) { BlackBox.Stage = "Processor"; BlackBox.Start("Benchmark", "", 1000); WatchUi(true); }
             var s0 = _summary;
             _benchRec = new BenchmarkRecord
             {
@@ -1832,10 +1861,23 @@ namespace SMDWin.Views
                 SetNavTaskBadge("TaskBadgeBench", false);
                 _benchStep = -1;
                 var took = _benchClock?.Elapsed ?? TimeSpan.Zero;
+                awake.Dispose();
+                // a part measured while the PC slept or everything stood still has no result: its marks are taken out, the values stay with "?"
+                var watch = _benchWatch; watch?.Dispose(); _benchWatch = null; var broken = new List<int>();
+                foreach (var g in watch?.Gaps ?? new()) _benchRec?.Details.Add($"Interrupted: {g.Kind} for {g.Seconds:0.0} s during {(g.Phase.Length > 0 ? g.Phase : "the preparation")}");
+                for (int i = 0; i < _benchComps.Length; i++)
+                {
+                    if (watch == null || _benchComps[i].Mark == null || watch.Lost(BenchStepNames[i]) < 3) continue;
+                    broken.Add(i); var bc = _benchComps[i]; for (int t = 0; t < bc.Marks.Length; t++) { bc.Marks[t] = null; if (bc.Values[t] != null) bc.Suspect[t] = true; }
+                    bc.Mark = null; if (_benchRec != null) _benchRec.ComponentMarks[BenchStepNames[i]] = null;
+                    if (i == 0) _benchSustained = null;
+                }
+                double silent = watch?.WindowSilent ?? 0;
                 // 21.12: one explicit outcome. A part that gave no mark (it failed or was skipped) makes the run PARTIAL — the
                 // general mark of the parts that ran is not a full result; an exception makes it FAILED.
                 int missing = _benchComps.Count(c => c.Mark == null);
                 string outcome = cancelled ? "Cancelled" : runError != null ? "Failed" : missing > 0 ? "Partial" : "Completed";
+                if (BlackBox.Running && BlackBox.Current?.Test == "Benchmark") { BlackBox.Stop(cancelled ? "stopped" : runError != null ? "error" : "finished"); WatchUi(false); }
                 _benchDoneText = outcome switch
                 {
                     "Cancelled" => PT("Test stopped"),
@@ -1847,10 +1889,22 @@ namespace SMDWin.Views
                 _benchDoneChips.Clear();
                 if (_benchMaxCpuTemp > 0) _benchDoneChips.Add((PT("Processor max {0} °C", _benchMaxCpuTemp.ToString("0")), null));
                 if (_benchMaxGpuTemp > 0) _benchDoneChips.Add((PT("Graphics card max {0} °C", _benchMaxGpuTemp.ToString("0")), null));
-                bool slowed = (_benchCpuMhzMax > 0 && _benchCpuMhzMinLate > 0 && _benchCpuMhzMinLate < _benchCpuMhzMax * 0.8 && _benchMaxCpuTemp >= 85)
-                              || (_benchSustained is double kept && kept < 0.85 && _benchMaxCpuTemp >= 80);
-                if (!cancelled && (_benchCpuMhzMax > 0 || _benchSustained != null))
-                    _benchDoneChips.Add(slowed ? (PT("The processor slowed down from heat"), "StatusCheckBrush") : (PT("No thermal slowdown"), "StatusGoodBrush"));
+                _benchSlow = broken.Contains(0) ? BenchSlowdown.Cause.None : BenchSlowdown.Of(_benchSustained, _benchLoadMhzMax, _benchLoadMhzMin, _benchCpuStepTemp, _benchThermalSec, _benchPowerSec, _benchBattery);
+                bool slowed = _benchSlow != BenchSlowdown.Cause.None; string keptPct = ((_benchSustained ?? 0) * 100).ToString("0");
+                if (broken.Count > 0)
+                    _benchDoneChips.Add(("⚠ " + (watch!.Slept ? PT("The PC slept for {0} s during the test — these parts are not counted: {1}. Run the test again.", watch.Lost().ToString("0"), string.Join(", ", broken.Select(i => _benchComps[i].Name)))
+                                                                : PT("The test stood still for {0} s — these parts are not counted: {1}. Run the test again.", watch.Lost().ToString("0"), string.Join(", ", broken.Select(i => _benchComps[i].Name)))), "StatusProblemBrush"));
+                if (silent >= 10) _benchDoneChips.Add(("⚠ " + PT("The readings stopped for {0} s — the marks are less certain", silent.ToString("0")), "StatusCheckBrush"));
+                if (!cancelled && !broken.Contains(0) && (_benchLoadMhzMax > 0 || _benchSustained != null))
+                    _benchDoneChips.Add(_benchSlow switch
+                    {
+                        BenchSlowdown.Cause.None => (PT("The processor kept its speed"), "StatusGoodBrush"),
+                        BenchSlowdown.Cause.Heat => (PT("The processor slowed down from heat"), "StatusCheckBrush"),
+                        _ when _benchSustained == null => (PT("The processor slowed down under load"), "StatusCheckBrush"),
+                        BenchSlowdown.Cause.Power => (_benchBattery ? PT("The processor kept {0}% of its speed: limited power on battery", keptPct) : PT("The processor kept {0}% of its speed: power limit, not heat", keptPct), "StatusCheckBrush"),
+                        _ => (PT("The processor kept {0}% of its speed — cause not clear", keptPct), "StatusCheckBrush"),
+                    });
+                _benchRec?.Details.Add($"Processor slowdown: {_benchSlow} · highest temperature in the processor test {_benchCpuStepTemp:0} °C · clock under full load {_benchLoadMhzMin:0}–{_benchLoadMhzMax:0} MHz · temperature limit {_benchThermalSec:0} s, power limit {_benchPowerSec:0} s · battery {_benchBattery}");
                 // S141: the processor stayed well under the clock it reached elsewhere in the run (power limit, battery, power plan)
                 // — not heat. Said plainly, since it explains a low processor mark.
                 if (!cancelled && !slowed && _benchCpuMhzMax > 0 && _benchCpuMhzSeen > 0 && _benchCpuMhzMax < _benchCpuMhzSeen * 0.8)
@@ -1884,7 +1938,7 @@ namespace SMDWin.Views
                     var vari = BenchmarkProfiles.VariationPct(earlier.Select(r => r.General!.Value).Append(gNow));
                     if (vari is double v && v > 8) _benchDoneChips.Add(("⚠ " + PT("Results vary {0}% between runs — background work or heat; the marks are less certain", v.ToString("0")), "StatusCheckBrush"));
                 }
-                if (outcome is "Completed" or "Partial")
+                if (outcome is "Completed" or "Partial" && broken.Count == 0 && silent < 10)   // an interrupted run is not something to compare with
                     BenchmarkProfiles.Add(new BenchmarkProfiles.Run { When = DateTime.Now, Version = BenchmarkProfiles.FormulaVersion, Outcome = outcome,
                                                                        General = general, Marks = marks4, Cpu = cpuName, Gpu = gpuName });
                 if (_benchRec != null)

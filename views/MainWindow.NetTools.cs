@@ -240,7 +240,7 @@ namespace SMDWin.Views
 
                 // letter tile standing in for the app icon
                 var tile = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(5), HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-                tile.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+                tile.SetResourceReference(Border.BackgroundProperty, "PrimaryFillBrush");
                 tile.Child = new TextBlock { Text = t.Name.Length > 0 ? t.Name.Substring(0, 1).ToUpperInvariant() : "?", FontSize = Ui.FontXS, FontWeight = FontWeights.Bold,
                     Foreground = System.Windows.Media.Brushes.White, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 

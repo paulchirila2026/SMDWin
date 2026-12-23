@@ -1030,6 +1030,9 @@ namespace SMDWin.Services
             // the page title: the text colour
             resources["PageTitleBrush"] = resources.Contains("TextPrimaryBrush") ? resources["TextPrimaryBrush"] : new SolidColorBrush(ParseHex(isLight ? "#15181D" : "#F1F2F6"));
             ApplyStyleExtras(style, isLight, accentHex, resources);
+            // the fill of every button with white text: the colour of the style where it has one
+            // (only this dictionary: Contains() also finds the one of the control library)
+            resources["PrimaryFillBrush"] = resources.Keys.Cast<object>().Contains("AccentButtonBackground") ? resources["AccentButtonBackground"] : FillForWhiteText(ParseHex(accentHex));
 
             try { resources.EndInit(); }
             catch (Exception ex) { AppLogger.Debug($"ThemeManager EndInit: {ex.Message}"); }
@@ -1376,6 +1379,15 @@ namespace SMDWin.Services
                     break;
             }
             return d;
+        }
+
+        /// <summary>The colour, made darker until white text on it is easy to read (4.5 : 1).</summary>
+        internal static SolidColorBrush FillForWhiteText(Color c)
+        {
+            static double L(byte v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+            for (int i = 0; i < 60 && 1.05 / (0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B) + 0.05) < 4.5; i++)
+                c = Color.FromRgb((byte)(c.R * 0.97), (byte)(c.G * 0.97), (byte)(c.B * 0.97));
+            var b = new SolidColorBrush(c); b.Freeze(); return b;
         }
 
         private static string StyleAccentHex(string style, bool isLight, string blueAccent) => style switch

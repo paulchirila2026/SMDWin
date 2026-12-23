@@ -25,6 +25,11 @@ namespace SMDWin.Views
     {
         private static string DS(string key, string en) => LanguageService.S("Disk", key, en);
 
+        /// <summary>An SSD that does not say how much life it has left: its 100 is the SMART score, not the life.</summary>
+        private static bool LifeUnknown(DriveVerdict v, DiskHealthEntry d) => v.HasData && !v.IsLifeLeft && v.LifeLeft == null && KindLabel(d).Contains("SSD", StringComparison.OrdinalIgnoreCase);
+        private static string HealthCaption(DriveVerdict v, DiskHealthEntry d) => v.IsLifeLeft ? DS("LifeWord", "life left") : LifeUnknown(v, d) ? PT("SMART score") : DS("HealthWord", "health");
+        private static string? HealthTip(DriveVerdict v, DiskHealthEntry d) => LifeUnknown(v, d) ? PT("This SSD does not report its life left. The number comes from its SMART values (errors), not from its wear.") : null;
+
         /// <summary>The figures of a disk, gathered once (ATA or NVMe). Null = the disk does not report the value.</summary>
         private sealed class DriveFacts
         {
@@ -181,7 +186,7 @@ namespace SMDWin.Views
             dialText.Children.Add(new TextBlock { Style = TryFindResource("CompDialValue") as Style, Text = dialValue > 0 ? dialValue.ToString(CultureInfo.InvariantCulture) : "—" });
             dialText.Children.Add(new TextBlock { Style = TryFindResource("CompDialUnit") as Style });
             dialGrid.Children.Add(dialText);
-            dialGrid.Children.Add(new TextBlock { Style = TryFindResource("CompDialSub") as Style, Text = dv.IsLifeLeft ? DS("LifeWord", "life left") : DS("HealthWord", "health") });
+            dialGrid.Children.Add(new TextBlock { Style = TryFindResource("CompDialSub") as Style, Text = HealthCaption(dv, d), ToolTip = HealthTip(dv, d) });
             var dial = new Viewbox { Width = 98, Height = 88, Child = dialGrid, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VAlign.Center };
             DockPanel.SetDock(dial, Dock.Left);
             dock.Children.Add(dial);

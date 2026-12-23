@@ -205,8 +205,11 @@ namespace SMDWin.Views
                             s.AutoTheme = false; s.ThemeName = theme; s.ThemeStyle = key; ApplyCurrentTheme();
                             _chartDefs.Clear(); _slotDrawn.Clear(); _renderDirty = true;
                             ShowForPictures(); await NavigateTo("Dashboard"); await Task.Delay(1800, ct); UpdateLayout();
-                            string f = Path.Combine(themesDir, $"{label}-{theme}.png"); var toastWas = ToastBorder.Visibility; ToastBorder.Visibility = Visibility.Collapsed;
-                            try { if (SaveElementPng(this, f)) files.Add(f); CheckPicture(this, $"{label} {theme} · Dashboard", TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues); }
+                            // somebody working on the PC can open another page meanwhile (23.12: Metal Light showed the Settings)
+                            for (int again = 0; _currentPanel != "Dashboard" && again < 2; again++) { await NavigateTo("Dashboard"); await Task.Delay(1500, ct); UpdateLayout(); }
+                            string? why = _currentPanel != "Dashboard" ? $"shows {_currentPanel}" : null; if (why != null) data.InvalidShots.Add($"{label} {theme}: {why}");
+                            string f = Path.Combine(themesDir, $"{label}-{theme}{(why != null ? "-INVALID" : "")}.png"); var toastWas = ToastBorder.Visibility; ToastBorder.Visibility = Visibility.Collapsed;
+                            try { if (SaveElementPng(this, f)) files.Add(f); if (why == null) CheckPicture(this, $"{label} {theme} · Dashboard", TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues); }
                             finally { ToastBorder.Visibility = toastWas; }
                         }
                         catch (OperationCanceledException) { throw; }

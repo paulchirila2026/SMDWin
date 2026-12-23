@@ -16,6 +16,10 @@ Dates are in day.month.year format.
 - Metal: one calm surface for the title bar and the menu. After changing from Metal to another style, the title bar, its Windows colour and the temperature and ping lines take the new colours at once.
 - Temp & Stress: the game test is one of the choices of the test bar, no longer a separate button.
 - Temp & Stress: the test bar no longer jumps while a test runs; what does not fit goes into “⋯” (Reset, PDF, then the chart interval).
+- Benchmark: the PC is kept awake; a part measured while the PC slept or stood still is not counted and the run is not compared with others. “Slowed down from heat” is said only when the processor test itself shows it; a power limit, the battery or an unclear cause are named as such.
+- Self-test: long interruptions are listed and lower the score; a steady clock with Turbo switched off is no longer a warning.
+- Black box: records the benchmark too, shows when the window stopped answering, and a restart alone no longer points at the power supply.
+- Main buttons: readable white text in every style.
 - The download dial writes the unit under the figure.
 - Self-test: pictures of the Dashboard in every style, dark and light; a minimized window is opened (behind the others) for the pictures.
 - After a stop the report asks what was seen (the picture froze / it restarted by itself), lists the events of Windows around that moment and no longer guesses from the time until the next start.

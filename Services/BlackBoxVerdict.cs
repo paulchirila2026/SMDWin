@@ -8,12 +8,12 @@ namespace SMDWin.Services
     /// <summary>What an interrupted recording says: when it stopped, how, and which part stopped answering first.</summary>
     public static class BlackBoxVerdict
     {
-        public enum Part { None, Gpu, Image, Cpu, Ram, Disk }
+        public enum Part { None, Gpu, Image, Cpu, Ram, Disk, Window }
         /// <summary>Stopped = the PC stopped and Windows started again later; how it looked (frozen or restarted by itself) only the person who was there can say.</summary>
         public enum How { Stopped, Freeze, Restart, BlueScreen, ProgramClosed }
         /// <summary>What the person saw.</summary>
         public enum Seen { Unknown, Froze, Restarted }
-        public enum Suspect { Unclear, GraphicsCard, VideoMemory, Processor, Memory, Disk, Heat, PowerSupply, HardwareReported }
+        public enum Suspect { Unclear, GraphicsCard, VideoMemory, Processor, Memory, Disk, Heat, PowerSupply, HardwareReported, Program }
         public enum Sure { Low, Medium, High }
 
         /// <summary>What Windows says about the same moment.</summary>
@@ -33,7 +33,7 @@ namespace SMDWin.Services
         public static bool SameMachine(BlackBox.Header h) => string.IsNullOrEmpty(h.Machine) || MachineIdentity.IsThisMachine(h.Machine);
 
         // how long a part may stay silent before it counts as stopped: a heavy picture or a full pass over the memory takes a while
-        private static double Limit(Part p) => p switch { Part.Ram => 4, Part.Disk => 3, _ => 1.5 };
+        private static double Limit(Part p) => p switch { Part.Ram => 4, Part.Window => 5, Part.Disk => 3, _ => 1.5 };
 
         public static Result Judge(BlackBox.Session s, Windows w, IEnumerable<BlackBox.Session>? earlier = null, Seen seen = Seen.Unknown)
         {
@@ -42,7 +42,9 @@ namespace SMDWin.Services
             void Add(Part p, int age) { if (age >= 0) parts.Add((p, age / 1000.0)); }
             Add(Part.Gpu, last.GpuAge); Add(Part.Image, last.ImageAge); Add(Part.Cpu, last.CpuAge); Add(Part.Ram, last.RamAge); Add(Part.Disk, last.DiskAge);
 
-            var stopped = parts.Where(p => p.Before > Limit(p.Part)).OrderByDescending(p => p.Before).ToList();
+            Add(Part.Window, last.UiAge);
+            // the window is shown in the list, but it is not evidence about a part of the PC: it waits for all of them
+            var stopped = parts.Where(p => p.Part != Part.Window && p.Before > Limit(p.Part)).OrderByDescending(p => p.Before).ToList();
             var first = stopped.Count > 0 ? stopped[0] : (Part.None, 0.0);
 
             How how;
@@ -68,8 +70,9 @@ namespace SMDWin.Services
             else if (first.Item1 == Part.Cpu) { sus = Suspect.Processor; sure = Sure.Low; }
             else if (first.Item1 == Part.Ram) { sus = Suspect.Memory; sure = Sure.Low; }
             else if (w.HardwareErrors > 0) { sus = Suspect.HardwareReported; sure = Sure.Medium; }
-            else if (how == How.Restart || v12 is float v && v is > 8 and < 11.4f) { sus = Suspect.PowerSupply; sure = Sure.Low; }
+            else if (v12 is float v && v is > 8 and < 11.4f || how == How.Restart && (last.Stage is "Power jumps" or "Everything at once" or "Whole system")) { sus = Suspect.PowerSupply; sure = Sure.Low; }
 
+            // a restart alone names nothing: only one under the highest or the jumping power use points (weakly) at the power supply
             // the same end in earlier tests shows that the problem repeats; it does not show which part is faulty, so it changes nothing above
             int freezes = 1, same = 1;
             foreach (var e in earlier ?? Array.Empty<BlackBox.Session>())
@@ -77,7 +80,7 @@ namespace SMDWin.Services
                 if (e.Path == s.Path || e.End != null || e.Last == null || e.Info.Started > s.Info.Started) continue;
                 freezes++; if (e.Last.Stage == last.Stage) same++;
             }
-            if (how == How.ProgramClosed && sure == Sure.Low) sus = Suspect.Unclear;
+            if (how == How.ProgramClosed && sure == Sure.Low) sus = last.UiAge > Limit(Part.Window) * 1000 ? Suspect.Program : Suspect.Unclear;
 
             return new Result(how, sus, sure, first.Item1, first.Item2, last.Time, last.Time - s.Info.Started, last.Stage, parts, same, freezes) { Step = first.Item1 is Part.Gpu or Part.Image ? last.Step : "" };
         }

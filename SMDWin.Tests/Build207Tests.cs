@@ -57,6 +57,8 @@ namespace SMDWin.Tests
         {
             foreach (double after in new[] { 20.0, 90 }) Assert.Equal((V.How.Stopped, V.Suspect.Unclear), (V.Judge(Box(), Win(after)).How, V.Judge(Box(), Win(after)).Suspect));
             var r = V.Judge(Box(), Win(25), null, V.Seen.Restarted);
+            Assert.Equal((V.How.Restart, V.Suspect.Unclear), (r.How, r.Suspect));   // 23.12: a restart alone names no part
+            r = V.Judge(Box(x => x.Stage = "Power jumps"), Win(25), null, V.Seen.Restarted);
             Assert.Equal((V.How.Restart, V.Suspect.PowerSupply, V.Sure.Low), (r.How, r.Suspect, r.Sure));
         }
 

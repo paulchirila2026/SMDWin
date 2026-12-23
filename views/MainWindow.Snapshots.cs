@@ -198,7 +198,7 @@ namespace SMDWin.Views
 
                 var toggleBtn = new Button
                 {
-                    Content = $"Show {extraCount} more",
+                    Content = PT("Show {0} more", extraCount),
                     Padding = new Thickness(0), Margin = new Thickness(0, 6, 0, 0),
                     Background = System.Windows.Media.Brushes.Transparent,
                     BorderThickness = new Thickness(0),
@@ -212,7 +212,7 @@ namespace SMDWin.Views
                 {
                     expanded = !expanded;
                     extraPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-                    toggleBtn.Content = expanded ? "Show less" : $"Show {extraCount} more";
+                    toggleBtn.Content = expanded ? PT("Show less") : PT("Show {0} more", extraCount);
                 };
                 panel.Children.Add(toggleBtn);
             }

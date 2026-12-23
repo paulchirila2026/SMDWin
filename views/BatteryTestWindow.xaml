@@ -90,7 +90,7 @@
       </DockPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal">
         <Button x:Name="BtnCloseTest" Style="{StaticResource SecondaryButtonStyle}" MinWidth="96" Margin="0,0,10,0" Click="CloseTest_Click"/>
-        <Button x:Name="BtnToggleTest" Style="{StaticResource PrimaryButtonStyle}" Background="{DynamicResource AccentBrush}" BorderBrush="{DynamicResource AccentBrush}"
+        <Button x:Name="BtnToggleTest" Style="{StaticResource PrimaryButtonStyle}" Background="{DynamicResource PrimaryFillBrush}" BorderBrush="{DynamicResource PrimaryFillBrush}"
                 Foreground="White" FontWeight="SemiBold" FontSize="{StaticResource FontSizeM}" MinWidth="130" Padding="18,8" Click="ToggleTest_Click"/>
       </StackPanel>
     </Grid>

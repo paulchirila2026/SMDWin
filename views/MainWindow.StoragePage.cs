@@ -525,7 +525,7 @@ namespace SMDWin.Views
 
             var badge = new Border { MinWidth = 22, Height = 22, CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 0, 6, 0),
                                      Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VAlign.Center };
-            badge.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            badge.SetResourceReference(Border.BackgroundProperty, "PrimaryFillBrush");
             badge.Child = new TextBlock { Text = number.ToString(CultureInfo.InvariantCulture), Foreground = System.Windows.Media.Brushes.White,
                                           FontWeight = FontWeights.Bold, FontSize = Ui.FontS, HorizontalAlignment = HAlign.Center, VerticalAlignment = VAlign.Center };
             DockPanel.SetDock(badge, Dock.Left);
@@ -626,7 +626,7 @@ namespace SMDWin.Views
                 int hp = dv.HasData ? dv.Percent : 0;
                 if (FindName("SmartVerdictGauge") is PercentGauge g) { g.HasValue = hp > 0; g.Value = hp; }
                 if (FindName("TxtSmartVerdictPct") is TextBlock p) p.Text = hp > 0 ? hp.ToString() : "—";
-                if (FindName("TxtSmartVerdictSub") is TextBlock psub) psub.Text = dv.IsLifeLeft ? DS("LifeWord", "life left") : DS("HealthWord", "health");
+                if (FindName("TxtSmartVerdictSub") is TextBlock psub) { psub.Text = HealthCaption(dv, disk); psub.ToolTip = HealthTip(dv, disk); }
                 if (FindName("TxtSmartVerdictDisk") is TextBlock dn) dn.Text = $"{(disk.Model ?? "").Trim()} · {KindLabel(disk)}";
 
                 // the values that set the state (the temperature and the drive's heat history are not among them)

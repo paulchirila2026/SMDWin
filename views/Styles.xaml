@@ -203,6 +203,7 @@
   <SolidColorBrush x:Key="ControlFillBrush"        Color="#243044"/>
   <SolidColorBrush x:Key="ControlStrokeBrush"      Color="#3A4861"/>
   <SolidColorBrush x:Key="SidebarHoverBrush"       Color="{DynamicResource SidebarHoverColor}"/>
+  <SolidColorBrush x:Key="PrimaryFillBrush"       Color="#2563EB"/>   <!-- the filled buttons; set by the theme (ThemeManager) -->
   <SolidColorBrush x:Key="AccentBrush"             Color="{DynamicResource AccentColor}"/>
   <!-- the data colour (charts, dials, bars); ThemeManager sets it: the accent, or blue when the accent looks like a state -->
   <SolidColorBrush x:Key="DataBrush"               Color="#5B9BFF"/>
@@ -1613,8 +1614,9 @@
     <Setter Property="FontSize"            Value="{StaticResource FontSizeL}"/>
     <Setter Property="FontWeight"          Value="SemiBold"/>
     <Setter Property="Foreground"          Value="White"/>
-    <Setter Property="Background"          Value="{DynamicResource AccentBrush}"/>
-    <Setter Property="BorderBrush"         Value="{DynamicResource AccentBrush}"/>
+    <!-- its own fill: the accent of a dark theme can be too light under white text -->
+    <Setter Property="Background"          Value="{DynamicResource PrimaryFillBrush}"/>
+    <Setter Property="BorderBrush"         Value="{DynamicResource PrimaryFillBrush}"/>
     <Setter Property="BorderThickness"     Value="1"/>
     <Setter Property="Padding"             Value="16,8"/>
     <Setter Property="Cursor"              Value="Hand"/>

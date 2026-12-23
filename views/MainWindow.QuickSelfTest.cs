@@ -50,6 +50,8 @@ namespace SMDWin.Views
         private async Task RunQuickSelfTestAsync(bool longMode = false)
         {
             _quickSelfTestRunning = true;
+            string stage = "start"; var awake = KeepAwake.Begin("self-test"); var watch = new RunWatch(() => stage);
+            var beat = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(500), System.Windows.Threading.DispatcherPriority.Input, (_, _) => watch.Beat(), Dispatcher);
             UiStallLogger.SelfTestActive = true;
             AppLogger.Info("Quick self-test started from the Dashboard (LIVE ×5), {0}", longMode ? "long" : "short");
             // the progress card (a separate small window: it never shows in the screenshots); the tests take about the first 45 %,
@@ -65,7 +67,7 @@ namespace SMDWin.Views
                 card.Show();
             }
             catch (Exception ex) { AppLogger.Debug($"Self-test progress card: {ex.Message}"); card = null; }
-            void Report(double f, string? step) => Dispatcher.InvokeAsync(() => { try { card?.Report(f, step); } catch (Exception ex) { AppLogger.Debug(ex.Message); } });
+            void Report(double f, string? step) { if (step != null) stage = step; Dispatcher.InvokeAsync(() => { try { card?.Report(f, step); } catch (Exception ex) { AppLogger.Debug(ex.Message); } }); }
             Report(0.01, QT("SelfTestStepTests", "Tests"));
             var uiData = new SelfTestUiData { SwallowedAtStart = AppLogger.SwallowedCounts() };
 
@@ -118,7 +120,7 @@ namespace SMDWin.Views
                 }
 
                 // the summary over everything that ran, then the report is saved (the zip below takes it)
-                try { run = await run.FinishAsync(FinalStageLines(uiData, shots.Count, stopped), stopped); }
+                try { run = await run.FinishAsync(FinalStageLines(uiData, shots.Count, stopped, watch.Gaps), stopped); }
                 catch (Exception ex) { AppLogger.Warning(ex, "Quick self-test summary"); }
 
                 Report(0.98, QT("SelfTestStepZip", "Saving the file"));
@@ -175,6 +177,7 @@ namespace SMDWin.Views
             finally
             {
                 _quickSelfTestRunning = false;
+                beat.Stop(); watch.Dispose(); awake.Dispose();
                 UiStallLogger.SelfTestActive = false;
                 _quickSelfTestCts = null;
                 cts.Dispose();
@@ -185,7 +188,7 @@ namespace SMDWin.Views
 
         /// <summary>The stages after the 7 steps, as report lines: the data checks (counted like the rest), the pictures, the
         /// ones left out and why, whether the user stopped the run.</summary>
-        private static System.Collections.Generic.List<string> FinalStageLines(SelfTestUiData d, int pictures, bool stopped)
+        private static System.Collections.Generic.List<string> FinalStageLines(SelfTestUiData d, int pictures, bool stopped, System.Collections.Generic.List<RunWatch.Gap> gaps)
         {
             var l = new System.Collections.Generic.List<string> { "", "── 8  DATA CHECKS (two sources, sensors over 20 s) ─────────" };
             if (d.DataChecks.Count == 0) l.Add("  ○ not run" + (stopped ? " — stopped by the user" : ""));
@@ -196,6 +199,17 @@ namespace SMDWin.Views
             l.Add($"  · {pictures} files, {d.Issues.Count} interface findings (details in screenshots/ui-checks.txt)");
             foreach (var g in d.Issues.GroupBy(i => i.Kind)) l.Add($"  · {g.Key}: {g.Count()}");
             foreach (var bad in d.InvalidShots) l.Add($"  ⚠ picture left out — {bad}");
+            l.Add("");
+            l.Add("── 10  INTERRUPTIONS ──────────────────────────────────────");
+            if (gaps.Count == 0) l.Add("  ✔ nothing stopped for more than a few seconds");
+            // the PC asleep is not the app's fault; everything standing still or a window that does not answer is
+            foreach (var g in gaps)
+                l.Add(g.Kind switch
+                {
+                    RunWatch.Kind.Slept => $"  ◆ the PC slept for {g.Seconds:0} s ({g.Phase}) — what ran then is not a valid measurement",
+                    RunWatch.Kind.Stood => $"  {(g.Seconds >= 15 ? "✘" : "⚠")} everything stood still for {g.Seconds:0} s ({g.Phase})",
+                    _ => $"  {(g.Seconds >= 15 ? "✘" : "⚠")} the window did not answer for {g.Seconds:0} s ({g.Phase})",
+                });
             if (stopped) { l.Add(""); l.Add("⏹ Stopped by the user — the stages after this point did not run."); }
             return l;
         }

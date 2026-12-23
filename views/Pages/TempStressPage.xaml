@@ -475,14 +475,14 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
-                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <DockPanel VerticalAlignment="Center">
                         <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
                           <TextBlock Text="CPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
                         </Border>
                         <TextBlock x:Name="TxtCpuModelHeader" Text="" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.9"
                                    Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                      </StackPanel>
+                      </DockPanel>
                       <Border x:Name="CpuThrottleBadge" Grid.Column="1" Visibility="Collapsed"
                               Background="{DynamicResource ActionRedBrush}" CornerRadius="4" Padding="8,3" Margin="4,0,0,0"
                               ToolTip="Thermal or power limit throttling detected">
@@ -738,7 +738,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
-                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <DockPanel VerticalAlignment="Center">
                         <Border Background="{DynamicResource AccentLightBrush}" CornerRadius="4" Padding="8,3">
                           <StackPanel Orientation="Horizontal">
                             <TextBlock Text="GPU" FontSize="{StaticResource FontSizeXS}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
@@ -749,7 +749,7 @@
                         <TextBlock x:Name="TxtGpuModelHeader" Text="" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Opacity="0.9"
                                    Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                      </StackPanel>
+                      </DockPanel>
                       <Border x:Name="GpuStressIndicator" Grid.Column="1" Visibility="Collapsed"
                               Background="{DynamicResource Lift.Surface}" BorderBrush="{DynamicResource Lift.DangerBorder}" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="4,0,0,0">
                         <StackPanel Orientation="Horizontal">

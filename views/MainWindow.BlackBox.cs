@@ -16,7 +16,7 @@ namespace SMDWin.Views
         {
             try
             {
-                if (GameTestRunning) return;
+                if (GameTestRunning || _benchRunning) return;
                 bool on = _cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning;
                 if (on)
                 {

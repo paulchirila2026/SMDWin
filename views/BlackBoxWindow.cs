@@ -78,7 +78,7 @@ namespace SMDWin.Views
 
         internal static string PartName(V.Part p) => p switch
         {
-            V.Part.Gpu => PT("Graphics card"), V.Part.Image => PT("Picture"), V.Part.Cpu => PT("Processor"), V.Part.Ram => PT("Memory"), V.Part.Disk => PT("Disk"), _ => "",
+            V.Part.Gpu => PT("Graphics card"), V.Part.Image => PT("Picture"), V.Part.Cpu => PT("Processor"), V.Part.Ram => PT("Memory"), V.Part.Disk => PT("Disk"), V.Part.Window => PT("Window of the program"), _ => "",
         };
 
         internal static (string Title, string Why) Likely(V.Result r) => r.Suspect switch
@@ -90,6 +90,7 @@ namespace SMDWin.Views
                 ? PT("The graphics card stopped answering first, {0} seconds before the rest.", r.FirstBeforeSeconds.ToString("0.0")) + (r.Step.Length > 0 ? " " + PT("It was busy with: {0}.", PT(r.Step)) : "")
                 : PT("The graphics card made mistakes or its driver was restarted by Windows.")),
             V.Suspect.Disk => (PT("Disk or its connection"), PT("The disk stopped answering, became very slow or gave back other data than was written.")),
+            V.Suspect.Program => (PT("SMD Win itself"), PT("The window of the program stopped answering, while Windows went on working.")),
             V.Suspect.Heat => (PT("Overheating"), PT("The temperature was at the limit in the last seconds.")),
             V.Suspect.PowerSupply => (PT("Power supply or mains"), PT("Everything stopped at the same moment and the PC started again by itself, or the 12 V line had dropped. A processor or a board can do the same: only another power supply tells for sure.")),
             V.Suspect.HardwareReported => (PT("A hardware fault reported by Windows"), PT("Windows noted hardware errors (WHEA) around the stop: usually processor, memory or a card in a PCIe slot.")),
@@ -237,6 +238,7 @@ namespace SMDWin.Views
         {
             V.Suspect.GraphicsCard => new[] { PT("Remove the graphics driver completely and install an older or newer version"), PT("Repeat with another graphics card, or with the one in the processor"), PT("Clean the card, check its power plug and that it sits well in its slot"), PT("Turn off any overclocking of the card") },
             V.Suspect.VideoMemory => new[] { PT("Run the video memory test alone, twice"), PT("Turn off any overclocking of the card"), PT("Repeat with another graphics card — wrong values in the video memory usually mean a faulty card") },
+            V.Suspect.Program => new[] { PT("Repeat the test; if it happens again, report it from Settings › About"), PT("Check that no other program was using the processor or the disk fully") },
             V.Suspect.Memory => new[] { PT("Test the memory modules one at a time"), PT("Turn off XMP / EXPO in the BIOS and repeat"), PT("Try the other memory slot") },
             V.Suspect.Processor => new[] { PT("Turn off overclocking and undervolting in the BIOS"), PT("Update the BIOS"), PT("Check the cooler and the thermal paste") },
             V.Suspect.Disk => new[] { PT("Check the SMART values on the Storage page"), PT("Change the SATA cable or reseat the M.2 drive"), PT("Repeat with Windows started from another disk") },

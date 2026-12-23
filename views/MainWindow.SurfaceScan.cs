@@ -229,7 +229,7 @@ namespace SMDWin.Views
                 row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(58) });
 
-                var lbl = new TextBlock { Text = SurfaceHistLabels[i], FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center };
+                var lbl = new TextBlock { Text = PT(SurfaceHistLabels[i]), FontSize = Ui.FontS, VerticalAlignment = VerticalAlignment.Center };
                 lbl.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
                 row.Children.Add(lbl);
 
@@ -365,10 +365,10 @@ namespace SMDWin.Views
 
                 double gb = pr.StartLba * bps / 1_073_741_824.0;
                 double sizeMb = (pr.EndLba - pr.StartLba + 1) * bps / 1048576.0;
-                string sizeTxt = sizeMb >= 1024 ? $"{sizeMb / 1024:F1} GB" : sizeMb >= 1 ? $"{sizeMb:F0} MB" : $"{(pr.EndLba - pr.StartLba + 1):N0} sectors";
+                string sizeTxt = sizeMb >= 1024 ? $"{sizeMb / 1024:F1} GB" : sizeMb >= 1 ? $"{sizeMb:F0} MB" : PT("{0} sectors", (pr.EndLba - pr.StartLba + 1).ToString("N0"));
                 var what = new TextBlock
                 {
-                    Text = $"{(pr.Bad ? "Unreadable" : "Slow read")} at {gb:F1} GB  ({sizeTxt})",
+                    Text = pr.Bad ? PT("Unreadable at {0} GB ({1})", gb.ToString("F1"), sizeTxt) : PT("Slow read at {0} GB ({1})", gb.ToString("F1"), sizeTxt),
                     FontSize = Ui.FontM, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 };
                 what.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
