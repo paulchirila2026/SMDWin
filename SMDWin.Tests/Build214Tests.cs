@@ -14,14 +14,14 @@ namespace SMDWin.Tests
     public class Build214Tests
     {
         [Theory]
-        [InlineData(0.65, 74, 0, 0, true, C.Power)]      // the Dell of 23.12: on battery, 74 °C in the processor test
-        [InlineData(0.65, 74, 0, 20, false, C.Power)]
-        [InlineData(0.65, 97, 10, 0, true, C.Heat)]      // a reported temperature limit wins over the battery
-        [InlineData(0.65, 95, 0, 0, false, C.Heat)]
-        [InlineData(0.65, 70, 0, 0, false, C.Unknown)]
-        [InlineData(0.95, 97, 10, 0, true, C.None)]
-        public void TheCauseComesFromTheProcessorTest(double kept, double temp, double heat, double power, bool battery, C cause)
-            => Assert.Equal(cause, BenchSlowdown.Of(kept, 4100, 2600, temp, heat, power, battery));
+        [InlineData(0.65, 74, 0, 0, true, "Power")]      // the Dell of 23.12: on battery, 74 °C in the processor test
+        [InlineData(0.65, 74, 0, 20, false, "Power")]
+        [InlineData(0.65, 97, 10, 0, true, "Heat")]      // a reported temperature limit wins over the battery
+        [InlineData(0.65, 95, 0, 0, false, "Heat")]
+        [InlineData(0.65, 70, 0, 0, false, "Unknown")]
+        [InlineData(0.95, 97, 10, 0, true, "None")]
+        public void TheCauseComesFromTheProcessorTest(double kept, double temp, double heat, double power, bool battery, string cause)
+            => Assert.Equal(cause, BenchSlowdown.Of(kept, 4100, 2600, temp, heat, power, battery).ToString());
 
         [Fact]
         public void WithoutTheSustainedTest_OnlyALargeDropOfTheClockCounts()
