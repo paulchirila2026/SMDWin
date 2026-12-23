@@ -49,7 +49,7 @@ namespace SMDWin.Views
                 for (int i = 0; i < 120 && !IsVisible; i++) await Task.Delay(250);
                 await Task.Delay(800);
                 AppLogger.Info("Black box: the test of {0} did not end; last sample {1}", s.Info.Started, s.Last?.Time);
-                await BlackBoxWindow.ShowAsync(s, this, null);
+                await BlackBoxWindow.ShowAsync(s, this, () => GameTest_Click(this, new RoutedEventArgs()), s.Info.Test is "Game test" or "Test in the background" ? RepeatStage : null);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "ShowInterruptedTestAsync"); }
         }

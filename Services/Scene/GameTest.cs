@@ -21,6 +21,9 @@ namespace SMDWin.Services.Scene
     /// <summary>The choices of the game test (kept in the settings).</summary>
     public sealed class GameTestOptions
     {
+        public int Mode { get; set; }                       // 0 = the full test, 1 = in the background, while the PC is used
+        /// <summary>Where the flight starts, in seconds (a repeated stage begins shortly before the place where it stopped). Not kept.</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public double StartAt { get; set; }
         public string Card { get; set; } = "";              // empty = the dedicated card (the one with the most memory of its own)
         public int Level { get; set; }                      // 0 = automatic, 1..4 = Low .. Ultra
         public int Minutes { get; set; } = 20;              // 0 = until stopped
@@ -39,6 +42,8 @@ namespace SMDWin.Services.Scene
         public float CpuMax, GpuMax, FpsAvg, FpsLow; public int Errors, VideoErrors; public long VideoTestedMB, VideoHeldMB;
         /// <summary>Parts that were asked for but could not be tested (too little free memory or disk space…); the test is then not complete.</summary>
         public List<string> NotDone = new();
+        /// <summary>The moments marked by hand or by a pause over one second, and the file with the values around them.</summary>
+        public List<(DateTime At, bool ByHand)> Marks = new(); public string MarksFile = ""; public bool Background;
         /// <summary>The exact error of the graphics driver, and pauses of the picture.</summary>
         public string Detail = ""; public int LongestMs, Pauses; public bool NoTemperature, NoRecording;
     }
@@ -68,10 +73,24 @@ namespace SMDWin.Services.Scene
 
         public void Start()
         {
-            for (int i = 0; i < 6; i++) if (i >= _o.Parts.Length || _o.Parts[i]) _plan.Add(i); if (_plan.Count == 0) _plan.Add(6);   // nothing chosen = only the scene
-            BlackBox.Stage = "Opening the graphics card"; BlackBox.Start("Game test");   // recorded from the first moment: opening the card can freeze a PC too
+            if (Quiet) _plan.Add(6); else for (int i = 0; i < 6; i++) if (i >= _o.Parts.Length || _o.Parts[i]) _plan.Add(i); if (_plan.Count == 0) _plan.Add(6);   // nothing chosen = only the scene
+            BlackBox.Stage = "Opening the graphics card"; BlackBox.Start(Quiet ? "Test in the background" : "Game test", "", Quiet ? 500 : BlackBox.PeriodMs);   // recorded from the first moment: opening the card can freeze a PC too
             var t = new Thread(WindowThread) { IsBackground = true, Name = "SMDWin-GameWindow" }; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
+        /// <summary>In the background: a small window, 30 pictures a second and no other load, so the PC can be used as always.</summary>
+        private bool Quiet => _o.Mode == 1; private int Minutes => Quiet ? 0 : _o.Minutes; private int FpsCap => Quiet ? 30 : _o.FpsCap;
+
+        private volatile string _note = ""; private long _noteUntil;
+        /// <summary>Notes the moment in the black box; the values around it are saved at the end.</summary>
+        private void Mark(bool byHand)
+        {
+            int n; lock (Result.Marks) { if (!byHand && Result.Marks.Count >= 40) return; Result.Marks.Add((DateTime.Now, byHand)); n = Result.Marks.Count; } BlackBox.Mark();
+            _note = string.Format(_tr("Incident {0} noted at {1}"), n, DateTime.Now.ToString("HH:mm:ss")); _noteUntil = Environment.TickCount64 + 6000; if (byHand) System.Media.SystemSounds.Asterisk.Play();
+        }
+        [DllImport("kernel32.dll")] private static extern bool QueryUnbiasedInterruptTime(out ulong t);
+        /// <summary>Seconds of running, without the time the PC slept: a night of sleep is not a pause of the picture.</summary>
+        private static double Awake() => QueryUnbiasedInterruptTime(out ulong t) ? t / 1e7 : Environment.TickCount64 / 1000.0;
+
         public void Stop(string reason)
         {
             if (_reason.Length == 0) _reason = reason; _stop = true;
@@ -82,6 +101,11 @@ namespace SMDWin.Services.Scene
 
         private sealed class SceneForm : Forms.Form
         {
+            public Action? Marked; public bool Calm; protected override bool ShowWithoutActivation => Calm;
+            [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint key); [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr h, int id);
+            protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (!RegisterHotKey(Handle, 1, 0x4003, 0x4D)) AppLogger.Info("Game test: Ctrl+Alt+M is used by another program"); }   // works even when another window is in front
+            protected override void OnHandleDestroyed(EventArgs e) { UnregisterHotKey(Handle, 1); base.OnHandleDestroyed(e); }
+            protected override void WndProc(ref Forms.Message m) { if (m.Msg == 0x0312) Marked?.Invoke(); base.WndProc(ref m); }
             public SceneForm() { SetStyle(Forms.ControlStyles.Opaque | Forms.ControlStyles.UserPaint | Forms.ControlStyles.AllPaintingInWmPaint, true); }
             protected override void OnPaintBackground(Forms.PaintEventArgs e) { }
         }
@@ -93,14 +117,15 @@ namespace SMDWin.Services.Scene
             Thread? render = null;
             try
             {
-                using var f = new SceneForm { Text = "SMD Win — " + _tr("Game test"), BackColor = System.Drawing.Color.Black, StartPosition = Forms.FormStartPosition.Manual, FormBorderStyle = Forms.FormBorderStyle.None, Bounds = _screen, KeyPreview = true, ShowInTaskbar = true };
+                using var f = new SceneForm { Text = "SMD Win — " + _tr("Game test"), BackColor = System.Drawing.Color.Black, StartPosition = Forms.FormStartPosition.Manual, FormBorderStyle = Forms.FormBorderStyle.None, Bounds = _screen, KeyPreview = true, ShowInTaskbar = true, Calm = Quiet }; f.Marked = () => Mark(true);
+                if (Quiet) { var a = Forms.Screen.FromRectangle(_screen).WorkingArea; int fw = Math.Clamp(a.Width * 2 / 5, 480, 960), fh = fw * 9 / 16; f.FormBorderStyle = Forms.FormBorderStyle.Sizable; f.Bounds = new System.Drawing.Rectangle(a.Right - fw - 16, a.Bottom - fh - 48, fw, fh + 32); }
                 try { f.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? ""); } catch (Exception ex) { AppLogger.Swallowed(ex); }
                 void Toggle()
                 {
                     if (f.FormBorderStyle == Forms.FormBorderStyle.None) { var s = Forms.Screen.FromControl(f).WorkingArea; f.FormBorderStyle = Forms.FormBorderStyle.Sizable; f.Bounds = new System.Drawing.Rectangle(s.X + s.Width / 8, s.Y + s.Height / 8, s.Width * 3 / 4, s.Height * 3 / 4); }
                     else { var s = Forms.Screen.FromControl(f).Bounds; f.FormBorderStyle = Forms.FormBorderStyle.None; f.Bounds = s; }
                 }
-                f.KeyDown += (_, e) => { if (e.KeyCode == Forms.Keys.Escape) Stop("stopped"); else if (e.KeyCode is Forms.Keys.F11 or Forms.Keys.F) Toggle(); else if (e.KeyCode == Forms.Keys.H) _o.Info = (_o.Info + 1) % 3; };
+                f.KeyDown += (_, e) => { if (e.KeyCode == Forms.Keys.Escape) Stop("stopped"); else if (e.KeyCode is Forms.Keys.F11 or Forms.Keys.F) Toggle(); else if (e.KeyCode == Forms.Keys.M && e.Modifiers == Forms.Keys.None) Mark(true); else if (e.KeyCode == Forms.Keys.H) _o.Info = (_o.Info + 1) % 3; };
                 f.DoubleClick += (_, _) => Toggle();
                 f.FormClosing += (_, e) => { if (!_closing) { e.Cancel = true; Stop("stopped"); } };
                 long moved = Environment.TickCount64; bool hidden = false; var at = System.Drawing.Point.Empty;
@@ -108,7 +133,7 @@ namespace SMDWin.Services.Scene
                 var tick = new Forms.Timer { Interval = 200 }; tick.Tick += (_, _) => { BlackBox.UiAlive(); if (!hidden && f.Focused && f.FormBorderStyle == Forms.FormBorderStyle.None && Environment.TickCount64 - moved > 2500) { Forms.Cursor.Hide(); hidden = true; } if (_closing) f.Close(); }; tick.Start();
                 f.Shown += (_, _) =>
                 {
-                    SetThreadExecutionState(0x80000003); IntPtr h = f.Handle; f.Activate();
+                    IntPtr h = f.Handle; if (!Quiet) { SetThreadExecutionState(0x80000003); f.Activate(); }   // in the background the PC keeps its own rules for sleep
                     render = new Thread(() => RenderThread(h, () => f.ClientSize)) { IsBackground = true, Name = "SMDWin-GameScene" }; render.SetApartmentState(ApartmentState.MTA); render.Start();
                     new Thread(ControlThread) { IsBackground = true, Name = "SMDWin-GameControl", Priority = ThreadPriority.AboveNormal }.Start();
                 };
@@ -122,8 +147,9 @@ namespace SMDWin.Services.Scene
         {
             if (Interlocked.Exchange(ref _finished, 1) != 0) return;
             _stop = true; Load(-1); Faults(); Result.NoRecording = BlackBox.Failed.Length > 0 || BlackBox.LastWrite == null; BlackBox.GpuResting(); BlackBox.RamDiskResting(); Result.Reason = _reason.Length > 0 ? _reason : "finished"; BlackBox.Stop(Result.Reason);
+            Result.Background = Quiet; List<DateTime> at; lock (Result.Marks) at = Result.Marks.ConvertAll(m => m.At); if (at.Count > 0) Result.MarksFile = IncidentFile.Save(BlackBox.CurrentFile, at);
             Result.Ran = _ready ? TimeSpan.FromMilliseconds(Environment.TickCount64 - _t0) : TimeSpan.Zero; Result.CpuMax = _cpuMax; Result.GpuMax = _gpuMax; Result.FpsAvg = _fpsN > 0 ? (float)(_fpsSum / _fpsN) : 0; Result.FpsLow = _fpsN > 0 ? _fpsLow : 0;
-            Result.Errors = BlackBox.CpuErrors + BlackBox.RamErrors + BlackBox.DiskErrors; if (_ready && _plan.Any(NeedsVideo) && _o.VideoMemoryPct > 0 && _videoTested == 0) NotDone("Video memory"); Result.NoTemperature = _blind; if (Result.NotDone.Count > 0 || Result.NoRecording) Result.Problem = true; Result.VideoErrors = BlackBox.VideoMemoryErrors; Result.VideoTestedMB = _videoTested; Result.Card = _cardName; Result.Level = _levelName; Result.Stage = _stage >= 0 ? StageNames[_stage] : ""; if (Result.Errors + Result.VideoErrors > 0) Result.Problem = true;
+            Result.Errors = BlackBox.CpuErrors + BlackBox.RamErrors + BlackBox.DiskErrors; if (_ready && _plan.Any(NeedsVideo) && _o.VideoMemoryPct > 0 && _videoTested == 0) NotDone("Video memory"); Result.NoTemperature = _wasBlind; if (Result.NotDone.Count > 0 || Result.NoRecording) Result.Problem = true; Result.VideoErrors = BlackBox.VideoMemoryErrors; Result.VideoTestedMB = _videoTested; Result.Card = _cardName; Result.Level = _levelName; Result.Stage = _stage >= 0 ? StageNames[_stage] : ""; if (Result.Errors + Result.VideoErrors > 0) Result.Problem = true;
             _closing = true; try { Ended?.Invoke(Result); } catch (Exception ex) { AppLogger.Warning(ex, "GameTest.Ended"); }
         }
 
@@ -136,7 +162,7 @@ namespace SMDWin.Services.Scene
             {
                 while (!_stop)
                 {
-                    Thread.Sleep(100); if (!_ready) { _alive = 0; continue; } Faults(); Watch(); double sec = (Environment.TickCount64 - _t0) / 1000.0; double total = _o.Minutes * 60.0;
+                    Thread.Sleep(100); if (!_ready) { _alive = 0; continue; } Faults(); Watch(); double sec = (Environment.TickCount64 - _t0) / 1000.0; double total = Minutes * 60.0;
                     if (total > 0 && sec >= total) { Stop("finished"); break; }
                     // without an end, a full pass takes 20 minutes and starts again
                     double pass = total > 0 ? total : 1200, x = sec % pass, sum = _plan.Sum(p => StageShare[p]), at = 0; int stage = _plan[_plan.Count - 1]; _stageFrac = 1;
@@ -156,7 +182,7 @@ namespace SMDWin.Services.Scene
             }
         }
 
-        private int _alive; private volatile bool _blind; private DateTime _lastTemp; private long _tempAt; private readonly object _loadLock = new();
+        private int _alive; private volatile bool _blind, _wasBlind; private DateTime _lastTemp; private long _tempAt; private readonly object _loadLock = new();
         internal static bool NeedsVideo(int stage) => stage is 0 or 2 or 5;
         private void NotDone(string part) { lock (Result.NotDone) if (!Result.NotDone.Contains(part)) Result.NotDone.Add(part); }
         private void Faults() { if (_stage is 2 or 5 && _ramDisk.RamFault != null) NotDone("Memory"); if (_stage is 3 or 5 && _ramDisk.DiskFault != null) NotDone("Disk"); }
@@ -171,7 +197,7 @@ namespace SMDWin.Services.Scene
         private void Limits()
         {
             var t = BlackBox.LastSensors; long now = Environment.TickCount64; if (_tempAt == 0) _tempAt = now; if (t != null && t.CapturedUtc != _lastTemp && t.IsFresh(TimeSpan.FromSeconds(6)) && (t.CpuTemp > 0 || t.GpuTemp > 0)) _tempAt = now;
-            _blind = now - _tempAt > 15000 && (_o.CpuLimit > 0 || _o.GpuLimit > 0);   // no temperatures: the limits cannot protect the PC, and this is said
+            _blind = now - _tempAt > 15000 && (_o.CpuLimit > 0 || _o.GpuLimit > 0); if (_blind) _wasBlind = true;   // no temperatures: the limits cannot protect the PC, and this is said
             if (t == null || t.CapturedUtc == _lastTemp /* every reading counts once */ || !t.IsFresh(TimeSpan.FromSeconds(6))) return; _lastTemp = t.CapturedUtc;
             float c = t.CpuTemp ?? 0, g = t.GpuTempIsCpu ? 0 : t.GpuTemp ?? 0; _cpuMax = Math.Max(_cpuMax, c); _gpuMax = Math.Max(_gpuMax, g);
             _hotCpu = _o.CpuLimit > 0 && c >= _o.CpuLimit ? _hotCpu + 1 : 0; _hotGpu = _o.GpuLimit > 0 && (g >= _o.GpuLimit || t.GpuHotSpot >= _o.GpuLimit + 18 || t.GpuVramTemp >= 110) ? _hotGpu + 1 : 0;   // three reads in a row: one odd value does not stop the test
@@ -245,21 +271,21 @@ namespace SMDWin.Services.Scene
                     swap = new SwapChain(fa, dev, new SwapChainDescription { BufferCount = 1, ModeDescription = new ModeDescription(w, h, new Rational(0, 1), Format.R8G8B8A8_UNorm), IsWindowed = true, OutputHandle = hwnd, SampleDescription = new SampleDescription(1, 0), SwapEffect = SwapEffect.Discard, Usage = Usage.RenderTargetOutput }); fa.MakeWindowAssociation(hwnd, WindowAssociationFlags.IgnoreAll);
                 }
                 void Back() { using var t = swap!.GetBackBuffer<Texture2D>(0); back = new RenderTargetView(dev, t); } Back();
-                hud = new HudPainter(_tr); hud.Start(); int level = _o.Level > 0 ? _o.Level - 1 : AutoLevel(vram); string hlsl = ShaderText(); bool auto = _o.Level == 0; long seenHud = -1;
+                hud = new HudPainter(_tr); hud.Start(); int level = _o.Level > 0 ? _o.Level - 1 : Quiet ? Math.Min(1, AutoLevel(vram)) : AutoLevel(vram); string hlsl = ShaderText(); bool auto = _o.Level == 0; long seenHud = -1;
                 ht = new HudTextures(dev); ctx.ClearRenderTargetView(back, new SharpDX.Color4(.03f, .045f, .07f, 1)); swap.Present(0, 0);
                 void Build() { BlackBox.GpuResting(); BlackBox.Stage = "Loading the scene"; scene?.Dispose(); scene = null; var L = SceneLevel.All[level]; KotorWorld wo; using (var s = Resource("SMDWinScene/kotor.pak")) wo = KotorScene.Load(s, L); scene = new KotorScene(dev!, wo, L, hlsl, Decode); scene.Resize(w, h); _levelName = L.Name; BlackBox.Stage = "Measuring the graphics card"; }
-                Build(); var clock = Stopwatch.StartNew(); double flight = 0, last = 0; int probe = 0; double probeFrom = 0; var quads = new List<HudQuad>(); long fpsFrom = Environment.TickCount64; int fpsCount = 0, skip = 3;
+                Build(); var clock = Stopwatch.StartNew(); double flight = Math.Max(0, _o.StartAt), last = 0, awake = Awake(); int probe = 0; double probeFrom = 0; var quads = new List<HudQuad>(); long fpsFrom = Environment.TickCount64; int fpsCount = 0, skip = 3;
                 AppLogger.Info("Game test: {0}, {1} MB, level {2}{3}", _cardName, vram, _levelName, auto ? " (automatic)" : "");
                 while (!_stop)
                 {
                     size = client(); if (size.Width > 0 && size.Height > 0 && (size.Width != w || size.Height != h)) { BlackBox.Step = "changing the size of the picture"; w = size.Width; h = size.Height; ctx.ClearState(); back?.Dispose(); back = null; swap.ResizeBuffers(1, w, h, Format.R8G8B8A8_UNorm, SwapChainFlags.None); Back(); scene!.Resize(w, h); skip = 3; }
                     double now = clock.Elapsed.TotalSeconds, dt = now - last; last = now; flight += Math.Min(dt, .1); BlackBox.Flight = flight;   // after a hitch the flight goes on from where it was
-                    if (!_ready || skip > 0) { if (_ready) skip--; } else { int ms = (int)Math.Min(dt * 1000, 1e6); if (ms > Result.LongestMs) Result.LongestMs = ms; if (ms >= 1000) Result.Pauses++; }
-                    double hour = _o.Light switch { 1 => 8.6, 2 => 12.2, 3 => 19.1, _ => KotorScene.DayAt(_ready ? (Environment.TickCount64 - _t0) / 1000.0 : 0, _o.Minutes) };
+                    double aw = Awake(), gap = aw - awake; awake = aw; if (!_ready || skip > 0) { if (_ready) skip--; } else { int ms = (int)Math.Min(gap * 1000, 1e6); if (ms > Result.LongestMs) Result.LongestMs = ms; if (ms >= 1000) { Result.Pauses++; Mark(false); } }
+                    double hour = _o.Light switch { 1 => 8.6, 2 => 12.2, 3 => 19.1, _ => KotorScene.DayAt(_ready ? (Environment.TickCount64 - _t0) / 1000.0 : 0, Minutes) };
                     float S = Math.Clamp(Math.Min(h / 1080f, w / 1500f), .62f, 2.2f); if (hud.Latest is { } card && card.Version != seenHud) { seenHud = card.Version; ht.Update(ctx, card); }
-                    hud.Ask(new HudState { Scale = S, Info = _o.Info, Ran = _ready ? (Environment.TickCount64 - _t0) / 1000.0 : 0, Left = _left, Fps = _fps, Stage = _stage, StageNumber = _stage < 0 ? 0 : _plan.IndexOf(_stage) + 1, StageCount = _plan.Count, StageFrac = _stageFrac, Level = _levelName, Auto = auto, Card = _cardName, VideoTestedMB = Interlocked.Read(ref _videoTested), VideoHeldMB = vm?.HeldMB ?? 0, VramMB = vram, Ready = _ready, FrameMs = _frameMs, FrameAt = _frameAt });
-                    BlackBox.Step = "drawing the scene"; ht.Quads(quads, w, S, _o.Info, DateTime.Now); scene!.Render(back!, flight, hour, quads);
-                    if (vm != null && _ready) { bool heavy = NeedsVideo(_stage); BlackBox.Step = "checking the video memory"; if (heavy || fpsCount % 24 == 0) { vm.Step(ctx, !heavy ? 1 : _o.FpsCap > 0 ? 2 : _fps > 140 ? 8 : _fps > 90 ? 4 : 2);   // a strong card draws the scene too easily: the memory check fills the rest of its time
+                    hud.Ask(new HudState { Note = Environment.TickCount64 < _noteUntil ? _note : _blind ? _tr("No temperatures: the limits do not protect") : "", Scale = S, Info = Quiet && _o.Info == 0 ? 1 : _o.Info, Ran = _ready ? (Environment.TickCount64 - _t0) / 1000.0 : 0, Left = _left, Fps = _fps, Stage = _stage, StageNumber = _stage < 0 ? 0 : _plan.IndexOf(_stage) + 1, StageCount = _plan.Count, StageFrac = _stageFrac, Level = _levelName, Auto = auto, Card = _cardName, VideoTestedMB = Interlocked.Read(ref _videoTested), VideoHeldMB = vm?.HeldMB ?? 0, VramMB = vram, Ready = _ready, FrameMs = _frameMs, FrameAt = _frameAt });
+                    BlackBox.Step = "drawing the scene"; ht.Quads(quads, w, S, Quiet && _o.Info == 0 ? 1 : _o.Info, DateTime.Now); scene!.Render(back!, flight, hour, quads);
+                    if (vm != null && _ready) { bool heavy = NeedsVideo(_stage); BlackBox.Step = "checking the video memory"; if (heavy || fpsCount % 24 == 0) { vm.Step(ctx, !heavy ? 1 : FpsCap > 0 ? 2 : _fps > 140 ? 8 : _fps > 90 ? 4 : 2);   // a strong card draws the scene too easily: the memory check fills the rest of its time
                     _videoTested = vm.TestedMB; BlackBox.VideoMemoryErrors = vm.Errors; } BlackBox.VideoMemoryMB = vm.HeldMB + scene.BytesUsed / 1048576; }
                     BlackBox.Step = "sending the picture to the screen"; swap.Present(0, 0); BlackBox.ImageAlive(); BlackBox.Step = "waiting for the graphics card";
                     // at most two pictures on their way: the wait is where a card that stopped answering is noticed
@@ -273,7 +299,7 @@ namespace SMDWin.Services.Scene
                         if (probe == 0) { probe = 1; probeFrom = now; }
                         else if (now - probeFrom > (auto ? 4 : 1.5)) { if (auto && level > 0 && _fps < 28) { level--; Build(); probe = 0; continue; } if (_o.VideoMemoryPct > 0 && _plan.Any(NeedsVideo)) { BlackBox.GpuResting(); BlackBox.Stage = "Filling the video memory"; vm = new VideoMemory(dev, vram, _o.VideoMemoryPct, scene.BytesUsed / 1048576); } skip = 3; _t0 = Environment.TickCount64; _ready = true; BlackBox.Describe(_cardName, LevelText(_levelName, _tr)); }
                     }
-                    double cap = _pulse != null && !_pulse.On ? 12 : _o.FpsCap; if (cap > 0) { double rest = 1 / cap - (clock.Elapsed.TotalSeconds - now); if (rest > .001) Thread.Sleep((int)(rest * 1000)); }
+                    double cap = _pulse != null && !_pulse.On ? 12 : FpsCap; if (cap > 0) { double rest = 1 / cap - (clock.Elapsed.TotalSeconds - now); if (rest > .001) Thread.Sleep((int)(rest * 1000)); }
                 }
             }
             catch (Exception ex)

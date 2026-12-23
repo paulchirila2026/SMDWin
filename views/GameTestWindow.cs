@@ -39,8 +39,8 @@ namespace SMDWin.Views
             try { var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri("pack://application:,,,/SMDWin;component/Assets/Scene/kotor.jpg"); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze(); pic.Background = new ImageBrush(b) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch (Exception ex) { AppLogger.Swallowed(ex); }
             left.Children.Add(pic);
             void L(Border b, int r) { Grid.SetRow(b, r); left.Children.Add(b); }
-            var time = new StackPanel(); time.Children.Add(Choice(new[] { ("15 min", 15), ("20 min", 20), (PT("1 hour"), 60), (PT("Until it stops"), 0) }, _o.Minutes, v => { _o.Minutes = v; Notes(); })); time.Children.Add(_timeNote); L(Card(PT("How long"), time, new Thickness(0, 0, 0, 12)), 1);
-            L(Card(PT("What is tested"), Parts()), 2);
+            var time = new StackPanel(); time.Children.Add(Choice(new[] { (PT("Full test"), 0), (PT("In the background, while the PC is used"), 1) }, _o.Mode, v => { _o.Mode = v; Notes(); })); time.Children.Add(_howLong = Choice(new[] { ("15 min", 15), ("20 min", 20), (PT("1 hour"), 60), (PT("Until it stops"), 0) }, _o.Minutes, v => { _o.Minutes = v; Notes(); })); time.Children.Add(_timeNote); L(Card(PT("How the test runs"), time, new Thickness(0, 0, 0, 12)), 1);
+            L(_parts = Card(PT("What is tested"), Parts()), 2);
 
             var right = new Grid(); right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); right.RowDefinitions.Add(new RowDefinition());
             void R(Border b, int r) { Grid.SetRow(b, r); right.Children.Add(b); }
@@ -50,9 +50,9 @@ namespace SMDWin.Views
             gfx.Children.Add(pick); gfx.Children.Add(Choice(new[] { (PT("Automatic"), 0), (Lv("Low"), 1), (Lv("Medium"), 2), (Lv("High"), 3), (Lv("Ultra"), 4) }, _o.Level, v => { _o.Level = v; Notes(); })); _levelNote.MinHeight = 34; gfx.Children.Add(_levelNote); R(Card(PT("Graphics"), gfx, new Thickness(0, 0, 0, 12)), 0);
             var stop = new StackPanel(); stop.Children.Add(Line(PT("Processor hotter than"), Choice(new[] { ("90 °C", 90), ("97 °C", 97), ("103 °C", 103), (PT("no limit"), 0) }, _o.CpuLimit, v => _o.CpuLimit = v))); stop.Children.Add(Line(PT("Graphics card hotter than"), Choice(new[] { ("85 °C", 85), ("90 °C", 90), ("95 °C", 95), (PT("no limit"), 0) }, _o.GpuLimit, v => _o.GpuLimit = v)));
             R(Card(PT("Stops by itself when"), stop, new Thickness(0, 0, 0, 12)), 1);
-            var more = new StackPanel(); more.Children.Add(Line(PT("Video memory filled"), Choice(new[] { ("50 %", 50), ("75 %", 75), ("90 %", 90) }, _o.VideoMemoryPct, v => _o.VideoMemoryPct = v))); more.Children.Add(Line(PT("Frames per second"), Choice(new[] { (PT("no limit"), 0), ("60", 60) }, _o.FpsCap, v => _o.FpsCap = v)));
+            var more = new StackPanel(); more.Children.Add(_vramLine = Line(PT("Video memory filled"), Choice(new[] { ("50 %", 50), ("75 %", 75), ("90 %", 90) }, _o.VideoMemoryPct, v => _o.VideoMemoryPct = v))); more.Children.Add(_fpsLine = Line(PT("Frames per second"), Choice(new[] { (PT("no limit"), 0), ("60", 60) }, _o.FpsCap, v => _o.FpsCap = v)));
             more.Children.Add(Line(PT("Daylight"), Choice(new[] { (PT("from noon to sunset, slowly"), 0), (PT("morning"), 1), (PT("noon"), 2), (PT("sunset"), 3) }, _o.Light, v => _o.Light = v))); more.Children.Add(Line(PT("On the screen"), Choice(new[] { (PT("all data"), 0), (PT("only the clock"), 1), (PT("nothing"), 2) }, _o.Info, v => _o.Info = v)));
-            var hint = DialogKit.Text(PT("While it runs: Esc stops, F11 turns the full screen into a window that can be moved, H hides the data."), Ui.FontS, secondary: true); hint.Margin = new Thickness(0, 8, 0, 0); more.Children.Add(hint); R(Card(PT("More settings"), more), 2);
+            var hint = DialogKit.Text(PT("While it runs: Esc stops, F11 turns the full screen into a window that can be moved, H hides the data. M marks an incident (Ctrl+Alt+M from any program): the values around that moment are saved."), Ui.FontS, secondary: true); hint.Margin = new Thickness(0, 8, 0, 0); more.Children.Add(hint); R(Card(PT("More settings"), more), 2);
             g.Children.Add(left); Grid.SetColumn(right, 2); g.Children.Add(right);
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = g }; sv.SizeChanged += (_, _) => g.MinHeight = sv.ViewportHeight; Body.Children.Add(sv); Notes();
             Closed += (_, _) => SettingsService.Save();
@@ -60,16 +60,19 @@ namespace SMDWin.Views
 
         private static string Lv(string name) => GameTest.LevelText(name, x => PT(x));
 
+        private FrameworkElement? _howLong; private UIElement? _parts, _vramLine, _fpsLine;
         private void Notes()
         {
+            bool quiet = _o.Mode == 1; if (_howLong != null) _howLong.Visibility = quiet ? Visibility.Collapsed : Visibility.Visible; foreach (var x in new[] { _parts, _vramLine, _fpsLine }) if (x != null) { x.IsEnabled = !quiet; x.Opacity = quiet ? .45 : 1; }
             long v = _o.Card.Length > 0 && _cards.Any(c => c.Name == _o.Card) ? _cards.First(c => c.Name == _o.Card).VramMB : _vram;
             _levelNote.Text = _o.Level switch
             {
+                0 when quiet => PT("A simple picture, so that the PC stays free for work."),
                 0 => PT("Chosen by the memory of the card and by a short measuring at the start — here about “{0}”. Then it stays fixed, so the runs can be compared.", Lv(SceneLevel.All[GameTest.AutoLevel(v)].Name)),
                 1 => PT("For old PCs and graphics in the processor. The card still works at full load, only the picture is simpler."), 2 => PT("For ordinary, older graphics cards."),
                 3 => PT("For cards with 6–8 GB: finer shadows, mirrors and trees."), _ => PT("For cards with 8 GB or more. On a weak card the picture is jerky, but the test stays correct."),
             };
-            _timeNote.Text = _o.Minutes switch { 0 => PT("Starts again after every 20 minutes. To be left overnight, for freezes that come rarely."), 60 => PT("Longer stages. Good for freezes that come after a while."), 15 => PT("One pass through all stages, shorter."), _ => PT("One pass through all stages.") };
+            _timeNote.Text = quiet ? PT("A small window with the scene, 30 frames a second, nothing else is loaded. The PC is used as always and the black box records until the window is closed. For PCs that freeze after hours of light work.") : _o.Minutes switch { 0 => PT("Starts again after every 20 minutes. To be left overnight, for freezes that come rarely."), 60 => PT("Longer stages. Good for freezes that come after a while."), 15 => PT("One pass through all stages, shorter."), _ => PT("One pass through all stages.") };
         }
 
         private UIElement Parts()
@@ -105,6 +108,7 @@ namespace SMDWin.Views
             if (r.CpuMax > 0 || r.GpuMax > 0) l.Add(PT("Highest temperature: processor {0}, graphics card {1}", r.CpuMax > 0 ? r.CpuMax.ToString("0") + " °C" : "—", r.GpuMax > 0 ? r.GpuMax.ToString("0") + " °C" : "—"));
             l.Add(r.Errors > 0 ? PT("Calculation and memory errors: {0}", r.Errors) : PT("No errors found in what was tested")); if (r.VideoTestedMB > 0) l.Add(PT("Video memory checked: {0} GB, about {1} times, wrong values: {2}", (r.VideoHeldMB / 1024.0).ToString("0.0"), Math.Max(1, r.VideoTestedMB / Math.Max(1, r.VideoHeldMB)), r.VideoErrors));
             if (r.LongestMs >= 250) l.Add(PT("Longest pause of the picture: {0} ms", r.LongestMs) + (r.Pauses > 0 ? " · " + PT("pauses over one second: {0}", r.Pauses) : ""));
+            if (r.Marks.Count > 0) { l.Add(PT("Incidents marked: {0}", string.Join(", ", r.Marks.Take(8).Select(m => m.At.ToString("HH:mm:ss") + (m.ByHand ? "" : " (" + PT("pause") + ")"))) + (r.Marks.Count > 8 ? "…" : ""))); if (r.MarksFile.Length > 0) l.Add(PT("The values around them are in the Reports folder: {0}", System.IO.Path.GetFileName(r.MarksFile))); }
             if (r.Detail.Length > 0) l.Add(PT("Error of the driver: {0}", r.Detail));
             if (r.NotDone.Count > 0) l.Add(PT("Could not be tested: {0}. The test is not complete.", string.Join(", ", r.NotDone.Select(x => PT(x)))));
             if (r.NoTemperature) l.Add(PT("The temperatures could not be read all the time, so the limits did not protect the PC."));
@@ -124,7 +128,15 @@ namespace SMDWin.Views
             new GameTestWindow(StartGameTest, HasStopReport() ? () => _ = ShowLastReportAsync() : null) { Owner = this }.Show();
         }
         private static bool HasStopReport() { try { return BlackBox.All().Any(s => s.End == null && BlackBoxVerdict.SameMachine(s.Info)); } catch (Exception ex) { AppLogger.Swallowed(ex); return false; } }
-        private async System.Threading.Tasks.Task ShowLastReportAsync() { var s = await System.Threading.Tasks.Task.Run(() => BlackBox.All().FirstOrDefault(x => x.End == null && BlackBoxVerdict.SameMachine(x.Info))); if (s != null) await BlackBoxWindow.ShowAsync(s, this, () => GameTest_Click(this, new RoutedEventArgs())); }
+        private async System.Threading.Tasks.Task ShowLastReportAsync() { var s = await System.Threading.Tasks.Task.Run(() => BlackBox.All().FirstOrDefault(x => x.End == null && BlackBoxVerdict.SameMachine(x.Info))); if (s != null) await BlackBoxWindow.ShowAsync(s, this, () => GameTest_Click(this, new RoutedEventArgs()), RepeatStage); }
+
+        /// <summary>The stage in which the PC stopped, alone, from the same part of the flight. The kept settings do not change.</summary>
+        private void RepeatStage(string stage, double flight)
+        {
+            int k = Array.IndexOf(GameTest.StageNames, stage); if (k < 0) return; if (AnyStressActive || GameTestRunning || _vramCts != null) { ShowToast(PT("Stop the stress test first"), "", 3000); return; }
+            var o = System.Text.Json.JsonSerializer.Deserialize<GameTestOptions>(System.Text.Json.JsonSerializer.Serialize(SettingsService.Current.GameTest)) ?? new GameTestOptions();
+            o.Mode = k == 6 ? 1 : 0; if (k < 6) o.Parts = Enumerable.Range(0, 6).Select(i => i == k).ToArray(); o.Minutes = 15; o.StartAt = Math.Max(0, flight - 20); StartGameTest(o);
+        }
 
         private GameTest? _gameTest;
         private void StartGameTest(GameTestOptions o)

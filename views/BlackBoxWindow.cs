@@ -20,13 +20,14 @@ namespace SMDWin.Views
     {
         private readonly StringBuilder _text = new(); private readonly V.Seen _seen; private readonly Action<V.Seen>? _answer;
 
-        public BlackBoxWindow(BlackBox.Session s, V.Result r, V.Windows w, IReadOnlyList<BlackBox.Session> earlier, Action? repeat, V.Seen seen = V.Seen.Unknown, Action<V.Seen>? answer = null)
+        public BlackBoxWindow(BlackBox.Session s, V.Result r, V.Windows w, IReadOnlyList<BlackBox.Session> earlier, Action? repeat, V.Seen seen = V.Seen.Unknown, Action<V.Seen>? answer = null, Action<string, double>? stage = null)
             : base(Headline(r), 1160, 860)
         {
             var h = s.Info;
             SubtitleText.Text = string.Join(" · ", new[] { PT("Read from the black box"), h.Started.ToString("d", CultureInfo.CurrentCulture), PT(h.Test), h.Detail }.Where(x => x.Length > 0));
             _text.AppendLine(TitleText.Text).AppendLine(SubtitleText.Text).AppendLine();
             TopButtons.Children.Add(Btn(PT("Save the report"), false, Save));
+            if (stage != null && s.Last is { } end && Array.IndexOf(Services.Scene.GameTest.StageNames, end.Stage) >= 0) TopButtons.Children.Add(Btn(PT("Repeat only this stage"), false, () => { Close(); stage(end.Stage, end.Flight); }));
             if (repeat != null) TopButtons.Children.Add(Btn(PT("Repeat the test"), true, () => { Close(); repeat(); }));
 
             _seen = seen; _answer = answer; var col = new Grid();
@@ -49,7 +50,7 @@ namespace SMDWin.Views
         }
 
         /// <summary>Shows a recording: the events are read off the UI thread, then the window opens.</summary>
-        public static async System.Threading.Tasks.Task ShowAsync(BlackBox.Session s, Window owner, Action? repeat)
+        public static async System.Threading.Tasks.Task ShowAsync(BlackBox.Session s, Window owner, Action? repeat, Action<string, double>? stage = null)
         {
             var (win, all) = await System.Threading.Tasks.Task.Run(() =>
                 (V.ReadWindows(s.Last?.Time ?? s.Info.Started), BlackBox.All().Where(x => V.SameMachine(x.Info)).ToList()));
@@ -60,7 +61,7 @@ namespace SMDWin.Views
             void Show(V.Seen a)
             {
                 BlackBoxWindow? w = null;
-                w = new BlackBoxWindow(s, V.Judge(s, win, earlier, a), win, earlier, repeat, a, b => { BlackBox.MarkSeen(s, b == V.Seen.Froze ? "froze" : "restarted"); var old = w!; Show(b); old.Close(); }) { Owner = owner };
+                w = new BlackBoxWindow(s, V.Judge(s, win, earlier, a), win, earlier, repeat, a, b => { BlackBox.MarkSeen(s, b == V.Seen.Froze ? "froze" : "restarted"); var old = w!; Show(b); old.Close(); }, stage) { Owner = owner };
                 w.Show();
             }
             Show(seen);

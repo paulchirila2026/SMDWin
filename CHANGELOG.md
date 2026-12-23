@@ -10,6 +10,8 @@ Dates are in day.month.year format.
 - Black box: during any stress test, what every part does is written straight to the disk five times a second. After a freeze or a sudden restart the program says at the next start when it happened, in which stage, which part stopped answering first and what to try next.
 - The video memory is filled and checked while the game test runs.
 - The game test says what it could not test (too little free memory or disk space, no temperatures, no recording) instead of calling the run clean, names the exact driver error and the longest pause of the picture.
+- Game test in the background: the scene in a small window at 30 frames a second, no other load, while the PC is used as always and the black box records — for PCs that freeze after hours of light work. M (or Ctrl+Alt+M from any program) marks an incident; pauses over one second are marked by themselves and the values around them are saved as a table.
+- After a stop, “Repeat only this stage” starts the same stage alone, from the same part of the flight.
 - After a stop the report asks what was seen (the picture froze / it restarted by itself), lists the events of Windows around that moment and no longer guesses from the time until the next start.
 - RAM stress: every value of the buffer is checked, with changing patterns (before: one in 64). Disk stress: the data read back is compared with what was written.
 - The bay is drawn from photographed materials: limestone cliffs, woods made of real trees, stone villages along the slopes, clouds with thin ice clouds above, soft shadows, boats with wakes. The light goes from noon to sunset in 45 minutes. The scene is read only when the test starts and its memory is given back afterwards.

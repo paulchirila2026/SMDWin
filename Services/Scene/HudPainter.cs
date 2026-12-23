@@ -20,7 +20,7 @@ namespace SMDWin.Services.Scene
 {
     public sealed class HudState
     {
-        public float Scale, Fps; public int Info, Stage, StageNumber, StageCount, FrameAt; public double Ran, Left, StageFrac; public string Level = "", Card = ""; public bool Auto, Ready; public long VideoTestedMB, VideoHeldMB, VramMB; public float[] FrameMs = Array.Empty<float>();
+        public float Scale, Fps; public int Info, Stage, StageNumber, StageCount, FrameAt; public double Ran, Left, StageFrac; public string Level = "", Card = "", Note = ""; public bool Auto, Ready; public long VideoTestedMB, VideoHeldMB, VramMB; public float[] FrameMs = Array.Empty<float>();
     }
 
     /// <summary>The finished pictures of the card and of the digits, as bytes ready for the graphics card.</summary>
@@ -77,6 +77,7 @@ namespace SMDWin.Services.Scene
             // the hour: only the separators here, the digits are placed by the graphics card
             double cx = x0 + 2 * BigW; foreach (int _ in new[] { 0, 1 }) { var c = T(":", Big * .82, Grey, false, Num); Text(c, cx + (SepW - c.Width) / 2, y - 1); cx += SepW + 2 * BigW; } Text(T(",", Small, Blue, true, Num), cx + 1, y + Big * 1.12 - Small * 1.42); y += Big * 1.12 + 6;
             var run = T(s.Ready ? _tr("Running for") + "  " + Clock(s.Ran) + (s.Left >= 0 ? "  ·  " + _tr("left") + "  " + Clock(s.Left) : "") : _tr("Measuring the graphics card…"), 13.5, White); Fit(run, T("999 fps", 13.5, White, true), 0); Text(run, x0, y); var fp = T(s.Fps > 0 ? s.Fps.ToString("0") + " fps" : "", 13.5, White, true); Text(fp, x1 - fp.Width, y); y += 24;
+            if (s.Note.Length > 0) { var nt = T(s.Note, 13, Blue, true); nt.MaxTextWidth = x1 - x0; nt.MaxLineCount = 2; Text(nt, x0, y); y += nt.Height + 5; }
             if (s.Info != 0) return y + 4;
             if (on) d.DrawLine(new Pen(Line, 1), new Point(x0, y + .5), new Point(x1, y + .5)); y += 11;
             if (s.Stage >= 0)
@@ -95,7 +96,7 @@ namespace SMDWin.Services.Scene
             y += 7; Head(_tr("Memory, disk, power supply"), bx != null && bx.RamGB > 0 ? bx.RamGB.ToString("0.#") + " GB" : "", BlackBox.RamErrors > 0 ? Red : Green); Row(_tr("Memory errors"), BlackBox.RamErrors.ToString(), BlackBox.RamErrors > 0 ? Red : null); Row("12 V · 5 V · 3,3 V", J(V(t?.Rail12V, "0.00", "V"), V(t?.Rail5V, "0.00", "V"), V(t?.Rail3V3, "0.00", "V")));
             y += 7; Head(_tr("Windows"), bx?.Windows ?? "", Green); Row(_tr("On for"), Clock(PowerOnClock.SinceOn.TotalSeconds)); Row(_tr("Services running"), bx?.Services > 0 ? bx.Services.ToString() : ""); Row(_tr("Last update"), J(bx?.LastUpdate ?? "", Date(bx?.LastUpdateDate)));
             y += 7; bool w = BlackBox.LastWrite is DateTime lw && (DateTime.Now - lw).TotalSeconds < 3; Head(_tr("Black box"), w ? _tr("writes to the disk") : BlackBox.Failed.Length > 0 ? _tr("cannot write") : BlackBox.Running ? _tr("starting") : "", w ? Green : Orange);
-            Text(T(_tr("Esc stops · F11 window · H hides the data"), 11.5, Grey), x0, y + 2); return y + 26;
+            Text(T(_tr("Esc stops · F11 window · M marks · H hides"), 11.5, Grey), x0, y + 2); return y + 26;
         }
         private static string Date(string? iso) => DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("dd.MM.yyyy") : "";
         private static string Short(string cpu) => cpu.Replace("(R)", "").Replace("(TM)", "").Replace(" CPU", "").Split('@')[0].Trim();
