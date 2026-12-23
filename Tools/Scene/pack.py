@@ -10,7 +10,7 @@ for k in range(30):
     for lod in(0,1):
         a=house(100+k,lod==0).arr();tri.append(len(a[1])//3);put(f'h{k}_{lod}',a)
 print('house triangles',tri[:12])
-for n,m in(('nikola',nikola()),('gospa',gospa()),('djordje',djordje()),('boat0',boat(0)),('boat1',boat(1))):put(n,m.arr())
+for n,m in(('nikola',nikola()),('gospa',gospa()),('djordje',djordje()),('boat0',boat(0)),('boat1',boat(1)),('boat2',ferry())):put(n,m.arr())
 q=np.load('quay.npz');put('quay',(q['v'],q['i']))
 for n in('houses','boats','tower'):Z.writestr(n,np.load(n+'.npy').astype('<f4').tobytes())
 h=json.load(open('imp/half.json'));Z.writestr('kinds',np.array([h[str(k)] for k in range(16)],'<f4').tobytes())

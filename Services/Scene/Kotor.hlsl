@@ -122,6 +122,8 @@ Mat Material(VObj i, bool front)
     if (k == 20) { m.alb = float3(.012, .015, .018); m.glass = 1; return m; }
     if (k == 21) { float v = TNoise.Sample(SW, i.uv * .7).r; m.alb = lerp(float3(.13, .20, .22), float3(.25, .31, .31), v); m.gloss = .25; return m; }
     if (k == 22) { if ((i.tint.y > .5 && i.tint.y < 1.5) || i.tint.y > 2.5) { m.alb = float3(.30, .29, .26); return m; } m.alb = t < .6 ? float3(.72, .72, .70) : t < .8 ? float3(.10, .20, .36) : float3(.45, .10, .07); m.gloss = .4; return m; }
+    if (k == 23) { float st = step(.5, frac(i.uv.x * 1.25)); float3 c1 = t < .35 ? float3(.42, .10, .07) : t < .6 ? float3(.10, .19, .30) : t < .8 ? float3(.16, .27, .15) : float3(.60, .42, .16); m.alb = lerp(c1, float3(.66, .63, .55), st) * (.8 + .3 * TNoise.Sample(SW, i.uv * .4).r); return m; }
+    if (k == 10) { m.alb = lerp(float3(.05, .09, .03), t < .5 ? float3(.42, .05, .08) : float3(.45, .16, .22), step(.60, TNoise.Sample(SW, i.uv * .9 + t).b)); return m; }
     float house = i.tint.y > .5 && i.tint.y < 1.5 ? 1 : 0; int layer = k; float sc = k == 0 ? 1.75 : k == 1 ? 1.4 : 1; if (k == 3 && frac(t * 13) > .72) layer = 4; if (k == 2 && house > .5 && frac(t * 17) > .80) layer = 13;
     float2 uv = i.uv * sc + (house > .5 && k != 5 ? float2(frac(t * 7.3), frac(t * 3.1)) : 0); float3 nt = TNrm.Sample(SW, float3(uv, layer)).xyz; float2 q = nt.xy * 2 - 1; m.alb = TAlb.Sample(SW, float3(uv, layer)).rgb;
     float3 up = abs(m.n.y) < .98 ? float3(0, 1, 0) : float3(0, 0, 1); float3 u = normalize(cross(up, m.n)); float3 v = cross(m.n, u); m.n = normalize(m.n + (u * q.x - v * q.y) * .9); m.alb *= .35 + .65 * nt.z;
@@ -131,6 +133,7 @@ Mat Material(VObj i, bool front)
     if (k == 3 || k == 4) m.alb = lerp(m.alb, dot(m.alb, .333), .22) * float3(.90, .88, .90); if (k == 3) m.alb *= lerp(float3(.70, .74, .78), float3(1.12, 1.02, .96), frac(t * 11)) * lerp(.72, 1.15, wn.r);
     if (k == 5) m.alb *= Shutter(frac(t * 3)) * 1.5; if (k == 12) m.alb *= 1.45;
     if (k <= 2) { m.alb *= lerp(.80, 1.10, wn.r); float g = saturate(1 - (i.w.y - i.base) / 1.6); m.alb *= lerp(1, .72, g * house * (.5 + wn.b)); }   // rain marks, damp at the foot of the wall
+    if (i.w.y < 1.1 && i.tint.y > 1.5 && k != 5 || i.w.y < 1.1 && k == 0 && house < .5) { float wl = smoothstep(.95, .25, i.w.y + (wn.g - .5) * .5); m.alb = lerp(m.alb, m.alb * float3(.36, .42, .30), wl); m.gloss = max(m.gloss, wl * .3); }   // the sea leaves a dark, green line on the stones
     return m;
 }
 float3 Lit(VObj i, Mat m, bool front)

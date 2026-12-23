@@ -90,6 +90,29 @@ def quay(L):
 px0,pz0=ll(42.4866,18.6995)
 ribbon(0.,px0+150,pz0,1050,quay);kx_,kz_=ll(42.4260,18.7690);ribbon(0.,kx_,kz_,520,quay)
 bx=[]
+# wooden landing stages in front of the villages, with boats tied to them
+piers=0
+for (cx,cz,R,cnt_) in((px0+120,pz0,760,9),(kx_,kz_,480,5),(*ll(42.4470,18.7630),1200,7),(*ll(42.4570,18.7440),900,5),(*ll(42.5140,18.6955),450,3)):
+    for P in cont(0.):
+        d=np.hypot(P[:,0]-cx,P[:,1]-cz);i=np.nonzero(d<R)[0]
+        if len(i)<30:continue
+        L=P[i];n=nrm(L);want=max(1,round(cnt_*len(L)*q*2/1.7/R/2)) if cnt_ else 0
+        for c in range(min(cnt_,want)):
+            j=int((c+.5+rng.uniform(-.25,.25))*len(L)/min(cnt_,want));j=min(max(j,4),len(L)-5);o=L[j];u=-n[j]
+            if tw is not None and math.hypot(o[0]-tw[0],o[1]-tw[2])<22 or math.hypot(o[0]-px0,o[1]-pz0)<0:continue
+            ln=rng.uniform(9,17);wd=rng.uniform(.8,1.15);rot=math.atan2(u[1],u[0])
+            if smp(H,*(o+u*(ln+2)))[0]>-1.2:continue
+            mid=o+u*(ln/2+.8);m.box((mid[0],1.02,mid[1]),(ln/2+1,.07,wd),WOOD,rot=rot)
+            v=np.array([-u[1],u[0]])
+            for t in np.arange(1.5,ln+1.6,2.6):
+                for sg in(1,-1):w=o+u*t+v*sg*(wd-.1);m.prism((w[0],w[1]),.09,.09,-3.5,1.45 if t>ln-1 else 1.0,6,WOOD)
+            piers+=1
+            for sg in(1,-1):
+                for t in np.arange(4.,ln,3.4):
+                    if rng.random()<.72:w=o+u*t+v*sg*(wd+2.9);
+                    else:continue
+                    if smp(H,*w)[0]<-1.0 and smp(H,*(w+v*sg*2))[0]<-.8:bx.append((w[0],0,w[1],-math.atan2(v[1]*sg,v[0]*sg)+rng.normal(0,.07)+(rng.random()<.25)*3.1416,int(rng.random()<.12)*2,rng.uniform(.85,1.05),rng.random(),0))
+print('piers',piers,'boats at them',len(bx))
 for P in cont(0.):
     d=np.hypot(P[:,0]-px0,P[:,1]-pz0);i=np.nonzero(d<900)[0]
     if len(i)>30:

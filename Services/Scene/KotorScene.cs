@@ -25,7 +25,7 @@ namespace SMDWin.Services.Scene
             new SceneLevel { Name = "Low",    Msaa = 1, Shadow = 1024, Texture = 256,  Tree = 128, CloudW = 1024, Mirror = .34f, ShadowTrees = 0, Forest = 1300, Scale = .8f },
             new SceneLevel { Name = "Medium", Msaa = 2, Shadow = 1536, Texture = 512,  Tree = 256, CloudW = 2048, Mirror = .5f,  ShadowTrees = 900, Forest = 2200, TreesInMirror = true },
             new SceneLevel { Name = "High",   Msaa = 4, Shadow = 2048, Texture = 1024, Tree = 256, CloudW = 3072, Mirror = .7f,  ShadowTrees = 1500, Forest = 3400, TreesInMirror = true },
-            new SceneLevel { Name = "Ultra",  Msaa = 8, Shadow = 4096, Texture = 1024, Tree = 512, CloudW = 4096, Mirror = 1f,   ShadowTrees = 1500, Forest = 4600, TreesInMirror = true, Scale = 1.25f },
+            new SceneLevel { Name = "Ultra",  Msaa = 4, Shadow = 4096, Texture = 1024, Tree = 512, CloudW = 4096, Mirror = .85f, ShadowTrees = 1500, Forest = 4600, TreesInMirror = true },
         };
     }
 
@@ -304,7 +304,7 @@ namespace SMDWin.Services.Scene
         }
 
         // instances by what they are drawn with; the lists live between frames, so nothing is allocated while flying
-        private readonly List<Item>[] _h0 = Lists(30), _h1 = Lists(30), _b = Lists(2); private readonly List<Item> _imp = new List<Item>(); private double _boatTime;
+        private readonly List<Item>[] _h0 = Lists(30), _h1 = Lists(30), _b = Lists(3); private readonly List<Item> _imp = new List<Item>(); private double _boatTime;
         private static List<Item>[] Lists(int n) => Enumerable.Range(0, n).Select(_ => new List<Item>()).ToArray();
 
         private void Things(Vector3 eye, Vector4[] planes, float forest, bool shadow, int cascade)
@@ -315,7 +315,7 @@ namespace SMDWin.Services.Scene
                 float dx = h.X - eye.X, dz = h.Z - eye.Z, d2 = dx * dx + dz * dz; if (shadow && d2 > 2400f * 2400f) continue; if (!Inside(planes, new Vector3(h.X, h.Y + 5, h.Z), 14)) continue; var it = h; it.Kind = 1; (d2 < 520 * 520 && cascade < 2 ? _h0 : _h1)[(int)h.Extra].Add(it);
             }
             foreach (var b in _w.Boats) if (Inside(planes, new Vector3(b.X, 2, b.Z), 12)) _b[(int)b.Extra].Add(b);
-            for (int i = 0; i < 4; i++) { var q = KotorWorld.BoatAt(i, _boatTime); if (Inside(planes, new Vector3(q.X, 2, q.Y), 14)) _b[i % 3 == 0 ? 0 : 1].Add(new Item { X = q.X, Z = q.Y, Rot = (float)Math.Atan2(-q.W, q.Z), Scale = i == 0 ? 1.35f : 1.1f, Tint = .2f + i * .2f, Kind = 2 }); }
+            for (int i = 0; i < 4; i++) { var q = KotorWorld.BoatAt(i, _boatTime); if (Inside(planes, new Vector3(q.X, 2, q.Y), 14)) _b[i % 2 == 0 ? 2 : 1].Add(new Item { X = q.X, Z = q.Y, Rot = (float)Math.Atan2(-q.W, q.Z), Scale = 1f, Tint = .2f + i * .2f, Kind = 2 }); }
             if (forest > 0)
                 foreach (var p in _w.Forest)
                 {
@@ -330,7 +330,7 @@ namespace SMDWin.Services.Scene
             var order = new List<(Mesh M, int First, int Count)>(); void Q(string name, List<Item> l) { if (l.Count == 0) return; int at = Add(l); order.Add((_mesh[name], at, n - at)); }
             void One(string name, float x, float y, float z, float rot, float r) { if (!Inside(planes, new Vector3(x, y + 8, z), r)) return; _scratch[n] = new Item { X = x, Y = y, Z = z, Scale = 1, Rot = rot, Tint = .31f, Kind = 3 }; order.Add((_mesh[name], n++, 1)); }
             One("gospa", KotorWorld.Gospa.X, 0, KotorWorld.Gospa.Y, 0, 60); One("djordje", KotorWorld.Djordje.X, 0, KotorWorld.Djordje.Y, 0, 90); One("nikola", _w.Tower.X, _w.Tower.Y, _w.Tower.Z, _w.Tower.W, 70); One("quay", 0, 0, 0, 0, 9000);
-            for (int i = 0; i < _h0.Length; i++) { Q("h" + i + "_0", _h0[i]); Q("h" + i + "_1", _h1[i]); } for (int i = 0; i < 2; i++) Q("boat" + i, _b[i]);
+            for (int i = 0; i < _h0.Length; i++) { Q("h" + i + "_0", _h0[i]); Q("h" + i + "_1", _h1[i]); } for (int i = 0; i < 3; i++) Q("boat" + i, _b[i]);
             int im = Add(_imp), ic = n - im; if (n == 0) return; Upload(n); Drawn += n; foreach (var o in order) DrawMesh(o.M, o.Count, o.First);
             if (ic > 0) { _c.InputAssembler.InputLayout = _lImp; _c.InputAssembler.SetVertexBuffers(1, new VertexBufferBinding(_inst, 32, 0)); if (shadow) Set("ImpShVS", "ImpShPS"); else Set("ImpVS", "ImpPS"); _c.DrawInstanced(6, ic, 0, im); Triangles += ic * 2; }
         }

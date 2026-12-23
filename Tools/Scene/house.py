@@ -1,6 +1,6 @@
 import numpy as np, math
-STONE,RUBBLE,PLASTER,TILES,WOOD,ROCK,PAVE,GLASS,DOME,WHITE=0,1,2,3,5,6,12,20,21,22
-UV={STONE:1/3.4,RUBBLE:1/2.6,PLASTER:1/4.,TILES:1/2.6,WOOD:1.,ROCK:1/6.,PAVE:1/3.,GLASS:1.,DOME:.3,WHITE:.2}
+STONE,RUBBLE,PLASTER,TILES,WOOD,ROCK,PAVE,GLASS,DOME,WHITE,CLOTH=0,1,2,3,5,6,12,20,21,22,23
+UV={STONE:1/3.4,RUBBLE:1/2.6,PLASTER:1/4.,TILES:1/2.6,WOOD:1.,ROCK:1/6.,PAVE:1/3.,GLASS:1.,DOME:.3,WHITE:.2,CLOTH:1.,10:1.}
 class M:
     def __init__(s):s.v=[];s.i=[]
     def poly(s,p,mat,uv=None,ao=None):
@@ -63,10 +63,14 @@ class M:
         if not door:
             s.box(P(0,0,.05),(.03,h/2,.02),WHITE,rot=rot,skip='btd');s.box(P(0,h*.12,.05),(w/2,.025,.02),WHITE,rot=rot,skip='blr')
             if shut:
-                for sg in(-1,1):s.box(P(sg*(w*.75+f),0,.12),(w*.245,h/2,.03),WOOD,rot=rot+sg*.12,skip='b',uv01=True)
+                if shut==2:  # closed for the heat of the day
+                    for sg in(-1,1):s.box(P(sg*w*.245,0,.13),(w*.24,h/2,.025),WOOD,rot=rot,skip='b',uv01=True)
+                else:
+                    g=.12 if shut==1 else .75
+                    for sg in(-1,1):s.box(P(sg*(w/2+f*.6+math.cos(g)*w*.245),0,.10+math.sin(g)*w*.245),(w*.245,h/2,.025),WOOD,rot=rot+sg*g,skip='',uv01=True)
     def arr(s):return np.array(s.v,'f4'),np.array(s.i,'u4')
 def house(seed,det):
-    r=np.random.default_rng(seed);m=M();pal=seed%10 in(0,3,7)
+    r=np.random.default_rng(seed);e=np.random.default_rng(seed+900);sh=lambda:int(e.choice([1,1,1,1,2,3])) if det else 1;m=M();pal=seed%10 in(0,3,7)
     if pal:fl=3;bays=int(r.integers(5,7));bw=r.uniform(2.35,2.7);d=r.uniform(9.,11.)      # the palaces of the captains: wide, regular, all stone
     else:fl=int(r.choice([2,2,2,3]));bays=int(r.integers(2,5));bw=r.uniform(2.3,2.9);d=r.uniform(6.6,9.2)
     w=bays*bw+.8;H=fl*r.uniform(2.9,3.3)+.3
@@ -84,11 +88,21 @@ def house(seed,det):
         for b in range(bays):
             x=(b-(bays-1)/2)*bw;y=f*fh+fh*.54
             if f==0 and b==db:m.window(x,1.05,d/2,0,1,1.15,2.1,det,0,True)
-            else:m.window(x,y,d/2,0,1,.95,1.45 if f or fl==1 else 1.15,det,1)
-            if b%2==0:m.window(-x,y,-d/2,0,-1,.85,1.2,det,1)
+            else:m.window(x,y,d/2,0,1,.95,1.45 if f or fl==1 else 1.15,det,sh())
+            if b%2==0:m.window(-x,y,-d/2,0,-1,.85,1.2,det,sh())
         for sg in(1,-1):
             for q in(-1,1):
-                if r.random()<.72:m.window(sg*w/2,f*fh+fh*.54,q*d*.23,sg,0,.85,1.3,det,1)
+                if r.random()<.72:m.window(sg*w/2,f*fh+fh*.54,q*d*.23,sg,0,.85,1.3,det,sh())
+    # small things that make every house its own: an awning, a step, flower pots, a bench, a low garden wall
+    dx=(db-(bays-1)/2)*bw;m.box((dx,.02,d/2+.35),(.8,.16,.35),STONE,skip='bd')
+    if seed%3==1:
+        aw=min(1.5,w/2-abs(dx)-.1) if w/2-abs(dx)>1 else 1.;y0=2.75;y1=2.15;z0=d/2+.04;z1=d/2+1.75
+        m.poly([(dx-aw,y1,z1),(dx+aw,y1,z1),(dx+aw,y0,z0),(dx-aw,y0,z0)],CLOTH,[(0,1),(aw*2.2,1),(aw*2.2,0),(0,0)]);m.poly([(dx-aw,y1-.01,z1),(dx-aw,y0-.01,z0),(dx+aw,y0-.01,z0),(dx+aw,y1-.01,z1)],CLOTH,[(0,1),(0,0),(aw*2.2,0),(aw*2.2,1)]);m.poly([(dx-aw,y1-.25,z1),(dx+aw,y1-.25,z1),(dx+aw,y1,z1),(dx-aw,y1,z1)],CLOTH,[(0,1),(aw*2.2,1),(aw*2.2,.8),(0,.8)])
+        if det:
+            for q in(-1,1):m.box((dx+q*(aw-.05),1.,z1-.05),(.025,1.15,.025),GLASS,skip='td')
+    if det:
+        for q in(-1,1):
+            if e.random()<.6:m.prism((dx+q*1.05,d/2+.35),.17,.24,0,.42,8,TILES);m.dome((dx+q*1.05,d/2+.35),.34,.4,.5,10,8,3)
     if fl>1 and (pal or r.random()<.45):
         b=(int(r.integers(bays))-(bays-1)/2)*bw;y=fh*1.02;m.box((b,y,d/2+.55),(1.25,.08,.55),STONE,skip='b')
         if det:
@@ -173,4 +187,26 @@ def boat(kind):
         m.box((.3,1.15,0),(1.9,.38,.95),WHITE,skip='d');m.box((.5,1.2,0),(1.6,.14,.97),GLASS,skip='td');m.prism((.9,0),.075,.05,.8,14.5,7,WHITE,False);m.box((-1.3,2.3,0),(2.2,.11,.12),WHITE);m.box((-1.3,2.45,0),(2.1,.14,.16),PLASTER)
         for q in((-5.1,.9),(5.2,1.)):  # stays
             a=np.array([q[0],q[1],0.]);b=np.array([.9,14.3,0]);o=np.array([0,0,.012]);m.poly([a-o,a+o,b+o,b-o],GLASS)
+    return m
+
+def ferry():
+    """The small boats that take people to the island: a wooden hull, benches, a canvas roof on posts."""
+    m=M();m.wm=WHITE;L=10.;n=16;S=[]
+    for k in range(n+1):
+        t=k/n*2-1;w=1.5*(1-max(0,t)**2.2)**.8*(1-.16*max(0,-t)**2);S.append((t*L/2,w,.72+.55*max(0,t)**2+.12*max(0,-t)**2,w*.55))
+    for k in range(n):
+        a,b=S[k],S[k+1]
+        for sg in(1,-1):
+            for (ya0,yb0,wa0,wb0),(ya1,yb1,wa1,wb1),mt in((( -.4,-.4,a[3]*.6,b[3]*.6),(.15,.15,a[1]*.9,b[1]*.9),WHITE),((.15,.15,a[1]*.9,b[1]*.9),(a[2],b[2],a[1],b[1]),WHITE),((a[2],b[2],a[1]+.05,b[1]+.05),(a[2]+.1,b[2]+.1,a[1]+.05,b[1]+.05),WOOD)):
+                q=[(a[0],ya0,sg*wa0),(b[0],yb0,sg*wb0),(b[0],yb1,sg*wb1),(a[0],ya1,sg*wa1)];m.poly(q if sg>0 else q[::-1],mt)
+        m.poly([(a[0],a[2]-.3,a[1]*.94),(b[0],b[2]-.3,b[1]*.94),(b[0],b[2]-.3,-b[1]*.94),(a[0],a[2]-.3,-a[1]*.94)],WOOD)
+    a=S[0];m.poly([(a[0],-.4,-a[3]*.6),(a[0],-.4,a[3]*.6),(a[0],a[2],a[1]),(a[0],a[2],-a[1])],WHITE)
+    for x in(-3.6,-1.3,1.):
+        for z in(-1.15,1.15):m.box((x,1.55,z),(.03,1.05,.03),GLASS,skip='td')
+    for sg in(1,-1):
+        for up in(0,1):
+            q=[(-4.,2.55,sg*1.35),(1.4,2.55,sg*1.35),(1.4,2.75,0),(-4.,2.75,0)];q=[(x,y-.02*(1-up),z) for x,y,z in q];uv=[(0,1),(5.4,1),(5.4,0),(0,0)];fl=(sg>0)==(up==1);m.poly(q if fl else q[::-1],CLOTH,uv if fl else uv[::-1])
+        m.poly([(-4.,2.33,sg*1.36),(1.4,2.33,sg*1.36),(1.4,2.55,sg*1.36),(-4.,2.55,sg*1.36)][::sg],CLOTH,[(0,1),(5.4,1),(5.4,.8),(0,.8)][::sg])
+    for x in(-3.2,-2.2,-1.2,-.2):m.box((x,.78,0),(.17,.05,1.05),WOOD)
+    m.box((1.9,.95,0),(.35,.4,.45),WHITE,skip='d');m.box((2.15,1.5,0),(.03,.22,.42),GLASS)
     return m

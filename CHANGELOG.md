@@ -14,7 +14,7 @@ Dates are in day.month.year format.
 - After a stop, “Repeat only this stage” starts the same stage alone, from the same part of the flight.
 - After a stop the report asks what was seen (the picture froze / it restarted by itself), lists the events of Windows around that moment and no longer guesses from the time until the next start.
 - RAM stress: every value of the buffer is checked, with changing patterns (before: one in 64). Disk stress: the data read back is compared with what was written.
-- The bay is drawn from photographed materials: limestone cliffs, woods made of real trees, stone villages along the slopes, clouds with thin ice clouds above, soft shadows, boats with wakes. The light goes from noon to sunset in 45 minutes. The scene is read only when the test starts and its memory is given back afterwards.
+- The bay is drawn from photographed materials: limestone cliffs, woods made of real trees, stone villages along the slopes, clouds with thin ice clouds above, soft shadows, boats with wakes. The light goes from noon to sunset in 45 minutes. The villages have awnings, half-open shutters, landing stages and moored boats; small ferries cross the bay. The scene is read only when the test starts and its memory is given back afterwards.
 
 ## [0.4.8 Beta] — 21.12.2026
 
