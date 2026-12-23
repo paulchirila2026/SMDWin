@@ -1774,12 +1774,11 @@
                   <Viewbox Style="{StaticResource CompDialBox}">
                     <Grid Style="{StaticResource CompDialGrid}">
                       <local:PercentGauge x:Name="DashGaugeNet" IsLoad="True" ShowValue="False" WarnAt="101" CritAt="101"/>
-                      <!-- the unit sits next to the figure (like the % of the other dials): the line under the dial is hidden on small screens -->
+                      <!-- the unit is under the figure: next to it, "240 KB/s" was as wide as the dial. Its own style, so it also stays on small screens -->
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock x:Name="TxtDialNetNum" Style="{StaticResource CompDialValue}" MaxWidth="80" TextTrimming="CharacterEllipsis" Text="0"/>
-                        <TextBlock x:Name="TxtDialNetUnitIn" Style="{StaticResource CompDialUnit}" Text="KB/s"/>
                       </StackPanel>
-                      <TextBlock x:Name="TxtDialNetUnit" Style="{StaticResource CompDialSub}" Text="↓ download"/>
+                      <TextBlock x:Name="TxtDialNetUnit" Style="{StaticResource CompDialRateUnit}" Text="↓ KB/s"/>
                       <TextBlock x:Name="TxtDashNetScale" Visibility="Collapsed" Text=""/>
                       <TextBlock x:Name="DashRangeNet" Style="{StaticResource CompDialRange}"/>
                     </Grid>

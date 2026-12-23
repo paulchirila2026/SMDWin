@@ -128,9 +128,13 @@
                           Style="{StaticResource TimeRangeSegmentStyle}" VerticalAlignment="Center" MouseLeftButtonUp="StressPlan_Click">
                     <TextBlock x:Name="TxtStressWhatSystem" Text="System" Style="{StaticResource TimeRangeSegmentTextStyle}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                   </Border>
+                  <Border x:Name="BtnStressWhatGame" CornerRadius="5" Padding="11,3" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Tag="what:game"
+                          Style="{StaticResource TimeRangeSegmentStyle}" VerticalAlignment="Center" MouseLeftButtonUp="StressPlan_Click">
+                    <TextBlock x:Name="TxtStressWhatGame" Text="Game" Style="{StaticResource TimeRangeSegmentTextStyle}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                  </Border>
                 </StackPanel></Border>
                 <TextBlock x:Name="TxtStressIntLabel" Text="Intensity:" Style="{StaticResource TimeRangeLabelStyle}" Margin="0,0,8,0"/>
-                <Border Style="{StaticResource SegmentTrackStyle}" Tag="SegTrack" VerticalAlignment="Center" Margin="0,0,14,0"><StackPanel Orientation="Horizontal">
+                <Border x:Name="StressIntBox" Style="{StaticResource SegmentTrackStyle}" Tag="SegTrack" VerticalAlignment="Center" Margin="0,0,14,0"><StackPanel Orientation="Horizontal">
                   <Border x:Name="BtnStressIntLong" CornerRadius="5" Padding="11,3" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Tag="int:long"
                           Style="{StaticResource TimeRangeSegmentStyle}" VerticalAlignment="Center" MouseLeftButtonUp="StressPlan_Click">
                     <TextBlock x:Name="TxtStressIntLong" Text="Endurance" Style="{StaticResource TimeRangeSegmentTextStyle}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
@@ -141,7 +145,7 @@
                   </Border>
                 </StackPanel></Border>
                   </StackPanel>
-                  <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
+                  <StackPanel x:Name="StressDurBox" Orientation="Horizontal" Margin="0,0,14,4">
               <TextBlock x:Name="TxtStressDurLabel" Text="Stop after:" Style="{StaticResource TimeRangeLabelStyle}" Margin="0,0,8,0"/>
               <Border Style="{StaticResource SegmentTrackStyle}" Tag="SegTrack" VerticalAlignment="Center"><StackPanel Orientation="Horizontal">
 <Border x:Name="BtnStressDur3m" CornerRadius="5" Padding="11,3" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Tag="3"
@@ -181,9 +185,6 @@
                       <Viewbox Width="11" Height="11" Margin="0,0,7,0" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path x:Name="BtnStressStartIcon" Fill="White" Data="F1 M7.6,4.61 A0.75,0.75 0 0 0 6.5,5.27 L6.5,18.73 C6.5,19.29 7.1,19.66 7.6,19.38 L19.97,12.66 A0.75,0.75 0 0 0 19.97,11.34 Z M5,5.27 C5,3.57 6.83,2.48 8.33,3.3 L20.69,10.02 A2.25,2.25 0 0 1 20.69,13.98 L8.33,20.7 A2.25,2.25 0 0 1 5,18.73 Z"/></Canvas></Viewbox>
                       <TextBlock x:Name="TxtBtnStressStart" Text="Start test" VerticalAlignment="Center" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
                     </StackPanel>
-                  </ui:Button>
-                  <ui:Button x:Name="BtnGameTest" Appearance="Secondary" Click="GameTest_Click" Padding="14,6" Margin="10,0,0,4" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtBtnGameTest" Text="Game test" VerticalAlignment="Center"/>
                   </ui:Button>
                 </WrapPanel>
                 <TextBlock x:Name="TxtStressPlanHint" Text="" FontSize="{StaticResource FontSizeS}" Foreground="{DynamicResource TextSecondaryBrush}"

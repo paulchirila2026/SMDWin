@@ -1610,6 +1610,9 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "game": "Game",
+    "choose_and_start": "Choose and start…",
+    "a_slow_flight_over_a_mountain_bay_with_the_whole_pc_at_work": "A slow flight over a mountain bay, with the whole PC at work — for PCs that freeze or restart in games. The duration and the settings are in its own window.",
     "test_in_the_background": "Test in the background",
     "incident_0_noted_at_1": "Incident {0} noted at {1}",
     "no_temperatures_the_limits_do_not_protect": "No temperatures: the limits do not protect",

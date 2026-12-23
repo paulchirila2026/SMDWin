@@ -1802,6 +1802,9 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "game": "Spiel",
+    "choose_and_start": "Auswählen und starten…",
+    "a_slow_flight_over_a_mountain_bay_with_the_whole_pc_at_work": "Ein langsamer Flug über eine Bucht zwischen Bergen, bei dem der ganze PC arbeitet — für PCs, die in Spielen einfrieren oder neu starten. Dauer und Einstellungen stehen im eigenen Fenster.",
     "test_in_the_background": "Test im Hintergrund",
     "incident_0_noted_at_1": "Vorfall {0} notiert um {1}",
     "no_temperatures_the_limits_do_not_protect": "Keine Temperaturen: Grenzen schützen nicht",

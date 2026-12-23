@@ -1802,6 +1802,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "game": "Jeu",
+    "choose_and_start": "Choisir et lancer…",
+    "a_slow_flight_over_a_mountain_bay_with_the_whole_pc_at_work": "Un vol lent au-dessus d'une baie entre les montagnes, avec tout le PC au travail — pour les PC qui se figent ou redémarrent en jeu. La durée et les réglages sont dans sa propre fenêtre.",
     "test_in_the_background": "Test en arrière-plan",
     "incident_0_noted_at_1": "Incident {0} noté à {1}",
     "no_temperatures_the_limits_do_not_protect": "Pas de températures : limites inactives",

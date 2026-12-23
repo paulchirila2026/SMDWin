@@ -469,8 +469,7 @@ namespace SMDWin.Views
                 if (sp > 0)
                 {
                     if (FindName("TxtDialNetNum") is TextBlock nn) nn.Text = rate[..sp];
-                    if (FindName("TxtDialNetUnitIn") is TextBlock ni) ni.Text = rate[(sp + 1)..];
-                    if (FindName("TxtDialNetUnit") is TextBlock nu) nu.Text = "↓ " + LanguageService.S("Dashboard", "NetDownWord", "download");
+                    if (FindName("TxtDialNetUnit") is TextBlock nu) { nu.Text = "↓ " + rate[(sp + 1)..]; nu.ToolTip ??= LanguageService.S("Dashboard", "NetDownWord", "download"); }
                 }
             }
             catch (Exception ex) { AppLogger.Debug($"SyncDashDials: {ex.Message}"); }

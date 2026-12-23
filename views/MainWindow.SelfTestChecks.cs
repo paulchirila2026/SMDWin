@@ -496,6 +496,11 @@ namespace SMDWin.Views
                 sb.Append("<h2>Data checks (two sources compared, sensors watched)</h2><pre>").Append(H(string.Join("\n", d.DataChecks))).Append("</pre>");
             sb.Append("<h2>Speed, memory and ignored errors</h2><pre>").Append(H(PerformanceText(d))).Append("</pre>");
 
+            string RelT(string f) => "screenshots/" + Path.GetRelativePath(shotsRoot, f).Replace('\\', '/');
+            var styles = shots.Where(s => s.Contains(Path.DirectorySeparatorChar + "themes" + Path.DirectorySeparatorChar) && s.EndsWith(".png")).ToList();
+            if (styles.Count > 0) sb.Append("<h2>Dashboard in every style</h2>");
+            for (int i = 0; i < styles.Count; i++)
+                sb.Append(i % 2 == 0 ? "<div class='pair'>" : "").Append($"<figure><a href='{H(RelT(styles[i]))}'><img loading='lazy' src='{H(RelT(styles[i]))}'></a><figcaption>{H(Path.GetFileNameWithoutExtension(styles[i]))}</figcaption></figure>").Append(i % 2 == 1 || i == styles.Count - 1 ? "</div>" : "");
             sb.Append("<h2>Pictures (Dark | Light)</h2>");
             var dark = shots.Where(s => s.Contains(Path.DirectorySeparatorChar + "dark" + Path.DirectorySeparatorChar) && s.EndsWith(".png")).ToList();
             foreach (var dk in dark)

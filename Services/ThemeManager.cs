@@ -1167,7 +1167,7 @@ namespace SMDWin.Services
                 bool useMica = SettingsService.Current.UseMica && IsWindows11() && StyleName != "Graphite";
                 if (useMica)
                 {
-                    int colorNone = unchecked((int)0xFFFFFFFE);
+                    int colorNone = unchecked((int)0xFFFFFFFF);   // “default”: the value for “no colour” (…FE) is refused for the title bar, so the solid colour of Metal stayed
                     DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref colorNone, sizeof(int));
                 }
                 else
@@ -1410,6 +1410,8 @@ namespace SMDWin.Services
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
             foreach (var k in StyleOnlyKeys) if (r.Contains(k)) r.Remove(k);
+            // the title bar of Metal: set to nothing, not removed — an element whose resource disappears keeps the last brush it had
+            r["StyleTitleBarBrush"] = Brushes.Transparent; r["StyleTitleLineBrush"] = Brushes.Transparent;
             r["SbItemActiveMargin"] = new Thickness(6, 3, 6, 3);
             r["SbItemActiveRadius"] = new CornerRadius(5);
             r["SbItemActiveMarkOpacity"] = 1.0;
@@ -1449,6 +1451,12 @@ namespace SMDWin.Services
             if (style == "Sections")
             {
                 TintActivePill(ParseHex(accentHex), isLight, r);
+                // Dark: the light blue accent is for lines and marks; white text on it measured 2.2:1, so the buttons take a deeper blue
+                if (!isLight)
+                {
+                    r["AccentButtonBackground"] = B("#2C66C4"); r["AccentButtonBackgroundPointerOver"] = B("#3672D2"); r["AccentButtonBackgroundPressed"] = B("#2559AE");
+                    r["AccentButtonForeground"] = B("#FFFFFF");
+                }
                 r["SbItemActiveBase"] = B(isLight ? "#DFE3E8" : "#282B31");
                 r["SbItemActiveBg"] = B(isLight ? "#DFE3E8" : "#282B31");
             }
@@ -1461,19 +1469,19 @@ namespace SMDWin.Services
         private static void ApplyMetal(bool isLight, ResourceDictionary r)
         {
             SolidColorBrush B(string hex) { var b = new SolidColorBrush(ParseHex(hex)); b.Freeze(); return b; }
-            // 22.12, "Finder in copper" (Paul's choice): a brushed-light aluminium menu and title bar, engraved text (MainWindow.Theme.cs,
-            // EngraveSidebar) and the open page as a glossy copper bar with white text, like the selection of the classic Mac Finder
+            // 23.12: one calm plate — the title bar runs over the whole width and the menu goes on from its last shade, with one thin
+            // line between them; no shadow at the edge, no engraved text (it blurred the letters); the open page is a copper bar
             r["SbItemActiveMargin"] = new Thickness(4, 2, 4, 2);
             r["SbItemActiveRadius"] = new CornerRadius(5);
             r["SbItemActiveMarkOpacity"] = 0.0;   // the bar itself is the mark
             r["SbItemActivePillFg"] = B("#FFFFFF");
             r["SbItemActiveIconBrush"] = B("#FFFFFF");
-            var pill = isLight ? Grad(180, ("#B06534", 0), ("#85451F", 1)) : Grad(180, ("#A8602F", 0), ("#7D4220", 1));
+            var pill = isLight ? Grad(180, ("#A8633A", 0), ("#935531", 1)) : Grad(180, ("#A8633A", 0), ("#935531", 1));
             r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
-            r["SbItemActiveEdge"] = Grad(180, (isLight ? "#66FFFFFF" : "#4DFFFFFF", 0), ("#4D000000", 1));   // light on top, shade below
-            r["StyleSidebarBrush"] = isLight ? Grad(180, ("#E6E9ED", 0), ("#CBD1D8", 1)) : Grad(180, ("#3A3D42", 0), ("#26282C", 1));
-            r["StyleTitleBarBrush"] = isLight ? Grad(180, ("#F1F3F5", 0), ("#E4E7EA", 0.06), ("#C3C8CE", 1)) : Grad(180, ("#54585F", 0), ("#43474D", 0.06), ("#2C2F33", 1));
-            r["StyleTitleLineBrush"] = B(isLight ? "#9DA4AD" : "#141517");
+            r["SbItemActiveEdge"] = Grad(180, ("#26FFFFFF", 0), ("#1F000000", 1));   // light on top, shade below
+            r["StyleSidebarBrush"] = isLight ? Grad(180, ("#E3E6EA", 0), ("#D8DCE1", 1)) : Grad(180, ("#33363B", 0), ("#292B2F", 1));
+            r["StyleTitleBarBrush"] = isLight ? Grad(180, ("#EEF0F3", 0), ("#E3E6EA", 1)) : Grad(180, ("#3C3F45", 0), ("#33363B", 1));
+            r["StyleTitleLineBrush"] = B(isLight ? "#C6CBD1" : "#1D1E21"); r["SidebarBorderBrush"] = B(isLight ? "#C6CBD1" : "#1D1E21");
             if (isLight)
             {
                 r["CardSurfaceBrush"] = Grad(180, ("#FFFFFF", 0), ("#F6F7F8", 1));

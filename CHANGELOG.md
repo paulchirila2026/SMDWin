@@ -12,6 +12,11 @@ Dates are in day.month.year format.
 - The game test says what it could not test (too little free memory or disk space, no temperatures, no recording) instead of calling the run clean, names the exact driver error and the longest pause of the picture.
 - Game test in the background: the scene in a small window at 30 frames a second, no other load, while the PC is used as always and the black box records — for PCs that freeze after hours of light work. M (or Ctrl+Alt+M from any program) marks an incident; pauses over one second are marked by themselves and the values around them are saved as a table.
 - After a stop, “Repeat only this stage” starts the same stage alone, from the same part of the flight.
+- New installations start with the Spectrum style; a saved choice stays.
+- Metal: one calm surface for the title bar and the menu. After changing from Metal to another style, the title bar, its Windows colour and the temperature and ping lines take the new colours at once.
+- Temp & Stress: the game test is one of the choices of the test bar, no longer a separate button.
+- The download dial writes the unit under the figure.
+- Self-test: pictures of the Dashboard in every style, dark and light; a minimized window is opened (behind the others) for the pictures.
 - After a stop the report asks what was seen (the picture froze / it restarted by itself), lists the events of Windows around that moment and no longer guesses from the time until the next start.
 - RAM stress: every value of the buffer is checked, with changing patterns (before: one in 64). Disk stress: the data read back is compared with what was written.
 - The bay is drawn from photographed materials: limestone cliffs, woods made of real trees, stone villages along the slopes, clouds with thin ice clouds above, soft shadows, boats with wakes. The light goes from noon to sunset in 45 minutes. The villages have awnings, half-open shutters, landing stages and moored boats; small ferries cross the bay. The scene is read only when the test starts and its memory is given back afterwards.

@@ -1610,6 +1610,9 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "game": "Joc",
+    "choose_and_start": "Alegere și pornire…",
+    "a_slow_flight_over_a_mountain_bay_with_the_whole_pc_at_work": "Un zbor lent peste un golf între munți, cu tot PC-ul în lucru — pentru PC-uri care îngheață sau repornesc în jocuri. Durata și setările sunt în fereastra lui.",
     "test_in_the_background": "Test în fundal",
     "incident_0_noted_at_1": "Incidentul {0} notat la {1}",
     "no_temperatures_the_limits_do_not_protect": "Fără temperaturi: limitele nu protejează",

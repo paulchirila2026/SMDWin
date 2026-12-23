@@ -58,6 +58,9 @@ namespace SMDWin.Views
                 foreach (string key in new[] { "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed",
                                                "AccentButtonForegroundDisabled", "TextOnAccentFillColorPrimaryBrush" })
                     fe.Resources[key] = white;
+                // the button colours of the style (Metal, Duotone, Spectrum): the dictionary of the element would win over them
+                foreach (string key in new[] { "AccentButtonBackground", "AccentButtonBackgroundPointerOver", "AccentButtonBackgroundPressed" })
+                    if (app.Resources.Contains(key)) fe.Resources[key] = app.Resources[key]; else if (fe.Resources.Contains(key)) fe.Resources.Remove(key);
                 // the usual buttons: a neutral background, no outline (the same values as in the app resources, the current theme)
                 foreach (var (key, src) in SMDWin.Services.ThemeManager.ButtonResourceMap)
                 {

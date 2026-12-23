@@ -216,7 +216,7 @@ namespace SMDWin.Services
             P(@"^Mostly the memory; test the RAM modules one at a time$", "Mai ales memoria; modulele RAM se testează pe rând"),
             P(@"^Security updates for this Windows \((.*)\) end on (.*) — in (\d+) days\. Plan an upgrade\.$", "Actualizările de securitate pentru acest Windows ($1) se termină pe $2 — peste $3 zile. Merită planificată trecerea la o versiune nouă."),
             P(@"^This Windows \((.*)\) stopped getting security updates on (.*)\. Upgrade to a supported version\.$", "Acest Windows ($1) nu mai primește actualizări de securitate din $2. Este nevoie de trecerea la o versiune suportată."),
-            P(@"^This Windows \((.*)\) has had no security updates since (.*) \(over a year\)\. Upgrade it\.$", "Acest Windows ($1) nu mai primește actualizări de securitate din $2 (de peste un an). Trebuie actualizat."),
+            P(@"^Windows (.*): no security updates since (.*)\. Upgrade it\.$", "Windows $1: fără actualizări de securitate din $2. Trebuie actualizat."),
             P(@"^Legacy BIOS \(Secure Boot not available on this firmware\) — TPM (.*) present$", "BIOS clasic (Secure Boot nu este disponibil pe acest firmware) — TPM $1 prezent"),
             P(@"^Secure Boot on, TPM (.*) present$", "Secure Boot pornit, TPM $1 prezent"),
             P(@"^Secure Boot (on|off), TPM (.*)$", "Secure Boot $1, TPM $2"),

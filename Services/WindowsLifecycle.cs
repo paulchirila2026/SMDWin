@@ -88,7 +88,7 @@ namespace SMDWin.Services
         {
             Level.EndsSoon     => $"Security updates for this Windows ({s.Version}) end on {s.End:dd.MM.yyyy} — in {s.DaysLeft} days. Plan an upgrade.",
             Level.Ended        => $"This Windows ({s.Version}) stopped getting security updates on {s.End:dd.MM.yyyy}. Upgrade to a supported version.",
-            Level.EndedLongAgo => $"This Windows ({s.Version}) has had no security updates since {s.End:dd.MM.yyyy} (over a year). Upgrade it.",
+            Level.EndedLongAgo => $"Windows {s.Version}: no security updates since {s.End:dd.MM.yyyy}. Upgrade it.",
             Level.Supported    => $"Supported until {s.End:dd.MM.yyyy}",
             _ => "",
         };

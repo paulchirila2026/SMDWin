@@ -21,7 +21,7 @@ namespace SMDWin.Views
     /// </summary>
     public partial class MainWindow
     {
-        private enum StressWhat { Cpu, Gpu, Both, System }
+        private enum StressWhat { Cpu, Gpu, Both, System, Game }
         private enum StressIntensity { Long, Standard }
 
         private StressWhat _planWhat = StressWhat.Cpu;
@@ -48,6 +48,7 @@ namespace SMDWin.Views
                 case "what:gpu":    _planWhat = StressWhat.Gpu; break;
                 case "what:both":   _planWhat = StressWhat.Both; break;
                 case "what:system": _planWhat = StressWhat.System; break;
+                case "what:game":   _planWhat = StressWhat.Game; break;
                 case "int:long":    _planIntensity = StressIntensity.Long; break;
                 case "int:std":     _planIntensity = StressIntensity.Standard; break;
                 default: return;
@@ -71,6 +72,7 @@ namespace SMDWin.Views
             try
             {
                 if (AnyStressActive) { StopStressFromPlan(); return; }
+                if (_planWhat == StressWhat.Game) { GameTest_Click(sender, e); return; }   // its own window: settings, then the start
 
                 ApplyStressIntensity();
                 AppLogger.Info("Stress plan: start — what={0}, intensity={1}, stop after={2} min",
@@ -118,8 +120,11 @@ namespace SMDWin.Views
                 SetPlanText("TxtStressIntLabel", SP("PlanIntensityLabel", "Intensity:"));
                 SetPlanText("TxtStressDurLabel", SP("PlanStopAfterLabel", "Stop after:"));
                 SetPlanText("TxtStressWhatCpu", "CPU");
-                SetPlanText("TxtBtnGameTest", PT("Game test"));
-                if (FindName("BtnGameTest") is Wpf.Ui.Controls.Button game) game.IsEnabled = !running;
+                SetPlanText("TxtStressWhatGame", PT("Game"));
+                MarkPlanSegment("BtnStressWhatGame", _planWhat == StressWhat.Game);
+                // the game test has its own duration and settings: these two do not count for it
+                foreach (var own in new[] { "StressIntBox", "TxtStressIntLabel", "StressDurBox" })
+                    if (FindName(own) is FrameworkElement f) { bool on = _planWhat != StressWhat.Game; f.IsEnabled = on; f.Opacity = on ? 1 : 0.4; }
                 SetPlanText("TxtStressWhatGpu", "GPU");
                 SetPlanText("TxtStressWhatBoth", "CPU + GPU");
                 SetPlanText("TxtStressWhatSystem", SP("PlanWhatSystem", "System"));
@@ -154,7 +159,7 @@ namespace SMDWin.Views
                     if (!Equals(icon.Tag, data)) { icon.Data = SMDWin.Services.FluentIcons.Get(data); icon.Tag = data; }
                     icon.Fill = System.Windows.Media.Brushes.White;
                 }
-                SetPlanText("TxtBtnStressStart", running ? StopLabel() : SP("PlanStart", "Start test"));
+                SetPlanText("TxtBtnStressStart", running ? StopLabel() : _planWhat == StressWhat.Game ? PT("Choose and start…") : SP("PlanStart", "Start test"));
 
                 SetPlanText("TxtStressPlanHint", running
                     ? SP("PlanRunningHint", "Test running — the stop time can still be changed.") + " " + PlanSentence()
@@ -186,6 +191,7 @@ namespace SMDWin.Views
         /// <summary>The sentence under the bar: what exactly the chosen test does.</summary>
         private string PlanSentence()
         {
+            if (_planWhat == StressWhat.Game) return PT("A slow flight over a mountain bay, with the whole PC at work — for PCs that freeze or restart in games. The duration and the settings are in its own window.");
             string what = _planWhat switch
             {
                 StressWhat.Gpu    => SP("PlanSayGpu", "Graphics card under full load (DirectX 11)"),

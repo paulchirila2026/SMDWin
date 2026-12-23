@@ -45,14 +45,15 @@ namespace SMDWin.Views
             data.Resources.Add(SampleResources("before", collect: true));
             // the steps per theme (pages + Storage tabs + Network tools + Settings › Advanced + windows), for the progress bar
             const int windowCount = 10;
-            int total = 2 * (_shotPages.Length + 5 + (NetToolMenu.Length - 1) + 1 + windowCount), done = 0;
+            int total = 2 * (_shotPages.Length + 5 + (NetToolMenu.Length - 1) + 1 + windowCount) + 2 * ShotStyles.Length, done = 0;
             // the long self-test: the page tour takes the first 70 % of the bar, the running tools the rest
             double tourShare = longMode ? 0.7 : 1.0;
             void Progress(string label) => progress?.Invoke(label, tourShare * Math.Min(1.0, done / (double)total));
             try { File.WriteAllText(Path.Combine(folder, "environment.txt"), environment); files.Add(Path.Combine(folder, "environment.txt")); }
             catch (Exception ex) { AppLogger.Debug($"Self-test environment.txt: {ex.Message}"); }
             var s = SettingsService.Current;
-            string origTheme = s.ThemeName;
+            string origTheme = s.ThemeName, origStyle = s.ThemeStyle;
+            bool wasMinimized = WindowState == WindowState.Minimized, wasHidden = !IsVisible;
             bool origAuto = s.AutoTheme;
             string startTheme = ThemeManager.IsDark(ThemeManager.Normalize(origTheme == "Auto" ? ThemeManager.ResolveAuto() : origTheme)) ? "Dark" : "Light";
             string otherTheme = startTheme == "Dark" ? "Light" : "Dark";
@@ -82,6 +83,7 @@ namespace SMDWin.Views
                     // the main window as it is now, without the progress toast
                     void ShootMain(string what, string? invalid = null)
                     {
+                        if (ShowForPictures()) invalid ??= "the window was minimized";
                         var toastWas = ToastBorder.Visibility;
                         ToastBorder.Visibility = Visibility.Collapsed;
                         ShotPipeline.Time("layout (UI)", UpdateLayout);
@@ -109,6 +111,7 @@ namespace SMDWin.Views
                             // the time to open (until the page is drawn) and the window blocks while it settles
                             var swOpen = System.Diagnostics.Stopwatch.StartNew();
                             int stalls0 = UiStallLogger.StallCount; long stallMs0 = UiStallLogger.StallTotalMs;
+                            if (ShowForPictures()) await Task.Delay(700, ct);
                             await show();
                             await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
                             long openMs = swOpen.ElapsedMilliseconds;
@@ -116,7 +119,7 @@ namespace SMDWin.Views
                             Progress($"{theme} · {what}");
                             await Task.Delay(settleMs, ct);           // the cards fade in and the first data arrive
                             data.Times.Add(new PageTime(theme, what, openMs, UiStallLogger.StallCount - stalls0, UiStallLogger.StallTotalMs - stallMs0));
-                            string? why = Wrong(panel, netKey);
+                            string? why = Wrong(panel, netKey) ?? (ShowForPictures() ? "the window was minimized" : null);
                             if (why != null)
                             {
                                 AppLogger.Info("Self-test: {0}/{1} showed the wrong view ({2}) — shown again", theme, what, why);
@@ -190,13 +193,33 @@ namespace SMDWin.Views
                     }
                     data.Resources.Add(SampleResources($"after tour {(theme == startTheme ? 1 : 2)} ({theme})", collect: true));
                 }
+
+                // 3) the Dashboard in every style, on Dark and on Light (screenshots/themes)
+                string themesDir = Path.Combine(folder, "themes"); Directory.CreateDirectory(themesDir);
+                foreach (var (key, label) in ShotStyles)
+                    foreach (string theme in new[] { "Dark", "Light" })
+                    {
+                        ct.ThrowIfCancellationRequested(); done++; Progress($"{label} · {theme}");
+                        try
+                        {
+                            s.AutoTheme = false; s.ThemeName = theme; s.ThemeStyle = key; ApplyCurrentTheme();
+                            _chartDefs.Clear(); _slotDrawn.Clear(); _renderDirty = true;
+                            ShowForPictures(); await NavigateTo("Dashboard"); await Task.Delay(1800, ct); UpdateLayout();
+                            string f = Path.Combine(themesDir, $"{label}-{theme}.png"); var toastWas = ToastBorder.Visibility; ToastBorder.Visibility = Visibility.Collapsed;
+                            try { if (SaveElementPng(this, f)) files.Add(f); CheckPicture(this, $"{label} {theme} · Dashboard", TryFindResource("BgDarkBrush") as Brush ?? Brushes.White, data.Issues); }
+                            finally { ToastBorder.Visibility = toastWas; }
+                        }
+                        catch (OperationCanceledException) { throw; }
+                        catch (Exception ex) { AppLogger.Warning(ex, $"Self-test screenshot {label}/{theme}"); }
+                    }
             }
             catch (OperationCanceledException) { data.Cancelled = true; }   // what was captured so far is kept and reported
             finally
             {
                 // back to the user's theme, exactly as it was
-                if (s.ThemeName != origTheme || s.AutoTheme != origAuto)
+                if (s.ThemeName != origTheme || s.AutoTheme != origAuto || s.ThemeStyle != origStyle)
                 {
+                    s.ThemeStyle = origStyle; _chartDefs.Clear(); _slotDrawn.Clear(); _renderDirty = true;
                     s.ThemeName = origTheme;
                     s.AutoTheme = origAuto;
                     try { ApplyCurrentTheme(); HighlightActiveThemeButton(origTheme, origAuto); }
@@ -216,6 +239,7 @@ namespace SMDWin.Views
                 catch (OperationCanceledException) { data.Cancelled = true; }
                 catch (Exception ex) { AppLogger.Warning(ex, "Self-test live tools"); }
             }
+            BackAfterPictures(wasMinimized, wasHidden);
             // every picture on disk before the report lists them and the zip takes them
             try { await ShotPipeline.FlushAsync(); }
             catch (Exception ex) { AppLogger.Warning(ex, "Self-test pictures: writer"); }
@@ -301,6 +325,31 @@ namespace SMDWin.Views
         /// background colour so translucent areas look as on screen. The window itself is rendered (not its content): the
         /// content may be scaled (Compact density = 90 %) or offset by a margin, and rendering it alone cut the picture.
         /// </summary>
+        private static readonly (string Key, string Label)[] ShotStyles = { ("Sections", "Spectrum"), ("Blue", "Blue"), ("Graphite", "Metal"), ("Duotone", "Duotone") };
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+
+        /// <summary>A minimized window has no picture (all the pages came out empty on 23.12): it is opened behind the other windows, without taking
+        /// the keyboard from whoever works on the PC. True = it was not visible.</summary>
+        private bool ShowForPictures()
+        {
+            if (WindowState != WindowState.Minimized && IsVisible) return false;
+            try
+            {
+                IntPtr h = new System.Windows.Interop.WindowInteropHelper(this).Handle; if (!IsVisible) { bool act = ShowActivated; ShowActivated = false; Show(); ShowActivated = act; }
+                ShowWindow(h, 4 /* SW_SHOWNOACTIVATE */); SetWindowPos(h, new IntPtr(1) /* behind all */, 0, 0, 0, 0, 0x0013 /* keep size, place, focus */); UpdateLayout();
+            }
+            catch (Exception ex) { AppLogger.Swallowed(ex); }
+            return true;
+        }
+
+        private void BackAfterPictures(bool minimized, bool hidden)
+        {
+            try { if (hidden) Hide(); else if (minimized) WindowState = WindowState.Minimized; }
+            catch (Exception ex) { AppLogger.Swallowed(ex); }
+        }
+
         private static bool SaveElementPng(Window? win, string file)
         {
             if (win == null || win.ActualWidth < 10 || win.ActualHeight < 10) return false;

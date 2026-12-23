@@ -169,6 +169,17 @@
                         <TextBlock Style="{StaticResource SetRowDesc}" Text="Colours of the menu, buttons and charts, on light and dark"/>
                       </StackPanel>
                       <Border Style="{StaticResource SetRowControl}" HorizontalAlignment="Left" Margin="0,12,0,4"><StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="RbStyleSections" Tag="Sections" GroupName="ThemeStyleGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeStyle_Checked">
+                          <StackPanel>
+                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F4F5F6" Stroke="#1F000000" StrokeThickness="1"/>
+                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#E4E7EA"/>
+                              <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
+                              <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
+                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#1F86C9" Offset="0"/><GradientStop Color="#8A3FD0" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,9 6,7 11,8 16,1 21,5 26,4 32,7" StrokeThickness="1.4" StrokeLineJoin="Round"><Polyline.Stroke><LinearGradientBrush StartPoint="0,1" EndPoint="0,0"><GradientStop Color="#0F8F94" Offset="0"/><GradientStop Color="#3B8A2E" Offset="0.35"/><GradientStop Color="#B57A00" Offset="0.65"/><GradientStop Color="#CF2338" Offset="1"/></LinearGradientBrush></Polyline.Stroke></Polyline></Canvas></Viewbox>
+                            <TextBlock Text="Spectrum" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="136" Margin="0,6,0,1"/>
+                          </StackPanel>
+                        </RadioButton>
                         <RadioButton x:Name="RbStyleBlue" Tag="Blue" GroupName="ThemeStyleGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeStyle_Checked">
                           <StackPanel>
                             <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F3F3F3" Stroke="#1F000000" StrokeThickness="1"/>
@@ -206,17 +217,6 @@
                                 <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#564FD0" Offset="0.4"/><GradientStop Color="#9545C8" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
                               <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,8 6,5 12,6 18,2 24,4 32,1" Stroke="#564FD0" StrokeThickness="1.4" StrokeLineJoin="Round"/></Canvas></Viewbox>
                             <TextBlock Text="Duotone" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="136" Margin="0,6,0,1"/>
-                          </StackPanel>
-                        </RadioButton>
-                        <RadioButton x:Name="RbStyleSections" Tag="Sections" GroupName="ThemeStyleGroup" Style="{StaticResource ThumbChipStyle}" Checked="ThemeStyle_Checked">
-                          <StackPanel>
-                            <Viewbox Width="136" Height="83"><Canvas Width="72" Height="44"><Rectangle Width="72" Height="44" RadiusX="4" RadiusY="4" Fill="#F4F5F6" Stroke="#1F000000" StrokeThickness="1"/>
-                              <Rectangle Canvas.Left="5" Canvas.Top="5" Width="14" Height="34" RadiusX="2" RadiusY="2" Fill="#E4E7EA"/>
-                              <Rectangle Canvas.Left="23" Canvas.Top="5" Width="44" Height="14" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
-                              <Rectangle Canvas.Left="23" Canvas.Top="23" Width="44" Height="16" RadiusX="2.5" RadiusY="2.5" Fill="#FFFFFF"/>
-                              <Rectangle Canvas.Left="27" Canvas.Top="9" Width="18" Height="3" RadiusX="1.5" RadiusY="1.5"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#1F86C9" Offset="0"/><GradientStop Color="#8A3FD0" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
-                              <Polyline Canvas.Left="27" Canvas.Top="27" Points="0,9 6,7 11,8 16,1 21,5 26,4 32,7" StrokeThickness="1.4" StrokeLineJoin="Round"><Polyline.Stroke><LinearGradientBrush StartPoint="0,1" EndPoint="0,0"><GradientStop Color="#0F8F94" Offset="0"/><GradientStop Color="#3B8A2E" Offset="0.35"/><GradientStop Color="#B57A00" Offset="0.65"/><GradientStop Color="#CF2338" Offset="1"/></LinearGradientBrush></Polyline.Stroke></Polyline></Canvas></Viewbox>
-                            <TextBlock Text="Spectrum" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="136" Margin="0,6,0,1"/>
                           </StackPanel>
                         </RadioButton>
                       </StackPanel></Border>

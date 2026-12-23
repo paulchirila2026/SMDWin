@@ -64,6 +64,7 @@ namespace SMDWin.Views
                 }
                 var toastWas = ToastBorder.Visibility;
                 ToastBorder.Visibility = Visibility.Collapsed;
+                if (ShowForPictures()) await Task.Delay(700, ct);
                 ShotPipeline.Time("layout (UI)", UpdateLayout);
                 try
                 {

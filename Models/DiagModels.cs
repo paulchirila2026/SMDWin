@@ -1550,7 +1550,7 @@ namespace SMDWin.Models
         public string TaskBadgeStyle { get; set; } = SMDWin.Services.TaskBadgeAnim.Lamp;
         public string ThemeName { get; set; } = "Auto";
         /// <summary>The look on top of Light / Dark: Blue (the classic one), Graphite, Duotone or Sections.</summary>
-        public string ThemeStyle { get; set; } = "Blue";
+        public string ThemeStyle { get; set; } = "Sections";   // Spectrum (23.12: the first look of a new installation; a saved choice stays)
         /// <summary>Temp &amp; Stress: the Top processes card folded to its title.</summary>
         public bool StressTopProcCollapsed { get; set; }
         /// <summary>The user clicked the Top processes header at least once: their choice wins over the automatic rule

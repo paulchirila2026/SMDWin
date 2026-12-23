@@ -964,7 +964,7 @@
       </Border>
 
       <!-- Metal: the aluminium title bar (the brushes exist only with that style; with the others nothing is drawn) -->
-      <Border Grid.Column="1" Height="32" VerticalAlignment="Top" IsHitTestVisible="False" BorderThickness="0,0,0,1"
+      <Border Grid.Column="0" Grid.ColumnSpan="2" Height="32" VerticalAlignment="Top" IsHitTestVisible="False" BorderThickness="0,0,0,1"
               Background="{DynamicResource StyleTitleBarBrush}" BorderBrush="{DynamicResource StyleTitleLineBrush}"/>
       <StackPanel x:Name="TitleBarStatusPanel" Grid.Column="1" Orientation="Horizontal"
                   VerticalAlignment="Top" HorizontalAlignment="Right"
