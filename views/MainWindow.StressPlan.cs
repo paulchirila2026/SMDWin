@@ -26,8 +26,6 @@ namespace SMDWin.Views
 
         private StressWhat _planWhat = StressWhat.Cpu;
         private StressIntensity _planIntensity = StressIntensity.Standard;
-        private bool _stressPlanCompact;
-        private bool _stressPlanInited;
         private bool? _planShownRunning;   // the last drawn state of the button (SetStopLook only on change)
 
         private static string SP(string key, string en) => LanguageService.S("Stress", key, en);
@@ -128,10 +126,8 @@ namespace SMDWin.Views
                 SetPlanText("TxtStressWhatGpu", "GPU");
                 SetPlanText("TxtStressWhatBoth", "CPU + GPU");
                 SetPlanText("TxtStressWhatSystem", SP("PlanWhatSystem", "System"));
-                SetPlanText("TxtStressIntLong", _stressPlanCompact ? SP("PlanIntLongShort", "Endurance") : SP("PlanIntLong", "Endurance"));
+                SetPlanText("TxtStressIntLong", SP("PlanIntLong", "Endurance"));
                 SetPlanText("TxtStressIntStd", SP("PlanIntStandard", "Standard"));
-                foreach (var label in new[] { "TxtStressWhatLabel", "TxtStressIntLabel", "TxtStressDurLabel" })
-                    if (FindName(label) is TextBlock lt) lt.Visibility = _stressPlanCompact ? Visibility.Collapsed : Visibility.Visible;
 
                 MarkPlanSegment("BtnStressWhatCpu", _planWhat == StressWhat.Cpu);
                 MarkPlanSegment("BtnStressWhatGpu", _planWhat == StressWhat.Gpu);
@@ -159,11 +155,12 @@ namespace SMDWin.Views
                     if (!Equals(icon.Tag, data)) { icon.Data = SMDWin.Services.FluentIcons.Get(data); icon.Tag = data; }
                     icon.Fill = System.Windows.Media.Brushes.White;
                 }
-                SetPlanText("TxtBtnStressStart", running ? StopLabel() : _planWhat == StressWhat.Game ? PT("Choose and start…") : SP("PlanStart", "Start test"));
+                SetPlanText("TxtBtnStressStart", running ? StopLabel() : SP("PlanStart", "Start test") + (_planWhat == StressWhat.Game ? "…" : ""));
 
                 SetPlanText("TxtStressPlanHint", running
                     ? SP("PlanRunningHint", "Test running — the stop time can still be changed.") + " " + PlanSentence()
                     : PlanSentence());
+                FitStressToolbar();   // measures only when the width, the language or the duration changed
             }
             catch (Exception ex) { AppLogger.Debug($"UpdateStressPlanUi: {ex.Message}"); }
         }
@@ -238,17 +235,6 @@ namespace SMDWin.Views
         private void TickStressPlan()
         {
             if (AnyStressActive || _planShownRunning == true) UpdateStressPlanUi();
-        }
-
-        /// <summary>Narrow window: the "Test:" / "Intensity:" / "Stop after:" labels disappear;
-        /// if it still does not fit, the bar wraps onto two rows by itself (WrapPanel).</summary>
-        private void UpdateStressPlanCompact(double toolbarWidth)
-        {
-            bool compact = toolbarWidth < 1250;
-            if (compact == _stressPlanCompact && _stressPlanInited) return;
-            _stressPlanCompact = compact;
-            _stressPlanInited = true;
-            UpdateStressPlanUi();
         }
     }
 }

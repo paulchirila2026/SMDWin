@@ -39,6 +39,7 @@ namespace SMDWin.Views
                     b.ToolTip = SR("RangeMenuTip", "How much time the charts show. Also available with a right-click on the CPU / GPU cards.");
                 if (FindName("BtnStressMoreMenu") is FrameworkElement m)
                     m.ToolTip = SR("MoreMenuTip", "Reset Min/Max · Export PDF");
+                FitStressToolbar();
             }
             catch (Exception ex) { AppLogger.Debug(ex.Message); }
         }
@@ -47,6 +48,11 @@ namespace SMDWin.Views
         private void FillStressRangeMenu(System.Windows.Controls.ContextMenu menu)
         {
             menu.Items.Clear();
+            AddStressRangeItems(menu);
+        }
+
+        private void AddStressRangeItems(System.Windows.Controls.ContextMenu menu)
+        {
             menu.Items.Add(new System.Windows.Controls.MenuItem { Header = SR("RangeMenuTitle", "Chart range"), IsEnabled = false, FontWeight = FontWeights.SemiBold });
             foreach (var r in StressRanges)
             {
@@ -119,6 +125,8 @@ namespace SMDWin.Views
                                                                  IsEnabled = BtnExportStressPdf?.IsEnabled ?? true };
                 pdf.Click += (s, a) => ExportStressPdf_Click(s, a);
                 menu.Items.Add(pdf);
+                // on a narrow bar the chart interval is in here too
+                if (FindName("BtnStressRangeMenu") is FrameworkElement { Visibility: not Visibility.Visible }) { menu.Items.Add(new Separator()); AddStressRangeItems(menu); }
 
                 menu.IsOpen = true;
             }

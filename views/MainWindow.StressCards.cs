@@ -407,41 +407,67 @@ namespace SMDWin.Views
             _       => " · 1 min",
         };
 
-        /// <summary>The toolbar always stays on one row: below 1300 px the test buttons and Reset / PDF keep only their icon
-        /// (the tooltips say what they do).</summary>
         internal void StressToolbar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            UpdateStressPlanCompact(e.NewSize.Width);   // the test bar (short labels on narrow windows)
             var vis = e.NewSize.Width >= 1100 ? Visibility.Visible : Visibility.Collapsed;
             foreach (var name in new[] { "TxtBtnStressCpu", "TxtBtnStressGpu", "TxtBtnMaxLoad", "TxtBtnEnduranceMode" })
                 if (FindName(name) is TextBlock t && t.Visibility != vis) t.Visibility = vis;
-            // after the plan labels changed size, on the next layout pass
-            Dispatcher.BeginInvoke(new Action(() => FitStressToolbarExtras(e.NewSize.Width)), System.Windows.Threading.DispatcherPriority.Loaded);
+            if (e.WidthChanged) Dispatcher.BeginInvoke(new Action(FitStressToolbar), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
-        /// <summary>Reset min/max and PDF next to the interval when the whole bar fits on one row with them (real widths, not a
-        /// fixed breakpoint); otherwise they live in "⋯" only.</summary>
-        private void FitStressToolbarExtras(double toolbarWidth)
+        private string _stressBarKey = "";
+
+        /// <summary>
+        /// One row for the whole test bar: when it does not fit, Reset and PDF go into "⋯", then the chart interval, then the labels disappear
+        /// (<see cref="StressBarFit"/>). Everything is measured once for a window width, a language and a chosen duration — not again while the
+        /// time on the Stop button runs (23.12: with "Game" added, the bar jumped between one and two rows every second).
+        /// </summary>
+        private void FitStressToolbar()
         {
             try
             {
-                if (FindName("StressToolbarExtras") is not FrameworkElement extras || FindName("StressPlanBar") is not FrameworkElement plan
-                    || FindName("BtnStressRangeMenu") is not FrameworkElement range || FindName("BtnStressMoreMenu") is not FrameworkElement more) return;
+                double width = StressToolbar?.ActualWidth ?? 0;
+                if (width < 50 || StressToolbar?.IsLoaded != true) return;
+                if (FindName("StressToolbarExtras") is not FrameworkElement extras || FindName("StressPlanBar") is not WrapPanel plan
+                    || FindName("BtnStressRangeMenu") is not FrameworkElement range || FindName("BtnStressMoreMenu") is not FrameworkElement more
+                    || FindName("BtnStressStart") is not FrameworkElement start || FindName("TxtBtnStressStart") is not TextBlock startText) return;
+                var labels = new[] { "TxtStressWhatLabel", "TxtStressIntLabel", "TxtStressDurLabel" }.Select(n => FindName(n) as TextBlock).Where(t => t != null).ToList();
+
+                string key = string.Join("|", Math.Round(width), _stressDurationMinutes, StressRangeLabel(_stressChartRangeSeconds), SP("PlanStart", "Start test"), SP("PlanStop", "Stop"), SP("PlanWhatSystem", "System"), PT("Game"), string.Concat(labels.Select(l => l!.Text)));
+                if (key == _stressBarKey) return;
+                _stressBarKey = key;
+
                 if (TxtBtnResetChart != null) TxtBtnResetChart.Text = SR("MoreReset", "Reset Min/Max");
                 if (TxtBtnExportPdf != null) TxtBtnExportPdf.Text = "PDF";
                 var inf = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
-                plan.Measure(inf); extras.Measure(inf); range.Measure(inf);
-                double need = plan.DesiredSize.Width + 12 + range.DesiredSize.Width + extras.DesiredSize.Width + 8;
-                // a margin, and a different threshold to come back than to leave (19.12): the "Stop · 00:05" text changes width
-                // every second, so a bar right at the limit went to two rows and back every second
-                bool shown = extras.Visibility == Visibility.Visible;
-                bool fits = toolbarWidth >= need + (shown ? 24 : 64);
-                var ev = fits ? Visibility.Visible : Visibility.Collapsed;
-                var mv = fits ? Visibility.Collapsed : Visibility.Visible;
-                if (extras.Visibility != ev) extras.Visibility = ev;
-                if (more.Visibility != mv) more.Visibility = mv;
+                double Wide(FrameworkElement f) { f.Visibility = Visibility.Visible; f.InvalidateMeasure(); f.Measure(inf); return f.DesiredSize.Width; }
+
+                // the button is as wide as its longest text, so neither the running time nor Start / Stop moves anything
+                double text = 0;
+                foreach (string s in new[] { SP("PlanStart", "Start test"), SP("PlanStart", "Start test") + "…", SP("PlanStop", "Stop") + (_stressDurationMinutes switch { 0 => " · 00:00:00", >= 60 => " · 00:00 / 0:00:00", _ => " · 00:00 / 00:00" }) })
+                {
+                    var probe = new TextBlock { Text = s, FontFamily = startText.FontFamily, FontSize = startText.FontSize, FontWeight = startText.FontWeight };
+                    probe.Typography.NumeralAlignment = FontNumeralAlignment.Tabular; probe.Measure(inf); text = Math.Max(text, probe.DesiredSize.Width);
+                }
+                start.Width = Math.Max(130, Math.Ceiling(text) + 18 + 28 + 6);   // icon, padding, border
+
+                // the real widths with everything visible; nothing is drawn in between
+                range.MaxWidth = double.PositiveInfinity; range.Margin = new Thickness(0, 0, 6, 4);
+                double label = 0; foreach (var l in labels) label += Wide(l!);
+                foreach (FrameworkElement part in plan.Children) { part.InvalidateMeasure(); if (part is System.Windows.Controls.Panel p) foreach (FrameworkElement c in p.Children) c.InvalidateMeasure(); }
+                plan.InvalidateMeasure(); plan.Measure(inf); double all = plan.DesiredSize.Width;
+                double r = Wide(range), x = Wide(extras), m = Wide(more);
+                int level = StressBarFit.Level(width - 12, all - label, label, r, x, m);
+
+                var none = Visibility.Collapsed;
+                extras.Visibility = level >= StressBarFit.ExtrasInMenu ? none : Visibility.Visible;
+                more.Visibility = level >= StressBarFit.ExtrasInMenu ? Visibility.Visible : none;
+                // hidden, not removed: the buttons next to it take their height from it
+                if (level >= StressBarFit.RangeInMenu) { range.Visibility = Visibility.Hidden; range.MaxWidth = 0; range.Margin = new Thickness(0, 0, 0, 4); }
+                foreach (var l in labels) l!.Visibility = level >= StressBarFit.NoLabels ? none : Visibility.Visible;
+                plan.InvalidateMeasure(); StressToolbar.InvalidateMeasure();   // laid out again with the real width
             }
-            catch (Exception ex) { AppLogger.Debug($"FitStressToolbarExtras: {ex.Message}"); }
+            catch (Exception ex) { AppLogger.Debug($"FitStressToolbar: {ex.Message}"); }
         }
 
         /// <summary>The "All sensors" table on two columns (CPU | GPU + system) when the card is wide enough, otherwise a single

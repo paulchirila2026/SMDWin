@@ -15,6 +15,7 @@ Dates are in day.month.year format.
 - New installations start with the Spectrum style; a saved choice stays.
 - Metal: one calm surface for the title bar and the menu. After changing from Metal to another style, the title bar, its Windows colour and the temperature and ping lines take the new colours at once.
 - Temp & Stress: the game test is one of the choices of the test bar, no longer a separate button.
+- Temp & Stress: the test bar no longer jumps while a test runs; what does not fit goes into “⋯” (Reset, PDF, then the chart interval).
 - The download dial writes the unit under the figure.
 - Self-test: pictures of the Dashboard in every style, dark and light; a minimized window is opened (behind the others) for the pictures.
 - After a stop the report asks what was seen (the picture froze / it restarted by itself), lists the events of Windows around that moment and no longer guesses from the time until the next start.
