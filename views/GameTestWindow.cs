@@ -40,7 +40,7 @@ namespace SMDWin.Views
             left.Children.Add(pic);
             void L(Border b, int r) { Grid.SetRow(b, r); left.Children.Add(b); }
             var time = new StackPanel(); time.Children.Add(Choice(new[] { (PT("Full test"), 0), (PT("In the background, while the PC is used"), 1) }, _o.Mode, v => { _o.Mode = v; Notes(); })); time.Children.Add(_howLong = Choice(new[] { ("15 min", 15), ("20 min", 20), (PT("1 hour"), 60), (PT("Until it stops"), 0) }, _o.Minutes, v => { _o.Minutes = v; Notes(); })); time.Children.Add(_timeNote); L(Card(PT("How the test runs"), time, new Thickness(0, 0, 0, 12)), 1);
-            L(_parts = Card(PT("What is tested"), Parts()), 2);
+            var partsCard = Card(PT("What is tested"), Parts()); _parts = partsCard; L(partsCard, 2);
 
             var right = new Grid(); right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); right.RowDefinitions.Add(new RowDefinition());
             void R(Border b, int r) { Grid.SetRow(b, r); right.Children.Add(b); }
