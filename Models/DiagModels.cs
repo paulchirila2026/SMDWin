@@ -98,6 +98,10 @@ namespace SMDWin.Models
         public int HealthPercent { get; set; }
         /// <summary>smartctl's wear estimate for an ATA SSD (percent of rated endurance used, from its drive database); null = none.</summary>
         public int? SmartctlEnduranceUsed { get; set; }
+        /// <summary>The disk's own statistics (ATA Device Statistics): sectors moved to the reserve, reads it had to repeat, failed motor starts; null = not reported.</summary>
+        public long? StatReallocatedSectors { get; set; }
+        public long? StatReadRecovery { get; set; }
+        public long? StatStartFailures { get; set; }
         /// <summary>smartctl's exit status bits (-1 = not read): 8 = the disk says it is failing, 128 = its self-test log has errors.</summary>
         public int SmartctlExitStatus { get; set; } = -1;
         /// <summary>The last self-test the drive ran failed (smartctl ata_smart_data.self_test.status.passed = false).</summary>
@@ -1787,6 +1791,9 @@ namespace SMDWin.Models
         /// <summary>The light settings for a weak computer (≤ 4 threads or ≤ 4 GB) were applied once; never again, so a choice the
         /// user makes later stays.</summary>
         public bool WeakPcDefaultsApplied { get; set; } = false;
+        /// <summary>The computer the light mode was last decided for, and the settings from before it (Services/LightMode.cs).</summary>
+        public string LightModeMachine { get; set; } = "";
+        public string LightModeBefore { get; set; } = "";
         /// <summary>On battery it switches to Saver by itself.</summary>
         public bool SlowerOnBattery { get; set; } = true;
         public bool WidgetEnabled { get; set; } = false;

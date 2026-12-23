@@ -112,6 +112,12 @@ namespace SMDWin.Services
                 (c == Red && CriticalNvmeRows.Any(h => name.Equals(h, StringComparison.OrdinalIgnoreCase)) ? red : amber).Add(name);
             }
 
+            // the disk's own statistics next to its attributes. A disagreement is worth knowing, not a fault: 8 logical sectors are one 4 KB sector,
+            // and some firmware counts it only here (Toshiba MQ01ABF050 of 23.12: attribute 05 = 0, statistics = 8)
+            if (d.StatReallocatedSectors is long moved && moved > 0 && !d.SmartAttributes.Any(a => a.Id == 0x05 && a.RawValue > 0))
+                notes.Add(SMDWin.Views.MainWindow.PT("{0} moved sectors in the disk's own statistics, although attribute 05 says 0 (8 are one 4 KB sector)", moved));
+            if (d.StatStartFailures is long starts && starts > 0) notes.Add(SMDWin.Views.MainWindow.PT("Failed motor starts: {0}", starts));
+
             // the drive itself predicts a failure (SMART "predict failure" flag read by HardwareService, or smartctl exit bit 3)
             if ((d.Status ?? "").StartsWith("\u26a0", StringComparison.Ordinal) || (d.SmartctlExitStatus > 0 && (d.SmartctlExitStatus & 8) != 0))
                 red.Insert(0, "SMART failure prediction");

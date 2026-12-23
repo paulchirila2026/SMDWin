@@ -288,7 +288,8 @@ namespace SMDWin.Views
             if (!LiteralTexts.IsTranslatable(t)) return;
             var words = System.Text.RegularExpressions.Regex.Matches(t, "[A-Za-z']{2,}").Select(m => m.Value).ToList();
             if (words.Count == 0) return;
-            bool hasKey = LiteralTexts.HasTranslation(t) && LiteralTexts.Translate(t) != t;
+            static string Letters(string x) => new string(x.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            bool hasKey = LiteralTexts.HasTranslation(t) && Letters(LiteralTexts.Translate(t)) != Letters(t);   // “↓ KB/s” or “Single channel” is the same in both
             int english = words.Count(w => EnglishWords.Contains(w));
             bool looksEnglish = english >= 2 && english * 2 >= words.Count;
             // b203: also by the language packs — words that exist in the English pack and nowhere in the current one. The list above

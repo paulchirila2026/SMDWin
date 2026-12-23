@@ -235,7 +235,7 @@ namespace SMDWin.Views
             name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             var sub = new TextBlock
             {
-                Text = SMDWin.Services.DateFormatHelper.FormatDateTime(snap.TakenAt) + (isAuto ? " · saved automatically" : ""),
+                Text = SMDWin.Services.DateFormatHelper.FormatDateTime(snap.TakenAt) + (isAuto ? " · " + PT("saved automatically") : ""),
                 FontSize = Ui.FontXS,
             };
             sub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");

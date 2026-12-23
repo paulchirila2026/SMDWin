@@ -227,6 +227,23 @@ namespace SMDWin.Services
 
         private static long _parallelFailed;
 
+        /// <summary>A hard disk whose small random reads came from a cache: the figures of the test on the whole disk take their place, or none at all.</summary>
+        internal static void ApplyRealAccessTime(BenchmarkResult r, DriveTests.AccessResult? real)
+        {
+            r.WriteIOPS = 0;   // written into the same cache
+            r.Rand4kReadQ32Iops = r.Rand4kWriteQ32Iops = 0;
+            if (real == null || real.AvgMs <= 0)
+            {
+                r.ReadIOPS = 0; r.LatencyP50Us = r.LatencyP95Us = r.LatencyP99Us = r.LatencyMinUs = r.LatencyMaxUs = r.LatencyAvgUs = 0;
+                r.CacheWarning = MainWindowText("The small random reads of this hard disk came from a cache, so they are not counted.");
+                return;
+            }
+            r.ReadIOPS = (long)Math.Max(1, Math.Round(1000.0 / real.AvgMs));
+            r.LatencyAvgUs = real.AvgMs * 1000; r.LatencyP50Us = r.LatencyMinUs = real.MedianMs * 1000; r.LatencyP95Us = r.LatencyP99Us = r.LatencyMaxUs = real.P95Ms * 1000;
+            r.CacheWarning = MainWindowText("The small random reads came from a cache; the time shown was measured over the whole disk.");
+        }
+        private static string MainWindowText(string en) => SMDWin.Views.MainWindow.PT(en);
+
         /// <summary>20.12 (storage audit): every speed result is in MB/s of 1,000,000 bytes, like CrystalDiskMark and the disk
         /// makers — the sequential tests used 1,048,576 and the 4K ones were converted by hand (4,835 IOPS × 4 KiB = 19.80 MB/s).</summary>
         public const double BytesPerMB = 1_000_000.0;
@@ -319,7 +336,7 @@ namespace SMDWin.Services
         private const int Rand4KFileMB = 256;  // 256MB: avoids the OS cache on IOPS (32MB was too small)
 
         /// <param name="forceQuick">null = auto (quick pt Removable, full pt intern), true/false = fortat</param>
-        private static readonly Dictionary<string, (bool nvme, bool ssd, bool usb, string model)> _detectCache = new();
+        private static readonly Dictionary<string, (bool nvme, bool ssd, bool usb, string model, bool hdd, int index, ulong size)> _detectCache = new();
 
         public async Task<BenchmarkResult> RunAsync(
             string driveLetter,
@@ -351,6 +368,7 @@ namespace SMDWin.Services
 
                 // Declared outside the try block: it is also used below, for the USB rating (confirmedNotSsd).
                 string model = "";
+                bool knownHdd = false; int diskNo = -1; ulong diskSize = 0;   // Windows says "hard disk": a fast answer does not change what it is
                 // disk type detection (WMI) is slow and does not change between two tests on the same drive:
                 // it is remembered, so the second test starts immediately
                 string cacheKey = driveLetter.TrimEnd('\\', ':').ToUpperInvariant();
@@ -360,7 +378,7 @@ namespace SMDWin.Services
                 {
                     if (_detectCache.TryGetValue(cacheKey, out var dc))
                     {
-                        result.IsNvme = dc.nvme; result.IsSsd = dc.ssd; result.IsUsbAttached = dc.usb; model = dc.model;
+                        result.IsNvme = dc.nvme; result.IsSsd = dc.ssd; result.IsUsbAttached = dc.usb; model = dc.model; knownHdd = dc.hdd; diskNo = dc.index; diskSize = dc.size;
                         detectCached = true;
                     }
                 }
@@ -388,6 +406,7 @@ namespace SMDWin.Services
                         {
                             mtText = disk["MediaType"]?.ToString()      ?? "";
                             model  = disk["Model"]?.ToString()          ?? "";
+                            try { diskSize = Convert.ToUInt64(disk["Size"] ?? 0UL); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                             iface  = disk["InterfaceType"]?.ToString()  ?? "";
                             try { diskIndex = Convert.ToInt32(disk["Index"] ?? -1); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                             break;
@@ -421,6 +440,7 @@ namespace SMDWin.Services
                                              || (mediaType == 0 && spindle == 0);     // Unspecified but without platters
                                 // MediaType 3 (HDD) or 4/5 (SSD/SCM) = a firm answer;
                                 // 0 (Unspecified) without a useful SpindleSpeed → leave it to the fallback
+                                knownHdd = mediaType == 3 || spindle is > 1 and < 100000; diskNo = diskIndex;
                                 numericDetected = mediaType is 3 or 4 or 5 || spindle == 0;
                                 break;
                             }
@@ -445,7 +465,7 @@ namespace SMDWin.Services
                     // MSFT_PhysicalDisk does not see the disk at all (common for external HDDs) — an independent signal,
                     // combined with the one above.
                     if (iface.Contains("USB", StringComparison.OrdinalIgnoreCase)) result.IsUsbAttached = true;
-                    lock (_detectCache) _detectCache[cacheKey] = (result.IsNvme, result.IsSsd, result.IsUsbAttached, model);
+                    lock (_detectCache) _detectCache[cacheKey] = (result.IsNvme, result.IsSsd, result.IsUsbAttached, model, knownHdd, diskNo, diskSize);
                 }
                 catch (Exception ex) { AppLogger.Debug(ex.Message); }
 
@@ -916,7 +936,19 @@ namespace SMDWin.Services
                     // MQ01ABF050 (5400 rpm mechanical HDD) can "look" like an SSD on small tests simply because the USB bridge answered
                     // from its cache, not from the platter. Both heuristics below are disabled when the disk is on USB, even if Windows
                     // reports it as "Fixed" (many external enclosures do NOT show as "Removable").
-                    if (!result.IsSsd && !result.IsRemovable && !result.IsUsbAttached
+                    // 23.12 (ASUS X541UAK, Toshiba MQ01ABF050 at 5400 rpm): 8,928 random reads a second and 91 µs, although one turn takes 11 ms — the
+                    // answers came from a cache, and the disk was then called an SSD and got the mark of one. What Windows knows for sure stays; the
+                    // access time is measured again over the whole disk, where no cache can help.
+                    if (!result.IsSsd && !result.IsRemovable && (knownHdd || result.IsUsbAttached) && result.LatencyP50Us > 0 && result.LatencyP50Us < 2000)
+                    {
+                        AppLogger.Info($"Benchmark: hard disk with a random read time of {result.LatencyP50Us:0} µs — from a cache (file attributes {File.GetAttributes(randTmpFile)}); measured again over the whole disk");
+                        Report(progress, "latency", "Access time over the whole disk…", 0, 1, 1, 0.99);
+                        DriveTests.AccessResult? real = null;
+                        try { if (diskNo >= 0 && diskSize > 0) real = DriveTests.AccessTimeAsync($@"\\.\PhysicalDrive{diskNo}", diskSize, 150, new Progress<DriveTestProgress>(), ct).GetAwaiter().GetResult(); }
+                        catch (Exception ex) { AppLogger.Warning(ex, "Benchmark: access time over the whole disk"); }
+                        ApplyRealAccessTime(result, real is { Completed: true, Count: >= 20 } ? real : null);
+                    }
+                    else if (!result.IsSsd && !knownHdd && !result.IsRemovable && !result.IsUsbAttached
                         && result.LatencyP50Us > 0 && result.LatencyP50Us < 500)
                     {
                         result.IsSsd = true;

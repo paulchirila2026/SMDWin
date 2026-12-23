@@ -45,14 +45,14 @@ namespace SMDWin.Views
 
         private static readonly Category[] Categories =
         {
-            new("cpu",  "Processor",     "developer_board", new[] { Phase.Cpu, Phase.Throttling, Phase.HardwareErrors }, "Temp & Stress", true),
+            new("cpu",  "Processor",     "developer_board", new[] { Phase.Cpu, Phase.Throttling }, "Temp & Stress", true),
             new("bat",  "Battery",       "battery_5",       new[] { Phase.BatteryHealth }, "Power", true),
             new("disk", "Storage",       "hard_drive",      new[] { Phase.StorageHealth, Phase.FreeSpace, Phase.DiskTemperature }, "Storage", true),
             new("ram",  "Memory",        "memory",          new[] { Phase.Ram, Phase.RamDiagnosticHistory }, "RAM", true),
             new("gpu",  "Graphics card", "gpu",             new[] { Phase.Gpu }, "Temp & Stress", true),
             new("sec",  "Security",      "shield_checkmark", new[] { Phase.WindowsActivation, Phase.Security, Phase.Firewall, Phase.Antivirus }, "Windows Security", false),
             new("upd",  "Updates and recovery", "arrow_sync", new[] { Phase.WindowsUpdate, Phase.RestorePoints, Phase.ClockSync }, "Windows Update", false),
-            new("stab", "Stability",     "pulse",           new[] { Phase.BsodHistory, Phase.CriticalServices, Phase.Uptime }, "BSOD / Crash", false),
+            new("stab", "Stability",     "pulse",           new[] { Phase.BsodHistory, Phase.HardwareErrors, Phase.CriticalServices, Phase.Uptime }, "BSOD / Crash", false),
             new("evt",  "Event log",     "document_text",   new[] { Phase.EventLogErrors, Phase.NetworkDriverErrors }, "Event Viewer", false),
             new("drv",  "Drivers",       "puzzle_piece",    new[] { Phase.MissingDrivers }, "Drivers", false),
         };
@@ -335,7 +335,7 @@ namespace SMDWin.Views
                 string untestedText = untested.Count == 0 ? ""
                     : "  ·  " + P("{0} not tested", untested.Count == 1 ? untested[0]
                         : string.Join(", ", untested.Take(untested.Count - 1)) + " " + P("and") + " " + untested[^1]);
-                text = (bad > 0 ? "⚠ " + P("{0} critical problems", bad) + "  ·  " : "")
+                text = (bad > 0 ? "⚠ " + (bad == 1 ? P("1 critical problem") : P("{0} critical problems", bad)) + "  ·  " : "")
                      + P("Health {0}%", pct) + "  ·  " + P("checked {0}%", coverage) + "  ·  " + P("{0} fine", ok)
                      + (warn > 0 ? "  ·  " + P("{0} to check", warn) : "") + untestedText;
             }

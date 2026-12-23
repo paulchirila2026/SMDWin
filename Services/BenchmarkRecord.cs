@@ -40,11 +40,24 @@ namespace SMDWin.Services
 
         public const string TimelineHeader = "t_s,step,cpu_c,cpu_mhz,cpu_load,cpu_w,gpu_c,gpu_mhz,gpu_load,gpu_w";
 
+        /// <summary>The computer of the run (MachineIdentity); written as a short code, so the file of another PC on the same stick is recognised.</summary>
+        public string Machine { get; init; } = "";
+        private const string MachineLine = "PC code: ";
+        internal static string Mark(string machine) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(machine.ToUpperInvariant())))[..12];
+        /// <summary>Older files have no code: the model and the processor are compared.</summary>
+        internal static bool IsFrom(string text, string machine, string model, string cpu)
+        {
+            string[] head = text.Split('\n').Take(4).Select(l => l.Trim()).ToArray();
+            if (head.FirstOrDefault(l => l.StartsWith(MachineLine, StringComparison.Ordinal)) is { } code) return code[MachineLine.Length..] == Mark(machine);
+            return cpu.Length > 0 && head.Length > 1 && head[1].Contains(cpu, StringComparison.OrdinalIgnoreCase) && head[1].StartsWith(model.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
         public string ToText()
         {
             var sb = new StringBuilder();
             sb.AppendLine($"SMD Win benchmark — {Started:yyyy-MM-dd HH:mm:ss} · build {AppVersionInfo.Build}");
             if (Pc.Length > 0) sb.AppendLine(Pc);
+            if (Machine.Length > 0) sb.AppendLine(MachineLine + Mark(Machine));
             string gen = General is double g ? $"{g.ToString("0.0", Inv)} ({BenchmarkScore.TierOf(g).Name})" : "—";
             sb.AppendLine($"General mark: {gen} · took {Took:m\\:ss} · outcome: {Outcome} · calculation errors: {CalcErrors}");
             if (Notes.Length > 0) sb.AppendLine(Notes);

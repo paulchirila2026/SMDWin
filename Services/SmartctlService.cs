@@ -101,6 +101,9 @@ namespace SMDWin.Services
         public int?  DevStatPercentUsed { get; set; }
         public long? DevStatCmdResets { get; set; }
         public long? DevStatUncorrectable { get; set; }
+        public long? DevStatReallocated { get; set; }
+        public long? DevStatReadRecovery { get; set; }
+        public long? DevStatStartFailures { get; set; }
         /// <summary>The sector size the device statistics answer gave (0 = it gave none). 20.12 (storage audit P1.09): when it
         /// gave none, the size from the main report is used — a 4Kn drive was counted with 512 and showed 8× less written.</summary>
         public int   LogicalSectorSize { get; set; }
@@ -540,6 +543,9 @@ namespace SMDWin.Services
                         case "Logical Sectors Read": report.DevStatSectorsRead = val; break;
                         case "Percentage Used Endurance Indicator": if (val is >= 0 and <= 255) report.DevStatPercentUsed = (int)val; break;
                         case "Resets Between Cmd Acceptance and Completion": report.DevStatCmdResets = val; break;
+                        case "Number of Reallocated Logical Sectors": report.DevStatReallocated = val; break;
+                        case "Read Recovery Attempts": report.DevStatReadRecovery = val; break;
+                        case "Number of Mechanical Start Failures": report.DevStatStartFailures = val; break;
                         case "Number of Reported Uncorrectable Errors": report.DevStatUncorrectable = val; break;
                     }
                 }

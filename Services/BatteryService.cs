@@ -153,7 +153,7 @@ namespace SMDWin.Services
 
                 // ── 7. Compute wear ───────────────────────────────────────────
                 if (info.DesignCapacityMWh > 0 && info.FullCapacityMWh > 0)
-                    info.WearPct = Math.Max(0, (int)(100.0 - (double)info.FullCapacityMWh / info.DesignCapacityMWh * 100.0));
+                    info.WearPct = Math.Max(0, 100 - (int)Math.Round((double)info.FullCapacityMWh / info.DesignCapacityMWh * 100.0));
 
                 // ── 8. Charge-increase fallback (see the comment at the _lastChargePercent fields above) — ONLY if the OEM flag
                 // does not already say "charging", we are on AC, and the percentage went up since the last real reading (no comparison

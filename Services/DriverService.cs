@@ -278,7 +278,7 @@ namespace SMDWin.Services
                     {
                         foreach (ManagementObject obj in __wmiTmp3)
                     {
-                        var name       = obj["Name"]?.ToString() ?? "Unknown Device";
+                        var name       = obj["Name"]?.ToString() ?? SMDWin.Views.MainWindow.PT("Unknown Device");
                         var status     = obj["Status"]?.ToString() ?? "";
                         var configErr  = obj["ConfigManagerErrorCode"];
                         int errCode    = configErr != null ? Convert.ToInt32(configErr) : 0;

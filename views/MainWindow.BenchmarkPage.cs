@@ -350,7 +350,7 @@ namespace SMDWin.Views
                     if (mark < 3) return PT("The processor is the limit: fine for web and documents, slow for heavy programs.");
                     return null;
                 case 1:
-                    if (_summary is { RamTotalGB: > 0 and < 7.5f }) return PT("Under 8 GB of memory: Windows 11 and the browser run short — add memory.");
+                    if (_summary is { RamTotalGB: > 0 and < 7.5f }) return PT("Under 8 GB of memory: Windows and the browser run short — add memory if the PC allows it.");
                     if (BenchSingleModule()) return PT("One memory module (single channel): a second, identical module would make the memory and the integrated graphics much faster.");
                     if (c.Marks[0] is double sp && sp < 4) return PT("Slow memory: check that two modules are fitted (dual channel).");
                     return null;
@@ -1637,6 +1637,7 @@ namespace SMDWin.Views
             var s0 = _summary;
             _benchRec = new BenchmarkRecord
             {
+                Machine = MachineIdentity.Current,
                 Pc = s0 == null ? "" : string.Join(" · ", new[]
                 {
                     $"{s0.Manufacturer} {s0.Model}".Trim(), s0.Cpu, s0.CpuThreads > 0 ? $"{s0.CpuThreads} threads" : "",
@@ -1651,7 +1652,7 @@ namespace SMDWin.Views
             foreach (var w in pre) rec.Details.Add("Before the test: " + w);
             rec.Details.Add($"Graphics adapter chosen: {BenchGpuName()} (index {_benchGpuAdapter}) · adapters: {string.Join(" | ", (_benchGpuAdapters ?? new()).Select(a => $"{a.Index} {a.Name} {a.DedicatedMB} MB"))}");
             RefreshBenchmarkView();
-            _benchTicker ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => BenchTick(), Dispatcher);
+            _benchTicker ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Input /* below it, a busy window skipped seconds of the timeline (14 s on the ASUS of 23.12) */, (_, _) => BenchTick(), Dispatcher);
             _benchTicker.Start();
             AppLogger.Info("Benchmark page: started");
             int errors = 0;
@@ -1872,7 +1873,8 @@ namespace SMDWin.Views
                     bc.Mark = null; if (_benchRec != null) _benchRec.ComponentMarks[BenchStepNames[i]] = null;
                     if (i == 0) _benchSustained = null;
                 }
-                double silent = watch?.WindowSilent ?? 0;
+                // a weak integrated card at full load keeps the window waiting; its own result does not suffer from that
+                double silent = watch?.Gaps.Where(g => g.Kind == RunWatch.Kind.Window && g.Phase != BenchStepNames[3]).Sum(g => g.Seconds) ?? 0;
                 // 21.12: one explicit outcome. A part that gave no mark (it failed or was skipped) makes the run PARTIAL — the
                 // general mark of the parts that ran is not a full result; an exception makes it FAILED.
                 int missing = _benchComps.Count(c => c.Mark == null);
@@ -1925,6 +1927,7 @@ namespace SMDWin.Views
                     _benchDoneChips.Add((PT("Office {0} · Gaming {1} · Workstation {2}", UseTxt(uses.Office), UseTxt(uses.Gaming), UseTxt(uses.Workstation)), null));
                 int neck = outcome == "Completed" ? BenchmarkProfiles.Bottleneck(marks4) : -1;
                 string[] partNames = { PT("the processor"), PT("the memory"), PT("the storage"), PT("the graphics card") };
+                if (!cancelled && _summary is { RamTotalGB: > 0 and < 7.5f }) _benchDoneChips.Add((PT("Little memory: {0} GB", Math.Round(_summary.RamTotalGB).ToString("0")), "StatusCheckBrush"));   // the memory mark is its speed, not its size
                 if (neck >= 0) _benchDoneChips.Add((PT("Holds the PC back: {0}", partNames[neck]), "StatusCheckBrush"));
                 double? general = BenchmarkScore.Mean(marks4);
                 string cpuName = _benchComps[0].Device, gpuName = _benchComps[3].Device;

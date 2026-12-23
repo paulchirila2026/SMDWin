@@ -244,7 +244,9 @@ namespace SMDWin.Views
                         string benchDir = AppPaths.Data("Benchmark");
                         if (Directory.Exists(benchDir))
                             foreach (string bf in Directory.GetFiles(benchDir, "benchmark-*.txt"))
-                                AddShared(zip, bf, "benchmark/" + Path.GetFileName(bf));
+                                // the stick goes from one PC to another: only the runs of this one
+                                if (BenchmarkRecord.IsFrom(ReadSharedText(bf), MachineIdentity.Current, $"{LastSummary?.Manufacturer} {LastSummary?.Model}", LastSummary?.Cpu ?? ""))
+                                    AddShared(zip, bf, "benchmark/" + Path.GetFileName(bf));
                     }
                     catch (Exception exB) { AppLogger.Debug($"Self-test zip benchmark files: {exB.Message}"); }
                     // screenshots/light/01-Dashboard.png … (PNG is already compressed: stored as is)

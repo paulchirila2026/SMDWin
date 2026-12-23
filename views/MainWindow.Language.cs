@@ -494,7 +494,9 @@ namespace SMDWin.Views
             if (BtnSetManual != null) BtnSetManual.Content = Tr("Manual","Manual");
             if (BtnDisableService != null) BtnDisableService.Content = Tr("Disabled","Dezactivat");
             if (BtnSetAutomatic != null) BtnSetAutomatic.Content = Tr("Automatic","Automat");
+            UiStallLogger.Mark("language: buttons");
             RefreshServiceToggleLabels();
+            UiStallLogger.Mark("language: service switches");
 
             // ── Process Monitor ───────────────────────────────────────────────────
             T(TxtProcessesTitle,"Process Monitor","Monitor Procese");
@@ -725,8 +727,11 @@ namespace SMDWin.Views
             if (RowBlockWinVersion != null) RowBlockWinVersion.ToolTip = LanguageService.S("Services", "QuickBlockWinVersionHint");
 
             // the fixed page texts (without their own line above) + the language-dependent ones set from code
+            UiStallLogger.Mark("language: before the page texts");
             TranslatePageLiterals();
+            UiStallLogger.Mark("language: page texts");
             ApplyGlossaryHints();
+            UiStallLogger.Mark("language: explanations");
             UpdateDensityDescription();
         }
     }

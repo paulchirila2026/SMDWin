@@ -579,6 +579,13 @@ namespace SMDWin.Services
                             dispatchesPerFrm = Math.Min(maxPerFrame, dispatchesPerFrm * 2);
                             AppLogger.Debug($"GpuStress: {framesThisSecond} frames/s — dispatches per frame: {dispatchesPerFrm}");
                         }
+                        // a weak integrated card (Intel HD 520 of 23.12: 2–3 frames a second) makes the desktop wait behind every long piece of
+                        // work: the pieces get smaller, two of them stay queued, so the card is still fully busy
+                        if (!onWarp && sharedMemoryGpu && framesThisSecond is > 0 and < 12 && dispatchGroups > 4096)
+                        {
+                            dispatchGroups /= 2;
+                            AppLogger.Debug($"GpuStress: {framesThisSecond} frames/s on integrated graphics — {dispatchGroups} groups per dispatch");
+                        }
                         framesThisSecond = 0;
                     }
                     Thread.Sleep(sharedMemoryGpu ? 2 : 0); // yield — also makes the thread interruptible; on integrated graphics, 2 ms of breathing room for the rest of the system

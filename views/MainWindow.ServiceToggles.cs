@@ -41,21 +41,35 @@ namespace SMDWin.Views
 {
     public partial class MainWindow
     {
+        // The state of each service is asked in the background: after Windows starts, its service manager can answer late, and the window waited for it
+        // (ASUS X541UAK of 23.12: 16 s inside the step that sets the language, the only slow questions there being these).
         private void RefreshServiceToggleLabels()
+        {
+            _ = Task.Run(() =>
+            {
+                var on = new System.Collections.Generic.Dictionary<string, bool?>();
+                foreach (string name in new[] { "wuauserv", "SysMain", "WSearch", "DiagTrack" })
+                {
+                    try
+                    {
+                        if (name == "wuauserv") { on[name] = !SMDWin.Services.WindowsUpdateBlocker.IsBlocked(); continue; }
+                        using var sc = new System.ServiceProcess.ServiceController(name);
+                        on[name] = sc.StartType != System.ServiceProcess.ServiceStartMode.Disabled;
+                    }
+                    catch { on[name] = null; }
+                }
+                Dispatcher.BeginInvoke(new Action(() => ShowServiceToggles(on)));
+            });
+        }
+
+        private void ShowServiceToggles(System.Collections.Generic.Dictionary<string, bool?> on)
         {
             void UpdateToggle(Button? btn, string svcName, string labelEn, string labelRo)
             {
                 if (btn == null) return;
                 try
                 {
-                    bool enabled;
-                    // Windows Update is turned off with a pause + policy (the service stays enabled): ask the blocker
-                    if (svcName == "wuauserv") enabled = !SMDWin.Services.WindowsUpdateBlocker.IsBlocked();
-                    else
-                    {
-                        using var sc = new System.ServiceProcess.ServiceController(svcName);
-                        enabled = sc.StartType != System.ServiceProcess.ServiceStartMode.Disabled;
-                    }
+                    bool enabled = on[svcName]!.Value;   // not known: the catch below shows “?”
                     string state = enabled ? "ON" : "OFF";
                     // labelEn/labelRo are identical in all current calls (Windows service names — Win Update, SysMain, Win Search — are not
                     // translated), so labelEn is enough and correct for any language.
@@ -86,13 +100,7 @@ namespace SMDWin.Views
             void SyncCheckBox(System.Windows.Controls.CheckBox? chk, string svcName)
             {
                 if (chk == null) return;
-                if (svcName == "wuauserv") { chk.IsChecked = !SMDWin.Services.WindowsUpdateBlocker.IsBlocked(); return; }
-                try
-                {
-                    using var sc = new System.ServiceProcess.ServiceController(svcName);
-                    chk.IsChecked = sc.StartType != System.ServiceProcess.ServiceStartMode.Disabled;
-                }
-                catch { chk.IsChecked = null; }
+                chk.IsChecked = on[svcName];
             }
             SyncCheckBox(ChkWinUpdate,  "wuauserv");
             SyncCheckBox(ChkSysMain,    "SysMain");

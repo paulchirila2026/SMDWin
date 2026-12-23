@@ -1146,6 +1146,8 @@ namespace SMDWin.Services
                         result.Summary += " · " + (top == pcie ? Tx("Mostly a PCIe link (graphics card, Wi-Fi or SSD); corrected ones are often harmless — a BIOS or chipset driver update usually stops them")
                                               : top == cpu ? Tx("Mostly the processor; check temperatures and any overclock or undervolt")
                                               : Tx("Mostly the memory; test the RAM modules one at a time"));
+                    if (pcie > 0 && WheaDetails.Read().FirstOrDefault(g => g.Name.Length > 0) is { } from1)
+                        result.Summary += " · " + from1.Name + (from1.Behind.Length > 0 ? " → " + from1.Behind : "");
                     result.Details["WheaPcie"] = pcie.ToString(); result.Details["WheaCpu"] = cpu.ToString(); result.Details["WheaMemory"] = mem.ToString();
                     result.Details["WheaFatal"] = fatal.ToString();
                     result.Details["WheaCorrected"] = corrected.ToString();

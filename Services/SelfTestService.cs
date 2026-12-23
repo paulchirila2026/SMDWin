@@ -884,6 +884,7 @@ namespace SMDWin.Services
                 }
 
                 CheckGroup("WHEA (hardware errors)", new[] { "Microsoft-Windows-WHEA-Logger" });
+                foreach (var g in (await Task.Run(() => WheaDetails.Read(), ct)).Take(8)) Log("      " + WheaDetails.Line(g));
                 CheckGroup("Kernel-Power (unexpected shutdown, ID 41)", new[] { "Microsoft-Windows-Kernel-Power" }, new[] { 41 });
                 CheckGroup("Display driver reset/TDR", new[] { "nvlddmkm", "amdkmdag", "igfx", "Display" });
                 CheckGroup("Disk / Storage controller errors", new[] { "disk", "Ntfs", "storahci", "stornvme", "iaStorAC", "nvme" });

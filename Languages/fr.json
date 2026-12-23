@@ -1802,6 +1802,16 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "1_critical_problem": "1 problème critique",
+    "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Moins de 8 Go de mémoire : Windows et le navigateur sont à l'étroit — en ajouter si le PC le permet.",
+    "little_memory_0_gb": "Peu de mémoire : {0} Go",
+    "the_small_random_reads_of_this_hard_disk_came_from_a_cache_s": "Les petites lectures aléatoires de ce disque dur venaient d'un cache et ne comptent donc pas.",
+    "the_small_random_reads_came_from_a_cache_the_time_shown_was": "Les petites lectures aléatoires venaient d'un cache ; le temps affiché est mesuré sur tout le disque.",
+    "0_moved_sectors_in_the_disk_s_own_statistics_although_attrib": "{0} secteurs déplacés dans les statistiques propres du disque, alors que l'attribut 05 indique 0 (8 font un secteur de 4 Ko)",
+    "failed_motor_starts_0": "Démarrages du moteur échoués : {0}",
+    "trim_not_applicable_mechanical_drive_hdd": "TRIM non applicable — disque mécanique (HDD)",
+    "trim_not_applicable": "TRIM non applicable",
+    "uses_shutdown_s_f_t_open_apps_are_closed_without_saving_canc": "Utilise shutdown /s /f /t — les applications ouvertes sont fermées sans enregistrer. Annuler envoie shutdown /a.",
     "check_that_no_other_program_was_using_the_processor_or_the_d": "Vérifier qu'aucun autre programme n'occupait entièrement le processeur ou le disque",
     "it_slows_down_from_heat_clean_the_cooler_then_check_the_ther": "Il ralentit à cause de la chaleur : nettoyer le refroidisseur, puis vérifier la pâte thermique.",
     "it_slows_down_under_load_and_the_cause_is_not_clear_repeat_t": "Il ralentit en charge et la cause n'est pas claire : refaire le test en surveillant la température et la fréquence dans Temp & Stress.",

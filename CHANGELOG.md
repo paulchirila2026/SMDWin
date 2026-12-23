@@ -16,6 +16,13 @@ Dates are in day.month.year format.
 - Metal: one calm surface for the title bar and the menu. After changing from Metal to another style, the title bar, its Windows colour and the temperature and ping lines take the new colours at once.
 - Temp & Stress: the game test is one of the choices of the test bar, no longer a separate button.
 - Temp & Stress: the test bar no longer jumps while a test runs; what does not fit goes into “⋯” (Reset, PDF, then the chart interval).
+- Benchmark: a hard disk stays a hard disk. When its small random reads come from a cache, the access time is measured over the whole disk instead; before, a 5400 rpm disk got the 4K mark of an SSD.
+- Start-up on slow PCs: the icons next to the clock are created after the window, and the state of the services is asked in the background.
+- The light mode for weak PCs is decided for each computer, also when the program runs from a stick used on several PCs.
+- SMART: moved sectors, repeated reads and failed motor starts are also read from the disk's own statistics; a disagreement with attribute 05 is mentioned.
+- Hardware errors (WHEA): the report names the device that reported them and the one behind it; in the health check they are under Stability, not under Processor.
+- Self-test: only the benchmark runs of this PC go into the archive.
+- GPU stress on integrated graphics: smaller pieces of work, so the window keeps answering.
 - Benchmark: the PC is kept awake; a part measured while the PC slept or stood still is not counted and the run is not compared with others. “Slowed down from heat” is said only when the processor test itself shows it; a power limit, the battery or an unclear cause are named as such.
 - Self-test: long interruptions are listed and lower the score; a steady clock with Turbo switched off is no longer a warning.
 - Black box: records the benchmark too, shows when the window stopped answering, and a restart alone no longer points at the power supply.

@@ -318,7 +318,7 @@ namespace SMDWin.Views
 
             _grid.Columns.Add(new DataGridTextColumn
             {
-                Header  = "Duration",
+                Header  = MainWindow.PT("Duration"),
                 Binding = new System.Windows.Data.Binding("Duration"),
                 Width   = new DataGridLength(100)
             });

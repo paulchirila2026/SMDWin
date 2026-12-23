@@ -529,6 +529,7 @@ namespace SMDWin.Services
                 if (r.RotationRate > 0) d.RotationRpm = r.RotationRate;
                 return;
             }
+            if (r.RotationRate > 0 && d.RotationRpm <= 0 && d.Kind.Contains("HDD", StringComparison.Ordinal)) d.RotationRpm = r.RotationRate;   // Windows knew it is a hard disk, not its speed
             if (d.Kind is not ("Unknown" or "" or "SSD" or "SATA SSD")) return;
             string? kind = null;
             // GitHub issue (19.12, HP Pavilion): a WD5000AVCS hard disk shown as "SATA SSD". Old drives (ATA-7) do not report a
@@ -645,6 +646,7 @@ namespace SMDWin.Services
                 if (!(pu > 50 && fullWrites is >= 0 and < 50)) disk.SmartctlEnduranceUsed = Math.Min(100, pu);
             }
             disk.SmartctlExitStatus = report.ExitStatus;
+            disk.StatReallocatedSectors = report.DevStatReallocated; disk.StatReadRecovery = report.DevStatReadRecovery; disk.StatStartFailures = report.DevStatStartFailures;
             disk.SelfTestFailed = report.LastSelfTestPassed == false;
             if (report.SataLinkMaxTenths > 0)
             {

@@ -175,6 +175,7 @@ namespace SMDWin.Services
             sb.AppendLine($"Data source: {(d.SmartAttributes.Any(a => (a.SmartctlName ?? "").Length > 0) || d.NvmeHealthRows.Count > 0 ? "smartctl" : d.SmartAttributes.Count > 0 ? "Windows (WMI)" : "none")}");
             sb.AppendLine($"smartctl endurance used: {(d.SmartctlEnduranceUsed?.ToString(CultureInfo.InvariantCulture) ?? "—")} · {(DriveVerdict.Of(d).HasData ? "status text: " + d.Status : "status: Unknown (no health data; Windows device status: " + d.Status + ")")}");
             sb.AppendLine("Problems: " + (v.Problems.Count > 0 ? string.Join(", ", v.Problems) : "none"));
+            if (d.StatReallocatedSectors != null || d.StatReadRecovery != null) sb.AppendLine($"Device statistics: reallocated logical sectors {d.StatReallocatedSectors}, read recovery attempts {d.StatReadRecovery}, failed motor starts {d.StatStartFailures}");
             sb.AppendLine("Notes: " + (v.Notes.Count > 0 ? string.Join(", ", v.Notes) : "none"));
             sb.AppendLine();
             sb.AppendLine("ID   name (SMDWin / smartctl)                         cur wor thr  prefail  raw                colour   meaning");

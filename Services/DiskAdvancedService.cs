@@ -74,7 +74,7 @@ namespace SMDWin.Services
 
                     if (!isNtfs && !isRefs)
                     {
-                        ts.Description = $"{(fs.Length > 0 ? fs.ToUpper() : "?")} — TRIM not applicable";
+                        ts.Description = $"{(fs.Length > 0 ? fs.ToUpper() : "?")} — " + SMDWin.Views.MainWindow.PT("TRIM not applicable");
                         ts.TrimEnabled = false;
                         results.Add(ts);
                         continue;
@@ -84,7 +84,7 @@ namespace SMDWin.Services
                     ts.IsSsd = disk == null || !disk.MediaType.Contains("HDD", StringComparison.OrdinalIgnoreCase);
                     if (disk != null && !ts.IsSsd)
                     {
-                        ts.Description = "TRIM not applicable — mechanical drive (HDD)";
+                        ts.Description = SMDWin.Views.MainWindow.PT("TRIM not applicable — mechanical drive (HDD)");
                         ts.TrimEnabled = false;
                         results.Add(ts);
                         continue;

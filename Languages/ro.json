@@ -1610,6 +1610,16 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "1_critical_problem": "1 problemă critică",
+    "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Sub 8 GB de memorie: Windows și browserul nu au destul loc — de adăugat memorie, dacă PC-ul permite.",
+    "little_memory_0_gb": "Memorie puțină: {0} GB",
+    "the_small_random_reads_of_this_hard_disk_came_from_a_cache_s": "Citirile mici aleatorii ale acestui hard disk au venit dintr-o memorie cache, deci nu se iau în calcul.",
+    "the_small_random_reads_came_from_a_cache_the_time_shown_was": "Citirile mici aleatorii au venit dintr-o memorie cache; timpul afișat este măsurat pe tot discul.",
+    "0_moved_sectors_in_the_disk_s_own_statistics_although_attrib": "{0} sectoare mutate în statisticile proprii ale discului, deși atributul 05 spune 0 (8 înseamnă un sector de 4 KB)",
+    "failed_motor_starts_0": "Porniri nereușite ale motorului: {0}",
+    "trim_not_applicable_mechanical_drive_hdd": "TRIM nu se aplică — disc mecanic (HDD)",
+    "trim_not_applicable": "TRIM nu se aplică",
+    "uses_shutdown_s_f_t_open_apps_are_closed_without_saving_canc": "Folosește shutdown /s /f /t — aplicațiile deschise se închid fără salvare. Anularea trimite shutdown /a.",
     "check_that_no_other_program_was_using_the_processor_or_the_d": "De verificat dacă alt program folosea complet procesorul sau discul",
     "it_slows_down_from_heat_clean_the_cooler_then_check_the_ther": "Încetinește de la căldură: de curățat coolerul, apoi de verificat pasta termică.",
     "it_slows_down_under_load_and_the_cause_is_not_clear_repeat_t": "Încetinește la încărcare și cauza nu este clară: de repetat testul, urmărind temperatura și frecvența în Temp & Stress.",

@@ -3623,10 +3623,12 @@
             <!-- the chosen entry: what it means, the command, the file, actions -->
             <Border Grid.Column="2" Style="{StaticResource CompCardStyle}" Cursor="Arrow">
               <Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="StartupDetailEmpty" Margin="0,0,0,14">
                   <TextBlock Text="Selected" Style="{StaticResource DashRowCaption}"/>
                   <TextBlock Text="Click a program to see what it runs, where it comes from and how much it slows the start." TextWrapping="Wrap" Margin="0,6,0,0" Style="{StaticResource CompSub}"/>
                 </StackPanel>
+                </ScrollViewer>
                 <Grid x:Name="StartupDetailPanel" Visibility="Collapsed">
                   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

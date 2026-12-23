@@ -1610,6 +1610,16 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "1_critical_problem": "1 critical problem",
+    "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Under 8 GB of memory: Windows and the browser run short — add memory if the PC allows it.",
+    "little_memory_0_gb": "Little memory: {0} GB",
+    "the_small_random_reads_of_this_hard_disk_came_from_a_cache_s": "The small random reads of this hard disk came from a cache, so they are not counted.",
+    "the_small_random_reads_came_from_a_cache_the_time_shown_was": "The small random reads came from a cache; the time shown was measured over the whole disk.",
+    "0_moved_sectors_in_the_disk_s_own_statistics_although_attrib": "{0} moved sectors in the disk's own statistics, although attribute 05 says 0 (8 are one 4 KB sector)",
+    "failed_motor_starts_0": "Failed motor starts: {0}",
+    "trim_not_applicable_mechanical_drive_hdd": "TRIM not applicable — mechanical drive (HDD)",
+    "trim_not_applicable": "TRIM not applicable",
+    "uses_shutdown_s_f_t_open_apps_are_closed_without_saving_canc": "Uses shutdown /s /f /t — open apps are closed without saving. Cancel sends shutdown /a.",
     "check_that_no_other_program_was_using_the_processor_or_the_d": "Check that no other program was using the processor or the disk fully",
     "it_slows_down_from_heat_clean_the_cooler_then_check_the_ther": "It slows down from heat: clean the cooler, then check the thermal paste.",
     "it_slows_down_under_load_and_the_cause_is_not_clear_repeat_t": "It slows down under load and the cause is not clear: repeat the test and watch the temperature and the clock in Temp & Stress.",

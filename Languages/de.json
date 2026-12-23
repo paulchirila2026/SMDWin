@@ -1802,6 +1802,16 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "1_critical_problem": "1 kritisches Problem",
+    "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Unter 8 GB Arbeitsspeicher: für Windows und den Browser wird es knapp — nachrüsten, wenn der PC es erlaubt.",
+    "little_memory_0_gb": "Wenig Arbeitsspeicher: {0} GB",
+    "the_small_random_reads_of_this_hard_disk_came_from_a_cache_s": "Die kleinen zufälligen Lesezugriffe dieser Festplatte kamen aus einem Cache und zählen daher nicht.",
+    "the_small_random_reads_came_from_a_cache_the_time_shown_was": "Die kleinen zufälligen Lesezugriffe kamen aus einem Cache; die angezeigte Zeit wurde über die ganze Festplatte gemessen.",
+    "0_moved_sectors_in_the_disk_s_own_statistics_although_attrib": "{0} verlagerte Sektoren in der eigenen Statistik des Laufwerks, obwohl Attribut 05 0 meldet (8 sind ein 4-KB-Sektor)",
+    "failed_motor_starts_0": "Fehlgeschlagene Motorstarts: {0}",
+    "trim_not_applicable_mechanical_drive_hdd": "TRIM nicht anwendbar — mechanische Festplatte (HDD)",
+    "trim_not_applicable": "TRIM nicht anwendbar",
+    "uses_shutdown_s_f_t_open_apps_are_closed_without_saving_canc": "Verwendet shutdown /s /f /t — offene Apps werden ohne Speichern geschlossen. Abbrechen sendet shutdown /a.",
     "check_that_no_other_program_was_using_the_processor_or_the_d": "Prüfen, ob ein anderes Programm Prozessor oder Laufwerk voll ausgelastet hat",
     "it_slows_down_from_heat_clean_the_cooler_then_check_the_ther": "Er wird durch Hitze langsamer: Kühler reinigen, dann die Wärmeleitpaste prüfen.",
     "it_slows_down_under_load_and_the_cause_is_not_clear_repeat_t": "Er wird unter Last langsamer, die Ursache ist unklar: Test wiederholen und Temperatur und Takt in Temp & Stress beobachten.",

@@ -90,6 +90,9 @@ namespace SMDWin.Views
         };
 
         // ── DASHBOARD LOAD ────────────────────────────────────────────────────
+        /// <summary>For the static parts (the self-test archive): this computer, as last read.</summary>
+        internal static SystemSummary? LastSummary;
+
         private async Task LoadDashboardAsync()
         {
             // Restart background ping if it was stopped when we left Dashboard
@@ -138,7 +141,7 @@ namespace SMDWin.Views
                     fresh = _summary ?? new SystemSummary();
                 }
                 __DashLap("GetSystemSummaryAsync");
-                _summary = fresh;
+                _summary = fresh; LastSummary = fresh;
                 _summaryLoadedAt = DateTime.Now;
                 // the slow WMI queries (updates, TPM, license, key) run in the background FIRST; Populate uses only the cache
                 // 1) what is already known is shown immediately; 2) then the rest is filled in (license, TPM, last update) as it arrives

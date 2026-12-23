@@ -629,16 +629,11 @@ namespace SMDWin.Views
             try
             {
                 var s = SettingsService.Current;
-                if (s.WeakPcDefaultsApplied) return;
                 double ramGb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0;
-                bool weak = Environment.ProcessorCount <= 4 || ramGb <= 4.5;
-                s.WeakPcDefaultsApplied = true;
-                if (weak)
+                bool onStick = false;
+                try { onStick = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(AppPaths.ExeDirectory) ?? "C").DriveType == System.IO.DriveType.Removable; } catch (Exception ex) { AppLogger.Swallowed(ex); }
+                if (LightMode.Apply(s, MachineIdentity.Current, LightMode.IsWeak(Environment.ProcessorCount, ramGb), onStick))
                 {
-                    s.UseMica = false;
-                    s.MicaExplicitlyDisabled = true;
-                    s.EnableAnimations = false;
-                    if (s.UpdateSpeed == "Normal" || s.UpdateSpeed == "Fast") s.UpdateSpeed = "Saver";
                     WeakPcLightModeJustApplied = true;
                     AppLogger.Info("Light mode for a weak computer: {0} threads, {1:F1} GB — no Mica, no animations, readings every 3 s", Environment.ProcessorCount, ramGb);
                 }
@@ -1212,9 +1207,7 @@ namespace SMDWin.Views
 
                 LogBoot("Loaded: admin badges");
                 // ── Always init tray icon (shows CPU temp even when window is open) ─
-                InitTrayIcon();
-                try { RebuildTraySensorIcons(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                LogBoot("Loaded: tray icons");
+                // 23.12: after the window — on a slow PC, right after Windows started, this step alone took 13 s (MainWindow.TrayStart.cs)
                 try { ApplySidebarAnimation(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 try { ApplyDesignExperimentFont(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 try { ApplySignatureMotifExperiment(); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
@@ -1296,6 +1289,7 @@ namespace SMDWin.Views
                 this.Visibility = Visibility.Visible;
                 this.Activate();
                 LogBoot("WINDOW VISIBLE");
+                _ = StartTrayAsync();
 
                 // after start-up has calmed down: the Windows data for System Info is read ahead of time (the first open took 3–4 s)
                 _ = Task.Run(async () =>

@@ -147,7 +147,7 @@ namespace SMDWin.Views
 
             // ── the bar: the disk, Scan, the state ──
             var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 4), LastChildFill = true };
-            var right = new StackPanel { Orientation = Orientation.Horizontal };
+            var right = new DockPanel { LastChildFill = true };   // the partitions wrap; the Scan button stays in the window (four partitions at 1366 px)
             DockPanel.SetDock(right, Dock.Right);
             var lbl = Txt(S("Drive", "Drive"), Ui.FontS, "TextSecondaryBrush");
             lbl.Margin = new Thickness(0, 0, 8, 0);
@@ -159,11 +159,12 @@ namespace SMDWin.Views
             _drive.Visibility = Visibility.Collapsed;
             right.Children.Add(_drive);
             _driveBar = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-            right.Children.Add(_driveBar);
             _btnScan = Net.NetWindowHelper.PrimaryButton(S("Scan", "Scan"));
             _btnScan.Margin = new Thickness(8, 0, 0, 0);
             _btnScan.Click += async (_, _) => await ScanOrStopAsync();
+            DockPanel.SetDock(_btnScan, Dock.Right);
             right.Children.Add(_btnScan);
+            right.Children.Add(_driveBar);
             bar.Children.Add(right);
             _status = Txt("", Ui.FontS, "TextSecondaryBrush");
             bar.Children.Add(_status);
