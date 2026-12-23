@@ -62,7 +62,7 @@ struct VTerr { float4 p : SV_Position; float3 w : W; float clip : SV_ClipDistanc
 VTerr TerrVS(float2 g : POSITION, float4 node : NODE)   // node: x, z, size, range
 {
     float2 xz = node.xy + g * node.z; float h = Height(xz);
-    float d = distance(float3(xz.x, h, xz.y), Cam.xyz); float k = saturate((d / node.w - .72) / .26);
+    float d = distance(xz, Cam.xz); float k = saturate((d / node.w - .72) / .26);   // measured on the map, as the squares are chosen: otherwise gaps open on high slopes
     float2 f = frac(g * 16) / 16; xz -= f * node.z * k; h = Height(xz);
     VTerr o; o.w = float3(xz.x, h, xz.y); o.p = mul(float4(o.w.x, o.w.y * Mode.x, o.w.z, 1), VP); o.clip = Mode.x < 0 ? h + .2 : 1; return o;
 }
@@ -178,13 +178,16 @@ void ShadowPS(VSh i) { int k = (int)(i.mat + .5); if (k >= 2 && k <= 4) clip(TAl
 struct POut { float4 a : SV_Target0; float4 n : SV_Target1; };
 VObj BakeVS(VIn i) { VObj o; o.w = RotY(i.p, O0.x); o.n = RotY(i.n, O0.x); o.p = float4(o.w.x / O0.y, (o.w.y - O0.z) / O0.w * 2 - 1, .5 - o.w.z / O0.y * .45, 1); o.uv = i.uv; o.mat = i.mat; o.ao = i.ao; o.tint = float2(.5, 0); o.clip = 1; return o; }
 POut BakePS(VObj i, bool f : SV_IsFrontFace) { Mat m = Material(i, f); clip(m.a - .4); POut o; float3 n = normalize(i.n); o.a = float4(sqrt(m.alb), 1); o.n = float4(n * .5 + .5, i.ao); return o; }
+// the far land is drawn with fewer points, so its ridges are a little lower than the real ones: far trees stand on the land as it is drawn
+float Coarse(float2 xz, float s) { float2 q = (xz + SIZE * .5) / s; float2 i = floor(q), f = q - i; float2 o = i * s - SIZE * .5; return lerp(lerp(Height(o), Height(o + float2(s, 0)), f.x), lerp(Height(o + float2(0, s)), Height(o + s), f.x), f.y); }
+float Drawn(float2 xz) { float d = distance(xz, Cam.xz) / Horizon.x; float l = max(0, ceil(log2(max(d, 1e-3)))); float s = 12 * exp2(l); return lerp(Coarse(xz, s), Coarse(xz, s * 2), saturate((d / exp2(l) - .72) / .26)); }
 struct VImp { float4 p : SV_Position; float3 w : W; float2 uv : UV; nointerpolation float4 f : F; nointerpolation float2 t : T; float clip : SV_ClipDistance0; };
 VImp ImpVS(uint id : SV_VertexID, float4 a : INSTA, float4 b : INSTB)
 {
     static const float2 Q[6] = { float2(-1, 0), float2(1, 0), float2(1, 1), float2(-1, 0), float2(1, 1), float2(-1, 1) };
     float2 q = Q[id]; int k = (int)(b.w + .5); float3 to = Cam.xyz - a.xyz; to.y = 0; to = normalize(to); float3 side = float3(to.z, 0, -to.x);
     // the picture is a square: half its side is b.z (for scale 1), the tree stands on its lower edge
-    float size = b.z * a.w; float3 w = a.xyz + side * q.x * size + float3(0, 1, 0) * (q.y * size * 2) + to * size * .35;
+    float size = b.z * a.w; a.y += Drawn(a.xz) - Height(a.xz); float3 w = a.xyz + side * q.x * size + float3(0, 1, 0) * (q.y * size * 2) + to * size * .35;
     VImp o; o.w = w; o.p = mul(float4(w.x, w.y * Mode.x, w.z, 1), VP); float ang = atan2(to.x, to.z) - b.x; float fr = frac(ang / (2 * PI) + 1) * 8; float i0 = floor(fr);
     o.uv = float2(q.x * .5 + .5, 1 - q.y); o.f = float4(i0, fmod(i0 + 1, 8), fr - i0, k); o.t = float2(b.y, atan2(to.x, to.z)); o.clip = Mode.x < 0 ? w.y + .1 : 1; return o;
 }

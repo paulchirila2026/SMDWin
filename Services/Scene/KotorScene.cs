@@ -221,7 +221,7 @@ namespace SMDWin.Services.Scene
             // the colour of the sunlight after its way through the air
             float air = 1 / (Math.Max(sun.Y, 0) + .15f * (float)Math.Pow(93.9 - Math.Acos(Math.Max(0, Math.Min(1, sun.Y))) * 180 / Math.PI, -1.253)); air = Math.Min(air, 38); var sc = new Vector3((float)Math.Exp(-.060 * air), (float)Math.Exp(-.118 * air), (float)Math.Exp(-.265 * air)) * 6.2f;
             float day = KotorWorld.Smooth(-.08f, .5f, sun.Y); var amb = new Vector3(.36f, .56f, .92f) * (.10f + .95f * day) + new Vector3(.34f, .22f, .16f) * (1 - KotorWorld.Smooth(.1f, .5f, sun.Y)) * day;
-            _f = new Frame { Cam = new Vector4(eye, (float)(t % 36000)), Sun = new Vector4(sun, up), SunCol = new Vector4(sc, 0), SkyAmb = new Vector4(amb, 0), Splits = new Vector4(60, 260, 1500, Level.Forest), Mode = new Vector4(1, Level.Mesh, 1, 0), Extra = new Vector4(.62f / (.30f + .70f * day), .10f, 1 - KotorWorld.Smooth(.02f, .22f, sun.Y), 1), Screen = new Vector4(_rw, _rh, 1f / _rw, 1f / _rh) };
+            _f = new Frame { Cam = new Vector4(eye, (float)(t % 36000)), Sun = new Vector4(sun, up), SunCol = new Vector4(sc, 0), SkyAmb = new Vector4(amb, 0), Horizon = new Vector4(Detail, 0, 0, 0), Splits = new Vector4(60, 260, 1500, Level.Forest), Mode = new Vector4(1, Level.Mesh, 1, 0), Extra = new Vector4(.62f / (.30f + .70f * day), .10f, 1 - KotorWorld.Smooth(.02f, .22f, sun.Y), 1), Screen = new Vector4(_rw, _rh, 1f / _rw, 1f / _rh) };
             Vector4[] planes = Planes(vp);
 
             // shadows of the near things: three squares around the view, each larger and coarser
@@ -289,9 +289,10 @@ namespace SMDWin.Services.Scene
         }
         private static bool Inside(Vector4[] p, Vector3 c, float r) { foreach (var q in p) if (q.X * c.X + q.Y * c.Y + q.Z * c.Z + q.W < -r) return false; return true; }
 
+        private float Detail => Level.Msaa >= 4 ? 1500 : 900;
         private void Terrain(Vector3 eye, Vector4[] planes, float coarse)
         {
-            const float Root = KotorWorld.Size; int n = 0; float baseR = Level.Msaa >= 4 ? 340 : 250; baseR /= coarse;   // smallest squares: 192 m, 6 m between points
+            const float Root = KotorWorld.Size; int n = 0; float baseR = Detail / coarse;   // smallest squares: 384 m, 12 m between points — as fine as the relief itself
             void Node(float x, float z, float size, int lod)
             {
                 float r = baseR * (1 << lod); float dx = Math.Max(0, Math.Max(x - eye.X, eye.X - x - size)), dz = Math.Max(0, Math.Max(z - eye.Z, eye.Z - z - size)); float dist = (float)Math.Sqrt(dx * dx + dz * dz);
@@ -299,7 +300,7 @@ namespace SMDWin.Services.Scene
                 if (lod == 0 || dist > r * .5f) { if (n < MaxNodes) _nodeList[n++] = new Vector4(x, z, size, r); return; }
                 float h = size / 2; Node(x, z, h, lod - 1); Node(x + h, z, h, lod - 1); Node(x, z + h, h, lod - 1); Node(x + h, z + h, h, lod - 1);
             }
-            Node(-Root / 2, -Root / 2, Root, 7); if (n == 0) return;
+            Node(-Root / 2, -Root / 2, Root, 6); if (n == 0) return;
             _c.MapSubresource(_nodes, MapMode.WriteDiscard, MapFlags.None, out DataStream s); s.WriteRange(_nodeList, 0, n); _c.UnmapSubresource(_nodes, 0); s.Dispose();
             _c.InputAssembler.InputLayout = _lTerr; _c.InputAssembler.PrimitiveTopology = PrimitiveTopology.TriangleList; _c.InputAssembler.SetVertexBuffers(0, new VertexBufferBinding(_grid, 8, 0), new VertexBufferBinding(_nodes, 16, 0)); _c.InputAssembler.SetIndexBuffer(_gridIdx, Format.R16_UInt, 0); Set("TerrVS", "TerrPS"); _c.DrawIndexedInstanced(_gridCount, n, 0, 0, 0); Triangles += _gridCount / 3 * n;
         }
