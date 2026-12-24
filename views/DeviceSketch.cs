@@ -44,6 +44,9 @@ namespace SMDWin.Views
             public double? Live;
         }
 
+        /// <summary>The callouts changed their order from top to bottom (it depends on the kind of computer drawn).</summary>
+        public event Action<int[]>? RowOrderChanged;
+
         public readonly Callout[] Parts = { new(), new(), new(), new() };
 
         /// <summary>What the sensors read now; the drawing follows it (fans by load, glow by temperature, disk LED by activity).</summary>
@@ -1008,7 +1011,12 @@ namespace SMDWin.Views
                 double ly = double.IsNaN(model.Lane[ap]) ? model.Anchor[ap].Y : model.Lane[ap];
                 return ly * model.S + model.Dy;
             }
-            _rowOrder = new[] { 0, 1, 2, 3 }.OrderBy(LaneY).ThenBy(i => i == 3 ? 0.5 : i).ToArray();
+            var order = new[] { 0, 1, 2, 3 }.OrderBy(LaneY).ThenBy(i => i == 3 ? 0.5 : i).ToArray();
+            if (!order.SequenceEqual(_rowOrder))
+            {
+                _rowOrder = order;
+                Dispatcher.BeginInvoke(new Action(() => RowOrderChanged?.Invoke(_rowOrder)));   // not while drawing
+            }
             double x0 = Math.Min(model.Right + 10, LeadEndX - 34);
             for (int row = 0; row < 4; row++)
             {

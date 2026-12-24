@@ -242,6 +242,7 @@ namespace SMDWin.Views
             };
             // the mouse over a part of the drawing lights up its card (and the mouse over a card lights up the part)
             _benchSketch.PartHover += part => { _benchHoverPart = part; for (int i = 0; i < 4; i++) BenchCardBorder(i); };
+            _benchSketch.RowOrderChanged += OrderBenchCards;
             hero.Children.Add(_benchSketch);
             var right = new Border { BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(20, 6, 0, 6), Margin = new Thickness(8, 0, 0, 0) };
             right.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
@@ -1013,6 +1014,19 @@ namespace SMDWin.Views
         }
 
         // ── component cards ─────────────────────────────────────────────────────────────────────────────────────────────
+        /// <summary>The cards from left to right as the callouts of the drawing from top to bottom.</summary>
+        private void OrderBenchCards(int[] order)
+        {
+            if (_benchCards == null || _benchComps.Any(c => c?.Card == null)) return;
+            _benchCards.Children.Clear();
+            for (int pos = 0; pos < order.Length; pos++)
+            {
+                var card = _benchComps[order[pos]].Card;
+                card.Margin = new Thickness(pos == 0 ? 0 : 7, 0, pos == order.Length - 1 ? 0 : 7, 0);
+                _benchCards.Children.Add(card);
+            }
+        }
+
         private Border BuildBenchCompCard(BenchComp c, int index)
         {
             var card = BenchCard();

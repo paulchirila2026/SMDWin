@@ -3035,7 +3035,7 @@
     "data_reports": "Data › Reports",
     "writes_the_values_to_hkcu_software_smdwin_sensors_every_5_se": "Writes the values to HKCU\\Software\\SMDWin\\Sensors every 5 seconds.",
     "active": "active",
-    "disk_activity_how_busy_the_drives_are_right_now_active_time": "Disk activity: how busy the drives are right now (active time), and below it read + write combined",
+    "disk_activity_how_busy_the_drives_are_right_now_active_time": "Disk activity: how busy the drives are right now (active time)",
     "display": "Display",
     "per_core_temperatures": "Per-core temperatures",
     "by_cpu": "By CPU",
