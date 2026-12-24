@@ -56,6 +56,8 @@ namespace SMDWin.Views
         // the cards
         private Border? _prPlanCard, _prIdleCard, _prAwakeCard, _prStartupCard, _prEventsCard, _prUseCard;
         private Border? _prBatCard, _prHealthCard, _prSaverCard, _prAppsCard;
+        private Border? _prEventsStrip;      // laptop, Battery tab: the recent starts and stops on one line
+        private WrapPanel? _prEventsLine;
         // parts that change
         private PlanDial? _prDial;
         private TextBlock? _prPlanName, _prPlanDesc, _prCpuCaption, _prUsePcLine;
@@ -357,6 +359,10 @@ namespace SMDWin.Views
             evScroll.SizeChanged += (_, _) => FitEventRows(evScroll);
             eb.Children.Add(evScroll);
 
+            _prEventsLine = new WrapPanel();
+            _prEventsStrip = new Border { Child = _prEventsLine, Padding = new Thickness(18, 8, 18, 6), Margin = new Thickness(0, 12, 0, 0) };
+            _prEventsStrip.SetResourceReference(FrameworkElement.StyleProperty, "CompCardStyle");
+
             // Power use now
             _prUseCard = PrCard("flash", PSim("UseTitle", "Power use now"), out var uh, out var ub, out var utt);
             PrFinishHead(uh, utt);
@@ -456,7 +462,7 @@ namespace SMDWin.Views
                     sub.Text = laptop ? PSim("SubtitleLaptop", "Battery, power plan and sleep") : PSim("Subtitle", "How the PC saves energy, and what stops it from sleeping");
                 UpdatePowerTabs();
 
-                foreach (var c in new FrameworkElement?[] { _prPlanCard, _prIdleCard, _prAwakeCard, _prStartupCard, _prEventsCard, _prUseCard, _prBatCard, _prHealthCard, _prSaverCard, _prAppsCard })
+                foreach (var c in new FrameworkElement?[] { _prPlanCard, _prIdleCard, _prAwakeCard, _prStartupCard, _prEventsCard, _prUseCard, _prBatCard, _prHealthCard, _prSaverCard, _prAppsCard, _prEventsStrip })
                     if (c != null) Detach(c);
                 grid.Children.Clear();
                 grid.RowDefinitions.Clear();
@@ -511,15 +517,13 @@ namespace SMDWin.Views
                     var r0 = Row(0, 1.45, 1);
                     Put(r0, 0, _prBatCard);
                     Put(r0, 1, _prHealthCard);
-                    // b206: the saver card needs half the height of its neighbours, so the recent starts and stops go under it; without a
-                    // reading of the power use its card (one line on an empty page) gives its place to the apps
+                    // three short cards; without a reading of the power use its card gives its place to the apps. They do not stretch
+                    // over a tall window: past this height they would only show empty space
+                    grid.RowDefinitions[1].MaxHeight = 330;
+                    grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                     var r1 = _prNoUse ? Row(1, 1, 2) : Row(1, 1, 1, 1);
-                    var left = new Grid();
-                    left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                    if (_prSaverCard != null) left.Children.Add(_prSaverCard);
-                    if (_prEventsCard != null) { _prEventsCard.Margin = new Thickness(0, 12, 0, 0); Grid.SetRow(_prEventsCard, 1); left.Children.Add(_prEventsCard); }
-                    Put(r1, 0, left);
+                    Put(r1, 0, _prSaverCard);
+                    if (_prEventsStrip != null) { Grid.SetRow(_prEventsStrip, 2); grid.Children.Add(_prEventsStrip); }
                     Put(r1, 1, _prAppsCard);
                     if (!_prNoUse) Put(r1, 2, _prUseCard);
                 }
@@ -1263,22 +1267,14 @@ namespace SMDWin.Views
 
         private void RenderEventsCard()
         {
+            RenderEventsLine();
             if (_prEventsBody == null) return;
             _prEventsBody.Children.Clear();
             if (_prEvents == null) { _prEventsBody.Children.Add(PrText(PSim("EventsReading", "Reading the Windows log…"), "TextSecondaryBrush")); return; }
             if (_prEvents.Count == 0) { _prEventsBody.Children.Add(PrText(PSim("EventsNone", "No starts or stops in the Windows log for the last two weeks."), "TextSecondaryBrush", wrap: true)); return; }
             foreach (var e in _prEvents.Take(Math.Max(EventRowsMin, _prEventRows)))   // the page fits without scrolling; more when the card is taller (b206)
             {
-                var (icon, text, warn) = e.Kind switch
-                {
-                    PowerEventsService.Kind.Start => ("play", PSim("EvStart", "Started (full start)"), false),
-                    PowerEventsService.Kind.FastStart => ("play", PSim("EvFastStart", "Started (Fast Startup)"), false),
-                    PowerEventsService.Kind.Resume => ("play", PSim("EvResume", "Started from hibernate"), false),
-                    PowerEventsService.Kind.ShutDown => ("power", PSim("EvShutDown", "Shut down"), false),
-                    PowerEventsService.Kind.Unexpected => ("warning", PSim("EvUnexpected", "Unexpected shut-down — power loss or freeze"), true),
-                    PowerEventsService.Kind.Sleep => ("weather_moon", e.Detail == "hibernate" ? PSim("EvHibernate", "Hibernated") : PSim("EvSleep", "Went to sleep"), false),
-                    _ => ("weather_moon", e.Detail.Length > 0 ? string.Format(PSim("EvWakeBy", "Woke from sleep — {0}"), ShortWakeSource(e.Detail)) : PSim("EvWake", "Woke from sleep"), false),
-                };
+                var (icon, text, warn) = EventText(e);
                 var g = new DockPanel { LastChildFill = true };
                 var when = PrText(WhenText(e.When), "TextSecondaryBrush", Ui.FontXS);
                 when.Margin = new Thickness(10, 0, 0, 0);
@@ -1295,6 +1291,39 @@ namespace SMDWin.Views
                 row.Margin = new Thickness(0, 0, 0, 5);
                 if (warn) row.SetResourceReference(Border.BorderBrushProperty, "StatusCheckBrush");
                 _prEventsBody.Children.Add(row);
+            }
+        }
+
+        private static (string Icon, string Text, bool Warn) EventText(PowerEventsService.PowerEvent e) => e.Kind switch
+            {
+                PowerEventsService.Kind.Start => ("play", PSim("EvStart", "Started (full start)"), false),
+                PowerEventsService.Kind.FastStart => ("play", PSim("EvFastStart", "Started (Fast Startup)"), false),
+                PowerEventsService.Kind.Resume => ("play", PSim("EvResume", "Started from hibernate"), false),
+                PowerEventsService.Kind.ShutDown => ("power", PSim("EvShutDown", "Shut down"), false),
+                PowerEventsService.Kind.Unexpected => ("warning", PSim("EvUnexpected", "Unexpected shut-down — power loss or freeze"), true),
+                PowerEventsService.Kind.Sleep => ("weather_moon", e.Detail == "hibernate" ? PSim("EvHibernate", "Hibernated") : PSim("EvSleep", "Went to sleep"), false),
+                _ => ("weather_moon", e.Detail.Length > 0 ? string.Format(PSim("EvWakeBy", "Woke from sleep — {0}"), ShortWakeSource(e.Detail)) : PSim("EvWake", "Woke from sleep"), false),
+            };
+
+        /// <summary>The last events on one line (Battery tab): there the battery is the subject, a list was too much.</summary>
+        private void RenderEventsLine()
+        {
+            if (_prEventsLine == null) return;
+            _prEventsLine.Children.Clear();
+            void Add(string text, string? when, string brush, bool bold)
+            {
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 28, 4) };
+                sp.Children.Add(PrText(text, brush, Ui.FontS, bold: bold));
+                if (when != null) { var w = PrText(when, brush == "TextPrimaryBrush" ? "TextSecondaryBrush" : brush, Ui.FontS); w.Margin = new Thickness(8, 0, 0, 0); sp.Children.Add(w); }
+                _prEventsLine!.Children.Add(sp);
+            }
+            Add(PSim("EventsTitle", "Recent starts and stops"), null, "TextPrimaryBrush", true);
+            if (_prEvents == null) { Add(PSim("EventsReading", "Reading the Windows log…"), null, "TextSecondaryBrush", false); return; }
+            if (_prEvents.Count == 0) { Add(PSim("EventsNone", "No starts or stops in the Windows log for the last two weeks."), null, "TextSecondaryBrush", false); return; }
+            foreach (var e in _prEvents.Take(_prBig ? 5 : 3))
+            {
+                var (_, text, warn) = EventText(e);
+                Add(text.Split(" — ")[0], WhenText(e.When), warn ? "StatusCheckBrush" : "TextPrimaryBrush", warn);
             }
         }
 
@@ -1562,7 +1591,7 @@ namespace SMDWin.Views
         //  Battery tab
         // ════════════════════════════════════════════════════════════════════════════════════════
 
-        private LevelRing? _prChargeRing, _prHealthRing;
+        private LevelRing? _prChargeRing;
         private TextBlock? _prChargeState;
         private StackPanel? _prBatChartHost;
 
@@ -1602,41 +1631,43 @@ namespace SMDWin.Views
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            // the charge ring with the state under it
-            var left = new StackPanel { Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VAlign.Top };
-            double ringSize = _prBig ? 104 : 88;   // S173: the same size as the health ring next to it
+            // the charge ring; what the battery does now is written large next to it
             _prChargeRing ??= new LevelRing();
             Detach(_prChargeRing);
-            _prChargeRing.Width = _prChargeRing.Height = ringSize;
+            _prChargeRing.Width = _prChargeRing.Height = _prBig ? 122 : 96;
+            _prChargeRing.Margin = new Thickness(0, 0, 22, 0);
+            _prChargeRing.VerticalAlignment = VAlign.Center;
+            bool notCharging = info.ReadIssue is "dead" or "nocharge";
             string zone = BatteryLevel.ZoneOf(info.ChargePercent) switch { BatteryZone.Crit => "StatusProblemBrush", BatteryZone.Warn => "StatusCheckBrush", _ => "StatusGoodBrush" };
             _prChargeRing.Show(info.ChargePercent, zone);
-            left.Children.Add(_prChargeRing);
-            _prChargeState = PrText(info.IsCharging ? "⚡ " + PSim("StateCharging", "Charging")
+            g.Children.Add(_prChargeRing);
+
+            var right = new StackPanel { VerticalAlignment = VAlign.Center };
+            _prChargeState = PrText(info.IsCharging ? PSim("StateCharging", "Charging")
                                     : info.IsFull ? PSim("StateFull", "Full")
                                     : info.IsAC ? PSim("StatePlugged", "Plugged in, not charging")
                                     : PSim("StateOnBattery", "On battery"),
-                                    info.IsCharging || info.IsFull ? "StatusGoodBrush" : "TextSecondaryBrush", Ui.FontS, bold: true);
-            _prChargeState.HorizontalAlignment = HAlign.Center;
-            _prChargeState.Margin = new Thickness(0, 8, 0, 0);
-            left.Children.Add(_prChargeState);
-            g.Children.Add(left);
+                                    notCharging ? "StatusCheckBrush" : info.IsCharging || info.IsFull ? "StatusGoodBrush" : "TextPrimaryBrush", _prBig ? 21 : 18, bold: true, wrap: true);
+            right.Children.Add(_prChargeState);
+            if (FindName("BatVerdictBox") is FrameworkElement verdict)
+            {
+                Detach(verdict);
+                verdict.Margin = new Thickness(0, 3, 0, 0);
+                right.Children.Add(verdict);
+            }
 
-            // the figures
-            var right = new StackPanel();
-            var tiles = new UniformGrid { Columns = _prBig ? 3 : 2 };
+            // the figures: only the ones the battery really gives
+            var tiles = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             void Tile(string label, string value, string sub)
             {
                 if (string.IsNullOrWhiteSpace(value)) return;
-                var sp = new StackPanel();
-                var l = PrText(label.ToUpperInvariant(), "TextSecondaryBrush", Ui.FontXS);
-                sp.Children.Add(l);
+                var sp = new StackPanel { Margin = new Thickness(0, 0, 30, 2) };
+                if (sub.Length > 0) { sp.ToolTip = sub; sp.Background = System.Windows.Media.Brushes.Transparent; }
+                sp.Children.Add(PrText(label, "TextSecondaryBrush", Ui.FontS));
                 var v = PrText(value, "TextPrimaryBrush", Ui.FontXL, bold: true);
                 if (TryFindResource("NumFont") is System.Windows.Media.FontFamily nf) v.FontFamily = nf;
                 sp.Children.Add(v);
-                if (sub.Length > 0) sp.Children.Add(PrText(sub, "TextSecondaryBrush", Ui.FontXS));
-                var b = PrSurface(sp, new Thickness(10, 6, 10, 6));
-                b.Margin = new Thickness(0, 0, 8, 8);
-                tiles.Children.Add(b);
+                tiles.Children.Add(sp);
             }
             string Legacy(string name) => FindName(name) is TextBlock t ? t.Text.Trim() : "";
             if (info.IsCharging && info.ChargePowerW > 0) Tile(PSim("TChargingAt", "Charging at"), $"{info.ChargePowerW:F0} W", PSim("TFromCharger", "from the charger"));
@@ -1656,29 +1687,20 @@ namespace SMDWin.Views
             }
             if (info.CycleCount > 0) Tile(PSim("TCycles", "Charge cycles"), info.CycleCount.ToString(), PSim("TCyclesSub", "usually 500–1000"));
             if (info.VoltageV > 0) Tile(PSim("TVoltage", "Voltage"), $"{info.VoltageV:F1} V", info.Chemistry ?? "");
-            if (_prBig && info.FullCapacityMWh > 0)
-                Tile(PSim("TCapacityNow", "Capacity now"), $"{info.FullCapacityMWh * info.ChargePercent / 100000.0:F1} Wh", string.Format(PSim("TOfWh", "of {0:F1} Wh"), info.FullCapacityMWh / 1000.0));
-            if (_prBig) Tile(PSim("TPlanOnBattery", "Plan on battery"), PlanTitle(PlanFor("dc")), PSim("TPlanTab", "Power & sleep tab"));
-            right.Children.Add(tiles);
-            if (FindName("BatVerdictBox") is FrameworkElement verdict)
-            {
-                Detach(verdict);
-                verdict.Margin = new Thickness(0, 0, 8, 0);
-                right.Children.Add(verdict);
-            }
+            if (tiles.Children.Count > 0) right.Children.Add(tiles);
             Grid.SetColumn(right, 1);
             g.Children.Add(right);
             _prBatBody.Children.Add(g);
 
-            // large screen: the power over the last 10 minutes
-            _prBatChartHost = new StackPanel { Margin = new Thickness(0, 12, 0, 0), Visibility = _prBig ? Visibility.Visible : Visibility.Collapsed };
+            // the battery's power over the last half hour, only where the power-use card next to it has nothing to show
+            _prBatChartHost = new StackPanel { Margin = new Thickness(0, 12, 0, 0), Visibility = _prBig && _prNoUse ? Visibility.Visible : Visibility.Collapsed };
             _prBatBody.Children.Add(_prBatChartHost);
             RenderBatteryChartOnly();
         }
 
         private void RenderBatteryChartOnly()
         {
-            if (_prBatChartHost == null || !_prBig) return;
+            if (_prBatChartHost == null || !_prBig || !_prNoUse) return;
             _prBatChartHost.Children.Clear();
             var head = new DockPanel { LastChildFill = true };
             if (_batDrawHist.Count >= 2)
@@ -1700,72 +1722,57 @@ namespace SMDWin.Views
             string key = health is int hh ? StatusRules.BatteryBrush(hh) : "TextSecondaryBrush";
             if (_prHealthChip != null)
             {
-                _prHealthChip.Child = suspect ? DiagChip(PT("Suspect"), "StatusCritBrush") : health is null ? null
+                _prHealthChip.Child = suspect ? DiagChip(PT("Suspect"), "StatusCheckBrush") : health is null ? null
                     : DiagChip(health >= StatusRules.BatteryGoodPct ? PSim("HealthGood", "Good")
                              : health >= StatusRules.BatteryWornPct ? PT("Normal wear")
                              : health >= StatusRules.BatteryReplacePct ? PSim("HealthWorn", "Worn") : PSim("HealthReplace", "Replace soon"), key);
             }
-            var top = new Grid { Margin = new Thickness(0, 4, 0, 12) };
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            _prHealthRing ??= new LevelRing();
-            Detach(_prHealthRing);
-            _prHealthRing.Width = _prHealthRing.Height = _prBig ? 104 : 88;
-            if (health is int hv) _prHealthRing.Show(hv, key); else { _prHealthRing.HasValue = false; _prHealthRing.InvalidateVisual(); }
-            _prHealthRing.Margin = new Thickness(0, 0, 16, 0);
-            top.Children.Add(_prHealthRing);
-
-            var col = new StackPanel { VerticalAlignment = VAlign.Center };
+            // one bar: a new battery is full, a worn one ends where its capacity ends, in the colour of its state
             double fullWh = info.FullCapacityMWh / 1000.0, designWh = info.DesignCapacityMWh / 1000.0;
-            if (fullWh > 0 && designWh > 0)
+            var value = PrText(health is int hv ? $"{hv} %" : PT("Cannot be measured now"), "TextPrimaryBrush", health is int ? (_prBig ? 26 : 22) : Ui.FontL, bold: true, wrap: true);
+            if (health is int && TryFindResource("NumFont") is System.Windows.Media.FontFamily numFont) value.FontFamily = numFont;
+            _prHealthBody.Children.Add(value);
+            var bar = new Grid { Height = 12, Margin = new Thickness(0, 6, 0, 8) };
+            if (health is int hp)
             {
-                var r1 = new DockPanel();
-                var v1 = PrText($"{fullWh:F1} Wh", "TextPrimaryBrush", Ui.FontS, bold: true); DockPanel.SetDock(v1, Dock.Right); r1.Children.Add(v1);
-                r1.Children.Add(PrText(PSim("HoldsNow", "Holds now"), "TextSecondaryBrush", Ui.FontS));
-                col.Children.Add(r1);
-                var bar = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 4) };
-                double f = Math.Clamp(fullWh / designWh, 0, 1);
+                double f = hp / 100.0;
                 bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(f, GridUnitType.Star) });
-                bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.0001, 1 - f), GridUnitType.Star) });
-                var bg = new Border { CornerRadius = new CornerRadius(4) }; bg.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush"); Grid.SetColumnSpan(bg, 2); bar.Children.Add(bg);
-                var fg = new Border { CornerRadius = new CornerRadius(4) }; fg.SetResourceReference(Border.BackgroundProperty, key); bar.Children.Add(fg);
-                col.Children.Add(bar);
-                var r2 = new DockPanel();
-                var v2 = PrText($"{designWh:F1} Wh", "TextSecondaryBrush", Ui.FontS); DockPanel.SetDock(v2, Dock.Right); r2.Children.Add(v2);
-                r2.Children.Add(PrText(PSim("WhenNew", "When new"), "TextSecondaryBrush", Ui.FontS));
-                col.Children.Add(r2);
+                bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - f, GridUnitType.Star) });
+                var bg = new Border { CornerRadius = new CornerRadius(6) }; bg.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush"); Grid.SetColumnSpan(bg, 2); bar.Children.Add(bg);
+                var fg = new Border { CornerRadius = new CornerRadius(6) }; fg.SetResourceReference(Border.BackgroundProperty, StatusRules.BatteryBarBrush(hp)); bar.Children.Add(fg);
             }
-            // the health is in the ring; the wear would say the same thing again — only the cycles here
-            if (suspect) col.Children.Add(PrText(PT("The battery takes no charge, so the capacity it reports does not show its health."), "TextSecondaryBrush", Ui.FontXS, wrap: true));
-            else if (info.WearPct is int)
+            else
             {
-                if (info.CycleCount > 0) col.Children.Add(PrText(string.Format(PSim("CyclesLine", "{0} cycles"), info.CycleCount), "TextSecondaryBrush", Ui.FontXS));
+                var empty = new System.Windows.Shapes.Rectangle { RadiusX = 6, RadiusY = 6, StrokeThickness = 1, StrokeDashArray = new System.Windows.Media.DoubleCollection { 4, 3 } };
+                empty.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextSecondaryBrush");
+                bar.Children.Add(empty);
             }
-            else col.Children.Add(PrText(designWh <= 0 && fullWh > 0
-                    ? PSim("NoDesign", "The battery does not report its capacity when new, so its wear cannot be worked out.")
-                    : PSim("NoWear", "The battery does not report its capacity, so its health cannot be worked out."), "TextSecondaryBrush", Ui.FontXS, wrap: true));
-            Grid.SetColumn(col, 1);
-            top.Children.Add(col);
-            _prHealthBody.Children.Add(top);
+            _prHealthBody.Children.Add(bar);
+            string line = suspect ? PT("The battery takes no charge, so the capacity it reports does not show its health.")
+                : health is int && fullWh > 0 && designWh > 0 ? PT("Holds {0} Wh of the {1} Wh it held when new", fullWh.ToString("F1"), designWh.ToString("F1"))
+                : health is int ? ""
+                : designWh <= 0 && fullWh > 0 ? PSim("NoDesign", "The battery does not report its capacity when new, so its wear cannot be worked out.")
+                : PSim("NoWear", "The battery does not report its capacity, so its health cannot be worked out.");
+            if (line.Length > 0) _prHealthBody.Children.Add(PrText(line, "TextSecondaryBrush", Ui.FontS, wrap: true));
 
-            // the details
+            // the details, side by side
             var rows = new List<(string K, string V)>
             {
+                (PSim("TCycles", "Charge cycles"), info.CycleCount > 0 ? info.CycleCount.ToString() : ""),
                 (PSim("DMaker", "Maker"), info.Manufacturer?.Trim() ?? ""),
                 (PSim("DMade", "Made"), info.ManufactureDate?.Trim() ?? ""),
                 (PSim("DChemistry", "Chemistry"), info.Chemistry?.Trim() ?? ""),
+                (PSim("DSerial", "Serial"), info.SerialNumber?.Trim() ?? ""),
             };
-            if (designWh > 0) rows.Add((PSim("DDesign", "Design capacity"), $"{designWh:F1} Wh"));
-            if (fullWh > 0) rows.Add((PSim("DFull", "Full charge now"), $"{fullWh:F1} Wh"));
-            if (info.CycleCount > 0) rows.Add((PSim("TCycles", "Charge cycles"), info.CycleCount.ToString()));
-            rows.Add((PSim("DSerial", "Serial"), info.SerialNumber?.Trim() ?? ""));
+            var details = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
             foreach (var (k, v) in rows.Where(r => r.V.Length > 0))
             {
-                var d = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-                var vv = PrText(v, "TextPrimaryBrush", Ui.FontS, bold: true); DockPanel.SetDock(vv, Dock.Right); d.Children.Add(vv);
+                var d = new StackPanel { Margin = new Thickness(0, 0, 26, 4) };
                 d.Children.Add(PrText(k, "TextSecondaryBrush", Ui.FontS));
-                _prHealthBody.Children.Add(d);
+                d.Children.Add(PrText(v, "TextPrimaryBrush", Ui.FontS, bold: true));
+                details.Children.Add(d);
             }
+            if (details.Children.Count > 0) _prHealthBody.Children.Add(details);
         }
 
         private void RenderSaverCard()

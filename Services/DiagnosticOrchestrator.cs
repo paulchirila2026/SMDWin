@@ -1400,7 +1400,15 @@ namespace SMDWin.Services
         private static DiagnosticPhaseResult GpuFromLastTest()
         {
             var t = TestResultStore.Load().Gpu;
-            if (t == null) return NotTested(DiagnosticPhase.Gpu, "run a GPU stress test in Temp & Stress");
+            if (t == null)
+            {
+                bool card = true;
+                try { card = GpuStressService.HasHardwareAdapter(); } catch (Exception ex) { AppLogger.Debug($"GpuFromLastTest: {ex.Message}"); }
+                if (card) return NotTested(DiagnosticPhase.Gpu, "run a GPU stress test in Temp & Stress");
+                var none = NotTested(DiagnosticPhase.Gpu, "the video driver is not installed");
+                none.Details["CannotTest"] = "1";
+                return none;
+            }
             var r = new DiagnosticPhaseResult { Phase = DiagnosticPhase.Gpu, Success = true };
             AddStressDetails(r, t);
             string when = Tx("{0} test on {1}", Dur(t.DurationSec), TestAge(t.When));

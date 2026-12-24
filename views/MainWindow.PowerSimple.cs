@@ -232,9 +232,9 @@ namespace SMDWin.Views
                 string titleText = key == "cool" && hasTurbo ? PSim("Cpu_cool_noturbo", "No Turbo") : PSim("Cpu_" + key, title);
                 var t = new TextBlock { Text = titleText, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HAlign.Center };
                 // a processor without Turbo (i3 up to the 7th generation, Celeron, Pentium): the steps differ only in speed
-                string subText = hasTurbo ? (key == "cool" ? PSim("CpuSub_cool2", "cooler, quieter, slower") : PSim("CpuSub_" + key, sub))
+                string subText = hasTurbo ? (key == "cool" ? PSim("CpuSub_cool2", "cooler, quieter") : PSim("CpuSub_" + key, sub))
                     : key switch { "cool" => PT("slower, cooler"), "normal" => PT("as needed"), _ => PT("always at top speed") };
-                var s = new TextBlock { Text = subText, FontSize = Ui.FontXS, HorizontalAlignment = HAlign.Center, Opacity = 0.8 };
+                var s = new TextBlock { Text = subText, FontSize = Ui.FontXS, HorizontalAlignment = HAlign.Center, Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = subText };
                 sp.Children.Add(t); sp.Children.Add(s);
                 var rb = new RadioButton { GroupName = "CpuModeGroup", Tag = key, Content = sp, HorizontalAlignment = HAlign.Stretch };
                 if (TryFindResource("SegmentChipStyle") is Style st) rb.Style = st;

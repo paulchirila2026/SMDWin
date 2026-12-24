@@ -716,9 +716,9 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Value"     Binding="{Binding CurrentValue}" Width="58"  MinWidth="52"/>
-                  <DataGridTextColumn Header="Worst"     Binding="{Binding WorstValue}"   Width="58"  MinWidth="52"/>
-                  <DataGridTextColumn Header="Limit" Binding="{Binding ThresholdValue}" Width="58" MinWidth="52"/>
+                  <DataGridTextColumn Header="Value"     Binding="{Binding CurrentValue}" Width="76"  MinWidth="70"/>
+                  <DataGridTextColumn Header="Worst"     Binding="{Binding WorstValue}"   Width="76"  MinWidth="70"/>
+                  <DataGridTextColumn Header="Limit" Binding="{Binding ThresholdValue}" Width="70" MinWidth="62"/>
                   <DataGridTextColumn Header="Raw"       Binding="{Binding RawDisplay}" Width="110" MinWidth="80"/>
                   <DataGridTemplateColumn Header="Status" Width="90" MinWidth="70">
                     <DataGridTemplateColumn.CellTemplate>

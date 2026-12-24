@@ -343,11 +343,12 @@ namespace SMDWin.Views
                 int rows = 8;
                 if (host.Parent is System.Windows.Controls.Grid pg && pg.RowDefinitions.Count > 1 && pg.RowDefinitions[1].ActualHeight > 0)
                     rows = Math.Clamp((int)((pg.RowDefinitions[1].ActualHeight - 6) / 31), 4, 12);
-                var top = apps.OrderByDescending(a => a.CpuPct).Take(rows).ToList();
+                // what shows as 0 % only made the list long
+                var top = apps.Where(a => a.CpuPct >= 0.5).OrderByDescending(a => a.CpuPct).Take(rows).ToList();
                 if (top.Count == 0)
                 {
                     // S141: the first reading needs two samples — say so instead of an empty card
-                    var wait = new System.Windows.Controls.TextBlock { Text = PT("Measuring… the first values appear in a few seconds."), FontSize = Ui.FontS, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
+                    var wait = new System.Windows.Controls.TextBlock { Text = apps.Count > 0 ? PT("No program uses the processor noticeably now.") : PT("Measuring… the first values appear in a few seconds."), FontSize = Ui.FontS, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
                     wait.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");
                     host.Children.Add(wait);
                     return;
@@ -376,6 +377,12 @@ namespace SMDWin.Views
                     v.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextPrimaryBrush");
                     System.Windows.Controls.Grid.SetColumn(v, 2); row.Children.Add(v);
                     host.Children.Add(row);
+                }
+                if (top.Count < rows && apps.Count > top.Count)
+                {
+                    var rest = new System.Windows.Controls.TextBlock { Text = PT("The others are under 1 %."), FontSize = Ui.FontS };
+                    rest.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    host.Children.Add(rest);
                 }
             }
             catch (Exception ex) { AppLogger.Debug($"UpdatePowerTopList: {ex.Message}"); }

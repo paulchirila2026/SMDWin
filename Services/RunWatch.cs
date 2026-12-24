@@ -100,6 +100,9 @@ namespace SMDWin.Services
     {
         public enum Cause { None, Heat, Power, Unknown }
 
+        /// <summary>Said without a figure only when the loss is within the noise of the measurement.</summary>
+        public static bool KeptItsSpeed(double kept) => kept >= 0.95;
+
         /// <param name="kept">speed at the end / speed at the start of the full load (null = not measured)</param>
         /// <param name="clockMax">highest clock under full load; <paramref name="clockMin"/> the lowest</param>
         /// <param name="maxTemp">highest processor temperature in the processor test, not in the whole run</param>

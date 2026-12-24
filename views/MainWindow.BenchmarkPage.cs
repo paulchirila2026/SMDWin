@@ -1906,6 +1906,9 @@ namespace SMDWin.Views
                 if (!cancelled && !broken.Contains(0) && (_benchLoadMhzMax > 0 || _benchSustained != null))
                     _benchDoneChips.Add(_benchSlow switch
                     {
+                        // the same figure as on the processor card: "kept its speed" stood next to "keeps 85 %"
+                        BenchSlowdown.Cause.None when _benchSustained is double kp && !BenchSlowdown.KeptItsSpeed(kp)
+                            => (PT("The processor kept {0}% of its speed", keptPct), kp >= 0.9 ? "StatusGoodBrush" : "StatusCheckBrush"),
                         BenchSlowdown.Cause.None => (PT("The processor kept its speed"), "StatusGoodBrush"),
                         BenchSlowdown.Cause.Heat => (PT("The processor slowed down from heat"), "StatusCheckBrush"),
                         _ when _benchSustained == null => (PT("The processor slowed down under load"), "StatusCheckBrush"),

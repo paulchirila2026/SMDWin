@@ -164,8 +164,10 @@ namespace SMDWin.Views
             TxtEvDetTitle.Text = entry.Headline;
             TxtEvDetSource.Text = PT("{0} · event {1} · {2}", entry.Source, entry.EventId, entry.LogName);
             string when = SMDWin.Services.DateFormatHelper.FormatDateTimeSec(entry.TimeCreated);
+            // two lines: on one, the last hour was cut
+            TxtEvDetCount.TextWrapping = TextWrapping.Wrap;
             TxtEvDetCount.Text = entry.Count > 1
-                ? PT("{0} times · first {1} · last {2}", entry.Count, SMDWin.Services.DateFormatHelper.FormatDateTimeSec(entry.FirstSeen), when)
+                ? PT("{0} times, the first on {1}", entry.Count, SMDWin.Services.DateFormatHelper.FormatDateTimeSec(entry.FirstSeen)) + "\n" + PT("the last on {0}", when)
                 : when;
             EvDetDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
                 entry.KbSeverity switch { "serious" => "StatusCritBrush", "watch" => "StatusWarningBrush", "routine" => "StatusOkBrush", _ => entry.LevelBrushKey });

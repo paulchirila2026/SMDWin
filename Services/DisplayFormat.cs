@@ -13,6 +13,11 @@ namespace SMDWin.Services
         /// warning) · 40–59 % worn, replace soon · under 40 % replace.</summary>
         public const int BatteryGoodPct = 80, BatteryWornPct = 60, BatteryReplacePct = 40;
 
+        /// <summary>The colour of the health bar: green, then blue for normal wear, orange when worn (40 % is orange), red under it.</summary>
+        public static string BatteryBarBrush(int health) =>
+            health >= BatteryGoodPct ? "StatusGoodBrush" : health >= BatteryWornPct ? "DataBrush"
+            : health >= BatteryReplacePct ? "StatusCheckBrush" : "StatusProblemBrush";
+
         /// <summary>Colour key for a battery health: good green, normal wear neutral, worn orange, replace red.</summary>
         public static string BatteryBrush(int health) =>
             health >= BatteryGoodPct ? "StatusGoodBrush" : health >= BatteryWornPct ? "TextSecondaryBrush"

@@ -137,18 +137,10 @@ namespace SMDWin.Views
             if (FindName("BatVerdictBox") is not Border box || FindName("TxtBatVerdict") is not TextBlock text) return;
             box.Visibility = detail.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             text.Text = detail;
-            if (a.Severity >= 1)
-            {
-                box.SetResourceReference(Border.BackgroundProperty, a.Severity >= 2 ? "StatusCritBgBrush" : "StatusWarnBgBrush");
-                box.Padding = new Thickness(12, 9, 12, 9);
-                text.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            }
-            else
-            {
-                box.ClearValue(Border.BackgroundProperty);
-                box.Padding = new Thickness(0);
-                text.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            }
+            // plain text under the state, which already has the colour; a coloured box made it harder to read
+            box.ClearValue(Border.BackgroundProperty);
+            box.Padding = new Thickness(0);
+            text.SetResourceReference(TextBlock.ForegroundProperty, a.Severity >= 1 ? "TextPrimaryBrush" : "TextSecondaryBrush");
         }
 
         private void UpdateBatteryCardExtras(SMDWin.Models.BatteryInfo info, double? liveW, bool healthTrusted = true)
