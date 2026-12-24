@@ -692,6 +692,7 @@ namespace SMDWin.Views
             DockPanel.SetDock(m, Dock.Left); sp.Children.Add(m);
             var t = Txt(text, sev is Sev.Critical or Sev.Warning && !notTested ? brush : notTested ? "TextSecondaryBrush" : "TextPrimaryBrush", Ui.FontS);
             t.ToolTip = text;
+            t.TextWrapping = TextWrapping.Wrap; t.MaxHeight = Ui.FontS * 2.9;   // a long line continues on a second one
             sp.Children.Add(t);
             return sp;
         }

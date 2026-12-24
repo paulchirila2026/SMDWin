@@ -1176,7 +1176,8 @@ namespace SMDWin.Views
             var a = HeroText(sameMonth ? MainWindow.PT("Installed and updated in {0}", Month(update)) : Capitalized(string.Format(SI("CellInstalled", "installed {0}"), Month(start))), Ui.FontXS, "TextSecondaryBrush");
             if (sameMonth) Grid.SetColumnSpan(a, 2);
             a.TextTrimming = TextTrimming.CharacterEllipsis;
-            var b2 = HeroText(sameMonth ? "" : Capitalized(string.Format(SI("CellUpdated", "updated {0}"), updMonth)), Ui.FontXS, stale ? "StatusCheckBrush" : "TextSecondaryBrush", semibold: stale);
+            // 24.12: “Instalat apr 2024Actualizat dec 2026” still touched; the line itself shows that the second date is the update (the tooltip says both)
+            var b2 = HeroText(sameMonth ? "" : start.Year == update.Year ? Capitalized(string.Format(SI("CellUpdated", "updated {0}"), updMonth)) : Capitalized(updMonth), Ui.FontXS, stale ? "StatusCheckBrush" : "TextSecondaryBrush", semibold: stale);
             b2.TextTrimming = TextTrimming.CharacterEllipsis;
             b2.HorizontalAlignment = WpfHAlign.Right; Grid.SetColumn(b2, 1);
             labels.Children.Add(a); labels.Children.Add(b2);

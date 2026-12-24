@@ -133,7 +133,8 @@ namespace SMDWin.Views
                 if (d is DataGridCell) { inData = true; }
                 if (d is TextBlock tb && tb.ActualWidth > 2 && tb.ActualHeight > 2)
                 {
-                    string text = tb.Text;
+                    // what is really drawn: Text keeps the English original when the pieces were replaced one by one (the shut-down note in Tools)
+                    string text = tb.Inlines.Count > 1 ? new System.Windows.Documents.TextRange(tb.ContentStart, tb.ContentEnd).Text : tb.Text;
                     if (string.IsNullOrEmpty(text)) text = string.Concat(tb.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
                     if (!string.IsNullOrWhiteSpace(text))
                     {
@@ -189,18 +190,22 @@ namespace SMDWin.Views
         {
             if (tb.TextWrapping != TextWrapping.NoWrap) return;
             // a row made of differently formatted pieces ("SMD " light + "Win" bold) cannot be measured as one text
-            if (string.IsNullOrEmpty(tb.Text)) return;
+            if (string.IsNullOrEmpty(tb.Text) || tb.Inlines.Count > 1) return;
             // a text hidden on purpose until it fits (Health Check's "5 checks" at opacity 0) is not a cut-off text
             double op = 1;
             for (DependencyObject? p = tb; p != null && op >= 0.25; p = VisualTreeHelper.GetParent(p)) if (p is UIElement u) op *= u.Opacity;
             if (op < 0.25) return;
             try
             {
-                var ft = new FormattedText(text, CultureInfo.CurrentUICulture, tb.FlowDirection,
-                    new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.Black, ppd);
-                double need = ft.WidthIncludingTrailingWhitespace + tb.Padding.Left + tb.Padding.Right;
+                // measured by the same kind of text block: FormattedText came out 3–5 % wider than what the window draws, so texts shown
+                // whole were reported as cut (MEDION and Acer of 24.12: “Sloturi · 2 din 2 ocupate”)
+                var probe = new TextBlock { Text = text, FontFamily = tb.FontFamily, FontSize = tb.FontSize, FontStyle = tb.FontStyle, FontWeight = tb.FontWeight, FontStretch = tb.FontStretch,
+                                            FlowDirection = tb.FlowDirection, Padding = tb.Padding, Style = null };
+                TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(tb));
+                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double need = probe.DesiredSize.Width;
                 // a few pixels are measuring noise (the window draws text slightly narrower than the ideal measure)
-                if (need > tb.ActualWidth + 4) add("Cut off", text, $"needs {need:0} px, has {tb.ActualWidth:0} px");
+                if (need > tb.ActualWidth + 3) add("Cut off", text, $"needs {need:0} px, has {tb.ActualWidth:0} px");
             }
             catch (Exception ex) { AppLogger.Debug($"CheckCutOff: {ex.Message}"); }
         }
