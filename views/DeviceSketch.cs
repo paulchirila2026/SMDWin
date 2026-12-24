@@ -121,7 +121,7 @@ namespace SMDWin.Views
         private const double RingX = 474, TextX = 508, LeadEndX = 446;
         // the callout rows from the top: in the order in which the lines leave the drawing (worked out per drawing), so the
         // lines never cross each other
-        private int[] _rowOrder = { 0, 1, 3, 2 };
+        private int[] _rowOrder = { 0, 3, 1, 2 };   // the same as MainWindow.BenchCardOrder: a change is announced
         // the four rows centred on the middle of the scene, where every drawing is centred too
         private static readonly double[] RowY = { 84, 164, 244, 324 };
 

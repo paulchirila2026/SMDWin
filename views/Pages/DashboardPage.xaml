@@ -1686,7 +1686,7 @@
                         <TextBlock Style="{StaticResource CompDialUnit}" Foreground="{Binding Foreground, ElementName=TxtDashDiskUsedPct}"/>
                       </StackPanel>
                       <!-- the lower grid keeps the name visible: with the extra row under it the dial shrank and lost it -->
-                      <TextBlock Style="{StaticResource CompDialSub}" Text="busy"/>
+                      <TextBlock Style="{StaticResource CompDialSub}" Text="active"/>
                       <TextBlock x:Name="DashRangeDisk" Style="{StaticResource CompDialRange}" Visibility="Collapsed"/>
                     </Grid>
                   </Viewbox>

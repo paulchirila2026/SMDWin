@@ -1018,6 +1018,7 @@ namespace SMDWin.Views
         private void OrderBenchCards(int[] order)
         {
             if (_benchCards == null || _benchComps.Any(c => c?.Card == null)) return;
+            foreach (UIElement card in _benchCards.Children) PinStylesBeforeDetach(card);
             _benchCards.Children.Clear();
             for (int pos = 0; pos < order.Length; pos++)
             {
