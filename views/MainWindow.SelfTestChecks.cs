@@ -202,7 +202,7 @@ namespace SMDWin.Views
                 var probe = new TextBlock { Text = text, FontFamily = tb.FontFamily, FontSize = tb.FontSize, FontStyle = tb.FontStyle, FontWeight = tb.FontWeight, FontStretch = tb.FontStretch,
                                             FlowDirection = tb.FlowDirection, Padding = tb.Padding, Style = null };
                 TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(tb));
-                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                probe.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
                 double need = probe.DesiredSize.Width;
                 // a few pixels are measuring noise (the window draws text slightly narrower than the ideal measure)
                 if (need > tb.ActualWidth + 3) add("Cut off", text, $"needs {need:0} px, has {tb.ActualWidth:0} px");
