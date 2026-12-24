@@ -100,6 +100,7 @@ namespace SMDWin.Views
             if (main.Count > 0)
             {
                 var card = SectionCard(PT("Main components"), null, null);
+                card.Rows.Children.Add(DeviceRowsHead());
                 foreach (var d in main) card.Rows.Children.Add(DeviceRow(d, problem: false));
                 DriversBasicList.Children.Add(card.Root);
             }
@@ -184,6 +185,24 @@ namespace SMDWin.Views
             return new DriverSection(root, hdr, g, rows);
         }
 
+        /// <summary>The names of the columns, over the same widths as <see cref="DeviceRow"/>.</summary>
+        private static FrameworkElement DeviceRowsHead()
+        {
+            var g = new Grid { Margin = new Thickness(14, 0, 16, 6) };
+            foreach (var w in DeviceColumns)
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(-w, GridUnitType.Star) : new GridLength(w), MinWidth = w == -1 ? 130 : 0 });
+            string[] heads = { "", PT("Device"), PT("Version"), PT("Date"), PT("Status") };
+            for (int i = 1; i < heads.Length; i++)
+            {
+                var t = new TextBlock { Text = heads[i], FontSize = Ui.FontXS, HorizontalAlignment = i == 4 ? System.Windows.HorizontalAlignment.Right : System.Windows.HorizontalAlignment.Left };
+                t.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                Grid.SetColumn(t, i); g.Children.Add(t);
+            }
+            return g;
+        }
+
+        private static readonly double[] DeviceColumns = { 26.0, -2.2, -1, -1, 110 };
+
         /// <summary>One device on one line: icon, name and category (or the problem in words), driver version, date and age,
         /// wake, state. Click: the details; right click: every action.</summary>
         private FrameworkElement DeviceRow(DeviceManagerEntry d, bool problem)
@@ -191,7 +210,7 @@ namespace SMDWin.Views
             var g = new Grid { MinHeight = 30 };
             // S173: no "⋯" column (the right-click menu has every action). 19.12: version and date take a share of the width
             // instead of sitting squeezed at the right edge with an empty middle
-            foreach (var w in new[] { 26.0, -2.2, -1, -1, 110 })
+            foreach (var w in DeviceColumns)
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(-w, GridUnitType.Star) : new GridLength(w), MinWidth = w == -1 ? 130 : 0 });
 
             string cat = GetSimplifiedCategory(d);

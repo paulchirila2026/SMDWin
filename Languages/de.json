@@ -1802,6 +1802,18 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "partial_mark_0_of_1_components": "Teilnote: {0} von {1} Komponenten",
+    "no_result": "Kein Ergebnis",
+    "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows nutzt seinen Ersatztreiber, der nicht auf der Grafikkarte arbeitet. Mit dem Treiber der Karte kann der Test laufen.",
+    "the_test_was_interrupted_so_its_values_are_not_counted_run_i": "Der Test wurde unterbrochen, seine Werte zählen nicht. Bitte wiederholen.",
+    "the_test_ran_but_gave_no_usable_value_run_it_again": "Der Test lief, lieferte aber keinen brauchbaren Wert. Bitte wiederholen.",
+    "1_device_without_a_working_driver": "1 Gerät ohne funktionierenden Treiber",
+    "0_devices_without_a_working_driver": "{0} Geräte ohne funktionierenden Treiber",
+    "show_the_other_0": "Die übrigen {0} anzeigen",
+    "0_graphics_card": "{0}-Grafikkarte",
+    "in_windows_0": "in Windows: {0}",
+    "identifier": "Kennung",
+    "the_chart_appears_from_the_third_measured_start": "Das Diagramm erscheint ab dem dritten gemessenen Start.",
     "everything_checked_is_fine": "Alles Geprüfte ist in Ordnung",
     "1_thing_to_check": "1 Punkt zu prüfen",
     "0_things_to_check": "{0} Punkte zu prüfen",

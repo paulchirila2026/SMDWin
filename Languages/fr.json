@@ -1802,6 +1802,18 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "partial_mark_0_of_1_components": "Note partielle : {0} composants sur {1}",
+    "no_result": "Aucun résultat",
+    "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows utilise son pilote de secours, qui ne travaille pas sur la carte graphique. Avec le pilote de la carte, le test peut se faire.",
+    "the_test_was_interrupted_so_its_values_are_not_counted_run_i": "Le test a été interrompu, ses valeurs ne comptent pas. À refaire.",
+    "the_test_ran_but_gave_no_usable_value_run_it_again": "Le test a tourné sans donner de valeur utilisable. À refaire.",
+    "1_device_without_a_working_driver": "1 périphérique sans pilote fonctionnel",
+    "0_devices_without_a_working_driver": "{0} périphériques sans pilote fonctionnel",
+    "show_the_other_0": "Afficher les {0} autres",
+    "0_graphics_card": "Carte graphique {0}",
+    "in_windows_0": "dans Windows : {0}",
+    "identifier": "Identifiant",
+    "the_chart_appears_from_the_third_measured_start": "Le graphique apparaît au troisième démarrage mesuré.",
     "everything_checked_is_fine": "Tout ce qui a été vérifié va bien",
     "1_thing_to_check": "1 point à vérifier",
     "0_things_to_check": "{0} points à vérifier",

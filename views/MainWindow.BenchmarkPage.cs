@@ -51,7 +51,8 @@ namespace SMDWin.Views
     public partial class MainWindow
     {
         private Grid? _panelBenchmark;
-        private Border? _benchBanner;
+        private Border? _benchBanner, _benchPartial;
+        private TextBlock? _benchPartialText;
         private ScoreDial? _benchAllDial;
         private TextBlock? _benchClassName, _benchClassDesc;
         private Canvas? _benchPin, _benchTicks, _benchNames;
@@ -162,7 +163,10 @@ namespace SMDWin.Views
             public string?[] Values = Array.Empty<string?>();
             public double?[] Marks = Array.Empty<double?>();
             public double? Mark;
-            public MarkRing Ring = null!;
+            /// <summary>Why the finished test has no mark for this component; empty = it has one, or was not tested yet.</summary>
+            public string NoResult = "";
+            public FrameworkElement TestsBox = null!;
+            public Button FixButton = null!;
             public TextBlock DeviceText = null!, WeakText = null!, MainValue = null!, MainCaption = null!;
             public int MainTest;   // the test whose value is shown under the dial
             public TextBlock AdviceText = null!, ExtraText = null!;
@@ -245,8 +249,15 @@ namespace SMDWin.Views
             _benchHeroRight = right;
             var allSp = new StackPanel { VerticalAlignment = VAlign.Center };
             allSp.Children.Add(BenchCaption(PT("General mark"), HAlign.Center));
-            _benchAllDial = new ScoreDial { Width = 140, Height = 122, CountUpDelay = 1.1, Format = v => BNum(v), Margin = new Thickness(0, 4, 0, 8), HorizontalAlignment = HAlign.Center };
+            _benchAllDial = new ScoreDial { Width = 160, Height = 139, CountUpDelay = 1.1, Format = v => BNum(v), Margin = new Thickness(0, 4, 0, 8), HorizontalAlignment = HAlign.Center };
             allSp.Children.Add(_benchAllDial);
+            // right under the mark: a mark worked out from three parts is not the mark of the whole PC
+            _benchPartialText = new TextBlock { FontSize = Ui.FontS, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+            _benchPartialText.SetResourceReference(TextBlock.ForegroundProperty, "StatusCheckBrush");
+            _benchPartial = new Border { CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 10, 4), Margin = new Thickness(0, 0, 0, 12),
+                                         HorizontalAlignment = HAlign.Center, Visibility = Visibility.Collapsed, Child = _benchPartialText };
+            _benchPartial.SetResourceReference(Border.BorderBrushProperty, "StatusCheckBrush");
+            allSp.Children.Add(_benchPartial);
             allSp.Children.Add(BuildBenchClassPanel());
             right.Child = allSp;
             hero.Children.Add(right);
@@ -281,7 +292,7 @@ namespace SMDWin.Views
                           new[] { PT("A 3D picture with lighting, 1920 × 1080"), PT("Floating-point operations (FP32)"), PT("Copying data in the card's memory") });
             _benchComps[0].MainTest = 1;   // processor: all cores; the others: their first test
             _benchTips.Clear();
-            foreach (int i in BenchOrder) _benchCards.Children.Add(BuildBenchCompCard(_benchComps[i], i));
+            foreach (int i in BenchCardOrder) _benchCards.Children.Add(BuildBenchCompCard(_benchComps[i], i));
 
             HookBenchKeys();
             RefreshBenchmarkView();
@@ -877,6 +888,7 @@ namespace SMDWin.Views
         }
 
         // ── performance class: name, what it suits, the continuous bar with ticks, names and the pin ───────────────────
+        private const double BenchPinTop = 6;
         private FrameworkElement BuildBenchClassPanel()
         {
             var sp = new StackPanel();
@@ -888,7 +900,7 @@ namespace SMDWin.Views
             sp.Children.Add(_benchClassName); sp.Children.Add(_benchClassDesc);
 
             var scale = new Grid { Margin = new Thickness(0, 10, 0, 0) };
-            scale.RowDefinitions.Add(new RowDefinition { Height = new GridLength(34) });   // pin
+            scale.RowDefinitions.Add(new RowDefinition { Height = new GridLength(BenchPinTop) });   // room for the ring above the bar
             scale.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });     // bar
             scale.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });    // separators between the classes
             scale.RowDefinitions.Add(new RowDefinition { Height = new GridLength(38) });   // names (two lines when a class is narrow)
@@ -987,28 +999,16 @@ namespace SMDWin.Views
                 _benchNames.Children.Add(n);
             }
 
-            // the pin: value bubble, a stem down to the bar, a ring on the bar — exactly at the mark
+            // the ring on the bar, exactly at the mark (the value stands once, in the dial above)
             _benchPin.Children.Clear();
             if (all is double mark)
             {
                 double x = Math.Clamp(mark / 10 * w, 0, w);
-                var bubble = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 1, 8, 2) };
-                bubble.SetResourceReference(Border.BackgroundProperty, "TextPrimaryBrush");
-                var bt = new TextBlock { Text = BNum(mark), FontSize = Ui.FontS, FontWeight = FontWeights.Bold };
-                bt.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
-                bt.SetResourceReference(TextBlock.ForegroundProperty, "BgCardBrush");
-                bubble.Child = bt;
-                bubble.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                double bw = bubble.DesiredSize.Width, bh = bubble.DesiredSize.Height;
-                Canvas.SetLeft(bubble, Math.Clamp(x - bw / 2, 0, Math.Max(0, w - bw))); Canvas.SetTop(bubble, 0);
-                var stem = new Border { Width = 2, Height = Math.Max(2, 34 - bh + 2) };
-                stem.SetResourceReference(Border.BackgroundProperty, "TextPrimaryBrush");
-                Canvas.SetLeft(stem, x - 1); Canvas.SetTop(stem, bh - 1);
-                var ring = new System.Windows.Shapes.Ellipse { Width = 14, Height = 14, StrokeThickness = 3 };
+                var ring = new System.Windows.Shapes.Ellipse { Width = 18, Height = 18, StrokeThickness = 3 };
                 ring.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "BgCardBrush");
                 ring.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextPrimaryBrush");
-                Canvas.SetLeft(ring, x - 7); Canvas.SetTop(ring, 34);   // centred on the 14 px bar (row 1 starts at 34)
-                _benchPin.Children.Add(stem); _benchPin.Children.Add(bubble); _benchPin.Children.Add(ring);
+                Canvas.SetLeft(ring, x - 9); Canvas.SetTop(ring, BenchPinTop - 2);   // centred on the 14 px bar
+                _benchPin.Children.Add(ring);
             }
         }
 
@@ -1016,7 +1016,8 @@ namespace SMDWin.Views
         private Border BuildBenchCompCard(BenchComp c, int index)
         {
             var card = BenchCard();
-            card.Margin = new Thickness(index % 4 == 0 ? 0 : 7, 0, index % 4 == 3 ? 0 : 7, 0);
+            int pos = Array.IndexOf(BenchCardOrder, index);
+            card.Margin = new Thickness(pos == 0 ? 0 : 7, 0, pos == 3 ? 0 : 7, 0);
             var g = new Grid();
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1026,10 +1027,6 @@ namespace SMDWin.Views
             card.Child = g;
 
             var head = new DockPanel();
-            // the mark ring (the same as the callout of the drawing) at the right of the header
-            c.Ring = new MarkRing { Width = 46, Height = 46, Format = v => BNum(v), VerticalAlignment = VAlign.Top, Margin = new Thickness(8, -2, 0, 0) };
-            DockPanel.SetDock(c.Ring, Dock.Right);
-            head.Children.Add(c.Ring);
             ComboBox? gpuPick = null;
             if (index == 2)
             {
@@ -1045,7 +1042,7 @@ namespace SMDWin.Views
                 cb.SelectedItem = _benchDrive;
                 cb.SelectionChanged += (_, _) =>
                 {
-                    if (cb.SelectedItem is string l && !_benchRunning) { _benchDrive = l; c.Device = BenchDiskDevice(l); UpdateBenchCards(); }
+                    if (cb.SelectedItem is string l && !_benchRunning) { _benchDrive = l; c.Device = BenchDiskDevice(l); c.NoResult = ""; UpdateBenchCards(); }
                 };
                 DockPanel.SetDock(cb, Dock.Right);
                 head.Children.Add(cb);
@@ -1062,7 +1059,7 @@ namespace SMDWin.Views
                     if (cb.SelectedItem is ComboBoxItem it && it.Tag is int ai && !_benchRunning)
                     {
                         _benchGpuAdapter = ai; c.Device = BenchGpuName();
-                        Array.Clear(c.Values); Array.Clear(c.Marks); Array.Clear(c.Suspect); c.Mark = null;   // the results were of the other card
+                        Array.Clear(c.Values); Array.Clear(c.Marks); Array.Clear(c.Suspect); c.Mark = null; c.NoResult = "";   // the results were of the other card
                         UpdateBenchCards();
                     }
                 };
@@ -1101,6 +1098,11 @@ namespace SMDWin.Views
             notes.Children.Add(c.AdviceText);
             c.ExtraText = new TextBlock { FontSize = Ui.FontS, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             notes.Children.Add(c.ExtraText);
+            // only the graphics card without a driver has something to do about it
+            c.FixButton = new Button { Content = PT("Open Drivers"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HAlign.Left, Visibility = Visibility.Collapsed };
+            c.FixButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
+            c.FixButton.Click += async (_, _) => { try { await NavigateTo("Drivers"); } catch (Exception ex) { AppLogger.Warning(ex, "Benchmark: open Drivers"); } };
+            notes.Children.Add(c.FixButton);
             Grid.SetRow(notes, 2);
             g.Children.Add(notes);
 
@@ -1109,6 +1111,7 @@ namespace SMDWin.Views
             sepBorder.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             Grid.SetRow(sepBorder, 3);
             g.Children.Add(sepBorder);
+            c.TestsBox = sepBorder;
             c.ValueTexts = new TextBlock[c.Tests.Length];
             c.MarkTexts = new TextBlock[c.Tests.Length];
             c.Bars = new LevelBar[c.Tests.Length];
@@ -1189,6 +1192,13 @@ namespace SMDWin.Views
             _benchAllDial.Score = all;
             _benchAllDial.Caption = all != null ? PT("of 10") : _benchRunning ? PT("running…") : PT("not tested yet");
             _benchAllDial.Busy = _benchRunning && all == null;
+            int marked = _benchComps.Count(c => c?.Mark != null);
+            if (_benchPartial != null && _benchPartialText != null)
+            {
+                bool partial = all != null && marked < _benchComps.Length;
+                _benchPartial.Visibility = partial ? Visibility.Visible : Visibility.Collapsed;
+                if (partial) _benchPartialText.Text = PT("Partial mark: {0} of {1} components", marked, _benchComps.Length);
+            }
             int weakest = -1;
             if (!_benchRunning && _benchComps.Count(c => c?.Mark != null) >= 2)
             {
@@ -1201,22 +1211,23 @@ namespace SMDWin.Views
                 if (c == null) continue;
                 bool now = _benchRunning && _benchStep == i;
                 bool next = _benchRunning && _benchStep >= 0 && BenchPos(_benchStep) < BenchPos(i);
-                c.Ring.Mark = c.Mark;
-                c.Ring.Active = now;
                 c.Card.Opacity = next ? 0.6 : 1;
                 if (i == 1 && (string.IsNullOrEmpty(c.Device) || !c.Device.Contains('·'))) { var rd = BenchRamDevice(); if (rd.Length > 0) c.Device = rd; }
                 c.DeviceText.Text = c.Device;
                 c.DeviceText.ToolTip = string.IsNullOrEmpty(c.Device) ? null : c.Device;
                 string? main = c.Values.Length > c.MainTest ? c.Values[c.MainTest] : null;
-                c.MainValue.Text = main ?? "—";
-                c.MainCaption.Text = main != null ? c.Tests[c.MainTest] : now ? PT("running…") : next ? PT("next") : PT("not tested yet");
+                bool noResult = !_benchRunning && c.Mark == null && c.NoResult.Length > 0;
+                c.TestsBox.Visibility = noResult ? Visibility.Collapsed : Visibility.Visible;
+                c.FixButton.Visibility = noResult && i == 3 && _benchNoVideoDriver ? Visibility.Visible : Visibility.Collapsed;
+                c.MainValue.Text = noResult ? PT("No result") : main ?? "—";
+                c.MainCaption.Text = noResult ? "" : main != null ? c.Tests[c.MainTest] : now ? PT("running…") : next ? PT("next") : PT("not tested yet");
                 bool weak = i == weakest;
                 c.WeakText.Visibility = weak ? Visibility.Visible : Visibility.Collapsed;
                 // the weakest card: a faint amber outline (the "▲ weakest component" line says it; a strong frame shouted)
                 if (weak) _benchWeakest = i;
                 else if (_benchWeakest == i) _benchWeakest = -1;
                 BenchCardBorder(i);
-                string? advice = _benchRunning ? null : BenchAdvice(i);
+                string? advice = _benchRunning ? null : noResult ? c.NoResult : BenchAdvice(i);
                 c.AdviceText.Text = advice ?? "";
                 c.AdviceText.Visibility = advice != null ? Visibility.Visible : Visibility.Collapsed;
                 if (i == 0 && !_benchRunning && _benchSustained is double keep)
@@ -1368,7 +1379,7 @@ namespace SMDWin.Views
             sb.AppendLine($"SMD Win · {PT("Benchmark")} · {DateTime.Now:dd.MM.yyyy HH:mm}");
             if (s != null) sb.AppendLine(string.Join(" · ", new[] { $"{s.Manufacturer} {s.Model}".Trim(), s.Cpu, s.GpuName }.Where(x => !string.IsNullOrWhiteSpace(x))));
             double? all = BenchmarkScore.Mean(_benchComps.Select(c => c.Mark));
-            if (all is double a) sb.AppendLine($"{PT("General mark")}: {BNum(a)} / 10 · {PT("Performance class")}: {PT(BenchmarkScore.TierOf(a).Name)}");
+            if (all is double a) sb.AppendLine($"{PT("General mark")}: {BNum(a)} / 10{(_benchComps.Count(c => c.Mark != null) is int k and < 4 ? " (" + PT("Partial mark: {0} of {1} components", k, 4) + ")" : "")} · {PT("Performance class")}: {PT(BenchmarkScore.TierOf(a).Name)}");
             sb.AppendLine();
             foreach (var c in _benchComps)
             {
@@ -1577,6 +1588,8 @@ namespace SMDWin.Views
         /// 0 processor, 1 memory, 2 storage, 3 graphics.
         /// </summary>
         internal static readonly int[] BenchOrder = { 0, 1, 3, 2 };
+        /// <summary>The cards stand in the order of the drawing: processor, graphics card, memory, storage (the tests run in <see cref="BenchOrder"/>).</summary>
+        internal static readonly int[] BenchCardOrder = { 0, 3, 1, 2 };
         private static int BenchPos(int component) => Array.IndexOf(BenchOrder, component);
 
         private void BenchSetStep(int step, string sub, string? phase = null)
@@ -1616,7 +1629,7 @@ namespace SMDWin.Views
 
             foreach (var c in _benchComps)
             {
-                Array.Clear(c.Values); Array.Clear(c.Marks); Array.Clear(c.Suspect); Array.Clear(c.Raw); c.Mark = null;
+                Array.Clear(c.Values); Array.Clear(c.Marks); Array.Clear(c.Suspect); Array.Clear(c.Raw); c.Mark = null; c.NoResult = "";
             }
             _benchSustained = null; _benchDiskSlowWrite = false; _benchGpuRaw = default; _benchDiskSkipReason = null;
             bool turboOn = _benchTurboForTest && BenchTurboOff();
@@ -1892,6 +1905,13 @@ namespace SMDWin.Views
                     "Partial"   => PT("Test finished in {0} — partial: {1} of 4 parts gave no result", $"{(int)took.TotalMinutes}:{took.Seconds:00}", missing),
                     _           => PT("Test finished in {0}", $"{(int)took.TotalMinutes}:{took.Seconds:00}"),
                 };
+                if (outcome is "Completed" or "Partial")
+                    for (int i = 0; i < _benchComps.Length; i++)
+                        if (_benchComps[i].Mark == null)
+                            _benchComps[i].NoResult = i == 3 && _benchNoVideoDriver ? PT("Windows uses its spare driver, which does not work on the graphics card. With the card's own driver installed, the test can run.")
+                                : i == 2 && _benchDiskSkipReason != null ? _benchDiskSkipReason
+                                : broken.Contains(i) ? PT("The test was interrupted, so its values are not counted. Run it again.")
+                                : PT("The test ran but gave no usable value. Run it again.");
                 // the chips of the final banner: highest temperatures, slowed down from heat or not, problems
                 _benchDoneChips.Clear();
                 if (_benchMaxCpuTemp > 0) _benchDoneChips.Add((PT("Processor max {0} °C", _benchMaxCpuTemp.ToString("0")), null));
@@ -1925,7 +1945,8 @@ namespace SMDWin.Views
                 if (errors > 0) _benchDoneChips.Add(("⚠ " + PT("{0} calculation errors — possible hardware instability", errors), "StatusProblemBrush"));
                 if (_benchDiskSkipReason != null && !cancelled) _benchDoneChips.Add(("⚠ " + PT("Storage test skipped"), "StatusCheckBrush"));
                 // no video driver (HP AMD of 14.12: Microsoft Basic Display Adapter, 0 GFLOPS): the cause, not a weak card
-                if (!cancelled && GpuPackage.IsBasicDriver(_benchComps[3].Device))
+                if (_benchNoVideoDriver) { }   // said above
+                else if (!cancelled && GpuPackage.IsBasicDriver(_benchComps[3].Device))
                     _benchDoneChips.Add(("⚠ " + PT("The video card driver is not installed — the graphics test cannot measure it"), "StatusProblemBrush"));
                 else if (_benchComps[3].Mark == null && !cancelled) _benchDoneChips.Add((PT("the graphics test could not run"), "StatusCheckBrush"));
                 // 21.12: marks for three kinds of use, the part that holds the PC back, and this run against earlier runs here

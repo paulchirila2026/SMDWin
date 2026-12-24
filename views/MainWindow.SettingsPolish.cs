@@ -105,6 +105,7 @@ namespace SMDWin.Views
                         if (row.Visibility != Visibility.Visible && row.Name == "PnlWorkshop") continue;
                         var spec = SettingsDefaults.FirstOrDefault(d => LogicalDescendants(row).OfType<FrameworkElement>().Any(f => f.Name == d.Control));
                         DecorateRow(row, spec, tabIcon, iconStyle, titleStyle, controlStyle);
+                        KeepControlNear(row);
                         if (spec != null) _settingsMarkTag[spec.Control] = spec.Control == "ChkAutoSnapshotStress" && _snapshotMovedToAdvanced ? "Advanced" : tag;
                     }
                 }
@@ -126,6 +127,30 @@ namespace SMDWin.Views
 
         /// <summary>The coloured icon tile in front of each row (the earlier look); off in the compact card layout.</summary>
         private static readonly bool ShowSettingsRowIcons = false;
+
+        /// <summary>The card keeps the whole width of the page, but a row uses at most this much of it, so the control is not a
+        /// screen away from its label.</summary>
+        private const double SettingsRowWidth = 860;
+
+        private static void KeepControlNear(Border row)
+        {
+            Grid Wrap(DockPanel dock)
+            {
+                var g = new Grid();
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10000, GridUnitType.Star), MaxWidth = SettingsRowWidth });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                g.Children.Add(dock);
+                return g;
+            }
+            if (row.Child is DockPanel only) { row.Child = null; row.Child = Wrap(only); return; }
+            if (row.Child is not StackPanel sp) return;
+            foreach (var dock in sp.Children.OfType<DockPanel>().ToList())
+            {
+                int at = sp.Children.IndexOf(dock);
+                sp.Children.RemoveAt(at);
+                sp.Children.Insert(at, Wrap(dock));
+            }
+        }
 
         private void DecorateRow(Border row, SetDefault? spec, string? tabIcon, Style? iconStyle, Style? titleStyle, Style? controlStyle)
         {
@@ -294,6 +319,7 @@ namespace SMDWin.Views
                 sp.Children.Add(new TextBlock { Text = desc, Style = descStyle });
                 d.Children.Add(sp);
                 b.Child = d;
+                KeepControlNear(b);
                 list.Children.Add(b);
             }
 

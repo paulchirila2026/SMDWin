@@ -32,7 +32,7 @@ namespace SMDWin.Views
     public sealed class DeviceSketch : FrameworkElement
     {
         public enum Kind { Desktop, Laptop, AllInOne, MiniPc }
-        public enum PartState { Idle, Next, Active, Done }
+        public enum PartState { Idle, Next, Active, Done, NoResult }
 
         /// <summary>One callout; the index is the benchmark component: 0 processor, 1 memory, 2 storage, 3 graphics.</summary>
         public sealed class Callout
@@ -115,7 +115,7 @@ namespace SMDWin.Views
         // (14.12: the laptop drawing looked small, with wide empty bands above and below)
         private double ViewTop => Current.ViewTop;
         private double ViewH => Current.ViewH;
-        private const double RingX = 474, TextX = 504, LeadEndX = 450;
+        private const double RingX = 474, TextX = 508, LeadEndX = 446;
         // the callout rows from the top: in the order in which the lines leave the drawing (worked out per drawing), so the
         // lines never cross each other
         private int[] _rowOrder = { 0, 1, 3, 2 };
@@ -1071,7 +1071,7 @@ namespace SMDWin.Views
                     dc.DrawEllipse(B(mc0), null, pos, 3, 3);
                 }
 
-                DrawRing(dc, RingX, y, 20, c, trackBrush, inkC, subC, dpi, RingFill(p));
+                DrawRing(dc, RingX, y, 24, c, trackBrush, inkC, subC, dpi, RingFill(p));
 
                 var titleBrush = isHot ? B(light ? HotTextLight : HotText) : B(inkC);
                 double tb = y - 4 - 2 * tk;
@@ -1304,6 +1304,17 @@ namespace SMDWin.Views
         /// <summary>The callout ring: empty with a dash before / after the turn, a spinning arc while tested, the mark when done.</summary>
         private void DrawRing(DrawingContext dc, double cx, double cy, double r, Callout c, Brush track, Color ink, Color sub, double dpi, double fill = 1)
         {
+            if (c.State == PartState.NoResult)
+            {
+                // tested, but without a mark: a dashed ring with a cross, not the empty ring of a test still to come
+                var dash = new Pen(B(sub, 0.9), 1.5) { DashStyle = new DashStyle(new double[] { 3, 2.5 }, 0) };
+                dash.Freeze();
+                dc.DrawEllipse(null, dash, new Point(cx, cy), r, r);
+                var cross = P(B(sub), 2);
+                dc.DrawLine(cross, new Point(cx - 6, cy - 6), new Point(cx + 6, cy + 6));
+                dc.DrawLine(cross, new Point(cx + 6, cy - 6), new Point(cx - 6, cy + 6));
+                return;
+            }
             dc.DrawEllipse(null, P(track, 5), new Point(cx, cy), r, r);
             if (c.State == PartState.Active)
             {
@@ -1319,7 +1330,7 @@ namespace SMDWin.Views
                 double sweep = Math.Clamp(shown, 0, 10) / 10 * 360;
                 if (sweep > 0.5) dc.DrawGeometry(null, P(B(Mark(m)), 5, null, 0, true), Arc(cx, cy, r, -90, -90 + Math.Min(359.5, sweep)));
                 var tf = new Typeface(TryFindResource("NumFont") as FontFamily ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-                var ft = new FormattedText(Format(shown), CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight, tf, 13.5, B(ink), dpi);
+                var ft = new FormattedText(Format(shown), CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight, tf, 16, B(ink), dpi);
                 dc.DrawText(ft, new Point(cx - ft.Width / 2, cy - ft.Height / 2));
                 return;
             }

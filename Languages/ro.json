@@ -1610,6 +1610,18 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "partial_mark_0_of_1_components": "Notă parțială: {0} din {1} componente",
+    "no_result": "Fără rezultat",
+    "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows folosește driverul lui de rezervă, care nu lucrează pe placa video. Cu driverul plăcii instalat, testul se poate face.",
+    "the_test_was_interrupted_so_its_values_are_not_counted_run_i": "Testul a fost întrerupt, așa că valorile lui nu se iau în calcul. Merită repetat.",
+    "the_test_ran_but_gave_no_usable_value_run_it_again": "Testul a rulat, dar nu a dat o valoare bună. Merită repetat.",
+    "1_device_without_a_working_driver": "1 dispozitiv fără driver funcțional",
+    "0_devices_without_a_working_driver": "{0} dispozitive fără driver funcțional",
+    "show_the_other_0": "Arată și celelalte {0}",
+    "0_graphics_card": "Placă video {0}",
+    "in_windows_0": "în Windows: {0}",
+    "identifier": "Identificator",
+    "the_chart_appears_from_the_third_measured_start": "Graficul apare de la a treia pornire măsurată.",
     "everything_checked_is_fine": "Tot ce s-a verificat e în regulă",
     "1_thing_to_check": "1 lucru de verificat",
     "0_things_to_check": "{0} lucruri de verificat",

@@ -129,6 +129,7 @@ namespace SMDWin.Views
                 co.State = now ? DeviceSketch.PartState.Active
                          : next ? DeviceSketch.PartState.Next
                          : c.Mark != null ? DeviceSketch.PartState.Done
+                         : !_benchRunning && c.NoResult.Length > 0 ? DeviceSketch.PartState.NoResult
                          : DeviceSketch.PartState.Idle;
                 co.Title = now ? PT("{0} · in test", c.Name) : c.Name;
                 co.Hardware = c.Device;
@@ -137,8 +138,12 @@ namespace SMDWin.Views
                     co.Value = string.Join(" · ", new[] { _benchHudLeft.Length > 0 ? _benchHudLeft : _benchSub, _benchHudRight }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 else if (next)
                     co.Value = PT("next");
-                else if (c.Mark != null && main != null)
-                    co.Value = $"{main} · {c.Tests[c.MainTest]}";
+                else if (co.State == DeviceSketch.PartState.NoResult)
+                    co.Value = PT("No result");
+                else if (c.Mark != null && !_benchRunning && i == _benchWeakest)
+                    co.Value = "▲ " + PT("weakest component");
+                else if (c.Mark != null && main != null && _benchRunning)
+                    co.Value = $"{main} · {c.Tests[c.MainTest]}";   // after the test the values are on the cards below
                 else
                     co.Value = "";
                 co.Live = now ? LiveNumber(co.Value) : null;

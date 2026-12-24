@@ -153,9 +153,56 @@ namespace SMDWin.Views
                     TxtBootDegradationInfo.Text = MainWindow.PT("Windows marked the last start as slower than usual — look for anything new in the list below, or check the drivers.");
 
                 ListBootHistory.ItemTemplate = null;
-                ListBootHistory.ItemsSource = new[] { BuildBootHistoryChart(boots) };
+                // one or two starts make no chart: the time and its two parts on one line say everything
+                bool few = boots.Count < BootChartFrom;
+                PanelBootTimeSummary.Visibility = few ? Visibility.Collapsed : Visibility.Visible;
+                ListBootHistory.ItemsSource = new[] { few ? BuildBootLine(latest) : BuildBootHistoryChart(boots) };
             }
             catch (Exception ex) { AppLogger.Debug($"LoadBootTimeAsync: {ex.Message}"); }
+        }
+
+        private const int BootChartFrom = 3;
+
+        private UIElement BuildBootLine(SMDWin.Services.BootTimeEntry b)
+        {
+            TextBlock Txt(string text, string brush, double size, bool bold = false)
+            {
+                var t = new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal };
+                t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+                return t;
+            }
+            var sp = new StackPanel();
+            var top = new WrapPanel();
+            var total = Txt(FormatBootMs(b.TotalBootMs), "TextPrimaryBrush", 28, bold: true);
+            total.SetResourceReference(TextBlock.FontFamilyProperty, "NumFont");
+            top.Children.Add(total);
+            var when = Txt($"{SMDWin.Services.DateFormatHelper.FormatDate(b.BootDate)} {b.BootDate:HH:mm}", "TextSecondaryBrush", Ui.FontS);
+            when.VerticalAlignment = VerticalAlignment.Bottom; when.Margin = new Thickness(12, 0, 0, 6);
+            top.Children.Add(when);
+            sp.Children.Add(top);
+
+            double win = Math.Max(1, b.MainPathBootMs), after = Math.Max(1, b.PostBootDisplay);
+            var bar = new Grid { Height = 10, Margin = new Thickness(0, 6, 0, 6) };
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(win, GridUnitType.Star) });
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(after, GridUnitType.Star) });
+            var first = new Border { CornerRadius = new CornerRadius(5, 0, 0, 5) };
+            first.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            var second = new Border { CornerRadius = new CornerRadius(0, 5, 5, 0), Margin = new Thickness(3, 0, 0, 0), Opacity = 0.45 };
+            second.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            Grid.SetColumn(second, 1);
+            bar.Children.Add(first); bar.Children.Add(second);
+            sp.Children.Add(bar);
+
+            var ends = new DockPanel { LastChildFill = false };
+            var l = Txt($"{PT("Windows part")}: {FormatBootMs(b.MainPathBootMs)}", "TextPrimaryBrush", Ui.FontS);
+            var r = Txt($"{PT("After sign-in")}: {FormatBootMs(b.PostBootDisplay)}", "TextPrimaryBrush", Ui.FontS);
+            DockPanel.SetDock(r, Dock.Right);
+            ends.Children.Add(l); ends.Children.Add(r);
+            sp.Children.Add(ends);
+            var note = Txt(PT("The chart appears from the third measured start."), "TextSecondaryBrush", Ui.FontXS);
+            note.Margin = new Thickness(0, 6, 0, 0);
+            sp.Children.Add(note);
+            return sp;
         }
 
         /// <summary>The boot chart: one column per boot (old → new), blue below the average, orange above, a dotted line at the

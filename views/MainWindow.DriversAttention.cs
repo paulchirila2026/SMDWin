@@ -35,8 +35,9 @@ namespace SMDWin.Views
     {
         // ══ Drivers B: the NEEDS ATTENTION card ═══════════════════════════════════════════
         // All devices without a driver, with an error or with an unsigned driver (from the whole list, not only the current
-        // filter), each with the right action. More than 4 rows → two columns, so 10+ fit.
+        // filter), as a table: device, maker, state, identifier, action. Only "Search all" is a blue button.
         private bool _driversAttnExpanded;
+        private static readonly double[] AttnColumns = { 3.4, 1.3, 1.9, 2.1 };
 
         private void UpdateDriversAttention()
         {
@@ -51,7 +52,7 @@ namespace SMDWin.Views
                 int total = missing.Count + errors.Count + unsigned.Count;
                 int needDriver = missing.Count + errors.Count;
 
-                DriversAttentionList.Columns = total > 4 ? 2 : 1;
+                DriversAttentionList.Columns = 1;
                 if (BtnDriversAttnSearchAll != null)
                 {
                     BtnDriversAttnSearchAll.Visibility = needDriver > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -62,39 +63,39 @@ namespace SMDWin.Views
                 if (total == 0)
                 {
                     TxtDriversAttnCaption.Text = MainWindow.PT("All good");
+                    TxtDriversAttnCaption.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
                     TxtDriversAttnSub.Text = _allDevices.Count == 0 ? PT("Scanning devices…") : PT("All {0} devices have a working, signed driver", _allDevices.Count);
                     DriversAttnIcon.Data = SMDWin.Services.FluentIcons.Get("checkmark_circle");
                     return;
                 }
-                TxtDriversAttnCaption.Text = PT("Needs attention");
-                var parts = new List<string>();
-                if (missing.Count > 0)  parts.Add(PT("{0} without driver", missing.Count));
-                if (errors.Count > 0)   parts.Add(PT("{0} with errors", errors.Count));
+                TxtDriversAttnCaption.Text = needDriver == 1 ? PT("1 device without a working driver") : needDriver > 1 ? PT("{0} devices without a working driver", needDriver) : PT("Needs attention");
+                TxtDriversAttnCaption.SetResourceReference(TextBlock.ForegroundProperty, needDriver > 0 ? "StatusProblemBrush" : "TextPrimaryBrush");
+                var parts = new List<string> { PT("{0} of {1} devices", total, _allDevices.Count) };
                 if (unsigned.Count > 0) parts.Add(PT("{0} not signed", unsigned.Count));
-                TxtDriversAttnSub.Text = PT("{0} of {1} devices", total, _allDevices.Count) + " · " + string.Join(" · ", parts);
+                TxtDriversAttnSub.Text = string.Join(" · ", parts);
                 DriversAttnIcon.Data = SMDWin.Services.FluentIcons.Get("warning");
 
-                // a short list by default: with many missing drivers it would fill the page and the installed ones would no longer be visible
-                var rowsAll = new List<FrameworkElement>();
-                foreach (var d in missing)  rowsAll.Add(AttentionRow(d, "StatusCritBrush", PT("No driver installed") + WhereFrom(d), true));
-                foreach (var d in errors)   rowsAll.Add(AttentionRow(d, "StatusCritBrush", PT("{0} · code {1}", PT(string.IsNullOrWhiteSpace(d.Status) ? "Error" : d.Status), d.ErrorCode), true));
-                foreach (var d in unsigned) rowsAll.Add(AttentionRow(d, "StatusWarningBrush", PT("Driver not signed — works, but Windows can't verify who made it"), false));
+                // the graphics card first, then the network: without them the rest of the work is harder
+                var rows = missing.Concat(errors).OrderBy(AttnRank).ThenBy(d => d.Name).Select(d => (d, search: true))
+                                  .Concat(unsigned.OrderBy(d => d.Name).Select(d => (d, search: false))).ToList();
                 const int Collapsed = 6;
-                bool tooMany = rowsAll.Count > Collapsed;
-                foreach (var r in (_driversAttnExpanded || !tooMany) ? rowsAll : rowsAll.Take(Collapsed)) DriversAttentionList.Children.Add(r);
-                DriversAttentionList.Columns = DriversAttentionList.Children.Count > 4 ? 2 : 1;
+                // one hidden row is not worth a "show" line
+                bool tooMany = rows.Count > Collapsed + 1;
+                DriversAttentionList.Children.Add(AttentionHead());
+                foreach (var (d, search) in _driversAttnExpanded || !tooMany ? rows : rows.Take(Collapsed)) DriversAttentionList.Children.Add(AttentionRow(d, search));
                 if (tooMany)
                 {
-                    var label = new TextBlock
-                    {
-                        Text = _driversAttnExpanded ? PT("Show fewer") + " ▲" : PT("Show all ({0})", rowsAll.Count) + " ▼",
-                        FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0),
-                    };
-                    label.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
+                    var line = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontSize = Ui.FontS };
+                    line.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+                    var link = new System.Windows.Documents.Run(_driversAttnExpanded ? PT("Show fewer") : PT("Show the other {0}", rows.Count - Collapsed)) { FontWeight = FontWeights.SemiBold };
+                    link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "AccentTextBrush");
+                    line.Inlines.Add(link);
+                    if (!_driversAttnExpanded)
+                        line.Inlines.Add(new System.Windows.Documents.Run("   " + string.Join(", ", rows.Skip(Collapsed).Select(r => AttnName(r.d)).GroupBy(x => x).Select(g => g.Count() > 1 ? $"{g.Key} ×{g.Count()}" : g.Key))));
                     var more = new Border
                     {
-                        BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 12, 0, 12), Cursor = System.Windows.Input.Cursors.Hand,
-                        Background = System.Windows.Media.Brushes.Transparent, Child = label,
+                        BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 11, 0, 9), Cursor = System.Windows.Input.Cursors.Hand,
+                        Background = System.Windows.Media.Brushes.Transparent, Child = line,
                     };
                     more.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
                     more.MouseLeftButtonUp += (_, _) => { _driversAttnExpanded = !_driversAttnExpanded; UpdateDriversAttention(); };
@@ -104,52 +105,84 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Warning(ex, "UpdateDriversAttention"); }
         }
 
-        private static string WhereFrom(DeviceManagerEntry d)
-            => (string.IsNullOrWhiteSpace(d.DeviceClass) || d.DeviceClass == "Other" ? "" : $" · {d.DeviceClass}") + ShortId(d.HardwareId);
+        private static bool IsDisplay(DeviceManagerEntry d) => (d.DeviceClass ?? "").Contains("Display", StringComparison.OrdinalIgnoreCase);
+        private static int AttnRank(DeviceManagerEntry d) => IsDisplay(d) ? 0 : (d.DeviceClass ?? "").StartsWith("Net", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
 
-        /// <summary>" · PCI\\VEN_8086&DEV_0F18": what tells three "Unknown Device" rows apart.</summary>
-        private static string ShortId(string? id)
+        /// <summary>The name in the table: two graphics cards on the Microsoft driver have the same name in Windows, so the maker is said.</summary>
+        private static string AttnName(DeviceManagerEntry d)
         {
-            if (string.IsNullOrWhiteSpace(id)) return "";
-            int cut = id.IndexOf("&SUBSYS", StringComparison.OrdinalIgnoreCase);
-            if (cut < 0) cut = id.IndexOf("&REV", StringComparison.OrdinalIgnoreCase);
-            return " · " + (cut > 0 ? id[..cut] : id);
+            string vendor = DeviceVendor.FromId(d.HardwareId);
+            if (vendor.Length > 0 && GpuPackage.IsBasicDriver(d.Name)) return PT("{0} graphics card", vendor);
+            return string.IsNullOrWhiteSpace(d.Name) ? PT("(unknown device)") : d.Name;
         }
 
-        private FrameworkElement AttentionRow(DeviceManagerEntry d, string brushKey, string why, bool searchAction)
+        /// <summary>The columns are shares of the width, so the header and every row line up.</summary>
+        private static Grid AttentionGrid()
         {
-            var row = new Grid { Margin = new Thickness(0, 0, 14, 0), MinHeight = 44 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var g = new Grid();
+            foreach (double w in AttnColumns) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+            return g;
+        }
 
-            var dot = new StatusMark { Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-            dot.SetResourceReference(StatusMark.FillProperty, brushKey);
-            row.Children.Add(dot);
+        private static TextBlock AttnText(string text, string brush, double size, string? tip = null)
+        {
+            var t = new TextBlock { Text = text, FontSize = size, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), ToolTip = tip };
+            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return t;
+        }
 
-            var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-            var name = new TextBlock { Text = string.IsNullOrWhiteSpace(d.Name) ? PT("(unknown device)") : d.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = d.HardwareId };
-            name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            var sub = new TextBlock { Text = why, FontSize = Ui.FontS, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = why };
-            sub.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-            txt.Children.Add(name); txt.Children.Add(sub);
-            Grid.SetColumn(txt, 1); row.Children.Add(txt);
+        private static FrameworkElement AttentionHead()
+        {
+            var g = AttentionGrid();
+            g.Margin = new Thickness(0, 4, 0, 5);
+            string[] heads = { PT("Device"), PT("Manufacturer"), PT("Status"), PT("Identifier") };
+            for (int i = 0; i < heads.Length; i++) { var h = AttnText(heads[i], "TextSecondaryBrush", Ui.FontXS); Grid.SetColumn(h, i); g.Children.Add(h); }
+            return g;
+        }
 
+        private FrameworkElement AttentionRow(DeviceManagerEntry d, bool searchAction)
+        {
+            var row = AttentionGrid();
+            string shown = AttnName(d), vendor = DeviceVendor.FromId(d.HardwareId);
+            var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var name = AttnText(shown, "TextPrimaryBrush", Ui.FontS, d.HardwareId);
+            if (IsDisplay(d)) name.FontWeight = FontWeights.SemiBold;
+            names.Children.Add(name);
+            if (shown != d.Name && !string.IsNullOrWhiteSpace(d.Name)) names.Children.Add(AttnText(PT("in Windows: {0}", d.Name), "TextSecondaryBrush", Ui.FontXS));
+            row.Children.Add(names);
+
+            if (vendor.Length == 0 && !string.IsNullOrWhiteSpace(d.Manufacturer) && !d.Manufacturer.StartsWith("(")) vendor = d.Manufacturer;
+            var made = AttnText(vendor.Length > 0 ? vendor : "—", "TextPrimaryBrush", Ui.FontS, vendor.Length > 0 ? vendor : null);
+            Grid.SetColumn(made, 1); row.Children.Add(made);
+
+            string why = !searchAction ? PT("Driver not signed — works, but Windows can't verify who made it") : d.IsMissing ? PT("No driver installed") : DriverProblemText(d);
+            var state = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+            var dot = new StatusMark { Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0) };
+            dot.SetResourceReference(StatusMark.FillProperty, searchAction && IsDisplay(d) ? "StatusCritBrush" : "StatusWarningBrush");
+            DockPanel.SetDock(dot, Dock.Left); state.Children.Add(dot);
+            state.Children.Add(AttnText(searchAction ? why : PT("Unsigned"), "TextPrimaryBrush", Ui.FontS, why));
+            Grid.SetColumn(state, 2); row.Children.Add(state);
+
+            var id = AttnText(DeviceVendor.ShortId(d.HardwareId), "TextSecondaryBrush", Ui.FontS, d.HardwareId);
+            Grid.SetColumn(id, 3); row.Children.Add(id);
+
+            // a link, not a blue button: with ten of them no action stood out
             var btn = new Wpf.Ui.Controls.Button
             {
-                Content = searchAction ? PT("Search online") : PT("Details"),
-                Appearance = searchAction ? Wpf.Ui.Controls.ControlAppearance.Primary : Wpf.Ui.Controls.ControlAppearance.Secondary,
-                Padding = new Thickness(12, 4, 12, 4), VerticalAlignment = VerticalAlignment.Center,
+                Content = searchAction ? PT("Search") : PT("Details"), Appearance = Wpf.Ui.Controls.ControlAppearance.Transparent,
+                FontWeight = FontWeights.SemiBold, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(-8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = searchAction ? PT("Search online") : null,
             };
+            btn.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "AccentTextBrush");
             btn.Click += (_, _) =>
             {
                 try { if (searchAction) SearchDriverOnline(d); else ShowDriverDetailCard(d); }
                 catch (Exception ex) { AppLogger.Warning(ex, "AttentionRow action"); }
             };
-            Grid.SetColumn(btn, 2); row.Children.Add(btn);
+            Grid.SetColumn(btn, 4); row.Children.Add(btn);
 
-            // separator under each row
-            var wrap = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 6, 0, 6), Child = row };
+            var wrap = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 5, 0, 5), Child = row, Background = System.Windows.Media.Brushes.Transparent };
             wrap.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             wrap.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase) ShowDriverDetailCard(d); };
             wrap.Cursor = System.Windows.Input.Cursors.Hand;

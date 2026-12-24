@@ -18,6 +18,9 @@ Dates are in day.month.year format.
 - Temp & Stress: the test bar no longer jumps while a test runs; what does not fit goes into “⋯” (Reset, PDF, then the chart interval).
 - Health window: no health percentage any more. The result says in words how many things need checking, a bar shows what is to check, not tested and fine, the problems come first and a missing test has its button on the card.
 - Power, Battery tab: one dial, the state written next to it, and the battery health as a single bar in the colour of its state. Programs at 0 % are no longer listed; the last starts and stops are on one line.
+- Benchmark: a mark worked out from fewer parts says so right under it; the cards follow the order of the drawing and no longer repeat its dials; a part without a result says why.
+- Drivers: the devices without a driver are a table with the maker and the identifier, so two graphics cards with the same Windows name can be told apart; one blue button searches them all.
+- Dashboard: the disk dial says what it shows. Startup: one or two measured starts are a line, not a chart. Settings: the controls stand closer to their labels.
 - Benchmark: “the processor kept its speed” is no longer said next to “keeps 85 %”.
 - Texts that were cut: the “No Turbo” button, the last date in Event Viewer, the SMART table header.
 - Processor: “limited by the motherboard” is said only when the low clock lasts and the power use is low too; short pauses between bursts of work were taken for it.

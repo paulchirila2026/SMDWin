@@ -1678,15 +1678,16 @@
                 <Grid Grid.Row="1" Margin="0,2,0,8">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                   <Viewbox Style="{StaticResource CompDialBox}">
-                    <Grid Style="{StaticResource CompDialGridRange}">
-                      <local:PercentGauge x:Name="DashGaugeDisk" ShowPeak="True" IsLoad="True" ShowValue="False" WarnAt="101" CritAt="101" ToolTip="Disk activity: how busy the drives are right now (active time), and below it read + write combined"/>
+                    <Grid Style="{StaticResource CompDialGrid}">
+                      <local:PercentGauge x:Name="DashGaugeDisk" ShowPeak="True" IsLoad="True" ShowValue="False" WarnAt="101" CritAt="101" ToolTip="Disk activity: how busy the drives are right now (active time)"/>
                       <StackPanel Style="{StaticResource CompDialText}">
                         <TextBlock Style="{StaticResource CompDialUnitGhost}"/>
                         <TextBlock Style="{StaticResource CompDialValue}" x:Name="TxtDashDiskUsedPct" Text=""/>
                         <TextBlock Style="{StaticResource CompDialUnit}" Foreground="{Binding Foreground, ElementName=TxtDashDiskUsedPct}"/>
                       </StackPanel>
-                      <TextBlock Style="{StaticResource CompDialSub}" Text="active"/>
-                      <TextBlock x:Name="DashRangeDisk" Style="{StaticResource CompDialRange}"/>
+                      <!-- the lower grid keeps the name visible: with the extra row under it the dial shrank and lost it -->
+                      <TextBlock Style="{StaticResource CompDialSub}" Text="disk activity"/>
+                      <TextBlock x:Name="DashRangeDisk" Style="{StaticResource CompDialRange}" Visibility="Collapsed"/>
                     </Grid>
                   </Viewbox>
                   <Grid Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
