@@ -240,6 +240,7 @@ namespace SMDWin.Views
         private void StartGpuStress()
         {
             if (_gpuStress.IsRunning) return;
+            if (!GpuStressService.HasHardwareAdapter()) { ShowToast(GpuStressService.NoDriverText, "⚠", 9000, ToastKind.Warning); return; }
             _gpuStressUiRunning = true;
             SetStressButtonState(BtnStressGpu, TxtBtnStressGpu,
                 iconPath: "M6,6 H18 V18 H6 Z",

@@ -1610,6 +1610,17 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "probably_limited_by_the_motherboard": "Probably limited by the motherboard",
+    "the_graphics_card_could_not_be_tested_its_driver_is_not_inst": "The graphics card could not be tested: its driver is not installed.",
+    "the_battery_stays_at_0_on_the_charger_suspect": "The battery stays at 0 % on the charger — suspect",
+    "check_the_charger_and_its_connector_first_if_they_are_fine_t": "Check the charger and its connector first; if they are fine, the battery is most likely faulty.",
+    "no_errors_in_the_partial_data": "no errors in the partial data",
+    "does_not_charge_suspect": "Does not charge — suspect",
+    "suspect": "Suspect",
+    "the_battery_takes_no_charge_so_the_capacity_it_reports_does": "The battery takes no charge, so the capacity it reports does not show its health.",
+    "partial_data": "partial data",
+    "no_errors_partial_data": "No errors · partial data",
+    "no_errors_in_the_data_that_can_be_read_the_storage_driver_do": "No errors in the data that can be read. The storage driver does not pass on the full report, so the wear is not known.",
     "1_critical_problem": "1 critical problem",
     "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Under 8 GB of memory: Windows and the browser run short — add memory if the PC allows it.",
     "little_memory_0_gb": "Little memory: {0} GB",

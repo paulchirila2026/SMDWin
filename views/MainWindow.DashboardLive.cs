@@ -275,12 +275,13 @@ namespace SMDWin.Views
             float temp = cpuTempRaw;   // the raw value, not the average: the detector wants the current temperature
             // the real core frequency (sensors): on many processors the Windows counter shows only the base frequency
             float clock = _lastTempSnap?.CpuFreqMHz is float f && f > 0 ? f : float.NaN;
+            float power = _lastTempSnap?.CpuPowerW is float pw && pw > 0 ? pw : float.NaN;
             // fire-and-forget: performance counters may take a while, they are not read on the UI thread
             _ = Task.Run(() =>
             {
                 try
                 {
-                    var tsnap = _throttleDetector.Read(temp, load, clock);
+                    var tsnap = _throttleDetector.Read(temp, load, clock, power);
                     if (tsnap != null)
                     {
                         _lastThrottle = tsnap;

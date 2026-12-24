@@ -1137,7 +1137,7 @@ namespace SMDWin.Views
                     {
                         // limited by the motherboard (BD PROCHOT): what and where, not a tool to switch it off; the causes and the
                         // checks are in the tooltip
-                        thl2.Text = MainWindow.PT("Limited by the motherboard");
+                        thl2.Text = MainWindow.PT("Probably limited by the motherboard");
                         thl2.Foreground = _brRed;
                         thl2.ToolTip = _tSnap?.ReasonDetail;
                         if (FindName("ThrottleDot") is System.Windows.Shapes.Ellipse dot2) dot2.Fill = _brRed;

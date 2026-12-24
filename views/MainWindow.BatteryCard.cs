@@ -190,8 +190,8 @@ namespace SMDWin.Views
                 }
                 if (FindName("TxtBatHealthFoot") is TextBlock hf)
                 {
-                    bool hasWear2 = info.WearPct.HasValue;
-                    int health2 = hasWear2 ? Math.Max(0, 100 - info.WearPct!.Value) : 0;
+                    bool hasWear2 = info.HealthPercent.HasValue;
+                    int health2 = info.HealthPercent ?? 0;
                     hf.Text = hasWear2 ? $"{health2}%" : "—";
                     hf.SetResourceReference(TextBlock.ForegroundProperty, !hasWear2 ? "TextPrimaryBrush"
                         : health2 >= 80 ? "StatusOkBrush" : health2 >= 60 ? "StatusWarnBrush" : "StatusCritBrush");

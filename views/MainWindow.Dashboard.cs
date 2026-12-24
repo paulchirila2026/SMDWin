@@ -1471,7 +1471,7 @@ namespace SMDWin.Views
                         {
                             int worst = healths.Min();
                             // the cell is already labelled "Health": only the figure, in the theme's status colour
-                            rowHealth.Text = $"{worst}%";
+                            rowHealth.Text = mainV.Partial ? "OK" : $"{worst}%";
                             // the mark (bound to Tag) carries the state colour; the word stays neutral when all is well
                             if (mainV.Level == SMDWin.Services.DriveVerdict.State.Good)
                             {

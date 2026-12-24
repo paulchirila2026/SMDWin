@@ -27,8 +27,8 @@ namespace SMDWin.Views
 
         /// <summary>An SSD that does not say how much life it has left: its 100 is the SMART score, not the life.</summary>
         private static bool LifeUnknown(DriveVerdict v, DiskHealthEntry d) => v.HasData && !v.IsLifeLeft && v.LifeLeft == null && KindLabel(d).Contains("SSD", StringComparison.OrdinalIgnoreCase);
-        private static string HealthCaption(DriveVerdict v, DiskHealthEntry d) => v.IsLifeLeft ? DS("LifeWord", "life left") : LifeUnknown(v, d) ? PT("SMART score") : DS("HealthWord", "health");
-        private static string? HealthTip(DriveVerdict v, DiskHealthEntry d) => LifeUnknown(v, d) ? PT("This SSD does not report its life left. The number comes from its SMART values (errors), not from its wear.") : null;
+        private static string HealthCaption(DriveVerdict v, DiskHealthEntry d) => v.IsLifeLeft ? DS("LifeWord", "life left") : v.Partial ? PT("partial data") : LifeUnknown(v, d) ? "SMART" : DS("HealthWord", "health");
+        private static string? HealthTip(DriveVerdict v, DiskHealthEntry d) => v.Partial ? PT("No errors in the data that can be read. The storage driver does not pass on the full report, so the wear is not known.") : LifeUnknown(v, d) ? PT("This SSD does not report its life left. The number comes from its SMART values (errors), not from its wear.") : null;
 
         /// <summary>The figures of a disk, gathered once (ATA or NVMe). Null = the disk does not report the value.</summary>
         private sealed class DriveFacts
@@ -177,7 +177,7 @@ namespace SMDWin.Views
         {
             // the one verdict of the disk (DriveVerdict): the lower of the SMART score and the life left an SSD reports
             var dv = DriveVerdict.Of(d);
-            int dialValue = dv.Percent;
+            int dialValue = dv.Partial ? 0 : dv.Percent;
             var dock = new DockPanel();
             var dialGrid = new Grid { Style = TryFindResource("CompDialGrid") as Style };
             dialGrid.Children.Add(new PercentGauge { ShowValue = false, WarnAt = 101, CritAt = 101, HasValue = dialValue > 0, Value = dialValue });

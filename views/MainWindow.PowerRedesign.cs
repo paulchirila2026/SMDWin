@@ -679,7 +679,7 @@ namespace SMDWin.Views
             var b1 = PrIconText("battery_5", PSim("TabBattery", "Battery"));
             if (_lastBatteryInfo is { Present: true } info)
             {
-                int? health = info.WearPct is int w ? 100 - w : null;
+                int? health = info.HealthPercent;
                 string txt = health is int hp ? string.Format(PSim("TabBatteryBadge", "{0} % · health {1} %"), info.ChargePercent, hp) : $"{info.ChargePercent} %";
                 var chip = DiagChip(txt, health is < 70 ? "StatusCheckBrush" : "TextSecondaryBrush");
                 chip.Margin = new Thickness(8, 0, 0, 0);
@@ -1696,11 +1696,11 @@ namespace SMDWin.Views
         private void RenderHealthCard(SMDWin.Models.BatteryInfo info)
         {
             _prHealthBody!.Children.Clear();
-            int? health = info.WearPct is int w ? Math.Clamp(100 - w, 0, 100) : null;
+            int? health = info.HealthPercent; bool suspect = info.ReadIssue is "dead" or "nocharge";
             string key = health is int hh ? StatusRules.BatteryBrush(hh) : "TextSecondaryBrush";
             if (_prHealthChip != null)
             {
-                _prHealthChip.Child = health is null ? null
+                _prHealthChip.Child = suspect ? DiagChip(PT("Suspect"), "StatusCritBrush") : health is null ? null
                     : DiagChip(health >= StatusRules.BatteryGoodPct ? PSim("HealthGood", "Good")
                              : health >= StatusRules.BatteryWornPct ? PT("Normal wear")
                              : health >= StatusRules.BatteryReplacePct ? PSim("HealthWorn", "Worn") : PSim("HealthReplace", "Replace soon"), key);
@@ -1736,7 +1736,8 @@ namespace SMDWin.Views
                 col.Children.Add(r2);
             }
             // the health is in the ring; the wear would say the same thing again — only the cycles here
-            if (info.WearPct is int)
+            if (suspect) col.Children.Add(PrText(PT("The battery takes no charge, so the capacity it reports does not show its health."), "TextSecondaryBrush", Ui.FontXS, wrap: true));
+            else if (info.WearPct is int)
             {
                 if (info.CycleCount > 0) col.Children.Add(PrText(string.Format(PSim("CyclesLine", "{0} cycles"), info.CycleCount), "TextSecondaryBrush", Ui.FontXS));
             }

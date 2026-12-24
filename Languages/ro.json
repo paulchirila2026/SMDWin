@@ -1610,6 +1610,17 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "probably_limited_by_the_motherboard": "Probabil limitat de placa de bază",
+    "the_graphics_card_could_not_be_tested_its_driver_is_not_inst": "Placa video nu s-a putut testa: driverul ei nu este instalat.",
+    "the_battery_stays_at_0_on_the_charger_suspect": "Bateria rămâne la 0 % cu încărcătorul conectat — suspectă",
+    "check_the_charger_and_its_connector_first_if_they_are_fine_t": "De verificat întâi încărcătorul și mufa; dacă sunt bune, cel mai probabil bateria este defectă.",
+    "no_errors_in_the_partial_data": "fără erori, date parțiale",
+    "does_not_charge_suspect": "Nu se încarcă — suspectă",
+    "suspect": "Suspectă",
+    "the_battery_takes_no_charge_so_the_capacity_it_reports_does": "Bateria nu se încarcă, deci capacitatea raportată nu îi arată sănătatea.",
+    "partial_data": "date parțiale",
+    "no_errors_partial_data": "Fără erori · date parțiale",
+    "no_errors_in_the_data_that_can_be_read_the_storage_driver_do": "Fără erori în datele care se pot citi. Driverul de stocare nu transmite raportul complet, deci uzura nu este cunoscută.",
     "1_critical_problem": "1 problemă critică",
     "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Sub 8 GB de memorie: Windows și browserul nu au destul loc — de adăugat memorie, dacă PC-ul permite.",
     "little_memory_0_gb": "Memorie puțină: {0} GB",

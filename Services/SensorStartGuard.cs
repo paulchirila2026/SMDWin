@@ -67,7 +67,7 @@ namespace SMDWin.Services
         {
             try { if (File.Exists(MarkerPath)) File.Delete(MarkerPath); }
             catch (Exception ex) { AppLogger.Debug($"SensorStartGuard end: {ex.Message}"); }
-            AppLogger.Info("SENSOR-GUARD: {0} opened", what);
+            AppLogger.Info("SENSOR-GUARD: {0}: attempt finished", what);
         }
 
         /// <summary>The user chose to try the sensors again: from the next start the libraries are loaded normally.</summary>

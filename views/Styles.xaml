@@ -63,8 +63,8 @@
           <ControlTemplate.Triggers>
             <!-- Appearance="Primary" — actiunea principala a unei ferestre/sectiuni -->
             <Trigger Property="Appearance" Value="Primary">
-              <Setter TargetName="Bd" Property="Background"  Value="{DynamicResource AccentBrush}"/>
-              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              <Setter TargetName="Bd" Property="Background"  Value="{DynamicResource PrimaryFillBrush}"/>
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryFillBrush}"/>
               <Setter Property="Foreground" Value="White"/>
             </Trigger>
             <!-- Appearance="Danger" — actiuni distructive (Clear Temp, Stop etc) -->
@@ -465,7 +465,7 @@
               <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/>
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryFillBrush}"/>
               <Setter Property="Foreground" Value="White"/>
             </Trigger>
           </ControlTemplate.Triggers>
@@ -2836,7 +2836,7 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}"/></Trigger>
             <Trigger Property="IsSelected"  Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryFillBrush}"/>
               <Setter Property="Foreground" Value="White"/>
             </Trigger>
           </ControlTemplate.Triggers>

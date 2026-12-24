@@ -557,8 +557,11 @@ namespace SMDWin.Services
                     Log("  · No battery present (desktop or battery removed) — skipping.");
                 else
                 {
+                    if (bat.ReadIssue is "dead" or "nocharge") Sys("Battery suspect", $"0% on the charger and not charging, {bat.VoltageV:F1} V — the capacity it reports (full {bat.FullCapacityMWh / 1000.0:F1} Wh) does not show that it works");
                     Ok("Battery", $"{bat.Manufacturer} {bat.Name}  ·  {bat.ChargePercent}%  ·  {bat.Status}");
-                    if (bat.WearPct.HasValue)
+                    if (bat.WearPct.HasValue && bat.HealthPercent == null)
+                        Log("  · Health not given: the battery takes no charge");
+                    else if (bat.WearPct.HasValue)
                         Ok("Health (wear-based)", $"{100 - bat.WearPct.Value}%  (design={bat.DesignCapacityMWh / 1000.0:F1} Wh, full={bat.FullCapacityMWh / 1000.0:F1} Wh)");
                     else
                         Sys("Health", "no WearPct available — DesignCapacity/FullCapacity missing from WMI on this system");

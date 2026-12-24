@@ -686,10 +686,10 @@ namespace SMDWin.Views
                 {
                     var dv = DriveVerdict.Of(d);
                     int hp = dv.Percent;
-                    minHealth = Math.Min(minHealth, hp);
+                    if (!dv.Partial) minHealth = Math.Min(minHealth, hp);
                     string hb = dv.Level switch { DriveVerdict.State.Good => "StatusGoodBrush", DriveVerdict.State.Watch => "StatusCheckBrush", _ => "StatusProblemBrush" };
                     // an SSD reports its life left — the same word as SMART and the Overview
-                    pills.Children.Add(SmallPill(dv.IsLifeLeft ? MainWindow.PT("Life left {0}%", hp) : string.Format(SI("CellHealth", "Health {0}%"), hp), hb, "Shield"));
+                    pills.Children.Add(SmallPill(dv.Partial ? MainWindow.PT("No errors · partial data") : dv.IsLifeLeft ? MainWindow.PT("Life left {0}%", hp) : string.Format(SI("CellHealth", "Health {0}%"), hp), hb, "Shield"));
                 }
                 var tAttr = d.SmartAttributes.FirstOrDefault(a => a.Id == 0xC2 || a.Id == 0xBE);
                 long tC = tAttr != null ? tAttr.RawValue & 0xFF : 0;

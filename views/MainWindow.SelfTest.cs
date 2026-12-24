@@ -335,6 +335,7 @@ namespace SMDWin.Views
         {
             log($"GPU Stress — {seconds}s:");
             if (_gpuStress.IsRunning || AnyStressActive) { log("  ○ skipped — a stress test started by the user is running (left untouched)"); return; }
+            if (!GpuStressService.HasHardwareAdapter()) { log("  ◆ System: GPU not tested — no video driver installed, only the Microsoft adapter, which draws on the processor"); return; }
             var gpuTestStartUtc = DateTime.UtcNow;
             double maxLoad = 0, sumLoad = 0; int loadSamples = 0;
             double maxUiLagMs = 0;

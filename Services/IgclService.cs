@@ -243,7 +243,11 @@ namespace SMDWin.Services
                     !TryGetExport("ctlGetDeviceProperties",      out _ctlGetDeviceProperties) ||
                     !TryGetExport("ctlPowerTelemetryGet",        out _ctlPowerTelemetryGet))
                 {
-                    AppLogger.Warning(new Exception("IGCL: ctl* export missing from ControlLib.dll (very old driver?)"), "IgclService");
+                    // which one and which version: an 11th generation Iris Xe of 2026 ended here too (MEDION of 24.12)
+                    string absent = string.Join(", ", new[] { "ctlInit", "ctlClose", "ctlEnumerateDevices", "ctlGetDeviceProperties", "ctlPowerTelemetryGet" }.Where(n => !NativeLibrary.TryGetExport(_lib, n, out _)));
+                    string where = System.Diagnostics.Process.GetCurrentProcess().Modules.Cast<System.Diagnostics.ProcessModule>().FirstOrDefault(m => string.Equals(m.ModuleName, "ControlLib.dll", StringComparison.OrdinalIgnoreCase)) is { } mod
+                        ? $"{mod.FileName} {mod.FileVersionInfo.FileVersion}" : "?";
+                    AppLogger.Warning("IGCL: missing from ControlLib.dll: {0} · {1} — Intel graphics clock and power not available", absent, where);
                     return;
                 }
                 // sysman sensors are optional — they do not exist on some drivers.

@@ -1802,6 +1802,17 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "probably_limited_by_the_motherboard": "Vermutlich vom Mainboard begrenzt",
+    "the_graphics_card_could_not_be_tested_its_driver_is_not_inst": "Die Grafikkarte konnte nicht getestet werden: Ihr Treiber ist nicht installiert.",
+    "the_battery_stays_at_0_on_the_charger_suspect": "Der Akku bleibt am Netzteil bei 0 % — verdächtig",
+    "check_the_charger_and_its_connector_first_if_they_are_fine_t": "Zuerst Netzteil und Stecker prüfen; sind sie in Ordnung, ist der Akku wahrscheinlich defekt.",
+    "no_errors_in_the_partial_data": "keine Fehler in den Teildaten",
+    "does_not_charge_suspect": "Lädt nicht — verdächtig",
+    "suspect": "Verdächtig",
+    "the_battery_takes_no_charge_so_the_capacity_it_reports_does": "Der Akku lädt nicht, daher sagt die gemeldete Kapazität nichts über seinen Zustand aus.",
+    "partial_data": "Teildaten",
+    "no_errors_partial_data": "Keine Fehler · Teildaten",
+    "no_errors_in_the_data_that_can_be_read_the_storage_driver_do": "Keine Fehler in den lesbaren Daten. Der Speichertreiber gibt nicht den ganzen Bericht weiter, daher ist die Abnutzung unbekannt.",
     "1_critical_problem": "1 kritisches Problem",
     "under_8_gb_of_memory_windows_and_the_browser_run_short_add_m": "Unter 8 GB Arbeitsspeicher: für Windows und den Browser wird es knapp — nachrüsten, wenn der PC es erlaubt.",
     "little_memory_0_gb": "Wenig Arbeitsspeicher: {0} GB",

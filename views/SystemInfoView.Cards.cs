@@ -382,8 +382,8 @@ namespace SMDWin.Views
 
             if (bat.Present)
             {
-                bool hasWear = bat.WearPct.HasValue;
-                int hp = hasWear ? Math.Max(0, 100 - bat.WearPct!.Value) : 0;
+                bool hasWear = bat.HealthPercent.HasValue;
+                int hp = bat.HealthPercent ?? 0;
                 AddCard(_tabPanels["Battery"], L("Battery","Baterie","Akku","Batterie"),
                     bat.DesignCapacityMWh > 0 ? $"{bat.DesignCapacityMWh / 1000.0:F0} Wh design" : bat.Name,
                     "Battery",

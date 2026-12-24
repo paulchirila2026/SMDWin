@@ -32,6 +32,9 @@ namespace SMDWin.Services
         public bool IsLifeLeft { get; init; }
         public int? LifeLeft { get; init; }
         public int Score { get; init; }
+        /// <summary>An SSD read only through Windows (e.g. behind an Intel RAID driver): no errors in what can be read, but neither its wear nor the full
+        /// report — so no percentage (Acer Nitro of 24.12: “100 %” from nine values).</summary>
+        public bool Partial { get; init; }
         public State Level { get; init; }
         /// <summary>The values that set the state (red first).</summary>
         public IReadOnlyList<string> Problems { get; init; } = Array.Empty<string>();
@@ -55,7 +58,7 @@ namespace SMDWin.Services
         };
         /// <summary>"93 %" or "—".</summary>
         // 21.12: a real 0 % (worn out, or failing) is shown as 0 %, not as "—" (that means "no data")
-        public string PercentText => HasData && (Percent > 0 || IsLifeLeft || Level == State.Failing) ? Percent.ToString(CultureInfo.InvariantCulture) + "%" : "—";
+        public string PercentText => HasData && !Partial && (Percent > 0 || IsLifeLeft || Level == State.Failing) ? Percent.ToString(CultureInfo.InvariantCulture) + "%" : "—";
 
         private const string Green = "#22C55E", Red = "#EF4444";
 
@@ -152,10 +155,13 @@ namespace SMDWin.Services
 
             return new DriveVerdict
             {
-                HasData = true, Percent = percent, IsLifeLeft = isLife, LifeLeft = life, Score = score, Level = level,
+                HasData = true, Percent = percent, Partial = level == State.Good && life == null && OnlyFromWindows(d), IsLifeLeft = isLife, LifeLeft = life, Score = score, Level = level,
                 Problems = red.Concat(amber).Distinct().ToList(), Notes = notes.Distinct().ToList(),
             };
         }
+
+        private static bool OnlyFromWindows(DiskHealthEntry d) => d.NvmeHealthRows.Count == 0 && d.RotationRpm <= 0
+            && (d.Kind ?? "").Contains("SSD", StringComparison.OrdinalIgnoreCase) && !d.SmartAttributes.Any(a => (a.SmartctlName ?? "").Length > 0);
 
         /// <summary>
         /// The life left an SSD reports, from the most reliable source the disk has (HDD: none):

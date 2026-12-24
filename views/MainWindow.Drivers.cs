@@ -242,13 +242,17 @@ namespace SMDWin.Views
             if (_allDevices.Count > 0) return;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var list = await _driverService.GetDeviceManagerDevicesAsync();
-            try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); await DeviceWake.RefreshMagicPacketAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+            long listMs = sw.ElapsedMilliseconds;
             if (_allDevices.Count == 0 && list.Count > 0)
             {
                 _allDevices = list;
                 UpdateSidebarBadge("Drivers", list.Count(d => d.IsMissing));
+                // the page gets its list now; the wake / power-save settings only add a mark to some rows and come after
+                if (_currentPanel == "Drivers") PopulateDriversBasicList(_driverBasicFilter);
             }
-            AppLogger.Info("Drivers: device list read ahead in {0} ms ({1} devices)", sw.ElapsedMilliseconds, list.Count);
+            try { await DeviceWake.RefreshAsync(); await DeviceWake.RefreshPowerSaveAsync(); await DeviceWake.RefreshMagicPacketAsync(); } catch (Exception ex) { AppLogger.Debug($"DeviceWake: {ex.Message}"); }
+            if (_currentPanel == "Drivers" && _allDevices.Count > 0 && _selectedDriverEntry == null) PopulateDriversBasicList(_driverBasicFilter);
+            AppLogger.Info("Drivers: device list read in {0} ms ({1} devices), power settings after {2} ms", listMs, list.Count, sw.ElapsedMilliseconds);
         }
 
         private async Task LoadAllDriversInternalAsync(bool force = false)
@@ -406,7 +410,10 @@ namespace SMDWin.Views
                 return;
             }
 
-            ShowLoading(_LS("Drivers", "LoadingDevices"));
+            ClearDriverRows();
+            var wait = new TextBlock { Text = _LS("Drivers", "LoadingDevices"), FontSize = Ui.FontM, Margin = new Thickness(16, 24, 16, 24) };
+            wait.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            DriversBasicList.Children.Add(wait);
             try
             {
                 await WarmDriversInBackgroundAsync();   // the read-ahead, if it already started; otherwise it starts now
@@ -423,7 +430,6 @@ namespace SMDWin.Views
             {
                 AppLogger.Warning(ex, "LoadDriversBasicAsync");
             }
-            finally { HideLoading(); }
         }
 
         // ─────────────────────────────────────────────────────────────────────────────

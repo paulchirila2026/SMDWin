@@ -623,7 +623,7 @@ namespace SMDWin.Views
             {
                 HardwareService.MarkNvmeDataUnits(disk);
                 var dv = DriveVerdict.Of(disk);
-                int hp = dv.HasData ? dv.Percent : 0;
+                int hp = dv.HasData && !dv.Partial ? dv.Percent : 0;
                 if (FindName("SmartVerdictGauge") is PercentGauge g) { g.HasValue = hp > 0; g.Value = hp; }
                 if (FindName("TxtSmartVerdictPct") is TextBlock p) p.Text = hp > 0 ? hp.ToString() : "—";
                 if (FindName("TxtSmartVerdictSub") is TextBlock psub) { psub.Text = HealthCaption(dv, disk); psub.ToolTip = HealthTip(dv, disk); }
@@ -641,6 +641,7 @@ namespace SMDWin.Views
                 {
                     status = "Healthy"; key = "StatusOkBrush";
                     text = PT("All {0} values are within limits.", count) + (unsafeOff > 0 ? " " + PT("Worth knowing: {0:N0} unsafe shutdowns (power lost while running).", unsafeOff) : "")
+                         + (dv.Partial ? " " + HealthTip(dv, disk) : "")
                          + (dv.Notes.Count > 0 ? " " + PT("Worth knowing: {0}.", string.Join(", ", dv.Notes.Take(3))) : "");
                 }
                 else

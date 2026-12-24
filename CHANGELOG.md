@@ -16,6 +16,13 @@ Dates are in day.month.year format.
 - Metal: one calm surface for the title bar and the menu. After changing from Metal to another style, the title bar, its Windows colour and the temperature and ping lines take the new colours at once.
 - Temp & Stress: the game test is one of the choices of the test bar, no longer a separate button.
 - Temp & Stress: the test bar no longer jumps while a test runs; what does not fit goes into “⋯” (Reset, PDF, then the chart interval).
+- Processor: “limited by the motherboard” is said only when the low clock lasts and the power use is low too; short pauses between bursts of work were taken for it.
+- Graphics tests do not run on the processor when the video driver is missing: they say the card could not be tested.
+- Battery: at 0 % on the charger without charging it is shown as suspect, with no health percentage.
+- Storage: an SSD that Windows reads only partly shows “no errors, partial data”, not 100 %.
+- Light mode also when no video driver is installed; the full mode returns with the driver.
+- Drivers: the page opens at once and the list follows.
+- Readable white text on every main button of the dark Spectrum style.
 - Benchmark: a hard disk stays a hard disk. When its small random reads come from a cache, the access time is measured over the whole disk instead; before, a 5400 rpm disk got the 4K mark of an SSD.
 - Start-up on slow PCs: the icons next to the clock are created after the window, and the state of the services is asked in the background.
 - The light mode for weak PCs is decided for each computer, also when the program runs from a stick used on several PCs.

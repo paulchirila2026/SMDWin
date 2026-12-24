@@ -238,7 +238,7 @@ namespace SMDWin.Views
                             _dvCache.Clear();
                             StartStressProcTimer();
                             break;
-                        case "Drivers":   await LoadAllDriversInternalAsync(); break;
+                        case "Drivers":   _ = LoadAllDriversInternalAsync(); break;   // the page opens at once, the list fills in when Windows answers (5 s on the Acer of 24.12)
                         case "Disk":
                             await LoadDisksInternalAsync();
                             LoadStorageAdvancedAsync();

@@ -319,7 +319,7 @@ namespace SMDWin.Views
 
                 string pictureKind = DriveForm.PictureKind(d.Kind, d.Model, _heroLaptop, d.FormFactor);
                 var dv = DriveVerdict.Of(d);   // the same figure and state as on the Storage page
-                bool noHealth = !dv.HasData;
+                bool noHealth = !dv.HasData || dv.Partial;
                 int hp = dv.Percent;
                 row.Children.Add(new WpfViewbox
                 {

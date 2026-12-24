@@ -89,6 +89,20 @@ namespace SMDWin.Services
             return list;
         }
 
+        /// <summary>false only when Windows lists no graphics card of its own: without a video driver there is just the Microsoft adapter, which draws
+        /// on the processor (Acer Nitro of 24.12). When the list cannot be read the answer is true.</summary>
+        public static bool HasHardwareAdapter()
+        {
+            try
+            {
+                using var f = new SharpDX.DXGI.Factory1(); int n = f.GetAdapterCount1();
+                for (int i = 0; i < n; i++) { using var a = f.GetAdapter1(i); var d = a.Description1; if ((d.Flags & AdapterFlags.Software) == 0 && d.VendorId != 0x1414) return true; }
+                return n == 0;
+            }
+            catch (Exception ex) { AppLogger.Debug($"HasHardwareAdapter: {ex.Message}"); return true; }
+        }
+        public static string NoDriverText => SMDWin.Views.MainWindow.PT("The graphics card could not be tested: its driver is not installed.");
+
         /// <summary>22.12: the check shader never changed its buffer — the GPU result could not be verified here.</summary>
         public static bool VerifyNotRun { get; private set; }
         private static int _gpuIntegrityErrorCount;
@@ -107,7 +121,7 @@ namespace SMDWin.Services
                 _startedUtc = DateTime.UtcNow;
                 CompletedFrames = 0; LastProgressUtc = null; DispatchRate = 0;
                 LastError   = "";
-                DriverResetDetected = false;
+                DriverResetDetected = false; UsedSoftwareRenderer = false;
                 StatusText  = "Starting…";
                 DispatchHz  = 0;
                 System.Threading.Interlocked.Exchange(ref _gpuIntegrityErrorCount, 0);
@@ -193,11 +207,13 @@ namespace SMDWin.Services
                 try
                 {
                     using var factory1 = new SharpDX.DXGI.Factory1();
-                    long bestVram = -1;
+                    long bestVram = -1; bool onlyMicrosoft = factory1.GetAdapterCount1() > 0;
                     for (int i = 0; i < factory1.GetAdapterCount1(); i++)
                     {
                         var a = factory1.GetAdapter1(i);
-                        if ((a.Description1.Flags & AdapterFlags.Software) != 0) { a.Dispose(); continue; } // sarim WARP/Basic
+                        if ((a.Description1.Flags & AdapterFlags.Software) != 0) { a.Dispose(); continue; }
+                        if (a.Description1.VendorId == 0x1414) { a.Dispose(); continue; }   // Microsoft Basic Render Driver: not flagged as software, but it is
+                        onlyMicrosoft = false;
                         long vram = (long)a.Description1.DedicatedVideoMemory;
                         // 21.12: the card the user picked (VRAM test / several cards) wins over the one with the most memory
                         if (ChosenAdapter is string want && want.Length > 0 && string.Equals(a.Description1.Description.Trim(), want, StringComparison.OrdinalIgnoreCase))
@@ -213,6 +229,12 @@ namespace SMDWin.Services
                         {
                             a.Dispose();
                         }
+                    }
+                    if (onlyMicrosoft)
+                    {
+                        AppLogger.Warning("GpuStressService: no video driver (only the Microsoft adapter) — the test does not run on the processor instead");
+                        UsedSoftwareRenderer = true; LastError = NoDriverText; StatusText = "Error: no video driver";
+                        return;
                     }
                     if (preferredAdapter != null)
                     {

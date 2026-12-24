@@ -286,6 +286,11 @@ namespace SMDWin.Views
                         st.Text = PT("Does not respond — probably dead");
                         st.SetResourceReference(TextBlock.ForegroundProperty, "StatusCritBrush");
                     }
+                    else if (_lastBatteryInfo?.ReadIssue == "nocharge")
+                    {
+                        st.Text = PT("Does not charge — suspect");
+                        st.SetResourceReference(TextBlock.ForegroundProperty, "StatusCritBrush");
+                    }
                     else if (_lastBatteryInfo?.ReadIssue == "misread")
                     {
                         st.Text = PT("Charge misread by the battery");

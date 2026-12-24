@@ -1505,6 +1505,7 @@ namespace SMDWin.Views
         }
 
         /// <summary>Every 250 ms while running: the live values from the sensors, the highest temperatures, the clock range.</summary>
+        private bool _benchNoVideoDriver;
         private BenchSlowdown.Cause _benchSlow; private bool _benchBattery; private RunWatch? _benchWatch;
         private double _benchCpuStepTemp, _benchLoadMhzMax, _benchLoadMhzMin, _benchThermalSec, _benchPowerSec;
 
@@ -1630,6 +1631,7 @@ namespace SMDWin.Views
             { var clk = _benchClock; _benchTimeline = new BenchTimeline(() => clk.Elapsed.TotalSeconds); }
             _benchStep = -1;
             _benchTickCount = 0;
+            _benchNoVideoDriver = false;
             _benchSlow = BenchSlowdown.Cause.None; _benchBattery = false; _benchCpuStepTemp = _benchLoadMhzMax = _benchLoadMhzMin = _benchThermalSec = _benchPowerSec = 0;
             var awake = KeepAwake.Begin("benchmark");
             _benchWatch = new RunWatch(() => _benchTimeline?.Current ?? "");
@@ -1711,7 +1713,7 @@ namespace SMDWin.Views
                 double late = await Task.Run(() => CpuStressor.BenchmarkMandelbrotWork(4.0));
                 double early = (buckets[0] + buckets[1]) / 2.0;
                 _benchSustained = early > 0 && late > 0 ? late / early : null;
-                rec.Details.Add($"Processor under load: Mandelbrot first 2 s {early:0} / s · per second {string.Join(" ", buckets.Select(b => b.ToString(CultureInfo.InvariantCulture)))} · after ~20 s {late:0} / s · kept {(_benchSustained ?? 0) * 100:0} %");
+                rec.Details.Add($"Processor under load: Mandelbrot first 2 s {early:0} / s · per second {string.Join(" ", buckets.Take(5).Select(b => b.ToString(CultureInfo.InvariantCulture)))} · after ~20 s {late:0} / s · kept {(_benchSustained ?? 0) * 100:0} %");
                 BenchCheckSuspect();
                 cpu.Mark = BenchmarkScore.Mean(cpu.Marks);
                 rec.ComponentMarks["Processor"] = cpu.Mark;
@@ -1744,7 +1746,7 @@ namespace SMDWin.Views
                 // ── a 10 s pause: the processor test heats the CPU, and an integrated graphics chip shares its cooler and its
                 // power limit — without the pause its mark would come out lower than it is
                 BenchSetStep(3, PT("Cooling down"), "Cooldown");
-                for (int cd = 10; cd > 0; cd--)
+                for (int cd = GpuStressService.HasHardwareAdapter() ? 10 : 0; cd > 0; cd--)
                 {
                     _benchSub = PT("Cooling down · {0} s", cd);
                     _benchHudLeft = "";
@@ -1766,7 +1768,10 @@ namespace SMDWin.Views
                         _ => $"{BNum(p.Live, "0")} GB/s",
                     };
                 });
-                var gr = await new GpuSuiteBenchmark().RunAsync(GpuSecondsPerTest, ct, gp, _benchGpuAdapter);
+                bool noVideoDriver = !GpuStressService.HasHardwareAdapter();
+                var gr = noVideoDriver ? new GpuSuiteBenchmark.Result { Error = "no video driver installed (only the Microsoft adapter)" }
+                                       : await new GpuSuiteBenchmark().RunAsync(GpuSecondsPerTest, ct, gp, _benchGpuAdapter);
+                _benchNoVideoDriver = noVideoDriver;
                 ct.ThrowIfCancellationRequested();
                 if (gr.Succeeded)
                 {
@@ -1893,6 +1898,7 @@ namespace SMDWin.Views
                 if (_benchMaxGpuTemp > 0) _benchDoneChips.Add((PT("Graphics card max {0} °C", _benchMaxGpuTemp.ToString("0")), null));
                 _benchSlow = broken.Contains(0) ? BenchSlowdown.Cause.None : BenchSlowdown.Of(_benchSustained, _benchLoadMhzMax, _benchLoadMhzMin, _benchCpuStepTemp, _benchThermalSec, _benchPowerSec, _benchBattery);
                 bool slowed = _benchSlow != BenchSlowdown.Cause.None; string keptPct = ((_benchSustained ?? 0) * 100).ToString("0");
+                if (_benchNoVideoDriver) _benchDoneChips.Add((GpuStressService.NoDriverText, "StatusCheckBrush"));
                 if (broken.Count > 0)
                     _benchDoneChips.Add(("⚠ " + (watch!.Slept ? PT("The PC slept for {0} s during the test — these parts are not counted: {1}. Run the test again.", watch.Lost().ToString("0"), string.Join(", ", broken.Select(i => _benchComps[i].Name)))
                                                                 : PT("The test stood still for {0} s — these parts are not counted: {1}. Run the test again.", watch.Lost().ToString("0"), string.Join(", ", broken.Select(i => _benchComps[i].Name)))), "StatusProblemBrush"));

@@ -190,6 +190,13 @@ namespace SMDWin.Services
                     result.Details["Tip"] = Tx("The laptop will switch off when unplugged, and many laptops keep the processor slow on the charger. A new battery fixes both.");
                     return result;
                 }
+                if (info.ReadIssue == "nocharge")
+                {
+                    result.Severity = DiagnosticSeverity.Warning;
+                    result.Summary = Tx("The battery stays at 0 % on the charger — suspect");
+                    result.Details["Tip"] = Tx("Check the charger and its connector first; if they are fine, the battery is most likely faulty.");
+                    return result;
+                }
                 if (info.ReadIssue == "misread")
                 {
                     result.Severity = DiagnosticSeverity.Warning;
@@ -852,7 +859,7 @@ namespace SMDWin.Services
                             _                          => DiagnosticSeverity.Ok,
                         };
                         result.Success = result.Severity == DiagnosticSeverity.Ok;
-                        string what = worst.v.IsLifeLeft ? Tx("{0}% life left", worst.v.Percent) : Tx("{0}% health", worst.v.Percent);
+                        string what = worst.v.Partial ? Tx("no errors in the partial data") : worst.v.IsLifeLeft ? Tx("{0}% life left", worst.v.Percent) : Tx("{0}% health", worst.v.Percent);
                         result.Summary = result.Severity == DiagnosticSeverity.Ok
                             ? (judged.Count == 1 ? Tx("Disk healthy: {0} ({1})", worst.d.Model?.Trim() ?? "", what)
                                                  : Tx("All {0} disks healthy · lowest: {1} ({2})", judged.Count, worst.d.Model?.Trim() ?? "", what))

@@ -632,7 +632,10 @@ namespace SMDWin.Views
                 double ramGb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0;
                 bool onStick = false;
                 try { onStick = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(AppPaths.ExeDirectory) ?? "C").DriveType == System.IO.DriveType.Removable; } catch (Exception ex) { AppLogger.Swallowed(ex); }
-                if (LightMode.Apply(s, MachineIdentity.Current, LightMode.IsWeak(Environment.ProcessorCount, ramGb), onStick))
+                // without a video driver the processor draws the window too (Acer Nitro of 24.12: 53–80 % of an i5 for the program alone).
+                // It counts as another computer, so the full mode comes back once the driver is installed
+                bool noDriver = !GpuStressService.HasHardwareAdapter();
+                if (LightMode.Apply(s, MachineIdentity.Current + (noDriver ? "|no video driver" : ""), noDriver || LightMode.IsWeak(Environment.ProcessorCount, ramGb), onStick || noDriver))
                 {
                     WeakPcLightModeJustApplied = true;
                     AppLogger.Info("Light mode for a weak computer: {0} threads, {1:F1} GB — no Mica, no animations, readings every 3 s", Environment.ProcessorCount, ramGb);
@@ -1328,7 +1331,8 @@ namespace SMDWin.Views
                     try
                     {
                         var batInfo = await _batterySvc.GetBatteryInfoAsync();
-                        if (batInfo.Present && batInfo.WearPct.HasValue)
+                        if (batInfo.ReadIssue is "dead" or "nocharge") _batteryWearPct = -1;   // no health figure for a battery that takes no charge
+                        else if (batInfo.Present && batInfo.WearPct.HasValue)
                             _batteryWearPct = batInfo.WearPct.Value;
                         else if (batInfo.Present)
                             _batteryWearPct = 0; // battery present but wear unknown → show 0 not —

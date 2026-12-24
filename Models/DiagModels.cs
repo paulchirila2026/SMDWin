@@ -1300,7 +1300,12 @@ namespace SMDWin.Models
             !Present ? ""
             : ChargePercent > 100 ? "misread"
             : ChargePercent <= 0 && IsAC && FullCapacityMWh <= 0 ? "dead"
+            // 0 % on the charger and no charging, although it still reports its full capacity (Acer Nitro of 24.12: “100 % health” at 0.0 V)
+            : ChargePercent <= 0 && IsAC && !IsCharging && !IsFull ? "nocharge"
             : "";
+
+        /// <summary>The health in percent; null when it is not known or when the battery takes no charge (its capacity then says nothing).</summary>
+        public int? HealthPercent => WearPct is int w && ReadIssue is not ("dead" or "nocharge") ? Math.Clamp(100 - w, 0, 100) : null;
 
         public string ChargeColor   => ChargePercent >= 60 ? "#22C55E" : ChargePercent >= 20 ? "#F59E0B" : "#EF4444";
         public string WearColor     => !WearPct.HasValue ? "#6B7280" : WearPct <= 15 ? "#22C55E" : WearPct <= 35 ? "#F59E0B" : "#EF4444";

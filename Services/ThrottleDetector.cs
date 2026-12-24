@@ -37,6 +37,13 @@ namespace SMDWin.Services
         /// <summary>For a board limit (BdProchot): the limit was seen only on the charger, while on battery the processor
         /// reached its normal speed in this session.</summary>
         public bool  OnlyOnCharger { get; init; }
+
+        /// <summary>The same reading, without a verdict of limiting.</summary>
+        internal ThrottleSnapshot WithoutLimit() => new()
+        {
+            FreqMHz = FreqMHz, MaxFreqMHz = MaxFreqMHz, FreqRatio = FreqRatio, Reason = ThrottleReason.None, ReasonLabel = "OK",
+            IsPluggedIn = IsPluggedIn, CpuTempC = CpuTempC, HasFrequency = HasFrequency, BoostDisabled = BoostDisabled,
+        };
     }
 
     public sealed class ThrottleDetector : IDisposable
@@ -189,13 +196,13 @@ namespace SMDWin.Services
         /// <param name="sensorClockMHz">The real core frequency read by the sensors (LibreHardwareMonitor), when available.
         /// It takes precedence over the Windows counters: on many processors (Ryzen, some Intel) the counter always shows the
         /// base frequency and does not see the boost.</param>
-        public ThrottleSnapshot? Read(float cpuTempC = float.NaN, float cpuLoadPct = float.NaN, float sensorClockMHz = float.NaN)
+        public ThrottleSnapshot? Read(float cpuTempC = float.NaN, float cpuLoadPct = float.NaN, float sensorClockMHz = float.NaN, float powerW = float.NaN)
         {
             if (System.Threading.Interlocked.CompareExchange(ref _readGate, 1, 0) != 0)
                 return null;
             try
             {
-                return ReadCore(cpuTempC, cpuLoadPct, sensorClockMHz);
+                return ReadCore(cpuTempC, cpuLoadPct, sensorClockMHz, powerW);
             }
             finally
             {
@@ -203,7 +210,7 @@ namespace SMDWin.Services
             }
         }
 
-        private ThrottleSnapshot ReadCore(float cpuTempC, float cpuLoadPct, float sensorClockMHz)
+        private ThrottleSnapshot ReadCore(float cpuTempC, float cpuLoadPct, float sensorClockMHz, float powerW)
         {
             if (!_initialized) TryInit();
 
@@ -293,7 +300,11 @@ namespace SMDWin.Services
             // sensor value — the sensors read an instant per core and can jump 400 ↔ 3800 MHz while the processor really runs at
             // ~600 MHz (ASUS X712 of 14.12, held back by a dead battery). The lower, averaged value is the honest one then.
             bool windowsMuchLower = freqMHz > 0f && perfPct > 1f && float.IsFinite(sensorClockMHz) && sensorClockMHz > freqMHz * 1.6f && freqMHz < 1500f;
-            if (float.IsFinite(sensorClockMHz) && sensorClockMHz > 100f && !windowsMuchLower)
+            // And the other way round (Acer Nitro of 24.12): with work in short bursts the sensor caught the pauses — 1000 MHz — in seconds whose
+            // average was over 2 GHz, and the program blamed the motherboard. The average wins, unless the Windows counter stands still.
+            bool windowsMoves = perfPct > 1f && _pcFreqStaleCount == 0 && !_pcFixedClockMHz.HasValue && !_pcLearnedFixed.Contains((int)Math.Round(freqMHz));
+            bool sensorCaughtAPause = SensorCaughtAPause(sensorClockMHz, freqMHz, windowsMoves);
+            if (float.IsFinite(sensorClockMHz) && sensorClockMHz > 100f && !windowsMuchLower && !sensorCaughtAPause)
             {
                 freqMHz = sensorClockMHz;
                 freqPct = 0f;
@@ -319,9 +330,30 @@ namespace SMDWin.Services
             }
             catch (Exception ex) { AppLogger.Debug($"ThrottleDetector GetSystemPowerStatus: {ex.Message}"); }
 
+            bool ac0 = _boardLimitSeenOnAc, bat0 = _boardLimitSeenOnBattery;
             var result = Evaluate(freqMHz, freqPct, cpuTempC, cpuLoadPct, isPluggedIn, batterySaverOn, hasBattery, DateTime.UtcNow);
+            if (!BoardLimitHasEvidence(result.Reason == ThrottleReason.BdProchot, cpuLoadPct, powerW, DateTime.UtcNow))
+            {
+                _boardLimitSeenOnAc = ac0; _boardLimitSeenOnBattery = bat0;
+                result = result.WithoutLimit();
+            }
             result.BoostDisabled = IsBoostDisabled(isPluggedIn);
             return result;
+        }
+
+        internal static bool SensorCaughtAPause(float sensorMHz, float windowsMHz, bool windowsMoves)
+            => windowsMoves && float.IsFinite(sensorMHz) && sensorMHz > 100f && windowsMHz > sensorMHz * 1.3f;
+
+        private float _maxPowerUnderLoad; private DateTime? _boardLimitSince;
+        /// <summary>A limit of the board is named only when it lasts (5 s in a row) and the processor really uses little power: at 1 GHz it cannot
+        /// take more than half of what it takes at full speed (Acer: “1000 MHz” at 25–28 W, 44 W at full speed). true also when there is no limit to judge.</summary>
+        internal bool BoardLimitHasEvidence(bool limit, float loadPct, float powerW, DateTime now)
+        {
+            if (float.IsFinite(powerW) && powerW > _maxPowerUnderLoad && loadPct >= 55f) _maxPowerUnderLoad = powerW;
+            if (!limit) { _boardLimitSince = null; return true; }
+            if (float.IsFinite(powerW) && _maxPowerUnderLoad >= 15f && powerW > _maxPowerUnderLoad * 0.45f) { _boardLimitSince = null; return false; }
+            _boardLimitSince ??= now;
+            return (now - _boardLimitSince.Value).TotalSeconds >= 5;
         }
 
         /// <summary>Turbo disabled in the power plan, for the current source. Re-read at most once every 30 s
@@ -460,7 +492,7 @@ namespace SMDWin.Services
             if (boardLimited && !(batterySaver && !pluggedIn))
             {
                 if (pluggedIn) _boardLimitSeenOnAc = true; else _boardLimitSeenOnBattery = true;
-                return (ThrottleReason.BdProchot, PT("Limited by the motherboard"), BoardLimitDetail(freqMHz, temp, pluggedIn, hasBattery));
+                return (ThrottleReason.BdProchot, PT("Probably limited by the motherboard"), BoardLimitDetail(freqMHz, temp, pluggedIn, hasBattery));
             }
 
             // Thermal = hot AND a low frequency. Modern processors (Ryzen, recent Intel) climb by themselves close to TjMax and hold
@@ -564,7 +596,7 @@ namespace SMDWin.Services
         private string BoardLimitDetail(float freqMHz, float temp, bool pluggedIn, bool hasBattery)
         {
             string t = float.IsNaN(temp) ? "—" : $"{temp:F0} °C";
-            string what = PT("The processor runs at {0} MHz under load while it stays cool ({1}). The limit comes from the motherboard, not from the temperature (BD PROCHOT).", freqMHz.ToString("F0"), t);
+            string what = PT("The processor runs at {0} MHz under load while it stays cool ({1}). The temperature is not the cause; probably the motherboard asks it to slow down (BD PROCHOT). This is worked out from the clock, the load and the power, not read as a signal.", freqMHz.ToString("F0"), t);
             string causes;
             if (BatteryUnresponsive)
                 causes = PT("The battery does not respond (probably dead). Many laptops keep the processor slow when the battery cannot help the charger — a new battery usually brings back the normal speed.");
