@@ -1802,6 +1802,10 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "windows_part": "Windows-Teil",
+    "after_sign_in": "Nach der Anmeldung",
+    "find_driver": "Suchen",
+    "not_signed": "Nicht signiert",
     "partial_mark_0_of_1_components": "Teilnote: {0} von {1} Komponenten",
     "no_result": "Kein Ergebnis",
     "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows nutzt seinen Ersatztreiber, der nicht auf der Grafikkarte arbeitet. Mit dem Treiber der Karte kann der Test laufen.",

@@ -1610,6 +1610,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "windows_part": "Partea Windows",
+    "after_sign_in": "După conectare",
+    "find_driver": "Caută",
+    "not_signed": "Nesemnat",
     "partial_mark_0_of_1_components": "Notă parțială: {0} din {1} componente",
     "no_result": "Fără rezultat",
     "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows folosește driverul lui de rezervă, care nu lucrează pe placa video. Cu driverul plăcii instalat, testul se poate face.",

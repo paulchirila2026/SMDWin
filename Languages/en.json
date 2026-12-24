@@ -1610,6 +1610,10 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "windows_part": "Windows part",
+    "after_sign_in": "After sign-in",
+    "find_driver": "Find driver",
+    "not_signed": "Not signed",
     "partial_mark_0_of_1_components": "Partial mark: {0} of {1} components",
     "no_result": "No result",
     "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows uses its spare driver, which does not work on the graphics card. With the card's own driver installed, the test can run.",

@@ -161,7 +161,7 @@ namespace SMDWin.Views
             var dot = new StatusMark { Width = 12, Height = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0) };
             dot.SetResourceReference(StatusMark.FillProperty, searchAction && IsDisplay(d) ? "StatusCritBrush" : "StatusWarningBrush");
             DockPanel.SetDock(dot, Dock.Left); state.Children.Add(dot);
-            state.Children.Add(AttnText(searchAction ? why : PT("Unsigned"), "TextPrimaryBrush", Ui.FontS, why));
+            state.Children.Add(AttnText(searchAction ? why : PT("Not signed"), "TextPrimaryBrush", Ui.FontS, why));
             Grid.SetColumn(state, 2); row.Children.Add(state);
 
             var id = AttnText(DeviceVendor.ShortId(d.HardwareId), "TextSecondaryBrush", Ui.FontS, d.HardwareId);
@@ -170,7 +170,7 @@ namespace SMDWin.Views
             // a link, not a blue button: with ten of them no action stood out
             var btn = new Wpf.Ui.Controls.Button
             {
-                Content = searchAction ? PT("Search") : PT("Details"), Appearance = Wpf.Ui.Controls.ControlAppearance.Transparent,
+                Content = searchAction ? PT("Find driver") : PT("Details"), Appearance = Wpf.Ui.Controls.ControlAppearance.Transparent,
                 FontWeight = FontWeights.SemiBold, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(-8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = searchAction ? PT("Search online") : null,
             };

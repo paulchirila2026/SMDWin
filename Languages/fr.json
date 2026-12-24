@@ -1802,6 +1802,10 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "windows_part": "Partie Windows",
+    "after_sign_in": "Après la connexion",
+    "find_driver": "Chercher",
+    "not_signed": "Non signé",
     "partial_mark_0_of_1_components": "Note partielle : {0} composants sur {1}",
     "no_result": "Aucun résultat",
     "windows_uses_its_spare_driver_which_does_not_work_on_the_gra": "Windows utilise son pilote de secours, qui ne travaille pas sur la carte graphique. Avec le pilote de la carte, le test peut se faire.",
