@@ -196,6 +196,7 @@ namespace SMDWin
             // the splash appears now, within the first seconds — before the main window starts building
             // (settings and language first, so its texts are in the chosen language)
             try { SMDWin.Views.MainWindow.PrepareSettingsAndLanguage(); } catch (Exception ex) { AppLogger.Warning(ex, "OnStartup: settings / language"); }
+            OwnTheBrushes();
             try { SMDWin.Views.SplashHost.ShowOnOwnThread(); } catch (Exception ex) { AppLogger.Warning(ex, "OnStartup: splash"); }
             SMDWin.Services.BootTiming.Mark("App: splash shown");
 
@@ -242,6 +243,27 @@ namespace SMDWin
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Windows.Window, object>
             _closeFocusHooked = new();
+
+        /// <summary>
+        /// WPF makes a brush of the styles when it is first asked for, and the brush then belongs to the thread that asked. The splash and the
+        /// background work run on other threads: one that asked first took the brush away and the main window could not be built (.NET 10).
+        /// So all of them are made here, by the main thread, before any other thread starts.
+        /// </summary>
+        private void OwnTheBrushes()
+        {
+            try
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew(); int n = 0;
+                void Touch(System.Windows.ResourceDictionary d)
+                {
+                    foreach (var m in d.MergedDictionaries) Touch(m);
+                    foreach (var key in d.Keys) if (key is string s && s.EndsWith("Brush", StringComparison.Ordinal)) { _ = d[key]; n++; }
+                }
+                Touch(Resources);
+                AppLogger.Debug($"Brushes of the styles made by the main thread: {n} in {clock.ElapsedMilliseconds} ms");
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "OwnTheBrushes"); }
+        }
 
         private static void OnAnyWindowLoaded(object sender, System.Windows.RoutedEventArgs e)
         {
