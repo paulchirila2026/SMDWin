@@ -1802,6 +1802,15 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "put_back": "Rétablir",
+    "every_rule_of_this_program_goes_back_to_what_it_was_before": "Chaque règle de ce programme revient à son état d'avant",
+    "0_of_1_rules_were_changed_the_others_are_set_by_a_policy_of": "{0} règles sur {1} ont été modifiées. Les autres sont fixées par une stratégie de ce PC, ou les droits d'administrateur manquent.",
+    "the_clock_follows_only_this_pc_not_a_time_server": "L'horloge suit seulement ce PC, pas un serveur de temps",
+    "the_clock_is_synchronized": "L'horloge est synchronisée",
+    "0_batteries_1": "{0} batteries : {1}",
+    "battery_0": "Batterie {0}",
+    "0_of_1_wh": "{0} sur {1} Wh",
+    "0_cycles": "{0} cycles",
     "0_is_active_but_its_virus_definitions_are_out_of_date": "{0} est actif, mais ses définitions de virus ne sont pas à jour",
     "update_them_from_the_antivirus_window_or_from_windows_update": "La mise à jour se fait depuis la fenêtre de l'antivirus ou par Windows Update. Si elle ne se fait jamais, l'abonnement a probablement expiré.",
     "the_program_s_uninstaller_is_no_longer_on_the_disk_0": "Le programme de désinstallation n'est plus sur le disque : {0}",

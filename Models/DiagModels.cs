@@ -1268,6 +1268,24 @@ namespace SMDWin.Models
 
     // ── Battery ───────────────────────────────────────────────────────────────
 
+    /// <summary>One battery of the laptop.</summary>
+    public sealed class BatteryPart
+    {
+        public string Name { get; set; } = "";
+        public string Manufacturer { get; set; } = "";
+        public string SerialNumber { get; set; } = "";
+        public string ManufactureDate { get; set; } = "";
+        public string UniqueID { get; set; } = "";
+        public int DesignMWh { get; set; }
+        public int FullMWh { get; set; }
+        public int RemainingMWh { get; set; }
+        public int Cycles { get; set; }
+        public double VoltageV { get; set; }
+        public double ChargeW { get; set; }
+        public double DischargeW { get; set; }
+        public int? Health => DesignMWh > 0 && FullMWh > 0 ? Math.Clamp((int)Math.Round(FullMWh * 100.0 / DesignMWh), 0, 100) : null;
+    }
+
     public class BatteryInfo
     {
         public bool   Present           { get; set; }
@@ -1292,6 +1310,10 @@ namespace SMDWin.Models
         public double DischargePowerW   { get; set; }
         public int?   WearPct           { get; set; }
         public bool   IsFull            { get; set; }
+        /// <summary>Each battery on its own (some laptops have two: one inside, one that comes out). The figures above are for all of them together.</summary>
+        public System.Collections.Generic.List<BatteryPart> Parts { get; set; } = new();
+        /// <summary>The health of the weakest battery: two good halves and a dead one are not "66 %, fine".</summary>
+        public int? WeakestHealth => Parts.Count > 1 && Parts.Any(p => p.Health.HasValue) ? Parts.Min(p => p.Health ?? 100) : HealthPercent;
 
         /// <summary>What is wrong with the reading itself (laptops of 14.12): "misread" — a charge above 100 % (Lenovo V110 138 %,
         /// Dell 160 %); "dead" — on the charger the battery reports 0 % and no capacity (ASUS X712: Windows shows 100 %, the laptop

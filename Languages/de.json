@@ -1802,6 +1802,15 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "put_back": "Zurücksetzen",
+    "every_rule_of_this_program_goes_back_to_what_it_was_before": "Jede Regel dieses Programms wird wieder so, wie sie vorher war",
+    "0_of_1_rules_were_changed_the_others_are_set_by_a_policy_of": "{0} von {1} Regeln wurden geändert. Die anderen sind durch eine Richtlinie dieses PCs festgelegt, oder es fehlen Administratorrechte.",
+    "the_clock_follows_only_this_pc_not_a_time_server": "Die Uhr richtet sich nur nach diesem PC, nicht nach einem Zeitserver",
+    "the_clock_is_synchronized": "Die Uhr ist synchronisiert",
+    "0_batteries_1": "{0} Akkus: {1}",
+    "battery_0": "Akku {0}",
+    "0_of_1_wh": "{0} von {1} Wh",
+    "0_cycles": "{0} Zyklen",
     "0_is_active_but_its_virus_definitions_are_out_of_date": "{0} ist aktiv, aber die Virendefinitionen sind veraltet",
     "update_them_from_the_antivirus_window_or_from_windows_update": "Sie werden im Fenster des Antivirenprogramms oder über Windows Update aktualisiert. Wenn das nie geschieht, ist das Abonnement wahrscheinlich abgelaufen.",
     "the_program_s_uninstaller_is_no_longer_on_the_disk_0": "Das Deinstallationsprogramm ist nicht mehr auf der Festplatte: {0}",

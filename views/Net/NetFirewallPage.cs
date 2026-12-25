@@ -486,19 +486,20 @@ namespace SMDWin.Views.Net
             if (first.GroupAllowText.Length > 0) { var p = Pill(first.GroupAllowText, "StatusOkBrush"); Grid.SetColumn(p, 2); head.Children.Add(p); }
             if (first.GroupBlockText.Length > 0) { var p = Pill(first.GroupBlockText, "StatusCritBrush"); Grid.SetColumn(p, 3); head.Children.Add(p); }
             // one click for the whole program: block it (or allow it again when everything is blocked)
+            // what was changed from here goes back to what it was, rule by rule: "allow everything" would also open what was blocked before
+            var before = _before ??= FirewallService.ActionsBefore();
             bool allBlocked = rules.All(r => r.Action != "Allow");
-            var all = NetWindowHelper.SecondaryButton(allBlocked ? MainWindow.PT("Allow all") : MainWindow.PT("Block all"), "");
+            bool putBack = allBlocked && rules.Any(r => before.ContainsKey(r.Id));
+            var all = NetWindowHelper.SecondaryButton(putBack ? MainWindow.PT("Put back") : allBlocked ? MainWindow.PT("Allow all") : MainWindow.PT("Block all"),
+                putBack ? MainWindow.PT("Every rule of this program goes back to what it was before") : "");
             all.Padding = new Thickness(10, 2, 10, 3); all.Margin = new Thickness(10, 0, 0, 0); all.VerticalAlignment = VerticalAlignment.Center;
             all.Click += async (_, e) =>
             {
                 e.Handled = true;
                 all.IsEnabled = false;
-                int ok = 0;
-                foreach (var r in rules)
-                    if ((r.Action == "Allow") == allBlocked) continue;
-                    else if (await _firewallSvc.SetRuleActionAsync(r.Name, allow: allBlocked)) { r.Action = allBlocked ? "Allow" : "Block"; ok++; }
-                if (ok == 0) NetWindowHelper.ShowInfo(MainWindow.PT("The rules could not be changed — administrator rights are needed."), "Firewall", this);
-                ApplyFilter();
+                var want = putBack ? rules.Where(r => before.ContainsKey(r.Id)).ToDictionary(r => r, r => before[r.Id] == "Allow")
+                                   : rules.Where(r => (r.Action == "Allow") != allBlocked).ToDictionary(r => r, _ => allBlocked);
+                await ChangeAsync(want);
             };
             Grid.SetColumn(all, 4); head.Children.Add(all);
             var chev = new TextBlock { Text = "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -544,9 +545,7 @@ namespace SMDWin.Views.Net
             act.Click += async (_, _) =>
             {
                 act.IsEnabled = false;
-                bool ok = await _firewallSvc.SetRuleActionAsync(r.Name, allow: !allow);
-                if (ok) { r.Action = allow ? "Block" : "Allow"; ApplyFilter(); }
-                else { act.IsEnabled = true; NetWindowHelper.ShowInfo(MainWindow.PT("The rules could not be changed — administrator rights are needed."), "Firewall", this); }
+                await ChangeAsync(new Dictionary<FirewallRule, bool> { [r] = !allow });
             };
             Add(act, 5);
             return g;
@@ -579,10 +578,27 @@ namespace SMDWin.Views.Net
         private async void FirewallStatus_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not Button btn || btn.Tag is not FirewallRule rule) return;
-            bool wasAllow = rule.Action == "Allow";
-            bool ok = await _firewallSvc.SetRuleActionAsync(rule.Name, allow: !wasAllow);
-            if (ok) { rule.Action = wasAllow ? "Block" : "Allow"; _grid.Items.Refresh(); }
-            else NetWindowHelper.ShowInfo("Could not change rule — try running as Administrator.", "Firewall", this);
+            await ChangeAsync(new Dictionary<FirewallRule, bool> { [rule] = rule.Action != "Allow" });
+        }
+
+        private Dictionary<string, string>? _before;   // read once for the whole list
+
+        /// <summary>Changes exactly these rules and shows what Windows really accepted.</summary>
+        private async Task ChangeAsync(Dictionary<FirewallRule, bool> want)
+        {
+            foreach (var r in want.Keys.Where(r => r.Id.Length == 0).ToList()) want.Remove(r);
+            if (want.Count == 0) return;
+            try
+            {
+                var done = await _firewallSvc.SetActionsAsync(want.ToDictionary(w => w.Key.Id, w => w.Value), want.ToDictionary(w => w.Key.Id, w => w.Key.Action));
+                foreach (var (r, allow) in want) if (done.Contains(r.Id)) r.Action = allow ? "Allow" : "Block";
+                if (done.Count < want.Count)
+                    NetWindowHelper.ShowInfo(MainWindow.PT("{0} of {1} rules were changed. The others are set by a policy of this PC, or administrator rights are missing.", done.Count, want.Count), "Firewall", this);
+            }
+            catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "Firewall rules"); }
+            _before = null;
+            _grid.Items.Refresh();
+            ApplyFilter();
         }
 
         /// <summary>Rounded tinted chip: a dot in the text colour, then the word; slightly dimmer on hover, dimmer still when pressed.</summary>
@@ -619,17 +635,13 @@ namespace SMDWin.Views.Net
         private async void FirewallAllow_ContextClick(object sender, RoutedEventArgs e)
         {
             if (_grid.SelectedItem is not FirewallRule rule) return;
-            bool ok = await _firewallSvc.SetRuleActionAsync(rule.Name, allow: true);
-            if (ok) { rule.Action = "Allow"; _grid.Items.Refresh(); }
-            else NetWindowHelper.ShowInfo("Could not change rule — run as Administrator.", "Firewall", this);
+            await ChangeAsync(new Dictionary<FirewallRule, bool> { [rule] = true });
         }
 
         private async void FirewallDeny_ContextClick(object sender, RoutedEventArgs e)
         {
             if (_grid.SelectedItem is not FirewallRule rule) return;
-            bool ok = await _firewallSvc.SetRuleActionAsync(rule.Name, allow: false);
-            if (ok) { rule.Action = "Block"; _grid.Items.Refresh(); }
-            else NetWindowHelper.ShowInfo("Could not change rule — run as Administrator.", "Firewall", this);
+            await ChangeAsync(new Dictionary<FirewallRule, bool> { [rule] = false });
         }
     }
 }

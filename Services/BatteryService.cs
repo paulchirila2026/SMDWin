@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Management;
 using System.Threading.Tasks;
 using SMDWin.Models;
@@ -11,14 +13,14 @@ namespace SMDWin.Services
     /// </summary>
     public class BatteryService
     {
-        private bool _staticDataResolved;
-        private string _cachedManufacturer = "";
-        private string _cachedSerialNumber = "";
-        private string _cachedManufactureDate = "";
-        private string _cachedUniqueID = "";
-        private int _cachedDesignCapacityMWh;
-        private int _cachedFullCapacityMWh;
-        private int _cachedCycleCount;
+        // the values that change slowly (capacities, cycles, maker) are read again every few minutes, and at once when a battery was changed:
+        // they were read a single time until build 221, so a new battery showed the health of the old one until the next start
+        private static readonly TimeSpan SlowValuesFor = TimeSpan.FromMinutes(5);
+        private readonly object _slowLock = new();
+        private Dictionary<string, BatteryPart> _slow = new();
+        private DateTime _slowUtc = DateTime.MinValue;
+        private string _slowFor = "?";
+        private BatteryPart? _fromReport;
 
         private int _lastChargePercent = -1;
         private bool _loggedOddPercent;
@@ -29,6 +31,7 @@ namespace SMDWin.Services
             return await Task.Run(() =>
             {
                 var info = new BatteryInfo();
+                var ids = new List<string>(); bool anyCharging = false, allFull = true;
 
                 // ── 1. Win32_Battery — basic charge, status, chemistry ────────
                 try
@@ -38,6 +41,10 @@ namespace SMDWin.Services
                     {
                         foreach (ManagementObject obj in __wmiTmp1)
                     {
+                        ids.Add($"{obj["DeviceID"]}|{obj["Name"]}");
+                        int code = 0; try { code = Convert.ToInt32(obj["BatteryStatus"] ?? 0); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
+                        anyCharging |= code is 6 or 7 or 8 or 9; allFull &= code == 3;
+                        if (ids.Count > 1) continue;   // the first one gives the texts below; the figures of all are added up further down
                         info.Present       = true;
                         info.Name          = obj["Name"]?.ToString() ?? "Battery";
 
@@ -80,11 +87,12 @@ namespace SMDWin.Services
                             6 => "Lithium-ion", 7 => "Zinc Air", 8 => "Lithium Polymer",
                             _ => "Lithium-ion"
                         };
-                        break;
                     }
                     }
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "BatteryService"); }
+
+                if (ids.Count > 1) { info.IsCharging = anyCharging; info.IsFull = allFull; }
 
                 // ── 2. GetSystemPowerStatus (Win32 API) — always works, no WMI ──
                 try
@@ -101,13 +109,15 @@ namespace SMDWin.Services
                             info.Present = true;
                             if (info.ChargePercent == 0 && sps.BatteryLifePercent is > 0 and < 255)
                                 info.ChargePercent = sps.BatteryLifePercent;
+                            // two batteries: Windows' own figure is the one for both together
+                            if (ids.Count > 1 && sps.BatteryLifePercent <= 100) info.ChargePercent = sps.BatteryLifePercent;
                             // WMI said 138 % / 160 % on worn batteries (Lenovo V110, Dell): Windows' own figure (0–100) is used instead
                             if (info.ChargePercent > 100)
                             {
                                 if (!_loggedOddPercent) { _loggedOddPercent = true; AppLogger.Info("Battery: WMI charge {0} % is impossible — using Windows' power status ({1} %)", info.ChargePercent, sps.BatteryLifePercent); }
                                 info.ChargePercent = sps.BatteryLifePercent is <= 100 ? sps.BatteryLifePercent : 100;
                             }
-                            if (!info.IsCharging && (sps.BatteryFlag & 8) != 0)
+                            if (!info.IsCharging && sps.BatteryFlag != 255 && (sps.BatteryFlag & 8) != 0)
                                 info.IsCharging = true;
                             if (!info.IsAC && sps.ACLineStatus == 1)
                                 info.IsAC = true;
@@ -118,42 +128,10 @@ namespace SMDWin.Services
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "BatteryService"); }
 
-                if (!info.Present) return info;
+                if (!info.Present) { lock (_slowLock) _slowFor = "?"; return info; }   // taken out: the next one is read from scratch
 
-                if (!_staticDataResolved)
-                    ResolveStaticDataOnce();
-
-                if (string.IsNullOrEmpty(info.Manufacturer)) info.Manufacturer = _cachedManufacturer;
-                if (string.IsNullOrEmpty(info.SerialNumber)) info.SerialNumber = _cachedSerialNumber;
-                if (string.IsNullOrEmpty(info.ManufactureDate)) info.ManufactureDate = _cachedManufactureDate;
-                if (string.IsNullOrEmpty(info.UniqueID)) info.UniqueID = _cachedUniqueID;
-                if (_cachedDesignCapacityMWh > 0) info.DesignCapacityMWh = _cachedDesignCapacityMWh;
-                if (_cachedFullCapacityMWh > 0) info.FullCapacityMWh = _cachedFullCapacityMWh;
-                if (_cachedCycleCount > 0) info.CycleCount = _cachedCycleCount;
-
-                // ── 6. BatteryStatus (root\WMI) — live voltage / power ────────
-                // Read on every tick — these are genuinely live values (current/voltage).
-                try
-                {
-                    using var srch = SMDWin.Services.WmiHelper.Searcher(
-                        new ManagementScope(@"root\WMI"),
-                        new ObjectQuery("SELECT DischargeRate,ChargeRate,Voltage FROM BatteryStatus"), System.TimeSpan.FromSeconds(10));
-                    using (var __wmiTmp2 = srch.Get())
-                    {
-                        foreach (ManagementObject obj in __wmiTmp2)
-                    {
-                        try { var r = obj["Voltage"];       if (r != null) { double v = Convert.ToDouble(r) / 1000.0; if (v > 0) info.VoltageV = v; } } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                        try { var r = obj["DischargeRate"]; if (r != null) { double v = Convert.ToDouble(r) / 1000.0; if (v > 0) info.DischargePowerW = v; } } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                        try { var r = obj["ChargeRate"];    if (r != null) { double v = Convert.ToDouble(r) / 1000.0; if (v > 0) { info.ChargePowerW = v; info.IsCharging = true; } } } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                        break;
-                    }
-                    }
-                }
-                catch (Exception ex) { AppLogger.Debug(ex.Message); }
-
-                // ── 7. Compute wear ───────────────────────────────────────────
-                if (info.DesignCapacityMWh > 0 && info.FullCapacityMWh > 0)
-                    info.WearPct = Math.Max(0, 100 - (int)Math.Round((double)info.FullCapacityMWh / info.DesignCapacityMWh * 100.0));
+                var parts = ReadParts(string.Join(";", ids));
+                Combine(info, parts);
 
                 // ── 8. Charge-increase fallback (see the comment at the _lastChargePercent fields above) — ONLY if the OEM flag
                 // does not already say "charging", we are on AC, and the percentage went up since the last real reading (no comparison
@@ -184,74 +162,114 @@ namespace SMDWin.Services
             return $"{month:D2}/{year}";
         }
 
-        private void ResolveStaticDataOnce()
+        /// <summary>Every battery Windows knows in root\WMI, by its own name there (InstanceName): the same one in all the classes.</summary>
+        private List<BatteryPart> ReadParts(string who)
         {
-            _staticDataResolved = true; // marked first, so this is never entered again, whatever the result
-
-            try
+            lock (_slowLock)
             {
-                using var srch = SMDWin.Services.WmiHelper.Searcher(
-                    new ManagementScope(@"root\WMI"),
-                    new ObjectQuery("SELECT * FROM BatteryStaticData"), System.TimeSpan.FromSeconds(10));
-                using (var __wmiTmp3 = srch.Get())
+                bool changed = who != _slowFor;
+                if (changed || DateTime.UtcNow - _slowUtc > SlowValuesFor)
                 {
-                    foreach (ManagementObject obj in __wmiTmp3)
+                    var fresh = new Dictionary<string, BatteryPart>();
+                    BatteryPart P(string id) { if (!fresh.TryGetValue(id, out var p)) fresh[id] = p = new BatteryPart(); return p; }
+                    bool ok = Rows("SELECT * FROM BatteryStaticData", (id, o) =>
+                    {
+                        var p = P(id);
+                        p.Name = Text(o, "DeviceName"); p.SerialNumber = Text(o, "SerialNumber"); p.UniqueID = Text(o, "UniqueID");
+                        p.Manufacturer = Text(o, "ManufactureName"); if (p.Manufacturer.Length == 0) p.Manufacturer = Text(o, "ManufacturerName");
+                        p.ManufactureDate = DateOf(Text(o, "ManufactureDate"));
+                        p.DesignMWh = Int(o, "DesignedCapacity");
+                    });
+                    ok |= Rows("SELECT * FROM BatteryFullChargedCapacity", (id, o) => P(id).FullMWh = Int(o, "FullChargedCapacity"));
+                    ok |= Rows("SELECT * FROM BatteryCycleCount", (id, o) => P(id).Cycles = Int(o, "CycleCount"));
+                    if (ok || changed) _slow = fresh;   // a failed read keeps what was known about the same battery
+                    // powercfg starts a program and writes a file: only once for a battery, and only when root\WMI gives no capacities
+                    if (changed)
+                    {
+                        _fromReport = null;
+                        if (!_slow.Values.Any(p => p.DesignMWh > 0 && p.FullMWh > 0)) _fromReport = ReadPowercfgReport();
+                        if (_fromReport == null && !_slow.Values.Any(p => p.FullMWh > 0))
+                            AppLogger.Info("BatteryService: root\\WMI + powercfg battery static data unavailable on this system — wear/capacity will show as \"—\".");
+                        AppLogger.Info("BatteryService: {0} battery(ies): {1}", _slow.Count, string.Join(" · ", _slow.Values.Select(p => $"{p.Name} {p.FullMWh}/{p.DesignMWh} mWh, {p.Cycles} cycles")));
+                    }
+                    _slowFor = who; _slowUtc = DateTime.UtcNow;
+                }
+                var now = _slow.ToDictionary(k => k.Key, k => new BatteryPart
                 {
-                    try { _cachedManufacturer = obj["ManufacturerName"]?.ToString()?.Trim() ?? ""; } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    try { _cachedSerialNumber = obj["SerialNumber"]?.ToString()?.Trim() ?? ""; } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    try { _cachedManufactureDate = DecodeAcpiPackedDate(obj["ManufactureDate"]); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    try { _cachedUniqueID = obj["UniqueID"]?.ToString() ?? ""; } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    try { var r = obj["DesignedCapacity"]; if (r != null) { int v = Convert.ToInt32(r); if (v > 0) _cachedDesignCapacityMWh = v; } } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    break;
-                }
-                }
-            }
-            catch (Exception ex) { AppLogger.Debug(ex.Message); }
-
-            try
-            {
-                using var srch = SMDWin.Services.WmiHelper.Searcher(
-                    new ManagementScope(@"root\WMI"),
-                    new ObjectQuery("SELECT FullChargedCapacity FROM BatteryFullChargedCapacity"), System.TimeSpan.FromSeconds(10));
-                using (var __wmiTmp4 = srch.Get())
+                    Name = k.Value.Name, Manufacturer = k.Value.Manufacturer, SerialNumber = k.Value.SerialNumber, UniqueID = k.Value.UniqueID,
+                    ManufactureDate = k.Value.ManufactureDate, DesignMWh = k.Value.DesignMWh, FullMWh = k.Value.FullMWh, Cycles = k.Value.Cycles,
+                });
+                // the live values: at every reading
+                Rows("SELECT * FROM BatteryStatus", (id, o) =>
                 {
-                    foreach (ManagementObject obj in __wmiTmp4)
-                {
-                    try { var r = obj["FullChargedCapacity"]; if (r != null) { int v = Convert.ToInt32(r); if (v > 0) _cachedFullCapacityMWh = v; } } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    break;
-                }
-                }
-            }
-            catch (Exception ex) { AppLogger.Debug(ex.Message); }
-
-            try
-            {
-                using var srch = SMDWin.Services.WmiHelper.Searcher(
-                    new ManagementScope(@"root\WMI"),
-                    new ObjectQuery("SELECT CycleCount FROM BatteryCycleCount"), System.TimeSpan.FromSeconds(10));
-                using (var __wmiTmp5 = srch.Get())
-                {
-                    foreach (ManagementObject obj in __wmiTmp5)
-                {
-                    try { var r = obj["CycleCount"]; if (r != null) { int v = Convert.ToInt32(r); if (v > 0) _cachedCycleCount = v; } } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    break;
-                }
-                }
-            }
-            catch (Exception ex) { AppLogger.Debug(ex.Message); }
-
-            // powercfg fallback — likewise once only, and only if root\WMI gave no capacities
-            if (_cachedDesignCapacityMWh <= 0 || _cachedFullCapacityMWh <= 0)
-                TryPowercfgFallbackOnce();
-
-            if (_cachedDesignCapacityMWh <= 0 && _cachedFullCapacityMWh <= 0)
-            {
-                // A single INFO entry, not WRN with a stack trace — this is normal on many OEM laptops, not an application error.
-                AppLogger.Info("BatteryService: root\\WMI + powercfg battery static data unavailable on this system — wear/capacity will show as \"—\".");
+                    if (!now.TryGetValue(id, out var p)) now[id] = p = new BatteryPart();
+                    p.VoltageV = Int(o, "Voltage") / 1000.0; p.DischargeW = Int(o, "DischargeRate") / 1000.0; p.ChargeW = Int(o, "ChargeRate") / 1000.0;
+                    p.RemainingMWh = Int(o, "RemainingCapacity");
+                });
+                var list = now.Values.ToList();
+                if (_fromReport != null) { if (list.Count == 0) list.Add(new BatteryPart()); if (list.Count == 1) FillFrom(list[0], _fromReport); }
+                return list;
             }
         }
 
-        private void TryPowercfgFallbackOnce()
+        private static void FillFrom(BatteryPart p, BatteryPart report)
+        {
+            if (p.DesignMWh <= 0) p.DesignMWh = report.DesignMWh;
+            if (p.FullMWh <= 0) p.FullMWh = report.FullMWh;
+            if (p.Cycles <= 0) p.Cycles = report.Cycles;
+            if (p.Manufacturer.Length == 0) p.Manufacturer = report.Manufacturer;
+        }
+
+        /// <summary>The figures of the whole laptop from those of its batteries: capacities and powers are added, the texts are of the first one.</summary>
+        internal static void Combine(BatteryInfo info, IReadOnlyList<BatteryPart> parts)
+        {
+            // Windows lists sometimes an empty second place with no figure at all
+            var real = parts.Where(p => p.DesignMWh > 0 || p.FullMWh > 0 || p.VoltageV > 0).ToList();
+            info.Parts = real;
+            if (real.Count == 0) return;
+            var first = real[0];
+            info.Manufacturer = first.Manufacturer; info.SerialNumber = first.SerialNumber; info.ManufactureDate = first.ManufactureDate; info.UniqueID = first.UniqueID;
+            // the wear counts only batteries that give both capacities, or the sums would compare different things
+            var both = real.Where(p => p.DesignMWh > 0 && p.FullMWh > 0).ToList();
+            info.DesignCapacityMWh = both.Count > 0 ? both.Sum(p => p.DesignMWh) : real.Sum(p => p.DesignMWh);
+            info.FullCapacityMWh = both.Count > 0 ? both.Sum(p => p.FullMWh) : real.Sum(p => p.FullMWh);
+            info.CycleCount = real.Max(p => p.Cycles);
+            info.DischargePowerW = real.Sum(p => p.DischargeW);
+            info.ChargePowerW = real.Sum(p => p.ChargeW);
+            if (info.ChargePowerW > 0) info.IsCharging = true;
+            info.VoltageV = (real.FirstOrDefault(p => p.VoltageV > 0 && (p.DischargeW > 0 || p.ChargeW > 0)) ?? real.FirstOrDefault(p => p.VoltageV > 0))?.VoltageV ?? 0;
+            if (both.Count > 0)
+                info.WearPct = Math.Max(0, 100 - (int)Math.Round((double)info.FullCapacityMWh / info.DesignCapacityMWh * 100.0));
+        }
+
+        private static bool Rows(string query, Action<string, ManagementBaseObject> each)
+        {
+            try
+            {
+                using var srch = SMDWin.Services.WmiHelper.Searcher(new ManagementScope(@"root\WMI"), new ObjectQuery(query), System.TimeSpan.FromSeconds(10));
+                using var found = srch.Get();
+                bool any = false;
+                foreach (ManagementBaseObject o in found)
+                    using (o) { each(Text(o, "InstanceName"), o); any = true; }
+                return any;
+            }
+            catch (Exception ex) { AppLogger.Debug($"BatteryService {query}: {ex.Message}"); return false; }
+        }
+
+        private static object? Get(ManagementBaseObject o, string name) { try { return o[name]; } catch (ManagementException) { return null; } }
+        private static string Text(ManagementBaseObject o, string name) => Get(o, name)?.ToString()?.Trim() ?? "";
+        /// <summary>0 for what is missing or impossible (a rate of 0x80000000 means "unknown").</summary>
+        private static int Int(ManagementBaseObject o, string name) => long.TryParse(Text(o, name), out long v) && v is > 0 and < 10_000_000 ? (int)v : 0;
+
+        /// <summary>"20210714000000.000000+000" (WMI) or the packed number of ACPI → "07/2021".</summary>
+        internal static string DateOf(string raw)
+        {
+            if (raw.Length >= 8 && raw.Contains('.') && int.TryParse(raw[..4], out int y) && int.TryParse(raw.Substring(4, 2), out int m)
+                && y >= 1990 && y <= DateTime.Now.Year + 1 && m is >= 1 and <= 12) return $"{m:D2}/{y}";
+            return DecodeAcpiPackedDate(raw);
+        }
+
+        private static BatteryPart? ReadPowercfgReport()
         {
             try
             {
@@ -271,7 +289,7 @@ namespace SMDWin.Services
                     o.GetAwaiter().GetResult(); e.GetAwaiter().GetResult();
                 }
 
-                if (!System.IO.File.Exists(tmp)) return;
+                if (!System.IO.File.Exists(tmp)) return null;
                 var xml = System.IO.File.ReadAllText(tmp);
 
                 // Try multiple tag name variants across Windows versions
@@ -280,15 +298,10 @@ namespace SMDWin.Services
                 int cycles = XInt(xml, "CycleCount") ?? XInt(xml, "CYCLE_COUNT") ?? XInt(xml, "charge-cycles") ?? 0;
                 string? mfr = XStr(xml, "ManufactureName") ?? XStr(xml, "Manufacturer");
 
-                if (design > 0) _cachedDesignCapacityMWh = design;
-                if (full   > 0) _cachedFullCapacityMWh   = full;
-                if (cycles > 0 && _cachedCycleCount <= 0) _cachedCycleCount = cycles;
-                if (!string.IsNullOrWhiteSpace(mfr) && string.IsNullOrWhiteSpace(_cachedManufacturer))
-                    _cachedManufacturer = mfr!;
-
                 try { System.IO.File.Delete(tmp); } catch (Exception logEx) { AppLogger.Debug(logEx.Message); }
+                return design > 0 || full > 0 ? new BatteryPart { DesignMWh = design, FullMWh = full, Cycles = cycles, Manufacturer = mfr?.Trim() ?? "" } : null;
             }
-            catch (Exception ex) { AppLogger.Debug(ex.Message); }
+            catch (Exception ex) { AppLogger.Debug(ex.Message); return null; }
         }
 
         private static int? XInt(string xml, string tag)

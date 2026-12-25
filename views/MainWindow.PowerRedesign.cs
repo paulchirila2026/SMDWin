@@ -1755,6 +1755,18 @@ namespace SMDWin.Views
                 : PSim("NoWear", "The battery does not report its capacity, so its health cannot be worked out.");
             if (line.Length > 0) _prHealthBody.Children.Add(PrText(line, "TextSecondaryBrush", Ui.FontS, wrap: true));
 
+            if (info.Parts.Count > 1)
+                for (int i = 0; i < info.Parts.Count; i++)
+                {
+                    var p = info.Parts[i];
+                    string text = PT("Battery {0}", i + 1) + (p.Name.Length > 0 ? $" ({p.Name})" : "") + ": " + (p.Health is int h ? $"{h} %" : "—")
+                                + (p.FullMWh > 0 && p.DesignMWh > 0 ? " · " + PT("{0} of {1} Wh", (p.FullMWh / 1000.0).ToString("F1"), (p.DesignMWh / 1000.0).ToString("F1")) : "")
+                                + (p.Cycles > 0 ? " · " + PT("{0} cycles", p.Cycles) : "");
+                    var row = PrText(text, p.Health is int ph ? StatusRules.BatteryBrush(ph) : "TextSecondaryBrush", Ui.FontS, bold: true, wrap: true);
+                    row.Margin = new Thickness(0, i == 0 ? 6 : 2, 0, 0);
+                    _prHealthBody.Children.Add(row);
+                }
+
             // the details, side by side
             var rows = new List<(string K, string V)>
             {

@@ -313,28 +313,90 @@ namespace SMDWin.Services
             });
         }
 
-        /// <summary>Sets firewall rule action to Allow or Block via netsh.</summary>
-        public async Task<bool> SetRuleActionAsync(string ruleName, bool allow)
+        /// <summary>What each rule did before it was first changed from SMD Win (rule id → "Allow" / "Block"), for "Put back".</summary>
+        private static readonly UndoFile<Dictionary<string, string>> _before = new("firewall-actions.json");
+        private static readonly object _beforeLock = new();
+
+        public static Dictionary<string, string> ActionsBefore() { lock (_beforeLock) return _before.Load(); }
+
+        /// <summary>
+        /// Changes exactly these rules, by their own id. (Until build 221 they were changed by name: every rule with the same name changed too — the other
+        /// direction, the other protocol, even another program.) Returns the ids Windows really changed.
+        /// </summary>
+        public async Task<HashSet<string>> SetActionsAsync(IReadOnlyDictionary<string, bool> allowById, IReadOnlyDictionary<string, string> actionNow)
         {
+            var ids = allowById.Keys.Where(k => k.Length > 0).ToList();
+            var done = new HashSet<string>();
+            if (ids.Count == 0) return done;
             return await Task.Run(() =>
             {
                 try
                 {
-                    string action = allow ? "allow" : "block";
-                    var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh"),
-                        $"advfirewall firewall set rule name=\"{ruleName}\" new action={action}")
+                    lock (_beforeLock)
                     {
-                        UseShellExecute = true,
-                        CreateNoWindow  = false,
-                        WindowStyle     = ProcessWindowStyle.Hidden,
-                        Verb            = "runas"
-                    };
-                    using var proc = Process.Start(psi);
-                    proc?.WaitForExit(8000);
-                    return proc?.ExitCode == 0;
+                        var before = _before.Load();
+                        foreach (var id in ids) if (actionNow.TryGetValue(id, out var now)) before.TryAdd(id, now);
+                        if (!_before.Save(before)) { AppLogger.Warning("Firewall: the state of the rules could not be saved — nothing was changed"); return done; }
+                    }
+                    foreach (var batch in ids.Select((id, i) => (id, i)).Chunk(40))
+                    {
+                        var (ok, output) = RunScript(ActionScript(batch.Select(b => (b.i, b.id, allowById[b.id]))), 60000);
+                        if (!ok) continue;
+                        foreach (var line in output.Split('\n'))
+                            if (line.Trim().StartsWith("ok ", StringComparison.Ordinal) && int.TryParse(line.Trim()[3..], out int i) && i >= 0 && i < ids.Count) done.Add(ids[i]);
+                    }
+                    // back to what it was = nothing left to put back
+                    lock (_beforeLock)
+                    {
+                        var before = _before.Load();
+                        foreach (var id in ids)
+                            if (before.TryGetValue(id, out var was) && (done.Contains(id) ? (allowById[id] ? "Allow" : "Block") : actionNow.GetValueOrDefault(id)) == was) before.Remove(id);
+                        _before.Save(before);
+                    }
                 }
-                catch { return false; }
+                catch (Exception ex) { AppLogger.Warning(ex, "FirewallService.SetActionsAsync"); }
+                AppLogger.Info("Firewall: action changed for {0} of {1} rules", done.Count, ids.Count);
+                InvalidateBlockedCache();
+                return done;
             });
+        }
+
+        /// <summary>One line per rule; each rule is read back and reported by its number only when it has the new action.</summary>
+        internal static string ActionScript(IEnumerable<(int Number, string Id, bool Allow)> rules)
+        {
+            var sb = new System.Text.StringBuilder("$ErrorActionPreference='Stop'\n");
+            foreach (var (n, id, allow) in rules)
+            {
+                string q = Quoted(id), a = allow ? "Allow" : "Block";
+                sb.Append($"try {{ Set-NetFirewallRule -Name {q} -Action {a}; if ((Get-NetFirewallRule -Name {q}).Action -eq '{a}') {{ 'ok {n}' }} }} catch {{ }}\n");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>A text for PowerShell. Letters outside plain English are written as codes: the console may use another code page.</summary>
+        internal static string Quoted(string s)
+        {
+            string plain = "'" + s.Replace("'", "''") + "'";
+            if (s.All(c => c is >= ' ' and < (char)127)) return plain;
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in s) sb.Append(c is >= ' ' and < (char)127 && c != '\\' && c != '\'' ? c.ToString() : $"\\u{(int)c:x4}");
+            return "([regex]::Unescape('" + sb + "'))";
+        }
+
+        private static (bool Ok, string Output) RunScript(string script, int timeoutMs)
+        {
+            var psi = new ProcessStartInfo(WinTool.Exe("powershell.exe"), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -")
+            {
+                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
+            };
+            using var proc = Process.Start(psi);
+            if (proc == null) return (false, "");
+            var o = proc.StandardOutput.ReadToEndAsync(); var e = proc.StandardError.ReadToEndAsync();
+            proc.StandardInput.Write(script + "\n");
+            proc.StandardInput.Close();
+            if (!proc.WaitForExit(timeoutMs)) { try { proc.Kill(entireProcessTree: true); } catch (Exception ex) { AppLogger.Debug(ex.Message); } return (false, ""); }
+            _ = e.GetAwaiter().GetResult();
+            return (true, o.GetAwaiter().GetResult());
         }
 
         // ── App-level block/unblock via Windows Firewall ──────────────────────

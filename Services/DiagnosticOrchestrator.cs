@@ -209,7 +209,7 @@ namespace SMDWin.Services
                     result.Summary = Tx("Could not determine battery wear level");
                     return result;
                 }
-                int health = 100 - info.WearPct.Value;
+                int health = info.WeakestHealth ?? 100 - info.WearPct.Value;   // two batteries: the weaker one decides
                 // the same rule as System Info and Power (StatusRules): 60–79 % is normal wear, not a warning
                 result.Severity = health < StatusRules.BatteryReplacePct ? DiagnosticSeverity.Critical
                                  : health < StatusRules.BatteryWornPct ? DiagnosticSeverity.Warning
@@ -217,6 +217,8 @@ namespace SMDWin.Services
                 result.Success = result.Severity == DiagnosticSeverity.Ok;
                 result.Summary = Tx("{0}% health", health) +
                     (info.CycleCount > 0 ? Tx(" — {0} charge cycles", info.CycleCount) : "");
+                if (info.Parts.Count > 1)
+                    result.Summary += " · " + Tx("{0} batteries: {1}", info.Parts.Count, string.Join(" · ", info.Parts.Select(p => p.Health is int h ? h + "%" : "—")));
                 result.Details["HealthPercent"] = health.ToString();
                 result.Details["CycleCount"] = info.CycleCount.ToString();
             }
@@ -1010,12 +1012,9 @@ namespace SMDWin.Services
                 await proc.WaitForExitAsync(ct);
                 PhaseProgress?.Invoke(DiagnosticPhase.ClockSync, 1.0);
 
-                // "Last Successful Sync Time:" — the standard line in w32tm output, the same text whatever the system
-                // culture (the label stays in English even on localized Windows, unlike the other lines of this output).
-                string? syncLine = output.Split('\n')
-                    .FirstOrDefault(l => l.Contains("Last Successful Sync Time", StringComparison.OrdinalIgnoreCase));
-
-                if (proc.ExitCode != 0 || syncLine == null)
+                var (clock, last) = ClockStatus.Parse(output, ClockStatus.WindowsCultures());
+                // the service is asleep (normal on a home PC) or gave an answer in a form not known
+                if (proc.ExitCode != 0 || clock == ClockStatus.Kind.Unknown)
                 {
                     bool isDisabled = false;
                     try
@@ -1039,18 +1038,20 @@ namespace SMDWin.Services
                     return result;
                 }
 
-                string valueText = syncLine.Split(':', 2).ElementAtOrDefault(1)?.Trim() ?? "";
-                if (valueText.Contains("unknown", StringComparison.OrdinalIgnoreCase) ||
-                    valueText.Contains("never", StringComparison.OrdinalIgnoreCase) ||
-                    valueText.Contains("unspecified", StringComparison.OrdinalIgnoreCase) ||
-                    string.IsNullOrWhiteSpace(valueText))
+                if (clock == ClockStatus.Kind.NeverSynced)
                 {
                     result.Severity = DiagnosticSeverity.Warning;
                     result.Summary = Tx("Clock has never synced successfully");
                     return result;
                 }
+                if (clock == ClockStatus.Kind.OwnClockOnly)
+                {
+                    result.Severity = DiagnosticSeverity.Warning;
+                    result.Summary = Tx("The clock follows only this PC, not a time server");
+                    return result;
+                }
 
-                if (DateTime.TryParse(valueText, out var lastSync))
+                if (last is DateTime lastSync)
                 {
                     double ageDays = (DateTime.Now - lastSync).TotalDays;
                     result.Severity = ageDays > 14 ? DiagnosticSeverity.Warning : DiagnosticSeverity.Ok;
@@ -1063,7 +1064,8 @@ namespace SMDWin.Services
                 else
                 {
                     result.Severity = DiagnosticSeverity.Ok;
-                    result.Summary = Tx("Clock synced ({0})", valueText);
+                    result.Success = true;
+                    result.Summary = Tx("The clock is synchronized");
                 }
             }
             catch (OperationCanceledException) { throw; }

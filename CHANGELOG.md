@@ -64,6 +64,9 @@ Dates are in day.month.year format.
 - Health check: an antivirus that is off with old definitions is no longer reported as active; one that is on with old definitions is a warning. The firewall of an expired suite no longer hides that the one in Windows is on.
 - Drivers: “Back up this driver” really saves the driver, and the result is told only after the files were found.
 - Uninstall: works for older programs whose command has spaces and no quotes; a missing uninstaller is said.
+- Firewall: a click changes only that rule, not every rule with the same name. After “Block all”, “Put back” returns each rule to what it was, instead of allowing everything.
+- Battery: laptops with two batteries show both, added up and one by one; the health check goes by the weaker one. A changed battery is noticed without restarting the program.
+- Clock: the last synchronization is read in any Windows language, and a clock that follows only the PC itself is said.
 
 ## [0.4.8 Beta] — 21.12.2026
 

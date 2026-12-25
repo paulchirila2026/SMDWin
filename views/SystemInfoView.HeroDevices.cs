@@ -455,6 +455,8 @@ namespace SMDWin.Views
                                             "La batterie indique une charge complète supérieure à sa capacité nominale. C'est courant sur les batteries neuves et ce n'est pas un défaut.");
                     right.Children.Add(capText);
                 }
+                if (bat.Parts.Count > 1)
+                    right.Children.Add(HeroText(string.Join(" · ", bat.Parts.Select((p, i) => $"{i + 1}: {(p.Health is int ph ? ph + "%" : "—")}")), Ui.FontXS, "TextSecondaryBrush"));
                 if (health < 65)
                 {
                     var warn = HeroText(L("Worth replacing", "Merită înlocuită", "Sollte ersetzt werden", "À remplacer"), Ui.FontXS, "StatusCritBrush", semibold: true);
