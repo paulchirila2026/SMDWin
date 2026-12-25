@@ -59,6 +59,11 @@ Dates are in day.month.year format.
 - The sensor driver installer and smartctl run from folders that only administrators can change, and the installer stays locked from the check until it starts.
 - Leftovers after an uninstall: all of them are listed before the question, and a registry key is deleted only when its copy was really saved.
 - The BitLocker key is copied only on request; keys and Wi-Fi passwords stay out of the clipboard history and are not sent to other devices.
+- Startup: the scheduled tasks that start with Windows are listed again, at once and in any Windows language; turning one off is checked afterwards.
+- Startup: 32-bit programs can be turned off; shortcuts and services turned off from here stay in the list, also those turned off in Task Manager.
+- Health check: an antivirus that is off with old definitions is no longer reported as active; one that is on with old definitions is a warning. The firewall of an expired suite no longer hides that the one in Windows is on.
+- Drivers: “Back up this driver” really saves the driver, and the result is told only after the files were found.
+- Uninstall: works for older programs whose command has spaces and no quotes; a missing uninstaller is said.
 
 ## [0.4.8 Beta] — 21.12.2026
 

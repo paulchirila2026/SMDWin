@@ -1802,6 +1802,12 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "0_is_active_but_its_virus_definitions_are_out_of_date": "{0} ist aktiv, aber die Virendefinitionen sind veraltet",
+    "update_them_from_the_antivirus_window_or_from_windows_update": "Sie werden im Fenster des Antivirenprogramms oder über Windows Update aktualisiert. Wenn das nie geschieht, ist das Abonnement wahrscheinlich abgelaufen.",
+    "the_program_s_uninstaller_is_no_longer_on_the_disk_0": "Das Deinstallationsprogramm ist nicht mehr auf der Festplatte: {0}",
+    "this_driver_is_part_of_windows_0_it_comes_back_by_itself_aft": "Dieser Treiber ist Teil von Windows ({0}): Er ist nach einer Neuinstallation von selbst wieder da, es gibt nichts zu sichern.",
+    "driver_saved_0": "Treiber gesichert: {0}",
+    "the_driver_could_not_be_saved": "Der Treiber konnte nicht gesichert werden.",
     "when_copied_the_key_is_not_kept_in_the_clipboard_history_and": "Beim Kopieren wird der Schlüssel nicht im Zwischenablageverlauf gespeichert und nicht an andere Geräte gesendet.",
     "copy_the_key": "Schlüssel kopieren",
     "the_key_was_copied": "Der Schlüssel wurde kopiert",

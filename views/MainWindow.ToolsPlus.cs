@@ -443,6 +443,12 @@ namespace SMDWin.Views
                 if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
                 target = Path.Combine(dlg.SelectedPath, $"Drivers-{Environment.MachineName}-{DateTime.Now:yyyy-MM-dd}");
             }
+            await ExportAllDriversAsync(target);
+        }
+
+        /// <summary>All the drivers that are not part of Windows; the result is told only after counting what was really written.</summary>
+        private async Task ExportAllDriversAsync(string target)
+        {
             Directory.CreateDirectory(target);
             ShowToast(PT("Backing up the drivers… (1–3 min)"));
             var (exit, output) = await Task.Run(() => RunHiddenAsync("dism.exe", $"/online /export-driver /destination:\"{target}\"", 900));

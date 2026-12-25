@@ -36,7 +36,7 @@ namespace SMDWin.Views
 
         private bool _accountMismatchWarned;
 
-        // The list takes a few seconds to read (schtasks is slow), so on a simple return to the page the recently read one is
+        // The list takes a few seconds to read (the services and the measured start times), so on a simple return to the page the recently read one is
         // reused; Refresh and any change read it again.
         private DateTime _startupEntriesLoadedUtc = DateTime.MinValue;
         private bool _startupEntriesShowAll;
@@ -67,7 +67,7 @@ namespace SMDWin.Views
                 SyncStartupSegmentedVisual(SettingsService.Current.StartupShowAllServices);
 
                 bool showAll = ChkStartupShowAllServices?.IsChecked == true;
-                // stage 1 (fast): registry, folders, services — appears immediately. The scheduled tasks (schtasks, ~12 s) come after.
+                // stage 1 (fast): registry, folders, services — appears immediately. The scheduled tasks come after.
                 var entries = await Task.Run(() => _startupSvc.GetStartupEntriesAsync(showAll, includeTasks: false).GetAwaiter().GetResult());
                 // The target of each entry: a missing file (invalid entry) + impact by the program size
                 await Task.Run(() => { foreach (var en in entries) { try { en.AnalyzeTarget(); } catch (Exception ex) { AppLogger.Debug($"AnalyzeTarget {en.Name}: {ex.Message}"); } } });

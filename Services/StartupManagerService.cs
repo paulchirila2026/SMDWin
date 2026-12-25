@@ -114,6 +114,27 @@ namespace SMDWin.Services
             ("HKLM", @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon",    "HKLM — Winlogon"),
         };
 
+        /// <summary>Where Windows keeps "turned off" for an entry, as Task Manager does: programs of 32 bits and the shortcuts in the Startup folder
+        /// each have a list of their own. (Until build 220 the 32-bit ones were written in the list of the others, and nothing changed.)</summary>
+        internal static string ApprovedKeyFor(string hive, string registryKey) =>
+            hive == "Folder" ? ApprovedKeyFolder
+            : hive == "HKLM" && registryKey.Contains("WOW6432", StringComparison.OrdinalIgnoreCase) ? DisabledKeyHklm32
+            : hive == "HKLM" ? DisabledKeyHklm : DisabledKeyHkcu;
+
+        /// <summary>The first byte: even = on (2, 6), odd = off (3, 7).</summary>
+        internal static bool IsOn(byte[]? approved) => approved is not { Length: > 0 } || (approved[0] & 1) == 0;
+
+        /// <summary>The value Task Manager writes: the state, then the time it was turned off (empty while on).</summary>
+        internal static byte[] ApprovedValue(bool enable, DateTime nowUtc)
+        {
+            var v = new byte[12];
+            v[0] = enable ? (byte)2 : (byte)3;
+            if (!enable) BitConverter.GetBytes(nowUtc.ToFileTimeUtc()).CopyTo(v, 4);
+            return v;
+        }
+
+        private const string ApprovedKeyFolder =
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
         private const string DisabledKeyHkcu =
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
         private const string DisabledKeyHklm =
@@ -121,7 +142,7 @@ namespace SMDWin.Services
         private const string DisabledKeyHklm32 =
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
 
-        /// <summary>Scheduled tasks only (schtasks is slow: ~12 s). Called separately, after the rest of the list is shown.</summary>
+        /// <summary>Scheduled tasks only. Called separately, after the rest of the list is shown.</summary>
         public Task<List<StartupEntry>> GetScheduledTaskEntriesAsync()
         {
             return Task.Run(() =>
@@ -142,7 +163,7 @@ namespace SMDWin.Services
                 var sw = System.Diagnostics.Stopwatch.StartNew();
 
                 // The service list (WMI) is requested at the start, in parallel with the rest: it is independent of the other sources
-                // and would otherwise add to the time of schtasks, the slowest of them.
+                // and would otherwise add to their time.
                 Task<List<WinServiceEntry>>? servicesTask = includeThirdPartyServices
                     ? Task.Run(() => new WinServicesService().GetServicesAsync().GetAwaiter().GetResult())
                     : null;
@@ -180,7 +201,9 @@ namespace SMDWin.Services
                         var services = servicesTask.GetAwaiter().GetResult();
                         foreach (var svc in services)
                         {
-                            if (svc.StartType != "Automatic") continue;
+                            // a service turned off from here stays in the list, so it can be turned on again
+                            bool offFromHere = svc.StartType == "Disabled" && StartupOriginalStateStore.GetOriginal(svc.Name) != null;
+                            if (svc.StartType != "Automatic" && !offFromHere) continue;
                             if (!svc.IsThirdParty) continue;
 
                             string key = $"service:{svc.Name}";
@@ -191,7 +214,7 @@ namespace SMDWin.Services
                                 Name         = svc.DisplayName,
                                 Command      = svc.ImagePath,
                                 Location     = "Windows Service",
-                                IsEnabled    = svc.Status == "Running",
+                                IsEnabled    = svc.StartType == "Automatic",   // what happens at the next start, not whether it runs now
                                 RegistryHive = "Service",
                                 RegistryKey  = svc.Name,
                                 Publisher    = svc.Publisher,
@@ -203,7 +226,7 @@ namespace SMDWin.Services
 
                 // where the time goes, for slow loads of the Startup page
                 if (sw.ElapsedMilliseconds > 1500)
-                    AppLogger.Info("Startup entries: {0} ms total — registry+folders {1} ms, scheduled tasks (schtasks) {2} ms, publishers {3} ms, waiting for services {4} ms, {5} entries",
+                    AppLogger.Info("Startup entries: {0} ms total — registry+folders {1} ms, scheduled tasks {2} ms, publishers {3} ms, waiting for services {4} ms, {5} entries",
                         sw.ElapsedMilliseconds, msRegistry, msTasks, msPublishers, sw.ElapsedMilliseconds - tSvc, entries.Count);
 
                 return entries.OrderBy(e => e.Location).ThenBy(e => e.Name).ToList();
@@ -226,7 +249,10 @@ namespace SMDWin.Services
                 if (!Directory.Exists(folder)) continue;
                 try
                 {
-                    foreach (var file in Directory.EnumerateFiles(folder, "*.*")
+                    var root = location.Contains("All Users") ? Registry.LocalMachine : Registry.CurrentUser;
+                    // builds up to 220 turned a shortcut off by moving it to a "Disabled" folder, where it was no longer listed
+                    string oldOff = Path.Combine(folder, "Disabled");
+                    foreach (var file in Directory.EnumerateFiles(folder, "*.*").Concat(Directory.Exists(oldOff) ? Directory.EnumerateFiles(oldOff, "*.*") : Array.Empty<string>())
                              .Where(f => f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)
                                       || f.EndsWith(".url", StringComparison.OrdinalIgnoreCase)
                                       || f.EndsWith(".bat", StringComparison.OrdinalIgnoreCase)
@@ -240,7 +266,7 @@ namespace SMDWin.Services
                             Name         = Path.GetFileNameWithoutExtension(file),
                             Command      = file,
                             Location     = location,
-                            IsEnabled    = true,
+                            IsEnabled    = !IsInDisabledFolder(file) && IsEnabled(root, ApprovedKeyFolder, Path.GetFileName(file)),
                             RegistryHive = "Folder",
                             RegistryKey  = folder,
                         });
@@ -255,96 +281,10 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("schtasks.exe"),
-                    "/query /fo CSV /v")
-                {
-                    RedirectStandardOutput = true,
-                    RedirectStandardError  = true,   // must redirect to prevent blocking
-                    UseShellExecute        = false,
-                    CreateNoWindow         = true,
-                    StandardOutputEncoding = System.Text.Encoding.UTF8,
-                };
-
-                using var proc = System.Diagnostics.Process.Start(psi);
-                if (proc == null) return;
-
-                // Drain stdout and stderr concurrently — schtasks output can be large (100+ KB).
-                // Reading stdout before WaitForExit with un-drained stderr can deadlock.
-                var stdoutTask = proc.StandardOutput.ReadToEndAsync();
-                var stderrTask = proc.StandardError.ReadToEndAsync();
-
-                bool exited = proc.WaitForExit(12000);
-                if (!exited) { try { proc.Kill(entireProcessTree: true); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); } }
-                string output = stdoutTask.GetAwaiter().GetResult();
-                stderrTask.GetAwaiter().GetResult(); // discard stderr, just drain
-
-                var lines = output.Split('\n');
-                foreach (var raw in lines)
-                {
-                    try
-                    {
-                        var cols = SplitCsv(raw);
-                        if (cols.Length < 9) continue;
-
-                        string name     = cols[0].Trim();
-                        string trig     = (cols.Length > 7  ? cols[7]  : "").Trim();
-                        string cmd      = (cols.Length > 8  ? cols[8]  : "").Trim();
-                        string status   = (cols.Length > 3  ? cols[3]  : "Ready").Trim();
-                        string runAs    = (cols.Length > 29 ? cols[29] : "").Trim();
-
-                        if (name == "TaskName" || string.IsNullOrWhiteSpace(name)) continue;
-
-                        // Only startup / logon triggered tasks
-                        bool isStartup = trig.IndexOf("log on",  StringComparison.OrdinalIgnoreCase) >= 0
-                                      || trig.IndexOf("startup", StringComparison.OrdinalIgnoreCase) >= 0
-                                      || trig.IndexOf("logon",   StringComparison.OrdinalIgnoreCase) >= 0;
-                        if (!isStartup) continue;
-
-                        string key = $"task:{name}";
-                        if (!seen.Add(key)) continue;
-
-                        // Extract short name
-                        string shortName = name.Contains('\\')
-                            ? name[(name.LastIndexOf('\\') + 1)..] : name;
-
-                        bool enabled = !status.Equals("Disabled", StringComparison.OrdinalIgnoreCase);
-
-                        // Append run-as info if not SYSTEM/blank
-                        string loc = "Task Scheduler";
-                        if (!string.IsNullOrEmpty(runAs)
-                            && !runAs.Equals("SYSTEM", StringComparison.OrdinalIgnoreCase)
-                            && !runAs.Equals("NT AUTHORITY\\SYSTEM", StringComparison.OrdinalIgnoreCase))
-                            loc += $" ({runAs})";
-
-                        entries.Add(new StartupEntry
-                        {
-                            Name         = shortName,
-                            Command      = cmd,
-                            Location     = loc,
-                            IsEnabled    = enabled,
-                            RegistryHive = "Task",
-                            RegistryKey  = name,
-                        });
-                    }
-                    catch (Exception ex) { AppLogger.Warning(ex, "StartupManagerService.unknown"); }
-                }
+                foreach (var e in StartupTasks.Read())
+                    if (seen.Add($"task:{e.RegistryKey}")) entries.Add(e);
             }
-            catch (Exception ex) { AppLogger.Warning(ex, "StartupManagerService.unknown"); }
-        }
-
-        private static string[] SplitCsv(string line)
-        {
-            var result = new List<string>();
-            bool inQ = false;
-            var cur = new System.Text.StringBuilder();
-            foreach (char c in line)
-            {
-                if (c == '"') { inQ = !inQ; }
-                else if (c == ',' && !inQ) { result.Add(cur.ToString()); cur.Clear(); }
-                else cur.Append(c);
-            }
-            result.Add(cur.ToString());
-            return result.ToArray();
+            catch (Exception ex) { AppLogger.Warning(ex, "StartupManagerService: scheduled tasks"); }
         }
 
         // ── Extra registry locations (Active Setup, ShellServiceObject etc.) ──
@@ -440,9 +380,8 @@ namespace SMDWin.Services
                     using var key = root.OpenSubKey(keyPath, writable: false);
                     if (key == null) continue;
 
-                    string disabledKeyPath = isHklm
-                        ? (keyPath.Contains("WOW6432") ? DisabledKeyHklm32 : DisabledKeyHklm)
-                        : DisabledKeyHkcu;
+                    string disabledKeyPath = ApprovedKeyFor(isHklm ? "HKLM" : "HKCU", keyPath);
+                    bool once = keyPath.EndsWith("RunOnce", StringComparison.OrdinalIgnoreCase);   // runs one time and is gone; Windows has no off switch for it
 
                     foreach (var name in key.GetValueNames())
                     {
@@ -457,7 +396,8 @@ namespace SMDWin.Services
                             Name         = name,
                             Command      = cmd,
                             Location     = location,
-                            IsEnabled    = enabled,
+                            IsEnabled    = once || enabled,
+                            IsExtraLocation = once,
                             RegistryHive = isHklm ? "HKLM" : "HKCU",
                             RegistryKey  = keyPath,
                         });
@@ -467,15 +407,15 @@ namespace SMDWin.Services
             }
         }
 
+        internal static bool IsInDisabledFolder(string file) => string.Equals(Path.GetFileName(Path.GetDirectoryName(file)), "Disabled", StringComparison.OrdinalIgnoreCase);
+
         private static bool IsEnabled(RegistryKey root, string approvedKey, string name)
         {
             try
             {
                 using var key = root.OpenSubKey(approvedKey);
                 if (key == null) return true;
-                var val = key.GetValue(name) as byte[];
-                if (val == null || val.Length < 1) return true;
-                return val[0] != 0x03;
+                return IsOn(key.GetValue(name) as byte[]);
             }
             catch { return true; }
         }
@@ -485,39 +425,21 @@ namespace SMDWin.Services
             // Active Setup, Winlogon, shell extensions…: Windows does not read StartupApproved for them — writing there changed
             // nothing and the switch jumped back (an Edge entry reported on Reddit). They are not switched at all.
             if (entry.IsExtraLocation) return false;
-            if (entry.RegistryHive == "Folder")
+            if (entry.RegistryHive == "Folder" && IsInDisabledFolder(entry.Command))
             {
+                if (!enable) return true;
                 try
                 {
-                    string disabledDir = Path.Combine(entry.RegistryKey, "Disabled");
-                    if (!enable)
-                    {
-                        Directory.CreateDirectory(disabledDir);
-                        File.Move(entry.Command, Path.Combine(disabledDir, Path.GetFileName(entry.Command)));
-                    }
-                    else
-                    {
-                        string src = Path.Combine(entry.RegistryKey, "Disabled", Path.GetFileName(entry.Command));
-                        if (File.Exists(src)) File.Move(src, Path.Combine(entry.RegistryKey, Path.GetFileName(entry.Command)));
-                    }
-                    return true;
+                    string back = Path.Combine(entry.RegistryKey, Path.GetFileName(entry.Command));
+                    File.Move(entry.Command, back);
+                    entry.Command = back;
+                    string old = Path.Combine(entry.RegistryKey, "Disabled");
+                    if (!Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old);
                 }
-                catch { return false; }
+                catch (Exception ex) { AppLogger.Warning(ex, "StartupManagerService: shortcut back from Disabled"); return false; }
             }
 
-            if (entry.RegistryHive == "Task")
-            {
-                try
-                {
-                    string arg = enable ? $"/change /tn \"{entry.RegistryKey}\" /enable"
-                                       : $"/change /tn \"{entry.RegistryKey}\" /disable";
-                    var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        SMDWin.Services.WinTool.Exe("schtasks.exe"), arg) { UseShellExecute = false, CreateNoWindow = true });
-                    p?.WaitForExit(3000);
-                    return true;
-                }
-                catch { return false; }
-            }
+            if (entry.RegistryHive == "Task") return StartupTasks.SetEnabled(entry.RegistryKey, enable);
 
             if (entry.RegistryHive == "Service")
             {
@@ -534,17 +456,12 @@ namespace SMDWin.Services
 
             try
             {
-                var root         = entry.RegistryHive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser;
-                var approvedPath = entry.RegistryHive == "HKLM" ? DisabledKeyHklm : DisabledKeyHkcu;
-
-                using var key = root.CreateSubKey(approvedPath, writable: true);
+                bool allUsers = entry.RegistryHive == "HKLM" || entry.RegistryHive == "Folder" && entry.RegistryKey.TrimEnd('\\')
+                    .Equals(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                var root = allUsers ? Registry.LocalMachine : Registry.CurrentUser;
+                using var key = root.CreateSubKey(ApprovedKeyFor(entry.RegistryHive, entry.RegistryKey), writable: true);
                 if (key == null) return false;
-
-                var existing = key.GetValue(entry.Name) as byte[] ?? new byte[12];
-                if (existing.Length < 12) { var tmp = new byte[12]; existing.CopyTo(tmp, 0); existing = tmp; }
-
-                existing[0] = enable ? (byte)0x02 : (byte)0x03;
-                key.SetValue(entry.Name, existing, RegistryValueKind.Binary);
+                key.SetValue(entry.RegistryHive == "Folder" ? Path.GetFileName(entry.Command) : entry.Name, ApprovedValue(enable, DateTime.UtcNow), RegistryValueKind.Binary);
                 return true;
             }
             catch { return false; }

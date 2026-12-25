@@ -187,15 +187,14 @@ namespace SMDWin.Services
             {
                 using var searcher = SMDWin.Services.WmiHelper.Searcher(@"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct", System.TimeSpan.FromSeconds(10));
                 using var col = searcher.Get();
-                bool found = false, anyEnabled = false;
+                bool anyEnabled = false;
                 foreach (ManagementObject obj in col)
                 {
-                    found = true;
                     uint state = 0;
                     try { state = (uint)(obj["productState"] ?? 0u); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                    if (((state >> 12) & 0xF) == 1 || ((state >> 4) & 0xF) == 1) anyEnabled = true;
+                    if (WindowsFacts.AntivirusState(state).Enabled) anyEnabled = true;
                 }
-                if (found) return anyEnabled;
+                if (anyEnabled) return true;   // off or missing: the firewall of Windows decides, below
             }
             catch (Exception ex) { AppLogger.Debug($"WindowsInfoReader firewall (WMI): {ex.Message}"); }
             try

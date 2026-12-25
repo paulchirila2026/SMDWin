@@ -53,6 +53,28 @@ namespace SMDWin.Services
             return m.Success ? m.Groups[1].Value.Trim() : null;
         }
 
+        /// <summary>
+        /// The program and its arguments from a command written in the registry. Older installers write the path with spaces and without quotes
+        /// (C:\Program Files\App\uninst.exe /S): there the program is the first part that is an existing file.
+        /// </summary>
+        public static (string File, string Arguments) Split(string? command, Func<string, bool> fileExists)
+        {
+            string cmd = Environment.ExpandEnvironmentVariables(command ?? "").Trim();
+            if (cmd.StartsWith('"'))
+            {
+                int end = cmd.IndexOf('"', 1);
+                if (end > 0) return (cmd[1..end].Trim(), cmd[(end + 1)..].Trim());
+            }
+            for (int sp = cmd.IndexOf(' '); sp > 0; sp = cmd.IndexOf(' ', sp + 1))
+                if (fileExists(cmd[..sp])) return (cmd[..sp], cmd[(sp + 1)..].Trim());
+            if (cmd.Length > 0 && fileExists(cmd)) return (cmd, "");
+            // the file is not there: the path up to ".exe" still names what is missing
+            int exe = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exe > 0 && (exe + 4 == cmd.Length || cmd[exe + 4] == ' ')) return (cmd[..(exe + 4)], cmd[(exe + 4)..].Trim());
+            int first = cmd.IndexOf(' ');
+            return first < 0 ? (cmd, "") : (cmd[..first], cmd[(first + 1)..].Trim());
+        }
+
         /// <summary>The full path of the program's key, as it appears in Registry Editor.</summary>
         public static string RegistryPath(string hive, string uninstallKeyPath, string subKeyName)
             => $"{(hive == "HKCU" ? "HKEY_CURRENT_USER" : "HKEY_LOCAL_MACHINE")}\\{uninstallKeyPath.Trim('\\')}\\{subKeyName}";

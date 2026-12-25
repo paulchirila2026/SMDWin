@@ -344,7 +344,7 @@ namespace SMDWin.Services
                     using var searcher = SMDWin.Services.WmiHelper.Searcher(
                         @"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct", System.TimeSpan.FromSeconds(10));
                     string bestName = ""; bool anyEnabled = false; bool found = false;
-                    var activeNames = new List<string>();
+                    var activeNames = new List<string>(); var oldNames = new List<string>();
                     using (var __wmiTmp1 = searcher.Get())
                     {
                         foreach (System.Management.ManagementObject obj in __wmiTmp1)
@@ -353,10 +353,8 @@ namespace SMDWin.Services
                         string name = obj["displayName"]?.ToString() ?? "";
                         uint state = 0;
                         try { state = (uint)(obj["productState"] ?? 0u); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                        // productState is a 3-byte bitmask (hex): the middle byte is the activation state.
-                        // 0x10=on, 0x11=on (snoozed), 0x01/0x00=off — the publicly known "enabled" bits are checked
-                        // (standard technique, also used by Windows Security Center).
-                        bool enabled = ((state >> 12) & 0xF) == 1 || ((state >> 4) & 0xF) == 1 || ((state >> 4) & 0xF) == 0x1;
+                        var (enabled, upToDate) = WindowsFacts.AntivirusState(state);
+                        if (enabled && !upToDate) oldNames.Add(name);
                         if (enabled) { anyEnabled = true; bestName = name; if (!activeNames.Contains(name, StringComparer.OrdinalIgnoreCase)) activeNames.Add(name); }
                         else if (string.IsNullOrEmpty(bestName)) bestName = name;
                     }
@@ -371,6 +369,13 @@ namespace SMDWin.Services
                         result.Severity = anyEnabled ? DiagnosticSeverity.Ok : DiagnosticSeverity.Critical;
                         result.Success = anyEnabled;
                         result.Summary = anyEnabled ? Tx("{0} is active", bestName) : Tx("{0} appears to be disabled", bestName);
+                        if (anyEnabled && activeNames.All(oldNames.Contains))
+                        {
+                            result.Severity = DiagnosticSeverity.Warning;
+                            result.Success = false;
+                            result.Summary = Tx("{0} is active, but its virus definitions are out of date", bestName);
+                            result.Details["Tip"] = Tx("Update them from the antivirus window or from Windows Update. If they never update, the subscription has probably ended.");
+                        }
                         // two real-time antivirus programs check every file twice and can block each other (S168, item 42);
                         // Defender turns itself off when another one is active, so two names here are two that really run
                         if (activeNames.Count >= 2)
@@ -695,22 +700,20 @@ namespace SMDWin.Services
                 {
                     using var searcher = SMDWin.Services.WmiHelper.Searcher(
                         @"root\SecurityCenter2", "SELECT displayName, productState FROM FirewallProduct", System.TimeSpan.FromSeconds(10));
-                    string bestName = ""; bool anyEnabled = false; bool found = false;
+                    string bestName = ""; bool anyEnabled = false;
                     using (var __wmiTmp3 = searcher.Get())
                     {
                         foreach (System.Management.ManagementObject obj in __wmiTmp3)
                     {
-                        found = true;
                         string name = obj["displayName"]?.ToString() ?? "";
                         uint state = 0;
                         try { state = (uint)(obj["productState"] ?? 0u); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                        // same bitmask as Antivirus (see RunAntivirusPhaseAsync) — the middle byte of the state shows on/off.
-                        bool enabled = ((state >> 12) & 0xF) == 1 || ((state >> 4) & 0xF) == 1;
+                        bool enabled = WindowsFacts.AntivirusState(state).Enabled;   // the same code as for antivirus programs
                         if (enabled) { anyEnabled = true; bestName = name; }
-                        else if (string.IsNullOrEmpty(bestName)) bestName = name;
                     }
                     }
-                    if (!found)
+                    // another maker's firewall that is off (an expired suite) hands the work back to the one in Windows: that one decides
+                    if (!anyEnabled)
                     {
                         // SecurityCenter2 does not always report Windows Defender Firewall as a separate "product" —
                         // fallback to the global state in the registry (the same mechanism netsh advfirewall uses).
@@ -738,9 +741,9 @@ namespace SMDWin.Services
                     }
                     else
                     {
-                        result.Severity = anyEnabled ? DiagnosticSeverity.Ok : DiagnosticSeverity.Critical;
-                        result.Success = anyEnabled;
-                        result.Summary = anyEnabled ? Tx("{0} is active", bestName) : Tx("{0} appears to be disabled", bestName);
+                        result.Severity = DiagnosticSeverity.Ok;
+                        result.Success = true;
+                        result.Summary = Tx("{0} is active", bestName);
                     }
                 }
                 catch (Exception ex)

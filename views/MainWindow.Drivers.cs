@@ -773,112 +773,43 @@ namespace SMDWin.Views
         }
 
         // DRIVER-BACKUP-ALL: exports ALL third-party drivers to a folder (for reinstalling).
-        // Uses Export-WindowsDriver -Online (the same mechanism as DISM /export-driver).
-        private void BackupAllDrivers_Click(object sender, RoutedEventArgs e)
+        private async void BackupAllDrivers_Click(object sender, RoutedEventArgs e)
         {
-            string dest = System.IO.Path.Combine(
-                SMDWin.Services.SettingsService.GetEffectiveReportFolder(),
-                $"DriversBackup_{DateTime.Now:yyyy-MM-dd}");
-
-            var confirm = System.Windows.MessageBox.Show(
-                string.Format(_LS("Drivers", "BackupAllConfirmFmt"), dest),
-                _LS("Drivers", "BackupAllTitle"),
-                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
-            if (confirm != System.Windows.MessageBoxResult.Yes) return;
-
             try
             {
-                // Export-WindowsDriver -Online exports all non-inbox drivers.
-                string cmd = $"New-Item -ItemType Directory -Force -Path \\\"{dest}\\\" | Out-Null; " +
-                             $"Export-WindowsDriver -Online -Destination \\\"{dest}\\\" | Out-Null; " +
-                             $"Write-Host 'Done. Drivers exported to {dest}'";
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName        = SMDWin.Services.WinTool.Exe("powershell.exe"),
-                    Arguments       = $"-NoProfile -ExecutionPolicy Bypass -Command \"{cmd}\"",
-                    UseShellExecute = true,
-                    Verb            = "runas",   // needs admin for a full export
-                });
-                ShowToastSuccess(string.Format(_LS("Drivers", "ExportingToFmt"), dest));
+                string dest = System.IO.Path.Combine(SMDWin.Services.SettingsService.GetEffectiveReportFolder(), $"DriversBackup_{DateTime.Now:yyyy-MM-dd}");
+                if (AppDialog.Confirm(string.Format(_LS("Drivers", "BackupAllConfirmFmt"), dest), _LS("Drivers", "BackupAllTitle"))) await ExportAllDriversAsync(dest);
             }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                // the user declined UAC
-                ShowToastError(_LS("Drivers", "ExportAdminRequired"));
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "BackupAllDrivers_Click");
-                ShowToastError(_LS("Drivers", "ExportStartFailed"));
-            }
+            catch (Exception ex) { AppLogger.Warning(ex, "BackupAllDrivers_Click"); ShowToastError(_LS("Drivers", "ExportStartFailed")); }
         }
 
-        private void DetailBackup_Click(object s, RoutedEventArgs e)
+        /// <summary>One driver: pnputil copies its package (the .inf with all its files) from the Windows store of drivers.</summary>
+        private async void DetailBackup_Click(object s, RoutedEventArgs e)
         {
-            if (_selectedDriverEntry == null) return;
-
-            string name   = _selectedDriverEntry.Name.Replace(" ", "_").Replace("/", "_");
-            string hwId   = (_selectedDriverEntry.HardwareId ?? "").Trim();
-            string dest   = System.IO.Path.Combine(
-                SMDWin.Services.SettingsService.GetEffectiveReportFolder(),
-                $"DriverBackup_{name}");
-
-            // Find InfName (e.g. oem15.inf) through WMI Win32_PnPSignedDriver by HardwareId.
-            // Without InfName, Export-WindowsDriver exports ALL drivers (4-5 GB).
-            string infName = "";
+            if (_selectedDriverEntry is not { } d) return;
             try
             {
-                if (!string.IsNullOrEmpty(hwId))
+                string inf = await Task.Run(() => SMDWin.Services.DriverPackage.InfOf(d.DeviceId));
+                if (inf.Length == 0) { ShowToastError(_LS("Drivers", "NoIdForDevice")); return; }
+                if (!SMDWin.Services.DriverPackage.IsThirdParty(inf))
                 {
-                    string safeHwId = hwId.Replace("\\", "\\\\").Replace("'", "\\'");
-                    using var searcher = SMDWin.Services.WmiHelper.Searcher(
-                        @"root\CIMv2",
-                        $"SELECT InfName FROM Win32_PnPSignedDriver WHERE HardWareID='{safeHwId}'", System.TimeSpan.FromSeconds(10));
-                    using (var __wmiTmp1 = searcher.Get())
-                    {
-                        foreach (System.Management.ManagementObject obj in __wmiTmp1)
-                    {
-                        infName = obj["InfName"]?.ToString() ?? "";
-                        if (!string.IsNullOrEmpty(infName)) break;
-                    }
-                    }
+                    AppDialog.Show(PT("This driver is part of Windows ({0}): it comes back by itself after a reinstall, there is nothing to save.", inf), PT("Back up this driver"));
+                    return;
                 }
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "DetailBackup_Click WMI InfName lookup"); }
-
-            // Build the PowerShell command:
-            // With InfName → export only the specific driver (a few MB)
-            // Without InfName → fallback: pnputil directly on the HardwareId
-            string cmd;
-            if (!string.IsNullOrEmpty(infName))
-            {
-                // Export a single driver by inf name — a few MB, fast
-                cmd = $"Export-WindowsDriver -Online -Driver '{infName}' -Destination \"{dest}\"";
-            }
-            else if (!string.IsNullOrEmpty(hwId))
-            {
-                // Fallback: pnputil exports the driver by HardwareId
-                cmd = $"pnputil /export-driver \"{hwId}\" \"{dest}\"";
-            }
-            else
-            {
-                ShowToastError(_LS("Drivers", "NoIdForDevice"));
-                return;
-            }
-
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName        = SMDWin.Services.WinTool.Exe("powershell.exe"),
-                    Arguments       = $"-NoProfile -Command \"{cmd}\"",
-                    UseShellExecute = true,
-                    Verb            = "runas"
-                });
-                ShowToastSuccess(string.Format(LanguageService.S("Msg", "DriverBackupStartedFmt"), System.IO.Path.GetFileName(dest)));
+                string dest = System.IO.Path.Combine(SMDWin.Services.SettingsService.GetEffectiveReportFolder(), "DriverBackup_" + SMDWin.Services.DriverPackage.FolderName(d.Name));
+                System.IO.Directory.CreateDirectory(dest);
+                ShowToast(string.Format(LanguageService.S("Msg", "DriverBackupStartedFmt"), System.IO.Path.GetFileName(dest)));
+                var (exit, output) = await Task.Run(() => RunHiddenAsync("pnputil.exe", $"/export-driver {inf} \"{dest}\"", 180));
+                // done = the .inf is really there, not "the command was started"
+                bool ok = System.IO.Directory.EnumerateFiles(dest, "*.inf", System.IO.SearchOption.AllDirectories).Any();
+                AppLogger.Info("Drivers: {0} exported to {1}, exit {2}, found {3}", inf, dest, exit, ok);
+                SMDWin.Services.ToolActivityLog.Add("Back up drivers", ok ? $"{d.Name} ({inf}) → {dest}" : $"{d.Name}: error {exit}", ok ? "ok" : "warn");
+                if (ok) ShowToastSuccess(PT("Driver saved: {0}", System.IO.Path.GetFileName(dest)));
+                else AppDialog.Show(PT("The driver could not be saved.") + "\n\n" + output.Trim(), PT("Back up this driver"), AppDialog.Kind.Warning);
             }
             catch (Exception ex)
             {
+                AppLogger.Warning(ex, "DetailBackup_Click");
                 ShowToastError(string.Format(LanguageService.S("Msg", "DriverBackupErrorFmt"), ex.Message));
             }
         }

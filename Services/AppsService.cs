@@ -185,38 +185,12 @@ namespace SMDWin.Services
             }
             else
             {
-                var (file, args) = SplitCommand(cmd);
-                try
-                {
-                    Process.Start(new ProcessStartInfo(WinTool.IfWindows(file), args) { UseShellExecute = true });
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Warning(ex, "AppsService.Uninstall: direct execution failed, falling back to cmd.exe (last resort)");
-                    var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("cmd.exe")) { UseShellExecute = true, CreateNoWindow = true };
-                    psi.ArgumentList.Add("/c");
-                    psi.ArgumentList.Add(cmd);
-                    Process.Start(psi);
-                }
+                var (file, args) = AppCommands.Split(cmd, System.IO.File.Exists);
+                file = WinTool.IfWindows(file);
+                if (System.IO.Path.IsPathFullyQualified(file) && !System.IO.File.Exists(file))
+                    throw new System.IO.FileNotFoundException(SMDWin.Views.MainWindow.PT("The program's uninstaller is no longer on the disk: {0}", file));
+                Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true });
             }
-        }
-
-        private static (string FileName, string Arguments) SplitCommand(string cmd)
-        {
-            cmd = cmd.Trim();
-            if (cmd.StartsWith("\""))
-            {
-                int end = cmd.IndexOf('"', 1);
-                if (end > 0)
-                {
-                    string file = cmd.Substring(1, end - 1);
-                    string args = cmd.Length > end + 1 ? cmd.Substring(end + 1).Trim() : "";
-                    return (file, args);
-                }
-            }
-            int sp = cmd.IndexOf(' ');
-            if (sp < 0) return (cmd, "");
-            return (cmd.Substring(0, sp), cmd.Substring(sp + 1).Trim());
         }
 
         private static string FormatDate(string? raw) => SMDWin.Services.DateFormatHelper.FormatCompactDate(raw);
