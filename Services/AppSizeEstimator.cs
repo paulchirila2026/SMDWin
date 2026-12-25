@@ -163,7 +163,7 @@ namespace SMDWin.Services
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
-                    File.WriteAllText(CachePath, JsonSerializer.Serialize(cache));
+                    SafeFile.WriteAllText(CachePath, JsonSerializer.Serialize(cache));
                 }
                 catch (Exception ex) { AppLogger.Debug($"AppSizeEstimator save: {ex.Message}"); }
             }

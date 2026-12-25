@@ -157,7 +157,7 @@ namespace SMDWin.Services
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(KnownFile)!);
-                File.WriteAllLines(KnownFile, _known.OrderBy(x => x));
+                SafeFile.WriteAllLines(KnownFile, _known.OrderBy(x => x));
                 _knownDirty = false;
             }
             catch (Exception ex) { AppLogger.Debug($"NetAlerts save known: {ex.Message}"); }
@@ -190,7 +190,7 @@ namespace SMDWin.Services
                         if (text.Contains('.'))
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(BlocklistFile)!);
-                            await File.WriteAllTextAsync(BlocklistFile, text).ConfigureAwait(false);
+                            SafeFile.WriteAllText(BlocklistFile, text);
                         }
                     }
                     catch (Exception ex) { AppLogger.Info($"NetAlerts: blocklist download failed ({ex.Message}) — keeping the saved copy"); }

@@ -85,7 +85,7 @@ namespace SMDWin.Services
                 if ((DateTime.UtcNow - _lastFlushUtc).TotalSeconds < 60) return;
                 try
                 {
-                    File.WriteAllText(FilePath, JsonSerializer.Serialize(_known));
+                    SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(_known));
                     _dirty = false;
                     _lastFlushUtc = DateTime.UtcNow;
                 }

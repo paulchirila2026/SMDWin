@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
 using Microsoft.Win32;
 
 namespace SMDWin.Services
@@ -9,7 +7,7 @@ namespace SMDWin.Services
     /// <summary>
     /// Keeps the ORIGINAL values of the settings changed by the Optimize window, so "Revert" restores them exactly
     /// (not fixed values). On the first apply of a setting, what was there before is saved; on revert it is read from here
-    /// and the entry is removed. File: %LocalAppData%\SMDWin\optimize-backup.json
+    /// and the entry is removed. Kept separately for each computer (see UndoFile).
     /// </summary>
     public static class OptimizeBackup
     {
@@ -28,37 +26,18 @@ namespace SMDWin.Services
         }
 
         private static readonly object _lock = new();
-        private static readonly string _path = AppPaths.Data("optimize-backup.json");
+        private static readonly UndoFile<Dictionary<string, Entry>> _file = new("optimize-backup.json");
 
-        private static Dictionary<string, Entry> Load()
-        {
-            try
-            {
-                if (File.Exists(_path))
-                    return JsonSerializer.Deserialize<Dictionary<string, Entry>>(File.ReadAllText(_path)) ?? new();
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "OptimizeBackup.Load"); }
-            return new();
-        }
-
-        private static void Save(Dictionary<string, Entry> d)
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-                File.WriteAllText(_path, JsonSerializer.Serialize(d, new JsonSerializerOptions { WriteIndented = true }));
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "OptimizeBackup.Save"); }
-        }
-
-        /// <summary>Saves the previous value, only if there is no copy yet (the first value stays the original).</summary>
+        /// <summary>Saves the previous value, only if there is no copy yet (the first value stays the original). Throws when it cannot be
+        /// read or written: then the setting must stay as it is, since it could not be put back.</summary>
         public static void Remember(string key, Func<Entry> read)
         {
             lock (_lock)
             {
-                var d = Load();
+                var d = _file.Load();
                 if (d.ContainsKey(key)) return;
-                try { d[key] = read(); Save(d); } catch (Exception ex) { AppLogger.Warning(ex, "OptimizeBackup.Remember " + key); }
+                d[key] = read();
+                if (!_file.Save(d)) throw new InvalidOperationException("the value for Undo could not be saved: " + key);
             }
         }
 
@@ -67,11 +46,18 @@ namespace SMDWin.Services
         {
             lock (_lock)
             {
-                var d = Load();
+                var d = _file.Load();
                 if (!d.TryGetValue(key, out var e)) return null;
-                d.Remove(key); Save(d);
+                d.Remove(key); _file.Save(d);
                 return e;
             }
+        }
+
+        /// <summary>The value could not be put back in Windows: its copy stays, for another try.</summary>
+        public static void PutBack(string key, Entry? e)
+        {
+            if (e == null) return;
+            lock (_lock) { var d = _file.Load(); if (d.TryAdd(key, e)) _file.Save(d); }
         }
 
         public static string RegKey(string hive, string sub, string name) => $"reg|{hive}|{sub}|{name}";
@@ -94,6 +80,11 @@ namespace SMDWin.Services
             if (k?.GetValue("Start") is not int start) return new Entry { Exists = false };
             return new Entry { Exists = true, Value = start, Delayed = k.GetValue("DelayedAutostart") is int d ? d : 0 };
         }
+
+        internal static string ScNameOf(string startType) => startType switch
+        {
+            "Automatic" => "auto", "Automatic (delayed)" => "delayed-auto", "Manual" => "demand", _ => "disabled",
+        };
 
         /// <summary>sc command for the start type (2 auto, 3 manual, 4 disabled).</summary>
         public static string ScStartType(Entry e) => e.Value switch

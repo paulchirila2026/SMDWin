@@ -54,7 +54,7 @@ namespace SMDWin.Services
             try
             {
                 if (string.IsNullOrEmpty(DiskCachePath)) return;
-                File.WriteAllText(DiskCachePath, JsonSerializer.Serialize(new DriverDiskCache { MachineId = MachineIdentity.Current, Drivers = drivers }));
+                SafeFile.WriteAllText(DiskCachePath, JsonSerializer.Serialize(new DriverDiskCache { MachineId = MachineIdentity.Current, Drivers = drivers }));
             }
             catch (Exception ex) { AppLogger.Debug($"DriverService.SaveDiskCache: {ex.Message}"); }
         }

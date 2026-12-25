@@ -36,7 +36,7 @@ namespace SMDWin.Services
                     var list = LoadInternal();
                     list.Insert(0, new ToolActivityEntry { Tool = tool, When = DateTime.Now, Note = note, Kind = kind });
                     if (list.Count > MaxEntries) list.RemoveRange(MaxEntries, list.Count - MaxEntries);
-                    File.WriteAllText(FilePath, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
+                    SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
                 }
                 Changed?.Invoke();
             }

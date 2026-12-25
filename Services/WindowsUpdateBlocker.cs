@@ -159,7 +159,7 @@ namespace SMDWin.Services
                     var saved = new List<SavedValue>();
                     foreach (var n in PauseNames) saved.Add(ReadValue(UxKey, n));
                     foreach (var n in PolicyNames) saved.Add(ReadValue(AuPolicyKey, n));
-                    File.WriteAllText(PauseFile, JsonSerializer.Serialize(saved, new JsonSerializerOptions { WriteIndented = true }));
+                    SafeFile.WriteAllText(PauseFile, JsonSerializer.Serialize(saved, new JsonSerializerOptions { WriteIndented = true }), durable: true);
                 }
                 steps.Add(new StepResult("Save current settings (for exact restore)", true, true));
             }

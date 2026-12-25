@@ -1802,6 +1802,8 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "the_settings_file_was_damaged_the_last_good_copy_is_used": "Die Einstellungsdatei war beschädigt. Die letzte gute Kopie wird verwendet.",
+    "the_settings_file_was_damaged_and_there_is_no_good_copy_the": "Die Einstellungsdatei war beschädigt und es gibt keine gute Kopie: Die Standardeinstellungen werden verwendet.",
     "windows_part": "Windows-Teil",
     "after_sign_in": "Nach der Anmeldung",
     "find_driver": "Suchen",

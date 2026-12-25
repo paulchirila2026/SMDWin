@@ -213,8 +213,11 @@ namespace SMDWin.Services
             {
                 try
                 {
-                    string before = GetStartType(serviceName);
-                    var sc = new ServiceController(serviceName);
+                    var (before, beforeDelayed) = GetStartTypeAndDelayed(serviceName);
+                    // what it was before, so turning it on again gives that back and not a plain "Automatic"
+                    if (startType == "Disabled" && before is "Automatic" or "Manual")
+                        StartupOriginalStateStore.RecordBeforeDisable(serviceName, before, beforeDelayed);
+                    using var sc = new ServiceController(serviceName);
                     var type = startType switch
                     {
                         "Automatic" => ServiceStartMode.Automatic,
@@ -237,11 +240,20 @@ namespace SMDWin.Services
 
                     // every change made from SMD Win is remembered, so it can be shown and undone later (Services → nothing selected)
                     if (!string.Equals(before, startType, StringComparison.OrdinalIgnoreCase))
-                        ServiceChangeLog.Record(serviceName, SafeDisplayName(sc), before, startType);
+                        ServiceChangeLog.Record(serviceName, SafeDisplayName(sc), before, startType, beforeDelayed);
                     return true;
                 }
                 catch { return false; }
             });
+        }
+
+        /// <summary>Turns a service on again with the start type it had before (or the Windows default) and starts it, if it is one that
+        /// starts by itself; a "Manual" one is started by Windows when needed.</summary>
+        public async Task<bool> ReenableAsync(string serviceName)
+        {
+            var (type, delayed) = StartupOriginalStateStore.ToRestore(serviceName);
+            if (!await SetServiceStartTypeAsync(serviceName, type, delayed).ConfigureAwait(false)) return false;
+            return type != "Automatic" || await StartServiceAsync(serviceName).ConfigureAwait(false);
         }
 
         private static string SafeDisplayName(ServiceController sc)

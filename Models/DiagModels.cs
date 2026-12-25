@@ -1581,8 +1581,10 @@ namespace SMDWin.Models
         public bool MinimizeToTray { get; set; } = true;
         /// <summary>The sensor driver question was shown once: it does not come back by itself, the title-bar button and Settings stay.</summary>
         public bool SensorDriverAsked { get; set; } = false;
-        /// <summary>The driver on this PC was put there by SMD Win (another program's driver is never removed on closing).</summary>
+        /// <summary>Older versions: one mark for all the computers the settings were used on. See SensorDriverOwner.</summary>
         public bool SensorDriverIsOurs { get; set; } = false;
+        /// <summary>The computers (short codes) where SMD Win put the sensor driver.</summary>
+        public string SensorDriverPcs { get; set; } = "";
         /// <summary>For service work: the driver is removed when SMD Win closes and put back when it starts.</summary>
         public bool SensorDriverRemoveOnExit { get; set; } = false;
         public bool StartWithWindows { get; set; } = false;  // #7: registry Run key

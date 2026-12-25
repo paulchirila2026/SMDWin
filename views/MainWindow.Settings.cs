@@ -906,7 +906,7 @@ namespace SMDWin.Views
                 ToolActivityLog.Add("PawnIO", "Install driver", "info");
                 bool ok = await PawnIOService.InstallAsync(new Progress<string>(ShowDriverStep));
                 if (!ok) { failed = PawnIOService.LastFailureReason ?? ""; return false; }
-                SettingsService.Current.SensorDriverIsOurs = true;
+                SensorDriverOwner.MarkHere();
                 try { SettingsService.Save(); } catch (Exception ex) { AppLogger.Warning(ex, "Sensor driver saved"); }
                 if (PawnIOService.RestartNeeded)
                 {
@@ -957,11 +957,11 @@ namespace SMDWin.Views
         {
             var s = SettingsService.Current;
             bool on = ChkDriverRemove?.IsChecked == true;
-            if (on && !s.SensorDriverIsOurs && PawnIOService.IsInstalled())
+            if (on && !SensorDriverOwner.IsOursHere && PawnIOService.IsInstalled())
             {
                 // the driver was here before (or was installed by an older SMD Win): other programs may need it
                 on = AppDialog.Confirm(PT("The sensor driver was already on this PC. Fan and lighting programs (FanControl, OpenRGB) may use it too. Remove it anyway every time SMD Win closes?"), "SMD Win");
-                if (on) s.SensorDriverIsOurs = true;
+                if (on) SensorDriverOwner.MarkHere();
                 else if (ChkDriverRemove != null) ChkDriverRemove.IsChecked = false;
             }
             s.SensorDriverRemoveOnExit = on;

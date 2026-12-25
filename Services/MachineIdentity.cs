@@ -13,6 +13,10 @@ namespace SMDWin.Services
 
         public static string Current => _current ??= Read();
 
+        private static string? _code;
+        /// <summary>A short code of this computer, for folder names and lists (nothing can be read back from it).</summary>
+        public static string Code => _code ??= UndoFolders.CodeOf(Current);
+
         private static string Read()
         {
             string guid = "";

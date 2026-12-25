@@ -107,7 +107,7 @@ namespace SMDWin.Services
                 all[networkKey] = deviceKeys.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (all.Count > 30) all.Remove(all.Keys.First());   // a few networks are enough
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(all));
+                SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(all));
             }
             catch (Exception ex) { AppLogger.Debug($"LanKnownDevices save: {ex.Message}"); }
         }

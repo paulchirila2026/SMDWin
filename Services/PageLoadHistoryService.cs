@@ -37,7 +37,7 @@ namespace SMDWin.Services
                 list = grouped.ToList();
 
                 Directory.CreateDirectory(Path.GetDirectoryName(HistoryPath)!);
-                File.WriteAllText(HistoryPath, System.Text.Json.JsonSerializer.Serialize(list,
+                SafeFile.WriteAllText(HistoryPath, System.Text.Json.JsonSerializer.Serialize(list,
                     new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             }
             catch (Exception ex) { AppLogger.Debug($"PageLoadHistoryService.SaveResult: {ex.Message}"); }

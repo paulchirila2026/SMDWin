@@ -605,6 +605,7 @@ namespace SMDWin.Views
             if (_settingsPrepared) return;
             _settingsPrepared = true;
             SettingsService.Load();
+            SMDWin.Services.SensorDriverOwner.Adopt(SettingsService.Current, SMDWin.Services.MachineIdentity.Code, SMDWin.Services.UndoFolders.ProgramIsOnSystemDrive);
             // Sync StartWithWindows from registry (actual state, not just saved setting)
             SettingsService.Current.StartWithWindows = IsStartWithWindowsEnabled();
             // Auto-detect OS language if user has never explicitly chosen one
@@ -842,6 +843,14 @@ namespace SMDWin.Views
                         System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             };   // the power history is collected even when the Battery page is not open
             Loaded += (_, _) => StartPlanPerSource();
+            Loaded += (_, _) =>
+            {
+                if (SettingsService.LoadProblem == SettingsService.Problem.None) return;
+                string msg = SettingsService.LoadProblem == SettingsService.Problem.LastGoodCopyUsed
+                    ? PT("The settings file was damaged. The last good copy is used.")
+                    : PT("The settings file was damaged and there is no good copy: the default settings are used.");
+                Dispatcher.BeginInvoke(new Action(() => ShowToastWarning(msg, 10000)), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            };
             // S173: nothing moves while nobody can see the window (minimized or in the notification area): the per-frame
             // drawings stop through UiActivity, and the page content is hidden (Visibility.Hidden keeps the layout, so it
             // comes back at once, without measuring the page again)
@@ -1404,7 +1413,7 @@ namespace SMDWin.Views
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "Shutdown cleanup"); }
                 // only the driver SMD Win installed, only by choice, and only with the sensor library closed
-                if (SettingsService.Current.SensorDriverRemoveOnExit && SettingsService.Current.SensorDriverIsOurs && !_restarting && lhmOk)
+                if (SettingsService.Current.SensorDriverRemoveOnExit && SMDWin.Services.SensorDriverOwner.IsOursHere && !_restarting && lhmOk)
                     PawnIOService.StartUninstall();
                 LogSessionChecks();
                 AppLogger.Info("SHUTDOWN: cleanup {0} in {1}ms (sensor driver closed cleanly: {2})",

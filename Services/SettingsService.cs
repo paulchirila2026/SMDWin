@@ -76,13 +76,56 @@ namespace SMDWin.Services
             bool existed = File.Exists(SettingsPath);
             try
             {
-                if (existed)
-                {
-                    var json = File.ReadAllText(SettingsPath);
-                    Current = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
-                }
+                if (existed) (Current, LoadProblem) = ReadOrRecover(SettingsPath);
             }
-            catch { Current = new AppSettings(); }
+            catch (Exception ex) { AppLogger.Warning(ex, "SettingsService.Load"); Current = new AppSettings(); }
+            // the steps below save after each one: on a new install that was over 30 writes in a row — one at the end is enough
+            _loading = true; _saveAfterLoad = false;
+            try { MigrateAndValidate(existed); }
+            finally { _loading = false; }
+            if (_saveAfterLoad) Save();
+        }
+
+        public enum Problem { None, LastGoodCopyUsed, DefaultsUsed }
+
+        /// <summary>What happened to a damaged settings file at the last load; shown once the window is open.</summary>
+        public static Problem LoadProblem { get; private set; }
+
+        private static bool _loading, _saveAfterLoad;
+
+        /// <summary>
+        /// Reads the settings. A good file is also copied as "settings.json.bak"; a damaged one is set aside as "settings.json.damaged" and the
+        /// copy is used instead (before, all the settings went back to the defaults without a word, and the next save made that final).
+        /// </summary>
+        internal static (AppSettings Settings, Problem Problem) ReadOrRecover(string path)
+        {
+            string bak = path + ".bak";
+            string? json = null;
+            for (int i = 0; i < 5 && json == null; i++)
+                try { json = File.ReadAllText(path); }
+                catch (IOException ex) { AppLogger.Swallowed(ex); System.Threading.Thread.Sleep(100); }   // held for a moment by another program (antivirus, sync)
+            if (Parse(json) is AppSettings good)
+            {
+                try { if (!File.Exists(bak) || File.ReadAllText(bak) != json) SafeFile.WriteAllText(bak, json!); }
+                catch (Exception ex) { AppLogger.Swallowed(ex); }
+                return (good, Problem.None);
+            }
+            try { File.Copy(path, path + ".damaged", overwrite: true); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+            AppSettings? copy = null;
+            try { if (File.Exists(bak)) copy = Parse(File.ReadAllText(bak)); } catch (Exception ex) { AppLogger.Swallowed(ex); }
+            AppLogger.Warning("SettingsService: the settings file is damaged — {0}", copy != null ? "the last good copy is used" : "no good copy, the defaults are used");
+            return copy != null ? (copy, Problem.LastGoodCopyUsed) : (new AppSettings(), Problem.DefaultsUsed);
+        }
+
+        private static AppSettings? Parse(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try { return JsonSerializer.Deserialize<AppSettings>(json); }
+            catch (JsonException ex) { AppLogger.Swallowed(ex); return null; }
+        }
+
+        private static void MigrateAndValidate(bool existed)
+        {
 
             if (Current.ChartColorMode == "Colored") Current.ChartColorMode = "LightBlue";
 
@@ -226,14 +269,6 @@ namespace SMDWin.Services
             if (Current.SettingsVersion < 15)
             {
                 Current.PingBackgroundTrackingEnabled = true;
-                Current.SettingsVersion = 15;
-                Save();
-            }
-
-            if (Current.SettingsVersion < 15)
-            {
-                if (Current.ChartWindowSeconds == 300)
-                    Current.ChartWindowSeconds = 60;
                 Current.SettingsVersion = 15;
                 Save();
             }
@@ -476,16 +511,13 @@ namespace SMDWin.Services
 
         public static void Save()
         {
+            if (_loading) { _saveAfterLoad = true; return; }
             lock (_saveLock)
             {
                 try
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
                     var json = JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true });
-                    // Write to temp file first, then rename — prevents corruption on crash/power loss
-                    var tmp = SettingsPath + ".tmp";
-                    File.WriteAllText(tmp, json);
-                    File.Move(tmp, SettingsPath, overwrite: true);
+                    SafeFile.WriteAllText(SettingsPath, json, durable: true);
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "SettingsService.unknown"); }
             }

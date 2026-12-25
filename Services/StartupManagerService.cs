@@ -525,25 +525,9 @@ namespace SMDWin.Services
                 try
                 {
                     var svc = new WinServicesService();
-                    if (!enable)
-                    {
-                        // remember the REAL state before disabling (it may be "Manual" or "Automatic (Delayed Start)", not just
-                        // "Automatic"/"Disabled").
-                        var (curType, curDelayed) = WinServicesService.GetStartTypeAndDelayed(entry.RegistryKey);
-                        if (curType is "Automatic" or "Manual")
-                            StartupOriginalStateStore.RecordBeforeDisable(entry.RegistryKey, curType, curDelayed);
-                        return svc.SetServiceStartTypeAsync(entry.RegistryKey, "Disabled")
-                            .GetAwaiter().GetResult();
-                    }
-                    else
-                    {
-                        // restore the remembered original state, not a default "Automatic".
-                        var original = StartupOriginalStateStore.GetOriginal(entry.RegistryKey);
-                        string targetType = original?.startType ?? "Automatic";
-                        bool targetDelayed = original?.delayed ?? false;
-                        return svc.SetServiceStartTypeAsync(entry.RegistryKey, targetType, targetDelayed)
-                            .GetAwaiter().GetResult();
-                    }
+                    // what it was before ("Manual", "Automatic (Delayed Start)") is remembered by SetServiceStartTypeAsync and given back here
+                    var (type, delayed) = enable ? StartupOriginalStateStore.ToRestore(entry.RegistryKey) : ("Disabled", false);
+                    return svc.SetServiceStartTypeAsync(entry.RegistryKey, type, delayed).GetAwaiter().GetResult();
                 }
                 catch { return false; }
             }

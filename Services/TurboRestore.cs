@@ -1,12 +1,10 @@
 using System;
-using System.IO;
-using System.Text.Json;
 
 namespace SMDWin.Services
 {
     /// <summary>
-    /// The processor power settings changed "only while the app is open", kept in a file in Data with their values from
-    /// before the change. Two groups of settings use it:
+    /// The processor power settings changed "only while the app is open", kept in a file with their values from
+    /// before the change (one for each computer, see UndoFile). Two groups of settings use it:
     ///   • Turbo — the processor boost mode and the maximum processor state (Turbo button, Processor boost mode);
     ///   • ProcState — the minimum and maximum processor state (the Power page slider).
     /// Each value is remembered once, before its first temporary change, and forgotten when a permanent change is made
@@ -32,7 +30,7 @@ namespace SMDWin.Services
         }
 
         private static readonly object _lock = new();
-        private static string FilePath => AppPaths.Data("turbo-restore.json");
+        private static readonly UndoFile<Snapshot> _file = new("turbo-restore.json");
 
         /// <summary>Any temporary change is active.</summary>
         public static bool HasPending
@@ -183,22 +181,10 @@ namespace SMDWin.Services
             }
         }
 
-        private static Snapshot? Load()
-        {
-            if (!File.Exists(FilePath)) return null;
-            return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(FilePath));
-        }
+        private static Snapshot? Load() => _file.Load() is { IsEmpty: false } s ? s : null;
 
-        private static void Save(Snapshot s)
-        {
-            if (s.IsEmpty) { Delete(); return; }
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }));
-        }
+        private static void Save(Snapshot s) { if (s.IsEmpty) _file.Clear(); else _file.Save(s); }
 
-        private static void Delete()
-        {
-            try { if (File.Exists(FilePath)) File.Delete(FilePath); }
-            catch (Exception ex) { AppLogger.Warning(ex, "TurboRestore.Delete"); }
-        }
+        private static void Delete() => _file.Clear();
     }
 }

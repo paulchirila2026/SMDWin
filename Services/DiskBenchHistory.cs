@@ -78,7 +78,7 @@ namespace SMDWin.Services
                              .SelectMany(g => g.OrderByDescending(e => e.Date).Take(MaxPerDisk))
                              .OrderBy(e => e.Date)
                              .ToList();
-                    File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
+                    SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "DiskBenchHistory.Add"); }
             }

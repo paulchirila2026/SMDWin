@@ -43,7 +43,7 @@ namespace SMDWin.Services
                 if (list.Count > 500) list = list.OrderByDescending(e => e.TimestampUtc).Take(500).ToList();
 
                 Directory.CreateDirectory(Path.GetDirectoryName(HistoryPath)!);
-                File.WriteAllText(HistoryPath, System.Text.Json.JsonSerializer.Serialize(list,
+                SafeFile.WriteAllText(HistoryPath, System.Text.Json.JsonSerializer.Serialize(list,
                     new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             }
             catch (Exception ex) { AppLogger.Debug($"AppReadinessHistoryService.SaveResult: {ex.Message}"); }

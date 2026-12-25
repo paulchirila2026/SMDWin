@@ -117,7 +117,7 @@ namespace SMDWin.Views
             if (ChkBlockWinVersion == null) return;
             try
             {
-                var (isBlocked, version, _) = GetWinVersionBlockState();
+                var (isBlocked, version, _) = SMDWin.Services.WinVersionLock.Read();
                 ChkBlockWinVersion.IsChecked = isBlocked;
                 if (TxtBlockWinVersionState != null)
                 {
@@ -214,10 +214,8 @@ namespace SMDWin.Views
             }
             else
             {
-                await _svcService.SetServiceStartTypeAsync("DiagTrack", "Automatic");
-                await _svcService.StartServiceAsync("DiagTrack");
-                await _svcService.SetServiceStartTypeAsync("dmwappushservice", "Automatic");
-                await _svcService.StartServiceAsync("dmwappushservice");
+                await _svcService.ReenableAsync("DiagTrack");
+                await _svcService.ReenableAsync("dmwappushservice");
             }
 
             RefreshServiceToggleLabels();
@@ -243,8 +241,7 @@ namespace SMDWin.Views
             }
             else
             {
-                await _svcService.SetServiceStartTypeAsync(serviceName, "Automatic");
-                await _svcService.StartServiceAsync(serviceName);
+                await _svcService.ReenableAsync(serviceName);
             }
 
             RefreshServiceToggleLabels();
@@ -252,48 +249,19 @@ namespace SMDWin.Views
                 await ReloadServicesAsync();
         }
 
-        private (bool isBlocked, string version, string product) GetWinVersionBlockState()
-        {
-            string? displayVersion = Microsoft.Win32.Registry.GetValue(
-                @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-                "DisplayVersion", null)?.ToString();
-            string? productName = Microsoft.Win32.Registry.GetValue(
-                @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-                "ProductName", null)?.ToString();
-            string version = displayVersion ?? "24H2";
-            string product = productName?.Contains("11") == true ? "Windows 11" : "Windows 10";
-
-            const string keyPath = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
-            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(keyPath, writable: false);
-            var currentVal = key?.GetValue("TargetReleaseVersionInfo")?.ToString();
-            bool isBlocked = currentVal == version && key?.GetValue("TargetReleaseVersion") is int tv && tv == 1;
-            return (isBlocked, version, product);
-        }
-
         private void BlockCurrentWinVersion_Click(object s, RoutedEventArgs e)
         {
             try
             {
-                var (isBlocked, version, product) = GetWinVersionBlockState();
-
-                const string keyPath = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
-                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(keyPath, writable: true)
-                             ?? Microsoft.Win32.Registry.LocalMachine.CreateSubKey(keyPath);
-
+                var (isBlocked, version, product) = SMDWin.Services.WinVersionLock.Read();
                 if (isBlocked)
                 {
-                    // Unblock — full revert: deletes all 3 values set by Block, Windows Update offers the next version normally again.
-                    key!.DeleteValue("TargetReleaseVersion", false);
-                    key.DeleteValue("TargetReleaseVersionInfo", false);
-                    key.DeleteValue("ProductVersion", false);
+                    SMDWin.Services.WinVersionLock.Unlock();
                     ShowToast(LanguageService.S("Msg", "WinVersionUnlocked"), "", 3500);
                 }
                 else
                 {
-                    // Block
-                    key!.SetValue("TargetReleaseVersion",     1,       Microsoft.Win32.RegistryValueKind.DWord);
-                    key.SetValue("TargetReleaseVersionInfo",  version,  Microsoft.Win32.RegistryValueKind.String);
-                    key.SetValue("ProductVersion",            product,  Microsoft.Win32.RegistryValueKind.String);
+                    SMDWin.Services.WinVersionLock.Lock();
                     ShowToast(string.Format(LanguageService.S("Msg", "WinVersionLockedFmt"), product, version), "", 4000);
                 }
                 SyncBlockWinVersionButton();

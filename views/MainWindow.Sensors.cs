@@ -73,7 +73,7 @@ namespace SMDWin.Views
                 for (int i = 0; i < 160 && System.Windows.Application.Current.Windows.OfType<SplashWindow>().Any(w => w.IsVisible); i++) await Task.Delay(250);
                 await Task.Delay(1500);
                 var set = SettingsService.Current;
-                if (set.SensorDriverRemoveOnExit && set.SensorDriverIsOurs)
+                if (set.SensorDriverRemoveOnExit && set.SensorDriverIsOurs)   // chosen once, on any computer: also what a stick used on many needs
                 {
                     // removed at the last closing, by choice: put back without asking again
                     await InstallSensorDriverAsync();

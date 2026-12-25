@@ -84,7 +84,7 @@ namespace SMDWin.Services
                     if (!MachineIdentity.IsThisMachine(t.MachineId)) t = new();   // another computer: start from scratch
                     t.MachineId = MachineIdentity.Current;
                     change(t);
-                    File.WriteAllText(FilePath, JsonSerializer.Serialize(t, new JsonSerializerOptions { WriteIndented = true }));
+                    SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(t, new JsonSerializerOptions { WriteIndented = true }));
                 }
                 catch (Exception ex) { AppLogger.Warning(ex, "TestResultStore.Update"); }
             }

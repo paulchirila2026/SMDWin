@@ -83,7 +83,7 @@ namespace SMDWin.Services
                 all.Add(r);
                 if (all.Count > 30) all = all.Skip(all.Count - 30).ToList();
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
+                SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "Benchmark history save"); }
         }

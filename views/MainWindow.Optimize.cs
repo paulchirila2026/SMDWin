@@ -140,13 +140,13 @@ namespace SMDWin.Views
                     () => SetServiceStartup("DiagTrack","Automatic")),
                 ("📲", OL("OptWapLabel"), OL("OptWapDesc"),
                     () => SetServiceStartup("dmwappushservice","Disabled"),
-                    () => SetServiceStartup("dmwappushservice","Automatic")),
+                    () => SetServiceStartup("dmwappushservice","Manual")),
                 ("🔍", OL("OptSearchLabel"), OL("OptSearchDesc"),
                     () => SetServiceStartup("WSearch","Disabled"),
-                    () => SetServiceStartup("WSearch","Automatic")),
+                    () => SetServiceStartup("WSearch","Automatic (delayed)")),
                 ("🎮", OL("OptXboxLabel"), OL("OptXboxDesc"),
                     () => { SetServiceStartup("XblAuthManager","Disabled"); SetServiceStartup("XblGameSave","Disabled"); SetServiceStartup("XboxNetApiSvc","Disabled"); },
-                    () => { SetServiceStartup("XblAuthManager","Automatic"); SetServiceStartup("XblGameSave","Automatic"); SetServiceStartup("XboxNetApiSvc","Automatic"); }),
+                    () => { SetServiceStartup("XblAuthManager","Manual"); SetServiceStartup("XblGameSave","Manual"); SetServiceStartup("XboxNetApiSvc","Manual"); }),
                 ("⚡", OL("OptSysMainLabel"), OL("OptSysMainDesc"),
                     () => SetServiceStartup("SysMain","Disabled"),
                     () => SetServiceStartup("SysMain","Automatic")),
@@ -165,7 +165,7 @@ namespace SMDWin.Views
                             // and the row stays "not applied" (the refusal is in the log and the activity list)
                             RunCmd("powercfg", "/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"); },
                     () => { var prev = OptimizeBackup.Take(OptimizeBackup.PowerKey);   // the plan that was active before, not a fixed one
-                            string guid = !string.IsNullOrWhiteSpace(prev?.Text) ? prev!.Text : "381b4222-f694-41f0-9685-ff5bb260df2e";
+                            string guid = Guid.TryParse(prev?.Text, out _) ? prev!.Text : "381b4222-f694-41f0-9685-ff5bb260df2e";
                             RunCmd("powercfg", "/setactive " + guid); }),
                 ("🚀", OL("OptStartupLabel"), OL("OptStartupDesc"),
                     () => RegSetDWord(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0),
@@ -235,13 +235,15 @@ namespace SMDWin.Views
         private static void SetServiceStartup(string serviceName, string startType)
         {
             var mode = OptimizeBackup.Current;
-            string target = startType.ToLower();
+            string target = OptimizeBackup.ScNameOf(startType);   // sc knows "auto" and "demand", not "automatic" and "manual"
             if (mode == OptimizeBackup.Mode.Restore)
             {
                 // the previous startup type is restored; the service is NOT stopped on restore
                 var prev = OptimizeBackup.Take(OptimizeBackup.SvcKey(serviceName));
                 if (prev is { Exists: true }) target = OptimizeBackup.ScStartType(prev);
-                try { RunCmd("sc", $"config \"{serviceName}\" start= {target}"); } catch (Exception logEx) { AppLogger.Warning(logEx, "Optimize.Restore " + serviceName); }
+                bool done = false;
+                try { done = RunCmd("sc", $"config \"{serviceName}\" start= {target}"); } catch (Exception logEx) { AppLogger.Warning(logEx, "Optimize.Restore " + serviceName); }
+                if (!done) { OptimizeBackup.PutBack(OptimizeBackup.SvcKey(serviceName), prev); return; }
                 // it was stopped when the optimisation was applied: a service that starts by itself runs again now, not only
                 // after the next restart
                 if (target is "auto" or "delayed-auto")
@@ -256,7 +258,7 @@ namespace SMDWin.Views
                 try { RunCmd("sc", $"stop \"{serviceName}\""); } catch (Exception logEx) { AppLogger.Warning(logEx, "Optimize.Stop " + serviceName); }
             ToolActivityLog.Add("Optimize", $"Service {serviceName}: start type set to {target}", "ok");
         }
-        private static void RunCmd(string exe, string args)
+        private static bool RunCmd(string exe, string args)
         {
             var psi = new System.Diagnostics.ProcessStartInfo(exe, args)
             {
@@ -264,17 +266,26 @@ namespace SMDWin.Views
                 RedirectStandardOutput = true, RedirectStandardError = true,
             };
             using var p = System.Diagnostics.Process.Start(psi);
-            if (p == null) return;
-            if (!p.WaitForExit(5000)) { AppLogger.Warning($"Optimize: {exe} {args} did not finish in 5 s"); return; }
+            if (p == null) return false;
+            if (!p.WaitForExit(5000)) { AppLogger.Warning($"Optimize: {exe} {args} did not finish in 5 s"); return false; }
             // a refused change (no rights, a protected service) is written to the log and the activity list, not shown as done
             if (p.ExitCode != 0)
             {
                 AppLogger.Warning($"Optimize: {exe} {args} ended with code {p.ExitCode}");
                 ToolActivityLog.Add("Optimize", $"{exe} {args}: failed (code {p.ExitCode})", "warn");
             }
+            return p.ExitCode == 0;
         }
         private static void RegSetDWord(string subKey, string name, int value,
             Microsoft.Win32.RegistryKey? hive = null)
+        {
+            if (OptimizeBackup.Current != OptimizeBackup.Mode.Restore) { RegSetCore(subKey, name, value, hive, null); return; }
+            string backupKey = OptimizeBackup.RegKey(hive == Microsoft.Win32.Registry.LocalMachine ? "HKLM" : "HKCU", subKey, name);
+            var before = OptimizeBackup.Take(backupKey);
+            try { RegSetCore(subKey, name, value, hive, before); }
+            catch { OptimizeBackup.PutBack(backupKey, before); throw; }
+        }
+        private static void RegSetCore(string subKey, string name, int value, Microsoft.Win32.RegistryKey? hive, OptimizeBackup.Entry? prev)
         {
             hive ??= Microsoft.Win32.Registry.CurrentUser;
             string hn = hive == Microsoft.Win32.Registry.LocalMachine ? "HKLM" : "HKCU";
@@ -284,7 +295,6 @@ namespace SMDWin.Views
                 OptimizeBackup.Remember(key, () => OptimizeBackup.ReadReg(hive, subKey, name));
             if (mode == OptimizeBackup.Mode.Restore)
             {
-                var prev = OptimizeBackup.Take(key);
                 if (prev is { Exists: false })
                 {   // the value did not exist before: it is deleted, not set to a fixed one
                     using var k = hive.OpenSubKey(subKey, true);

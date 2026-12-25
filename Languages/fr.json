@@ -1802,6 +1802,8 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "the_settings_file_was_damaged_the_last_good_copy_is_used": "Le fichier des paramètres était endommagé. La dernière bonne copie est utilisée.",
+    "the_settings_file_was_damaged_and_there_is_no_good_copy_the": "Le fichier des paramètres était endommagé et il n'existe pas de bonne copie : les paramètres par défaut sont utilisés.",
     "windows_part": "Partie Windows",
     "after_sign_in": "Après la connexion",
     "find_driver": "Chercher",

@@ -1610,6 +1610,8 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "the_settings_file_was_damaged_the_last_good_copy_is_used": "The settings file was damaged. The last good copy is used.",
+    "the_settings_file_was_damaged_and_there_is_no_good_copy_the": "The settings file was damaged and there is no good copy: the default settings are used.",
     "windows_part": "Windows part",
     "after_sign_in": "After sign-in",
     "find_driver": "Find driver",

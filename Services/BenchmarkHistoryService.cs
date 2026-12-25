@@ -38,7 +38,7 @@ namespace SMDWin.Services
                 // Simple cap — the file must not grow forever; the last 500 runs are more than enough for a stable percentile.
                 if (list.Count > 500) list = list.OrderByDescending(e => e.TimestampUtc).Take(500).ToList();
                 Directory.CreateDirectory(Path.GetDirectoryName(HistoryPath)!);
-                File.WriteAllText(HistoryPath, System.Text.Json.JsonSerializer.Serialize(list,
+                SafeFile.WriteAllText(HistoryPath, System.Text.Json.JsonSerializer.Serialize(list,
                     new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             }
             catch (Exception ex) { AppLogger.Debug($"BenchmarkHistoryService.SaveResult: {ex.Message}"); }

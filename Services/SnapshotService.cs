@@ -32,7 +32,7 @@ namespace SMDWin.Services
             string fullPath = Path.Combine(FolderPath, fileName);
 
             string json = JsonSerializer.Serialize(snap, JsonOpts);
-            File.WriteAllText(fullPath, json);
+            SafeFile.WriteAllText(fullPath, json);
             return fullPath;
         }
 

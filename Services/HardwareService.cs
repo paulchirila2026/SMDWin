@@ -1325,7 +1325,7 @@ namespace SMDWin.Services
             try
             {
                 if (string.IsNullOrEmpty(SummaryDiskCachePath)) return;
-                File.WriteAllText(SummaryDiskCachePath, System.Text.Json.JsonSerializer.Serialize(new SummaryDiskCache { MachineId = MachineIdentity.Current, Summary = s }));
+                SafeFile.WriteAllText(SummaryDiskCachePath, System.Text.Json.JsonSerializer.Serialize(new SummaryDiskCache { MachineId = MachineIdentity.Current, Summary = s }));
             }
             catch (Exception ex) { AppLogger.Debug($"HardwareService.SaveSummaryDiskCache: {ex.Message}"); }
         }

@@ -47,6 +47,15 @@ Dates are in day.month.year format.
 - RAM stress: every value of the buffer is checked, with changing patterns (before: one in 64). Disk stress: the data read back is compared with what was written.
 - The bay is drawn from photographed materials: limestone cliffs, woods made of real trees, stone villages along the slopes, clouds with thin ice clouds above, soft shadows, boats with wakes. The light goes from noon to sunset in 45 minutes. The villages have awnings, half-open shutters, landing stages and moored boats; small ferries cross the bay. The scene is read only when the test starts and its memory is given back afterwards.
 
+### Fixed
+- Undo on a stick used on several PCs: the values from before a change are kept for each PC, and on the PC itself. Before, the second PC could get back the values of the first one.
+- Services turned on again get the start type they had (Manual, delayed start), not always Automatic.
+- “Stay on this Windows version” asked for Windows 10 on Windows 11. A lock made by an older build is corrected when the program starts; unlocking puts back the policy that was there before.
+- Optimize: a setting whose old value cannot be saved is not changed, and a revert that Windows refuses can be tried again.
+- A damaged settings file no longer resets everything without a word: the last good copy is used and the damaged file is kept.
+- Saved data (settings, undo values, histories) can no longer be left half written by a power loss or a stick pulled out.
+- “Remove the sensor driver on closing” removes it only from the PCs where SMD Win installed it.
+
 ## [0.4.8 Beta] — 21.12.2026
 
 ### Added

@@ -81,7 +81,7 @@ namespace SMDWin.Views
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(PsCommandsPath)!);
-                File.WriteAllText(PsCommandsPath,
+                SafeFile.WriteAllText(PsCommandsPath,
                     System.Text.Json.JsonSerializer.Serialize(_psCommands,
                         new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             }

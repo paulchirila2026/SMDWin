@@ -337,7 +337,7 @@ namespace SMDWin.Services
             var b = new NetBackup { Name = name, Auto = auto, When = DateTime.Now, Adapters = (adapters ?? ReadAll()).Select(a => a.Clone()).ToList() };
             Directory.CreateDirectory(BackupDir);
             b.File = Path.Combine(BackupDir, $"{b.When:yyyyMMdd-HHmmss}{(auto ? "-auto" : "")}.json");
-            File.WriteAllText(b.File, JsonSerializer.Serialize(b, Json));
+            SafeFile.WriteAllText(b.File, JsonSerializer.Serialize(b, Json), durable: true);
             Prune();
             return b;
         }
@@ -377,7 +377,7 @@ namespace SMDWin.Services
             b.Auto = false;
             Directory.CreateDirectory(BackupDir);
             b.File = Path.Combine(BackupDir, $"{DateTime.Now:yyyyMMdd-HHmmss}-import.json");
-            File.WriteAllText(b.File, JsonSerializer.Serialize(b, Json));
+            SafeFile.WriteAllText(b.File, JsonSerializer.Serialize(b, Json), durable: true);
             return b;
         }
 

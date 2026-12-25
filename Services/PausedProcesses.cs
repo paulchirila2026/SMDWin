@@ -117,7 +117,7 @@ namespace SMDWin.Services
             try
             {
                 if (_paused.Count == 0) { if (File.Exists(FilePath)) File.Delete(FilePath); return; }
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(_paused.Values.ToList(),
+                SafeFile.WriteAllText(FilePath, JsonSerializer.Serialize(_paused.Values.ToList(),
                     new JsonSerializerOptions { WriteIndented = true }));
             }
             catch (Exception ex) { AppLogger.Warning(ex, "PausedProcesses.Save"); }
