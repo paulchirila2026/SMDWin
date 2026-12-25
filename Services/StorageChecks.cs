@@ -341,7 +341,5 @@ namespace SMDWin.Services
             }
             catch (Exception ex) { AppLogger.Debug($"StorageChecks.KnownErrors: {ex.Message}"); return (0, 0); }
         }
-
-        public static void Forget() { lock (_evLock) { _events = null; } _trimOff = null; }
     }
 }

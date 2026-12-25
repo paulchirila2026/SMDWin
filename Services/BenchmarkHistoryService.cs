@@ -65,13 +65,6 @@ namespace SMDWin.Services
             return (int)Math.Round(100.0 * better / all.Count);
         }
 
-        /// <summary>Earlier runs for EXACTLY the same CPU model — useful as a consistency check ("the same CPU scored 320
-        /// last time, now 180 — possible throttling or a new problem"), not only as a general ranking.</summary>
-        public static List<Entry> GetSameModelHistory(string cpuModel) =>
-            LoadAll().Where(e => e.CpuModel == cpuModel)
-                      .OrderByDescending(e => e.TimestampUtc)
-                      .ToList();
-
         public static List<Entry> GetSameMachineHistory(string machineName) =>
             LoadAll().Where(e => e.MachineName == machineName)
                       .OrderByDescending(e => e.TimestampUtc)

@@ -200,7 +200,8 @@ namespace SMDWin.Views
             _ => tag
         };
 
-        private async void EvDetPage_Click(object sender, RoutedEventArgs e)
+        private void EvDetPage_Click(object sender, RoutedEventArgs e) => EvDetPage_ClickCore(sender, e).Watch("EvDetPage_Click");
+        private async Task EvDetPage_ClickCore(object sender, RoutedEventArgs e)
         {
             string? tag = PageTagFor(_evSelected?.KbPage ?? "");
             if (tag != null) await NavigateTo(tag);

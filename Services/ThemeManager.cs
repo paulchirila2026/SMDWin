@@ -213,95 +213,6 @@ namespace SMDWin.Services
         private static bool IsValidHexColor(string hex) =>
             System.Text.RegularExpressions.Regex.IsMatch(hex, @"^#[0-9A-Fa-f]{6}$");
 
-        // Metal brush gradient — returns 4 stops: top, midHi (sheen), mid, bot
-        // Vertical stops: 0% top-dark | 35% midHi-bright (accent sheen) | 65% mid | 100% bot-dark
-        // Sidebar gradient — subtle, almost flat, with a slight accent glint at 35%
-        // Dark: brighter than the base (#0A0F1A), toned accent glow
-        // Light: darker than the white cards (#FFF), contrasting with the content
-        private static (string top, string midHi, string mid, string bot) GetSidebarGradientHex(string themeName, string accentHex)
-        {
-            bool isDark = IsDark(themeName);
-            try
-            {
-                var ac = ParseHex(accentHex);
-                if (isDark)
-                {
-                    // Dark sidebar: almost black (#070B12), minimal variation between stops
-                    // The accent colour contributes only a subtle thread (0.03–0.05 factor)
-                    byte rBase = (byte)Math.Min(255, 0x07 + (int)(ac.R * 0.03));
-                    byte gBase = (byte)Math.Min(255, 0x0B + (int)(ac.G * 0.025));
-                    byte bBase = (byte)Math.Min(255, 0x12 + (int)(ac.B * 0.04));
-
-                    // Top: baza
-                    byte rTop = rBase;
-                    byte gTop = gBase;
-                    byte bTop = bBase;
-
-                    // MidHi (35%): minimal accent glint — +5 lightness max
-                    byte rMH = (byte)Math.Min(255, rBase + 5 + (int)(ac.R * 0.04));
-                    byte gMH = (byte)Math.Min(255, gBase + 4 + (int)(ac.G * 0.03));
-                    byte bMH = (byte)Math.Min(255, bBase + 4 + (int)(ac.B * 0.05));
-
-                    // Mid (65%): almost like the base
-                    byte rMid = (byte)Math.Max(0, rBase - 1);
-                    byte gMid = (byte)Math.Max(0, gBase - 1);
-                    byte bMid = (byte)Math.Max(0, bBase - 1);
-
-                    // Bot: -3 from the base
-                    byte rBot = (byte)Math.Max(0, rBase - 3);
-                    byte gBot = (byte)Math.Max(0, gBase - 3);
-                    byte bBot = (byte)Math.Max(0, bBase - 2);
-
-                    return (
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rTop, gTop, bTop),
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rMH,  gMH,  bMH),
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rMid, gMid, bMid),
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rBot, gBot, bBot));
-                }
-                else
-                {
-                    // Light: almost white, subtle accent tint — clean, not "dirty"
-                    // Base: #F0F4FA — very pale bluish white, lighter than the page bg (#EEF2F7)
-                    // but visually distinct from the white cards (#FFF) through the shadow
-                    byte rBase = (byte)Math.Min(255, 0xF0 + (int)(ac.R * 0.02));
-                    byte gBase = (byte)Math.Min(255, 0xF4 + (int)(ac.G * 0.015));
-                    byte bBase = (byte)Math.Min(255, 0xFA + (int)(ac.B * 0.025));
-
-                    // Top: baza
-                    byte rTop = rBase;
-                    byte gTop = gBase;
-                    byte bTop = bBase;
-
-                    // MidHi (35%): subtle accent glint — +6 lightness, minimal accent
-                    byte rMH = (byte)Math.Min(255, rBase + 6 + (int)(ac.R * 0.04));
-                    byte gMH = (byte)Math.Min(255, gBase + 5 + (int)(ac.G * 0.03));
-                    byte bMH = (byte)Math.Min(255, bBase + 4 + (int)(ac.B * 0.05));
-
-                    // Mid (65%): -3 from the base
-                    byte rMid = (byte)Math.Max(0, rBase - 3);
-                    byte gMid = (byte)Math.Max(0, gBase - 3);
-                    byte bMid = (byte)Math.Max(0, bBase - 2);
-
-                    // Bot: -6 from the base — visual weight at the bottom, but still light
-                    byte rBot = (byte)Math.Max(0, rBase - 6);
-                    byte gBot = (byte)Math.Max(0, gBase - 6);
-                    byte bBot = (byte)Math.Max(0, bBase - 5);
-
-                    return (
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rTop, gTop, bTop),
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rMH,  gMH,  bMH),
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rMid, gMid, bMid),
-                        string.Format("#{0:X2}{1:X2}{2:X2}", rBot, gBot, bBot));
-                }
-            }
-            catch
-            {
-                return isDark
-                    ? ("#070B12", "#0C1018", "#060A10", "#04070E")
-                    : ("#F0F4FA", "#F6F8FE", "#EDF1F7", "#EAEEf5");
-            }
-        }
-
         /// <summary>WPF-UI keys of the ordinary buttons → our resource ("" = transparent). Also used by Ui.UseAppScrollBars,
         /// for elements that receive the WPF-UI dictionaries directly (those take precedence over the app resources).</summary>
         internal static readonly (string Key, string Source)[] ButtonResourceMap =
@@ -1488,7 +1399,7 @@ namespace SMDWin.Services
             r["SbItemActiveMarkOpacity"] = 0.0;   // the bar itself is the mark
             r["SbItemActivePillFg"] = B("#FFFFFF");
             r["SbItemActiveIconBrush"] = B("#FFFFFF");
-            var pill = isLight ? Grad(180, ("#A8633A", 0), ("#935531", 1)) : Grad(180, ("#A8633A", 0), ("#935531", 1));
+            var pill = Grad(180, ("#A8633A", 0), ("#935531", 1));
             r["SbItemActiveBase"] = pill; r["SbItemActiveBg"] = pill;
             r["SbItemActiveEdge"] = Grad(180, ("#26FFFFFF", 0), ("#1F000000", 1));   // light on top, shade below
             r["StyleSidebarBrush"] = isLight ? Grad(180, ("#E3E6EA", 0), ("#D8DCE1", 1)) : Grad(180, ("#33363B", 0), ("#292B2F", 1));

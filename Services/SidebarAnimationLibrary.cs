@@ -127,10 +127,6 @@ namespace SMDWin.Services
             return canvas;
         }
 
-        /// <summary>Animated motif — the same 3 bars, lit in sequence (reuses SequentialBars() below). For
-        /// "loading" / "checking" / "in progress" states.</summary>
-        public static UIElement BuildSignatureMarkAnimated() => SequentialBars();
-
         public static readonly (string Key, string DisplayName)[] All =
         {
             ("BreathingDot",     "Breathing dot"),

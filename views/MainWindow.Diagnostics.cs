@@ -346,8 +346,8 @@ namespace SMDWin.Views
             // confirmation is required
             string shown = cmd.Length > 700 ? cmd.Substring(0, 700) + " …" : cmd;
             if (!AppDialog.ConfirmDanger(
-                    $"Run this PowerShell command with the rights of SMDWin?\n\n{label}\n\n{shown}",
-                    "Run PowerShell command", "Run"))
+                    PT("Run this PowerShell command with administrator rights?") + $"\n\n{label}\n\n{shown}",
+                    PT("Run PowerShell command"), PT("Run")))
             {
                 SMDWin.Services.ToolActivityLog.Add("PowerShell", $"Cancelled: {label}", "info");
                 return;
@@ -378,13 +378,13 @@ namespace SMDWin.Views
                     if (!exited) { try { proc.Kill(); } catch (Exception ex) { AppLogger.Debug(ex.Message); } }
                     string stdout = await stdoutTask;
                     string stderr = await stderrTask;
-                    return string.IsNullOrEmpty(stderr) ? stdout : stdout + "\n\n[EROARE]\n" + stderr;
+                    return string.IsNullOrEmpty(stderr) ? stdout : stdout + "\n\n[" + PT("Error") + "]\n" + stderr;
                 });
             }
             catch (Exception ex)
             {
                 AppLogger.Error(ex, $"PowerShell command failed: {label}");
-                result = $"[EROARE] {ex.Message}";
+                result = "[" + PT("Error") + "] " + ex.Message;
             }
 
             bool hasOutput = !string.IsNullOrWhiteSpace(result);

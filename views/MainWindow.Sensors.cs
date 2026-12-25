@@ -182,23 +182,6 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug(ex.Message); }
         }
 
-        private void InitTempReader()
-        {
-            _ = Task.Run(async () =>
-            {
-                try { _tempReader = new SMDWin.Services.TempReader(); }
-                catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.InitTempReader"); }
-                // Marshal back to UI thread (non-blocking)
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    if (TxtTempBackend != null)
-                        if (TxtTempBackend != null) TxtTempBackend.Text = _tempReader != null
-                            ? $"Sensor: {_tempReader.Backend}"
-                            : _LS("Common", "SensorUnavailableAdmin");
-                });
-            });
-        }
-
         private bool _tempTimerStarted = false;
         private void StartTempTimer()
         {
@@ -265,7 +248,8 @@ namespace SMDWin.Views
         private int _driversTitleClickCount = 0;
         private DateTime _driversTitleLastClickUtc = DateTime.MinValue;
 
-        private async void DriversTitle_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void DriversTitle_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e) => DriversTitle_MouseLeftButtonUpCore(sender, e).Watch("DriversTitle_MouseLeftButtonUp");
+        private async Task DriversTitle_MouseLeftButtonUpCore(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             var now = DateTime.UtcNow;
             if ((now - _driversTitleLastClickUtc).TotalSeconds > 3) _driversTitleClickCount = 0;
@@ -276,7 +260,8 @@ namespace SMDWin.Views
             await BulkSearchMissingDrivers();
         }
 
-        private async void BulkDriverSearch_Click(object sender, RoutedEventArgs e) => await BulkSearchMissingDrivers();
+        private void BulkDriverSearch_Click(object sender, RoutedEventArgs e) => BulkDriverSearch_ClickCore(sender, e).Watch("BulkDriverSearch_Click");
+        private async Task BulkDriverSearch_ClickCore(object sender, RoutedEventArgs e) => await BulkSearchMissingDrivers();
 
         private async Task BulkSearchMissingDrivers()
         {

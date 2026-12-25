@@ -75,31 +75,6 @@ namespace SMDWin.Views
             }
         }
 
-        private async void Refresh_Click(object s, RoutedEventArgs e)
-        {
-            try
-            {
-                if (s is System.Windows.Controls.Button btn)
-                {
-                    btn.IsEnabled = false;
-                    var orig = btn.Content;
-                    btn.Content = _LS("Common", "Refreshing");
-                    await LoadDashboardAsync();
-                    btn.Content = orig;
-                    btn.IsEnabled = true;
-                }
-                else
-                {
-                    await LoadDashboardAsync();
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Refresh_Click error: {ex.Message}");
-                if (s is System.Windows.Controls.Button b2) { b2.IsEnabled = true; }
-            }
-        }
-
         // ── REPORT ────────────────────────────────────────────────────────────
 
 
@@ -147,25 +122,6 @@ namespace SMDWin.Views
                 }
             }
             catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.AdminModeBadge_Click"); }
-        }
-
-        private void RetrySensors_Click(object sender, System.Windows.RoutedEventArgs e)
-        {
-            // Re-initialize TempReader on background thread
-            _ = Task.Run(() =>  // CS4014: fire-and-forget intentional — UI feedback via Dispatcher below
-            {
-                try
-                {
-                    _tempReader?.Dispose();
-                    _tempReader = new SMDWin.Services.TempReader();
-                    _ = Dispatcher.InvokeAsync(() => { });
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Warning(ex, "MainWindow.RetrySensors_Click");
-                    _ = Dispatcher.InvokeAsync(() => { });
-                }
-            });
         }
 
         // ══════════════════════════════════════════════════════════════════════

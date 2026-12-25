@@ -596,9 +596,6 @@ namespace SMDWin.Views
 
         internal void TriggerMaxLoadFromDev() => ToggleMaxLoad_Click(this, new System.Windows.RoutedEventArgs());
 
-        internal void TriggerCpuBenchFromDev() => OpenCpuBenchWindow_Click(this, new System.Windows.RoutedEventArgs());
-        internal void TriggerGpuBenchFromDev() => OpenGpuBenchWindow_Click(this, new System.Windows.RoutedEventArgs());
-
         internal void TriggerBatteryReportFromDev() => GenerateBatteryReport_Click(this, new System.Windows.RoutedEventArgs());
     }
 }

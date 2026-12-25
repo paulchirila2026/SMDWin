@@ -63,12 +63,6 @@ namespace SMDWin.Views
         /// <summary>The motherboard, by form factor (ATX, micro-ATX, mini-ITX, laptop).</summary>
         public static ArtPicture Board(BoardKind kind) => new() { Drawing = BoardArt.Build(kind) };
 
-        /// <summary>Dispozitiv periferic (tastatura, mouse, camera, boxe, imprimanta, stick).</summary>
-        public static ArtPicture Peripheral(PeripheralKind kind) => new() { Drawing = PeripheralArt.Build(kind) };
-
-        /// <summary>The peripherals of a card: one type → its drawing, several → a grid with the four most visible.</summary>
-        public static ArtPicture Peripheral(IReadOnlyList<PeripheralKind> kinds) => new() { Drawing = PeripheralArt.BuildSet(kinds) };
-
         /// <summary>Network equipment (router, Wi-Fi card, network jack).</summary>
         public static ArtPicture Network(NetworkKind kind) => new() { Drawing = NetworkArt.Build(kind) };
 

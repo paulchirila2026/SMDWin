@@ -115,67 +115,6 @@ namespace SMDWin.Views
             ["usb"]    = "usb_plug",
         };
 
-        /// <summary>The "What the plan does now" list: one row per component, icon · what · value. The row appears only if the
-        /// value could be read.</summary>
-        private void UpdatePowerPlanNow(int? pMin, int? pMax, PowerAdvancedService.BoostMode? boost, int? sleep, int? disp, int? disk, int? aspm, bool? usb)
-        {
-            try
-            {
-                if (FindName("TxtPowerNowTitle") is TextBlock title)
-                    title.Text = SettingsService.Current.DesignExperimentPowerMap ? PW("PowerMapTitle", "Power map") : PW("PlanNowTitle", "What the plan does now");
-                if (FindName("PowerPlanNowList") is not StackPanel host) return;
-                host.Children.Clear();
-                string never = PW("Never", "Never");
-                string After(int? sec) => sec is > 0 ? string.Format(PW("AfterFmt", "after {0}"), PowerAdvancedService.FormatIdle(sec, never)) : never;
-
-                var rows = new List<(string icon, string label, string value, string? tip)>();
-                if (disp.HasValue) rows.Add(("screen", PW("NowScreen", "Screen turns off"), After(disp), null));
-                if (sleep.HasValue) rows.Add(("sleep", PW("NowSleep", "Sleep"), After(sleep), PW("NowSleepTip", "Time without use before the PC goes to sleep.")));
-                if (pMin.HasValue && pMax.HasValue)
-                {
-                    string turbo = boost is null || !CpuTurbo.ThisPcHas() ? "" : boost == PowerAdvancedService.BoostMode.Disabled
-                        ? " · " + PW("NowTurboOff", "Turbo off") : " · " + PW("NowTurboOn", "Turbo on");
-                    rows.Add(("cpu", PW("NowCpu", "Processor"), $"{pMin}–{pMax} %{turbo}", PW("NowCpuTip", "Lowest and highest speed the plan allows, as a share of the maximum.")));
-                }
-                if (aspm.HasValue)
-                    rows.Add(("gpu", PW("NowPcie", "Graphics card link"), aspm switch
-                    {
-                        0 => PW("NowPcieOff", "No power saving"),
-                        1 => PW("NowPcieModerate", "Moderate saving"),
-                        _ => PW("NowPcieMax", "Maximum saving"),
-                    }, PW("NowPcieTip", "Power saving on the PCI Express link of the graphics card and other cards.")));
-                if (disk.HasValue) rows.Add(("disk", PW("NowDisk", "Hard disk turns off"), After(disk), PW("NowDiskTip", "Only hard disks stop spinning; SSDs are not affected.")));
-                if (usb.HasValue) rows.Add(("usb", PW("NowUsb", "Idle USB devices"), usb.Value ? PW("NowUsbSuspended", "Suspended") : PW("NowUsbOn", "Kept on"), null));
-
-                if (rows.Count == 0)
-                {
-                    host.Children.Add(Txt2(PW("NowUnreadable", "The plan settings could not be read."), "TextSecondaryBrush", Ui.FontS));
-                    return;
-                }
-                for (int i = 0; i < rows.Count; i++)
-                {
-                    var (icon, label, value, tip) = rows[i];
-                    var row = new DockPanel { Margin = new Thickness(0, 0, 0, 0), ToolTip = tip };
-                    var line = new Border { Child = row, Padding = new Thickness(0, 9, 0, 9), BorderThickness = new Thickness(0, i == 0 ? 0 : 1, 0, 0) };
-                    line.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
-                    var vb = new Viewbox { Width = 18, Height = 18, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VAlign.Center };
-                    var path = SMDWin.Services.FluentIcons.Make(PlanNowIcons[icon]);
-                    vb.Child = new Canvas { Width = 24, Height = 24, Children = { path } };
-                    DockPanel.SetDock(vb, Dock.Left);
-                    row.Children.Add(vb);
-                    var v = new TextBlock { Text = value, FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold, VerticalAlignment = VAlign.Center, Margin = new Thickness(12, 0, 0, 0) };
-                    v.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-                    DockPanel.SetDock(v, Dock.Right);
-                    row.Children.Add(v);
-                    var l = Txt2(label, "TextSecondaryBrush", Ui.FontM);
-                    l.VerticalAlignment = VAlign.Center;
-                    row.Children.Add(l);
-                    host.Children.Add(line);
-                }
-            }
-            catch (Exception ex) { AppLogger.Debug($"UpdatePowerPlanNow: {ex.Message}"); }
-        }
-
         /// <summary>Design experiment: the power map instead of the list (Developer › Design experiments). The animation runs only while visible.</summary>
         public void ApplyPowerMapExperiment()
         {

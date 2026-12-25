@@ -73,22 +73,5 @@ namespace SMDWin.Services
         private const string EyeIconPath = "eye";
         private const string EyeOffIconPath = "eye_off";
 
-        private static WpfButton MakeIconButton(Theme t, string svgPath, string tooltip)
-        {
-            var btn = new WpfButton
-            {
-                Width = 24, Height = 24, Margin = new Thickness(4, 0, 0, 0),
-                Background = WpfBrushes.Transparent, BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tooltip,
-                Padding = new Thickness(0),
-            };
-            var vb = new WpfViewbox { Width = 13, Height = 13 };
-            var cv = new WpfCanvas { Width = 24, Height = 24 };
-            cv.Children.Add(new WpfPath { Data = FluentIcons.Get(svgPath), Fill = new SolidColorBrush(t.TextSecondary) });
-            vb.Child = cv;
-            btn.Content = vb;
-            return btn;
-        }
-
     }
 }

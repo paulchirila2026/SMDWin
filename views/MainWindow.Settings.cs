@@ -60,29 +60,6 @@ namespace SMDWin.Views
             catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "UpdateSettingsAppCard"); }
         }
 
-        private async void UnknownHardwareReport_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var r = await Task.Run(() => SMDWin.Services.UnknownHardwareReport.Create());
-                if (r.Path == null)
-                    AppDialog.Show(string.Format(LanguageService.S("Msg", "HwReportAllKnownFmt"), r.TotalChecked), LanguageService.S("Msg", "HwReportTitle"), AppDialog.Kind.Success);
-                else
-                {
-                    AppDialog.Show((r.UnknownCount > 0
-                        ? $"{r.UnknownCount} of {r.TotalChecked} components are not in the hardware database yet."
-                        : $"All {r.TotalChecked} components were recognized; RAM part numbers were saved.") +
-                        $"\n\nSaved to:\n{r.Path}", "Unknown hardware report", AppDialog.Kind.Info);
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{r.Path}\"") { UseShellExecute = true });
-                }
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "UnknownHardwareReport_Click");
-                AppDialog.Show(string.Format(LanguageService.S("Msg", "HwReportFailFmt"), ex.Message), LanguageService.S("Msg", "HwReportTitle"), AppDialog.Kind.Warning);
-            }
-        }
-
         internal void OpenDataFolder_Click(object sender, RoutedEventArgs e)
         {
             try

@@ -621,33 +621,6 @@ namespace SMDWin.Views
             return btn;
         }
 
-        private WpfButton MakeIconButton(string svgPath, string tooltip)
-        {
-            var btn = new WpfButton
-            {
-                Content         = MakeSvgIcon(svgPath, "#64748B", 14),
-                Background      = WpfBrushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Padding         = new Thickness(5, 3, 5, 3),
-                Margin          = new Thickness(2, 0, 0, 0),
-                ToolTip         = tooltip,
-                Cursor          = System.Windows.Input.Cursors.Hand,
-            };
-            btn.MouseEnter += (_, _) =>
-            {
-                if (btn.Content is WpfViewbox vb && vb.Child is WpfCanvas cv)
-                    foreach (var ch in cv.Children.OfType<System.Windows.Shapes.Path>())
-                        ch.Stroke = new SolidColorBrush(_accent);
-            };
-            btn.MouseLeave += (_, _) =>
-            {
-                if (btn.Content is WpfViewbox vb && vb.Child is WpfCanvas cv)
-                    foreach (var ch in cv.Children.OfType<System.Windows.Shapes.Path>())
-                        ch.Stroke = new SolidColorBrush(H("#64748B"));
-            };
-            return btn;
-        }
-
         private static WpfViewbox MakeSvgIcon(string data, string colorHex, double size)
         {
             var p = new WpfPath

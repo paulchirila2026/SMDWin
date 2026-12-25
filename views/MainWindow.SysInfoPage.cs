@@ -62,9 +62,6 @@ namespace SMDWin.Views
             await _sysInfoView.RefreshAsync(force: false);
         }
 
-        /// <summary>Developer › Design experiments: the page layout changed — the page is rebuilt.</summary>
-        internal void ApplySysInfoLayoutExperiment() => ResetSysInfoPage();
-
         /// <summary>After a theme change: the page is rebuilt with the new colours (immediately if it is the one open now).</summary>
         private void ResetSysInfoPage()
         {

@@ -142,18 +142,6 @@ namespace SMDWin.Views
         private DateTime _cpuWatchAt;
         private readonly System.Collections.Generic.Dictionary<int, double> _cpuWatchThreads = new();
 
-        /// <summary>
-        /// Every 30 s: SMD Win's own CPU use. When it stays above 15 % of the whole PC for a minute, one log line says what was going
-        /// on — the page shown, minimized or not, open windows, the ETW traffic monitor, the busiest threads — so the next log
-        /// explains a high CPU without a profiler.
-        /// </summary>
-        private void RememberThreadTimes(System.Diagnostics.Process me)
-        {
-            _cpuWatchThreads.Clear();
-            foreach (System.Diagnostics.ProcessThread t in me.Threads)
-                try { _cpuWatchThreads[t.Id] = t.TotalProcessorTime.TotalSeconds; } catch (Exception tex) { AppLogger.Swallowed(tex); }
-        }
-
         private void StartCpuSelfWatch()
         {
             if (_cpuWatch != null) return;

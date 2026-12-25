@@ -112,6 +112,7 @@ namespace SMDWin.Services
                             throw new IOException("the extracted program does not match the embedded copy: " + rel);
                     }
                 }
+                System.Threading.Tasks.Task.Run(() => RemoveOldBundles(Path.GetDirectoryName(root)!, buildId));
                 if (total == 0) return ExeDirectory; // development build without resources → next to the exe
                 AppLogger.Info("AppPaths: bundle {0} ({1}/{2} files written, {3} ms)", root, written, total, sw.ElapsedMilliseconds);
                 return root;
@@ -121,6 +122,26 @@ namespace SMDWin.Services
                 AppLogger.Warning(ex, "AppPaths.ExtractBundle — using the exe folder");
                 return ExeDirectory;
             }
+        }
+
+        /// <summary>Every version leaves its own folder of a few MB; only the one in use is kept. Returns how many were removed.</summary>
+        internal static int RemoveOldBundles(string folder, string keep)
+        {
+            int n = 0;
+            try
+            {
+                foreach (var d in new DirectoryInfo(folder).EnumerateDirectories())
+                {
+                    // only the folders made here: 12 hexadecimal characters, never a link to another place
+                    if (d.Name.Equals(keep, StringComparison.OrdinalIgnoreCase) || d.Name.Length != 12 || !d.Name.All(Uri.IsHexDigit)
+                        || (d.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    try { d.Delete(recursive: true); n++; }
+                    catch (Exception ex) { AppLogger.Debug($"Old bundle {d.Name}: {ex.Message}"); }   // still open in another copy of the program
+                }
+                if (n > 0) AppLogger.Info("AppPaths: {0} folder(s) of older versions removed", n);
+            }
+            catch (Exception ex) { AppLogger.Debug("RemoveOldBundles: " + ex.Message); }
+            return n;
         }
 
         /// <summary>Open, write-protected handles on the extracted programs: kept for the whole run.</summary>

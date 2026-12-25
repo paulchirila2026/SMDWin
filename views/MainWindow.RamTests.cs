@@ -397,54 +397,6 @@ namespace SMDWin.Views
             pill.Visibility = Visibility.Visible;
         }
 
-        private async void RunRamBench_Click(object s, RoutedEventArgs e)
-        {
-            if (FindName("BtnRamBench") is System.Windows.Controls.Button btn) btn.IsEnabled = false;
-            SetNavTaskBadge("TaskBadgeRam", true);
-            var descTb = FindName("TxtRamBandwidthDesc") as System.Windows.Controls.TextBlock;
-            string originalDesc = descTb?.Text ?? LanguageService.S("Ram", "BandwidthDefaultLabel");
-            if (descTb != null) descTb.Text = LanguageService.S("Common", "Starting");
-            try
-            {
-                var result = await SMDWin.Services.RamBandwidthService.RunAsync(phase =>
-                {
-                    Dispatcher.InvokeAsync(() => { if (descTb != null) descTb.Text = phase; });
-                });
-                double readGBs = result.ReadGBs, writeGBs = result.WriteGBs;
-                string rating = RateRamBandwidth(readGBs, writeGBs);
-                if (descTb != null)
-                {
-                    descTb.Text = $"{readGBs:F1} / {writeGBs:F1} GB/s  ·  {rating}";
-                    // against the theoretical peak of this configuration (MT/s × 8 bytes × channels)
-                    var inst = _ramModules?.Where(m => !m.IsEmpty).ToList() ?? new List<SMDWin.Models.RamEntry>();
-                    var m0 = inst.FirstOrDefault(m => m.ConfiguredMHz > 0);
-                    if (m0 != null)
-                    {
-                        int mts = SMDWin.Services.RamChecks.RunningMts(m0.ConfiguredMHz, SMDWin.Services.RamChecks.RatedFromPart(m0.PartNumber) ?? m0.RatedMHz);
-                        var ch = SMDWin.Services.RamDiagnosticsService.DetectChannelMode(_ramModules!).Status;
-                        int channels = ch switch { SMDWin.Services.DualChannelStatus.QuadChannel => 4, SMDWin.Services.DualChannelStatus.DualChannel or SMDWin.Services.DualChannelStatus.FlexMode => 2,
-                                                   SMDWin.Services.DualChannelStatus.SingleChannel => 1, _ => Math.Min(2, inst.Count) };
-                        double theo = SMDWin.Services.RamChecks.TheoreticalGBs(mts, channels);
-                        if (theo > 1)
-                        {
-                            double pct = readGBs / theo * 100;
-                            descTb.Text += "  ·  " + PT("{0}% of the {1} GB/s peak", pct.ToString("F0"), theo.ToString("F1"));
-                            if (pct < 25) descTb.Text += " ⚠";
-                        }
-                    }
-                    // Details (number of passes + note) — in the tooltip, no visual space taken
-                    descTb.ToolTip = $"{_LS("Ram", "SyntheticTestNote")}  ·  " + PTF($"{result.WritePasses} write + {result.ReadPasses} read passes");
-                }
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "RunRamBench_Click");
-                if (descTb != null) descTb.Text = _LS("Common", "TestFailed");
-            }
-            finally { if (FindName("BtnRamBench") is System.Windows.Controls.Button b) b.IsEnabled = true; SetNavTaskBadge("TaskBadgeRam", false); }
-            _ = originalDesc; // kept for clarity — do not return to the initial description after the test
-        }
-
         // DDR3 ≈ 10-20 GB/s | DDR4 ≈ 25-45 GB/s | DDR5 ≈ 50-90 GB/s (a synthetic single-thread test usually measures below
         // the theoretical bus peaks)
         private string RateRamBandwidth(double readGBs, double writeGBs)
@@ -458,29 +410,6 @@ namespace SMDWin.Views
             return label;
         }
 
-        private async void RunRamLatency_Click(object s, RoutedEventArgs e)
-        {
-            if (FindName("BtnRamLatency") is System.Windows.Controls.Button btn) btn.IsEnabled = false;
-            SetNavTaskBadge("TaskBadgeRam", true);
-            var descTb = FindName("TxtRamLatencyDesc") as System.Windows.Controls.TextBlock;
-            if (descTb != null) descTb.Text = LanguageService.S("Common", "Starting");
-            try
-            {
-                double ns = await SMDWin.Services.RamLatencyBenchmark.RunAsync(default, phase =>
-                {
-                    Dispatcher.InvokeAsync(() => { if (descTb != null) descTb.Text = phase; });
-                });
-                if (descTb != null)
-                    descTb.Text = ns > 0 ? $"{ns:F1} ns  ·  {RateRamLatency(ns)}" : _LS("Common", "TestFailed");
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "RunRamLatency_Click");
-                if (descTb != null) descTb.Text = _LS("Common", "TestFailed");
-            }
-            finally { if (FindName("BtnRamLatency") is System.Windows.Controls.Button b) b.IsEnabled = true; SetNavTaskBadge("TaskBadgeRam", false); }
-        }
-
         // Typical DRAM latency: DDR3 ~40-70ns | DDR4 ~50-80ns | DDR5 ~60-90ns
         // (varies a lot with CAS latency and frequency — indicative thresholds)
         private string RateRamLatency(double ns)
@@ -490,40 +419,6 @@ namespace SMDWin.Views
                  : ns <= 70 ? _LS("Common", "Good")
                  : ns <= 90 ? _LS("Common", "Average")
                  : _LS("Common", "Slow");
-        }
-
-        private async void RunWalkingBit_Click(object s, RoutedEventArgs e)
-        {
-            if (FindName("BtnWalkingBit") is System.Windows.Controls.Button btn) btn.IsEnabled = false;
-            SetNavTaskBadge("TaskBadgeRam", true);
-            var descTb = FindName("TxtRamWalkingBitDesc") as System.Windows.Controls.TextBlock;
-            try
-            {
-                var svc = new SMDWin.Services.RamDiagnosticsService();
-                var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(5));
-                var prog = new Progress<SMDWin.Services.WalkingBitProgress>(p =>
-                {
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        if (descTb == null) return;
-                        if (!p.IsFinished)
-                        {
-                            descTb.Text = p.StatusText;
-                            return;
-                        }
-                        bool passed = p.Passed;
-                        descTb.Text = passed
-                            ? PT("No errors detected  ·  1 GB")
-                            : PTF($"{p.ErrorCount} error(s) — RAM may be faulty");
-                        descTb.Foreground = new SolidColorBrush(passed
-                            ? WpfColor.FromRgb(34, 197, 94)   // green
-                            : WpfColor.FromRgb(239, 68, 68)); // red
-                    });
-                });
-                await svc.RunWalkingBitTestAsync(1024, prog, cts.Token);
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "RunWalkingBit_Click"); }
-            finally { if (FindName("BtnWalkingBit") is System.Windows.Controls.Button b) b.IsEnabled = true; SetNavTaskBadge("TaskBadgeRam", false); }
         }
 
         internal void OpenMemDiag_Click(object s, RoutedEventArgs e)

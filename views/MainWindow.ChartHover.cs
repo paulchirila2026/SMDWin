@@ -494,13 +494,13 @@ namespace SMDWin.Views
 
                 // Notificare succes
                 System.Windows.MessageBox.Show(
-                    $"Snapshot salvat:\n{path}",
+                    PT("Saved:") + "\n" + path,
                     "SMDWin — Export", System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"Eroare export: {ex.Message}", "SMD Win",
+                System.Windows.MessageBox.Show(PT("Export failed: {0}", ex.Message), "SMD Win",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }

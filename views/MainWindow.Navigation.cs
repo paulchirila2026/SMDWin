@@ -48,12 +48,14 @@ namespace SMDWin.Views
         private static string ExtractNavTag(object? tag)
             => tag is object[] arr && arr.Length >= 1 ? (arr[0]?.ToString() ?? "") : (tag?.ToString() ?? "");
 
-        private async void NavBtn_Click(object sender, RoutedEventArgs e)
+        private void NavBtn_Click(object sender, RoutedEventArgs e) => NavBtn_ClickCore(sender, e).Watch("NavBtn_Click");
+        private async Task NavBtn_ClickCore(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn) await NavigateTo(ExtractNavTag(btn.Tag));
         }
 
-        private async void NavStackPanel_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void NavStackPanel_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => NavStackPanel_PreviewMouseLeftButtonDownCore(sender, e).Watch("NavStackPanel_PreviewMouseLeftButtonDown");
+        private async Task NavStackPanel_PreviewMouseLeftButtonDownCore(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             var el = e.OriginalSource as DependencyObject;
             int guard = 0;

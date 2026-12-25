@@ -40,7 +40,8 @@ namespace SMDWin.Views
     public partial class MainWindow
     {
 
-        private async void LoadApps_Click(object s, RoutedEventArgs e) => await LoadAppsInternalAsync();
+        private void LoadApps_Click(object s, RoutedEventArgs e) => LoadApps_ClickCore(s, e).Watch("LoadApps_Click");
+        private async Task LoadApps_ClickCore(object s, RoutedEventArgs e) => await LoadAppsInternalAsync();
 
         // ── Windows Services: the chosen service ─────────────────────────────
         private void ServicesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -380,7 +381,8 @@ namespace SMDWin.Views
                     .FirstOrDefault(x => string.Equals(x.Name, keep, StringComparison.OrdinalIgnoreCase));
         }
 
-        private async void ServicesViewToggle_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void ServicesViewToggle_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ServicesViewToggle_ClickCore(sender, e).Watch("ServicesViewToggle_Click");
+        private async Task ServicesViewToggle_ClickCore(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             string tag = (sender as FrameworkElement)?.Tag as string ?? "";
             if (tag == "All") await LoadAllServicesAsync();

@@ -250,7 +250,7 @@ namespace SMDWin.Views
                         allWarnings.Add(new PowerEvent
                         {
                             Time = w.Time, Kind = EventKind.Boot /* placeholder */,
-                            Category = w.Category, WarnIcon = w.Category == "CPU" ? "🌡" : "🌡",
+                            Category = w.Category, WarnIcon = "🌡",
                             WarnColor = w.Color, Notes = w.Message, Duration = "—"
                         });
                 }

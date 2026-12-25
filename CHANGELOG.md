@@ -69,6 +69,13 @@ Dates are in day.month.year format.
 - Clock: the last synchronization is read in any Windows language, and a clock that follows only the PC itself is said.
 - The program now runs on .NET 10 (security fixes until November 2028; those for .NET 8 ended in November 2026). It is still one exe with nothing to install.
 - A start-up crash that could appear when the start window asked for a colour before the main window.
+- Network settings changed but not confirmed with “Keep” also go back when the program is closed before the 30 seconds end.
+- The shutdown timer is shown as active only when Windows accepted it, and as cancelled only when Windows cancelled it.
+- Surface scan: fast new hard disks (over 250 MB/s) are measured correctly.
+- Power history: the chosen period and filter are visible again on their buttons.
+- An error in one button is told in one line, instead of the general error window.
+- Several messages that existed only in English or only in Romanian are now in all four languages.
+- The temporary files left by older versions are removed.
 
 ## [0.4.8 Beta] — 21.12.2026
 

@@ -387,22 +387,6 @@ namespace SMDWin.Services
         private static readonly Guid OverlayBalanced            = new("00000000-0000-0000-0000-000000000000");
         private static readonly Guid OverlayBestPerformance     = new("ded574b5-45a0-4f42-8737-46345c09c238");
 
-        /// <summary>Returns a friendly name for the current Effective Power Mode, or null if the API is not available (Windows
-        /// older than 10 2004, or a desktop without overlay scheme support — normal, not an error).</summary>
-        public static string? GetEffectivePowerMode()
-        {
-            try
-            {
-                uint hr = PowerGetEffectiveOverlayScheme(out Guid g);
-                if (hr != 0) return null; // ERROR_SUCCESS = 0; otherwise the API is not available on this OS
-                if (g == OverlayBestPowerEfficiency) return "Better Battery";
-                if (g == OverlayBalanced) return "Balanced";
-                if (g == OverlayBestPerformance) return "Best Performance";
-                return $"Unknown overlay ({g})";
-            }
-            catch (Exception ex) { AppLogger.Debug($"PowerAdvancedService.GetEffectivePowerMode: {ex.Message}"); return null; }
-        }
-
         // ── The available sleep states ──────────────────────────────────────
         [DllImport("powrprof.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.U1)]

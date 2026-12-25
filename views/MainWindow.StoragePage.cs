@@ -600,15 +600,6 @@ namespace SMDWin.Views
             bar.Children.Add(new LevelBar { Percent = pct, Height = Math.Min(6, double.IsNaN(bar.Height) ? 6 : bar.Height), FillKey = key ?? "DataBarBrush" });
         }
 
-        /// <summary>A formatted SMART value (ATA by ID, NVMe by name); "" if missing.</summary>
-        private static string DiskAttr(DiskHealthEntry d, byte[] ids, string nvmeName, Func<long, string> fmt)
-        {
-            var a = d.SmartAttributes.FirstOrDefault(x => ids.Contains(x.Id));
-            if (a != null) { try { return fmt(a.RawValue); } catch (Exception ex) { AppLogger.Debug($"DiskAttr: {ex.Message}"); } }
-            var n = d.NvmeHealthRows.FirstOrDefault(r => (r.Name ?? "").Contains(nvmeName, StringComparison.OrdinalIgnoreCase));
-            return n?.RawDisplay ?? "";
-        }
-
         private static TextBlock Txt2(string text, string brushKey, double size)
         {
             var t = new TextBlock { Text = text, FontSize = size, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap };
@@ -888,26 +879,6 @@ namespace SMDWin.Views
                 _fittingSmartVerdict = false;
                 if (_fitSmartVerdictAgain) { _fitSmartVerdictAgain = false; ScheduleFitSmartVerdict(); }
             }
-        }
-
-        /// <summary>The NVMe readings (smartctl) go into the "All attributes" table, not into a separate card.</summary>
-        private void MergeNvmeRowsIntoSmartGrid(DiskHealthEntry disk, SmartctlReport report)
-        {
-            try
-            {
-                if (!ReferenceEquals(_currentSmartDisk, disk) || SmartGrid == null) return;
-                if (SmartGrid.ItemsSource is List<NvmeHealthRow>) return;   // these are already the NVMe rows
-                var extra = NvmeHealthRow.FromReport(report);
-                if (extra.Count == 0) return;
-                var merged = new List<object>();
-                if (SmartGrid.ItemsSource is System.Collections.IEnumerable src)
-                    foreach (var o in src) if (o is not SmartInfoRow) merged.Add(o);
-                merged.AddRange(extra);
-                SmartGrid.ItemsSource = merged;
-                ApplySmartColumns();
-                UpdateSmartLife(disk, extra);
-            }
-            catch (Exception ex) { AppLogger.Debug($"MergeNvmeRowsIntoSmartGrid: {ex.Message}"); }
         }
     }
 }

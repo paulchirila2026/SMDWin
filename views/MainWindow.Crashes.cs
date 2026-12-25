@@ -222,7 +222,8 @@ namespace SMDWin.Views
             finally { HideLoading(); }
         }
 
-        private async void LoadCrashes_Click(object s, RoutedEventArgs e) => await LoadCrashesInternalAsync();
+        private void LoadCrashes_Click(object s, RoutedEventArgs e) => LoadCrashes_ClickCore(s, e).Watch("LoadCrashes_Click");
+        private async Task LoadCrashes_ClickCore(object s, RoutedEventArgs e) => await LoadCrashesInternalAsync();
         private void OpenMiniDumpFolder_Click(object s, RoutedEventArgs e) => _crashService.OpenMinidumpFolder();
 
         private void CrashGrid_DoubleClick(object s, System.Windows.Input.MouseButtonEventArgs e) => ShowCrashMoreInfo();
@@ -236,7 +237,7 @@ namespace SMDWin.Views
                 string translated = LanguageService.S("BsodCodes", kdInfo.BugCheckName, "");
                 if (!string.IsNullOrEmpty(translated)) return translated;
             }
-            return kdInfo.ExplanationRo ?? "";
+            return LanguageService.CurrentCode == "ro" ? kdInfo.ExplanationRo ?? "" : "";   // a rare code, described only in Romanian
         }
 
         private void ShowCrashMoreInfo()
@@ -607,7 +608,8 @@ namespace SMDWin.Views
                     : PT("Install WinDbg (winget)");
         }
 
-        private async void OpenWinDbg_Click(object s, RoutedEventArgs e)
+        private void OpenWinDbg_Click(object s, RoutedEventArgs e) => OpenWinDbg_ClickCore(s, e).Watch("OpenWinDbg_Click");
+        private async Task OpenWinDbg_ClickCore(object s, RoutedEventArgs e)
         {
             if (CrashGrid.SelectedItem is CrashEntry entry && !string.IsNullOrEmpty(entry.FilePath))
                 await HandleWinDbgAsync(entry.FilePath);

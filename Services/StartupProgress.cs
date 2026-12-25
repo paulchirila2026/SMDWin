@@ -53,8 +53,5 @@ namespace SMDWin.Services
             try { Ready?.Invoke(); }
             catch (Exception ex) { AppLogger.Debug($"StartupProgress.ReportReady: {ex.Message}"); }
         }
-
-        /// <summary>Reset used only if a second splash is ever started in the same process (not the case today).</summary>
-        internal static void ResetForTests() => _readyReported = false;
     }
 }

@@ -327,11 +327,11 @@ namespace SMDWin.Services
         public static void ChangeStartMode(ServiceController svc, ServiceStartMode mode)
         {
             var scm = OpenSCManager(null, null, SC_MANAGER_ALL_ACCESS);
-            if (scm == IntPtr.Zero) throw new Exception("Acces refuzat la SCM.");
+            if (scm == IntPtr.Zero) throw new Exception("The Windows service manager refused access");
             try
             {
                 var svcHandle = OpenService(scm, svc.ServiceName, SERVICE_CHANGE_CONFIG);
-                if (svcHandle == IntPtr.Zero) throw new Exception("Acces refuzat la serviciu.");
+                if (svcHandle == IntPtr.Zero) throw new Exception("Windows refused access to the service");
                 try
                 {
                     uint startType = mode switch
@@ -343,7 +343,7 @@ namespace SMDWin.Services
                     };
                     if (!ChangeServiceConfig(svcHandle, SERVICE_NO_CHANGE, startType,
                         SERVICE_NO_CHANGE, null, null, IntPtr.Zero, null, null, null, null))
-                        throw new Exception("ChangeServiceConfig eșuat.");
+                        throw new Exception("Windows refused the change of the service");
                 }
                 finally { CloseServiceHandle(svcHandle); }
             }

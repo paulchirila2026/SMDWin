@@ -257,11 +257,7 @@ namespace SMDWin.Views
         }
 
 
-        private static string TempBar(float t)
-        {
-            int f = Math.Clamp((int)Math.Round(t / 10f), 0, 10);
-            return (t >= 85 ? "" : t >= 70 ? "" : "") + $" {TempUnit.Fmt(t)}";
-        }
+        private static string TempBar(float t) => " " + TempUnit.Fmt(t);
 
         [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
         private static extern bool DestroyIcon(IntPtr hIcon);

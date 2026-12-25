@@ -157,9 +157,6 @@ namespace SMDWin.Views
 
         private string IdleText(int? sec) => sec is null ? "—" : PowerAdvancedService.FormatIdle(sec, PW("Never", "Never"));
 
-        /// <summary>"When the PC is not used" — drawn by the new card (MainWindow.PowerRedesign.cs).</summary>
-        private void BuildIdleSettings() => RenderIdleCard();
-
         private FrameworkElement IdleLabel(string icon, string title, string sub)
         {
             var dp = new DockPanel { Margin = new Thickness(0, 5, 0, 5), VerticalAlignment = VAlign.Center };
@@ -189,18 +186,6 @@ namespace SMDWin.Views
                 await Task.Run(() => PowerAdvancedService.SetIdleMinutes(what, minutes, ac));
                 ToolActivityLog.Add("Power", $"{title} ({(ac ? "plugged in" : "battery")}): {IdleText(minutes * 60)}", "info");
                 ShowToastSuccess(string.Format(PSim("Saved", "Saved — {0}: {1}"), title, IdleText(minutes * 60)));
-            }
-            catch (Exception ex) { AppDialog.Show(string.Format(LanguageService.S("Msg", "AdminRequiredFmt"), ex.Message), "SMD Win"); }
-            await RefreshPowerSimpleAsync();
-        }
-
-        private async Task SetButtonAsync(string what, int action, bool ac, string title)
-        {
-            try
-            {
-                await Task.Run(() => PowerAdvancedService.SetButtonAction(what, action, ac));
-                ToolActivityLog.Add("Power", $"{title} ({(ac ? "plugged in" : "battery")}): {ActionText(action)}", "info");
-                ShowToastSuccess(string.Format(PSim("Saved", "Saved — {0}: {1}"), title, ActionText(action)));
             }
             catch (Exception ex) { AppDialog.Show(string.Format(LanguageService.S("Msg", "AdminRequiredFmt"), ex.Message), "SMD Win"); }
             await RefreshPowerSimpleAsync();
@@ -456,13 +441,6 @@ namespace SMDWin.Views
             row.SetResourceReference(Border.BackgroundProperty, "CardSurfaceBrush");
             row.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             return row;
-        }
-
-        private static TextBlock PsSmall(string text, string brush = "TextSecondaryBrush")
-        {
-            var t = Txt2(text, brush, Ui.FontXS);
-            t.TextWrapping = TextWrapping.Wrap;
-            return t;
         }
 
         private CheckBox Toggle(bool on, Func<bool, Task> changed)

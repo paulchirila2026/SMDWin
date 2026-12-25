@@ -294,16 +294,5 @@ namespace SMDWin.Views
             geo.Figures.Add(fig);
             arc.Data = geo;
         }
-
-        private void HealthCard_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            // Navigate to Disk page — most relevant for health overview
-            try
-            {
-                var btn = _navBtns?.GetValueOrDefault("Disk");
-                if (btn != null) NavBtn_Click(btn, new RoutedEventArgs());
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.HealthCard_Click"); }
-        }
     }
 }

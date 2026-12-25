@@ -273,7 +273,7 @@ namespace SMDWin.Services
             for (int i = 0; i < 3; i++) s.Add(R(bx - 0.5, Y(0.14 + i * 0.13), W(tiny ? 0.1 : 0.065), H(0.09), ArtFill.LidShade, 1));
             s.Add(R(X(0.22), Y(0.09), W(0.075), H(0.4), ArtFill.LidShade, 1.5));                // the power stage heatsinks
             s.Add(R(X(0.30), Y(0.06), W(0.30), H(0.055), ArtFill.LidShade, 1.5));
-            double sk = tiny ? 0.30 : 0.30;                                                      // the processor socket
+            double sk = 0.30;                                                      // the processor socket
             double sw = tiny ? 0.34 : 0.30, sh = tiny ? 0.40 : 0.36;
             s.Add(R(X(sk), Y(0.16), W(sw), H(sh), ArtFill.LidShade, 2.5));
             s.Add(R(X(sk + 0.035), Y(0.16 + 0.04), W(sw - 0.07), H(sh - 0.08), ArtFill.Lid, 2));

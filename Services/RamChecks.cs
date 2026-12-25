@@ -209,8 +209,5 @@ namespace SMDWin.Services
             }
             catch (Exception ex) { AppLogger.Debug($"RamChecks pressure: {ex.Message}"); return null; }
         }
-
-        /// <summary>The theoretical peak in GB/s (MT/s × 8 bytes × channels).</summary>
-        public static double TheoreticalGBs(int mts, int channels) => mts * 8.0 * Math.Max(1, channels) / 1000.0;
     }
 }

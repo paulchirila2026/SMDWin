@@ -272,47 +272,9 @@ namespace SMDWin.Views
         /// </summary>
         private static (int design, int full, int cycles, string? chemistry, string? manufacturer)? TryGetXmlBatteryInfo()
         {
-            string? tmp = null;
-            try
-            {
-                tmp = Path.Combine(Path.GetTempPath(), $"smdwin_battreport_{Guid.NewGuid():N}.xml");
-                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), $"/batteryreport /xml /output \"{tmp}\"")
-                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-                using var proc = System.Diagnostics.Process.Start(psi);
-                if (proc == null) return null;
-                var o = proc.StandardOutput.ReadToEndAsync();
-                var e = proc.StandardError.ReadToEndAsync();
-                if (!proc.WaitForExit(15000)) { try { proc.Kill(entireProcessTree: true); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); } return null; }
-                o.GetAwaiter().GetResult(); e.GetAwaiter().GetResult();
-                if (!File.Exists(tmp)) return null;
-
-                var doc = System.Xml.Linq.XDocument.Load(tmp);
-                // <BatteryReport><Batteries><Battery>...</Battery></Batteries></BatteryReport> — takes the first battery if there are several.
-                var battery = doc.Descendants().FirstOrDefault(x => x.Name.LocalName == "Battery");
-                if (battery == null) return null;
-
-                int? GetInt(string tag)
-                {
-                    var el = battery.Elements().FirstOrDefault(x => x.Name.LocalName.Equals(tag, StringComparison.OrdinalIgnoreCase));
-                    return el != null && int.TryParse(el.Value.Trim(), out int v) && v > 0 ? v : null;
-                }
-                string? GetStr(string tag)
-                {
-                    var el = battery.Elements().FirstOrDefault(x => x.Name.LocalName.Equals(tag, StringComparison.OrdinalIgnoreCase));
-                    return el != null && !string.IsNullOrWhiteSpace(el.Value) ? el.Value.Trim() : null;
-                }
-
-                int design = GetInt("DesignCapacity") ?? 0;
-                int full   = GetInt("FullChargeCapacity") ?? 0;
-                int cycles = GetInt("CycleCount") ?? 0;
-                string? chem = GetStr("Chemistry") ?? GetStr("ChemistryName");
-                string? mfr  = GetStr("ManufactureName") ?? GetStr("Manufacturer");
-
-                if (design <= 0 && full <= 0 && cycles <= 0) return null;
-                return (design, full, cycles, chem, mfr);
-            }
-            catch (Exception ex) { AppLogger.Debug("BatteryReportViewer.TryGetXmlBatteryInfo: " + ex.Message); return null; }
-            finally { try { if (tmp != null && File.Exists(tmp)) File.Delete(tmp); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); } }
+            var parts = SMDWin.Services.BatteryReport.Read();
+            if (parts.Count == 0) return null;
+            return (parts.Sum(p => p.DesignMWh), parts.Sum(p => p.FullMWh), parts.Max(p => p.Cycles), parts[0].Chemistry, parts[0].Manufacturer);
         }
 
         private void PopulateContent(StackPanel content, List<BatterySection> sections)
@@ -565,13 +527,13 @@ namespace SMDWin.Views
                 (
                     _isDark ? WpfColor.FromRgb( 34, 197, 120) : WpfColor.FromRgb( 22, 163,  74),
                     _isDark ? WpfColor.FromRgb( 45, 212, 191) : WpfColor.FromRgb( 13, 148, 136),
-                    _isDark ? WpfColor.FromArgb(160,  71,  85, 105) : WpfColor.FromArgb(160,  71,  85, 105)
+                    WpfColor.FromArgb(160,  71,  85, 105)
                 ),
                 // 1 — Blue/Teal/Slate
                 (
                     _isDark ? WpfColor.FromRgb( 56, 139, 253) : WpfColor.FromRgb( 37,  99, 235),
                     _isDark ? WpfColor.FromRgb( 34, 211, 238) : WpfColor.FromRgb(  8, 145, 178),
-                    _isDark ? WpfColor.FromArgb(160, 100, 116, 139) : WpfColor.FromArgb(160, 100, 116, 139)
+                    WpfColor.FromArgb(160, 100, 116, 139)
                 ),
                 // 2 — Purple/Pink/Indigo
                 (

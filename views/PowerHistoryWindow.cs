@@ -277,7 +277,7 @@ namespace SMDWin.Views
                 File.WriteAllLines(dlg.FileName, lines);
                 MessageBox.Show(MainWindow.PT("Exported {0} events.", _events.Count), "SMD Win");
             }
-            catch (Exception ex) { MessageBox.Show($"Export failed: {ex.Message}", "SMD Win"); }
+            catch (Exception ex) { MessageBox.Show(MainWindow.PT("Export failed: {0}", ex.Message), "SMD Win"); }
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
@@ -320,7 +320,7 @@ namespace SMDWin.Views
                 Margin  = new Thickness(0, 0, 4, 0), Cursor = Cursors.Hand
             };
             b.Style = active
-                ? (Style)Application.Current.Resources["OutlineButtonStyle"]
+                ? (Style)Application.Current.Resources["OutlineButtonActiveStyle"]
                 : (Style)Application.Current.Resources["OutlineButtonStyle"];
             return b;
         }
@@ -334,7 +334,7 @@ namespace SMDWin.Views
 
         private static void SetRangeActive(Button active, Button inactive)
         {
-            if (Application.Current.Resources["OutlineButtonStyle"]     is Style sa) active.Style   = sa;
+            if (Application.Current.Resources["OutlineButtonActiveStyle"] is Style sa) active.Style   = sa;
             if (Application.Current.Resources["OutlineButtonStyle"] is Style si) inactive.Style = si;
         }
 

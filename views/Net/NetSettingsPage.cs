@@ -522,7 +522,8 @@ namespace SMDWin.Views.Net
             return null;
         }
 
-        private async void Apply_Click(object? sender, RoutedEventArgs e)
+        private void Apply_Click(object? sender, RoutedEventArgs e) => Apply_ClickCore(sender, e).Watch("Apply_Click");
+        private async Task Apply_ClickCore(object? sender, RoutedEventArgs e)
         {
             if (_orig == null || _want == null || _busy) return;
             var err = Validate(_want);
@@ -547,6 +548,7 @@ namespace SMDWin.Views.Net
                     _status.SetResourceReference(TextBlock.ForegroundProperty, "StatusWarnBrush");
                 }
                 else _status.Text = "";
+                lock (_pendingLock) _pendingUndo = _undoBackup;
                 StartRevertCountdown();
             }
             catch (Exception ex) { _status.Text = ex.Message; AppLogger.Swallowed(ex); }
@@ -614,8 +616,29 @@ namespace SMDWin.Views.Net
             catch (Exception ex) { AppLogger.Swallowed(ex); }
         }
 
+        private static readonly object _pendingLock = new();
+        private static NetBackup? _pendingUndo;
+
+        /// <summary>
+        /// The program is closing and nobody has said "Keep" yet: the previous settings come back now, as they would have after the 30 seconds
+        /// (the clock ends with the program, and the PC would be left without a network).
+        /// </summary>
+        internal static void PutBackIfNotKept()
+        {
+            NetBackup? b;
+            lock (_pendingLock) { b = _pendingUndo; _pendingUndo = null; }
+            if (b == null) return;
+            try
+            {
+                bool done = Task.Run(async () => await NetConfigService.RestoreAsync(b)).Wait(TimeSpan.FromSeconds(20));
+                AppLogger.Info("Network settings: not confirmed before closing, the previous ones {0}", done ? "are back" : "did not come back in 20 s");
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "NetSettingsPage.PutBackIfNotKept"); }
+        }
+
         private void StopRevert(string message)
         {
+            lock (_pendingLock) _pendingUndo = null;
             _revertTimer?.Stop();
             _revertBanner.Visibility = Visibility.Collapsed;
             _status.Text = message;
@@ -627,6 +650,7 @@ namespace SMDWin.Views.Net
             _revertTimer?.Stop();
             if (_revertBanner.Visibility != Visibility.Visible) return;
             _revertBanner.Visibility = Visibility.Collapsed;
+            lock (_pendingLock) _pendingUndo = null;
             if (_undoBackup == null) return;
             _busy = true;
             _status.Text = PT("Putting back the previous settings…");

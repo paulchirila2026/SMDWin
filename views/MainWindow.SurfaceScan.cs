@@ -842,7 +842,7 @@ namespace SMDWin.Views
 
             if (handle == NativeMethods.INVALID_HANDLE_VALUE)
                 throw new UnauthorizedAccessException(
-                    $"Nu se poate deschide {devicePath}.\nCod eroare Win32: {Marshal.GetLastWin32Error()}");
+                    PT("The drive {0} cannot be opened (Windows error {1}).", devicePath, Marshal.GetLastWin32Error()));
 
             Dispatcher.Invoke(() => TxtSurfaceStatus.Text = LanguageService.S("Common", "Scanning"));
 
@@ -853,7 +853,10 @@ namespace SMDWin.Views
             int  bytesPerSector;
             GetDiskGeometry(handle, knownSizeBytes, out totalSectors, out bytesPerSector);
             if (totalSectors <= 0)
+            {
+                NativeMethods.CloseHandle(handle);
                 throw new InvalidOperationException(PT("Windows did not report the size of this drive, so a full scan cannot be sure to cover it. The scan was not started."));
+            }
             Dispatcher.Invoke(() => InitSectorMap(totalSectors, bytesPerSector));
 
             // The size of the block read at once: 1 MB on HDD / USB (like HD Tune), 4 MB on SSD/NVMe — on an SSD, with a single
@@ -868,7 +871,8 @@ namespace SMDWin.Views
             long bad = 0, slow = 0, processed = 0, nonMediaIoErrors = 0;
 
             bool looksLikeSpinningHdd = mediaType.Contains("HDD", StringComparison.OrdinalIgnoreCase);
-            double speedOutlierCeilingMBps = looksLikeSpinningHdd ? 250.0 : double.MaxValue;
+            // the fastest hard disks read ~300 MB/s at the outer edge; above 400 the block came from the disk's own memory
+            double speedOutlierCeilingMBps = looksLikeSpinningHdd ? 400.0 : double.MaxValue;
 
             // Buffer manually aligned to bytesPerSector (required for NO_BUFFERING)
             IntPtr rawBuf     = Marshal.AllocHGlobal(blockBytes + bytesPerSector);

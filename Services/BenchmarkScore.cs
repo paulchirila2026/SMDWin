@@ -87,13 +87,5 @@ namespace SMDWin.Services
                 }
             return (22, 163, 74);
         }
-
-        /// <summary>Where the mark sits on the tier bar (0–1): each tier takes the same width, whatever its range.</summary>
-        public static double TierPosition(double mark)
-        {
-            var t = TierOf(mark);
-            double inside = Math.Clamp((mark - t.From) / (t.To - t.From), 0, 1);
-            return (t.Index + inside) / Tiers.Length;
-        }
     }
 }

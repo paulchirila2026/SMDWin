@@ -22,9 +22,6 @@ namespace SMDWin.Services
             return 10 * mag;
         }
 
-        /// <summary>Upper limit for a value with 10% headroom above the peak, rounded up to the next 1 / 2 / 5 × 10ⁿ step.</summary>
-        public static double NiceCeilWithHeadroom(double peak) => NiceCeil(double.IsFinite(peak) ? peak * Headroom : 0);
-
         /// <summary>Upper limit for a speed in KB/s: rounded in the unit it is shown in (KB/s, MB/s, GB/s),
         /// not lower than <paramref name="floorKBs"/>.</summary>
         public static double NiceRateMaxKBs(double peakKBs, double floorKBs = 64)

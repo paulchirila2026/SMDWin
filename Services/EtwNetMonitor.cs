@@ -154,12 +154,6 @@ namespace SMDWin.Services
             lock (_lock) return _apps.TryGetValue(pid, out var a) ? Copy(pid, a, true, true) : null;
         }
 
-        /// <summary>The name a DNS query returned this address for, while monitoring ("" if not seen).</summary>
-        public string HostFor(IPAddress ip)
-        {
-            lock (_lock) return _dns.TryGetValue(ip, out var h) ? h : "";
-        }
-
         public (ulong sent, ulong recv, long events) Totals { get { lock (_lock) return (_totalSent, _totalRecv, _events); } }
 
         public void Stop()

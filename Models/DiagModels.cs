@@ -1276,6 +1276,7 @@ namespace SMDWin.Models
         public string SerialNumber { get; set; } = "";
         public string ManufactureDate { get; set; } = "";
         public string UniqueID { get; set; } = "";
+        public string Chemistry { get; set; } = "";
         public int DesignMWh { get; set; }
         public int FullMWh { get; set; }
         public int RemainingMWh { get; set; }

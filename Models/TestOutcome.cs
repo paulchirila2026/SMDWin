@@ -19,7 +19,5 @@ namespace SMDWin.Models
 
     public static class TestOutcomeExt
     {
-        public static bool IsConclusive(this TestOutcome o) => o is TestOutcome.Passed or TestOutcome.Failed;
-        public static bool IsPass(this TestOutcome o) => o == TestOutcome.Passed;
     }
 }

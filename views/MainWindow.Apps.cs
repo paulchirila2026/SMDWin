@@ -127,19 +127,33 @@ namespace SMDWin.Views
         /// <summary>Confirmation + log for any Windows service change.</summary>
         private bool ConfirmServiceChange(string action, string display, string name)
         {
-            bool ok = AppDialog.Confirm($"{action} service \"{display}\" ({name})?\n\nThis changes how Windows runs. Critical services are refused automatically.", "Windows service");
-            ToolActivityLog.Add("Services", $"{(ok ? "" : "Cancelled: ")}{action} {name}", ok ? "info" : "info");
+            string question = action switch
+            {
+                "Start" => PT("Start the service {0}?", display),
+                "Stop" => PT("Stop the service {0}?", display),
+                "Stop and disable" => PT("Stop and disable the service {0}?", display),
+                "Enable and start" => PT("Enable and start the service {0}?", display),
+                "Automatic" => PT("Set the service {0} to start automatically?", display),
+                "Manual" => PT("Set the service {0} to start only when needed?", display),
+                "Disabled" => PT("Disable the service {0}?", display),
+                _ => PT("Change the service {0}?", display),
+            };
+            bool ok = AppDialog.Confirm($"{question} ({name})\n\n" + PT("This changes how Windows runs. Critical services are refused automatically."), PT("Windows service"));
+            ToolActivityLog.Add("Services", $"{(ok ? "" : "Cancelled: ")}{action} {name}", "info");
             return ok;
         }
 
-        private async void SetManual_Click(object s, RoutedEventArgs e) => await SetStartType("Manual");
-        private async void DisableService_Click(object s, RoutedEventArgs e) => await SetStartType("Disabled");
-        private async void SetAutomatic_Click(object s, RoutedEventArgs e) => await SetStartType("Automatic");
+        private void SetManual_Click(object s, RoutedEventArgs e) => SetManual_ClickCore(s, e).Watch("SetManual_Click");
+        private async Task SetManual_ClickCore(object s, RoutedEventArgs e) => await SetStartType("Manual");
+        private void DisableService_Click(object s, RoutedEventArgs e) => DisableService_ClickCore(s, e).Watch("DisableService_Click");
+        private async Task DisableService_ClickCore(object s, RoutedEventArgs e) => await SetStartType("Disabled");
+        private void SetAutomatic_Click(object s, RoutedEventArgs e) => SetAutomatic_ClickCore(s, e).Watch("SetAutomatic_Click");
+        private async Task SetAutomatic_ClickCore(object s, RoutedEventArgs e) => await SetStartType("Automatic");
 
         private async Task SetStartType(string type)
         {
             if (SelectedService == null) { AppDialog.Show(_LS("Services", "SelectService")); return; }
-            if (!ConfirmServiceChange("Set startup type to " + type + " for", SelectedService.DisplayName, SelectedService.Name)) return;
+            if (!ConfirmServiceChange(type, SelectedService.DisplayName, SelectedService.Name)) return;
             try
             {
                 bool ok = await _svcService.SetServiceStartTypeAsync(SelectedService.Name, type);
@@ -150,56 +164,6 @@ namespace SMDWin.Views
             catch (Exception ex)
             {
                 AppLogger.Warning(ex, "SetStartType");
-                AppDialog.Show(_LS("Services", "ModifyFailed"), "SMD Win");
-            }
-        }
-
-        // Quick service management
-        private async void DisableWindowsUpdate_Click(object s, RoutedEventArgs e)
-        {
-            if (!ConfirmServiceChange("Stop and disable", "Windows Update", "wuauserv")) return;
-            try
-            {
-                await _svcService.StopServiceAsync("wuauserv");
-                await _svcService.SetServiceStartTypeAsync("wuauserv", "Disabled");
-                AppDialog.Show(_LS("Services", "WuDisabled"), "SMD Win");
-                await ReloadServicesAsync();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "DisableWindowsUpdate_Click");
-                AppDialog.Show(_LS("Services", "ModifyFailed"), "SMD Win");
-            }
-        }
-        private async void EnableWindowsUpdate_Click(object s, RoutedEventArgs e)
-        {
-            if (!ConfirmServiceChange("Enable and start", "Windows Update", "wuauserv")) return;
-            try
-            {
-                await _svcService.SetServiceStartTypeAsync("wuauserv", "Automatic");
-                await _svcService.StartServiceAsync("wuauserv");
-                AppDialog.Show(_LS("Services", "WuEnabled"), "SMD Win");
-                await ReloadServicesAsync();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "EnableWindowsUpdate_Click");
-                AppDialog.Show(_LS("Services", "ModifyFailed"), "SMD Win");
-            }
-        }
-        private async void DisableWinSearch_Click(object s, RoutedEventArgs e)
-        {
-            if (!ConfirmServiceChange("Stop and disable", "Windows Search", "WSearch")) return;
-            try
-            {
-                await _svcService.StopServiceAsync("WSearch");
-                await _svcService.SetServiceStartTypeAsync("WSearch", "Disabled");
-                AppDialog.Show(_LS("Services", "SearchDisabled"), "SMD Win");
-                await ReloadServicesAsync();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "DisableWinSearch_Click");
                 AppDialog.Show(_LS("Services", "ModifyFailed"), "SMD Win");
             }
         }

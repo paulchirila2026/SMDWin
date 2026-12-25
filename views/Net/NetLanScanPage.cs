@@ -473,7 +473,8 @@ namespace SMDWin.Views.Net
             }
         }
 
-        private async void LanDeviceGrid_DoubleClick(object s, System.Windows.Input.MouseButtonEventArgs e)
+        private void LanDeviceGrid_DoubleClick(object s, System.Windows.Input.MouseButtonEventArgs e) => LanDeviceGrid_DoubleClickCore(s, e).Watch("LanDeviceGrid_DoubleClick");
+        private async Task LanDeviceGrid_DoubleClickCore(object s, System.Windows.Input.MouseButtonEventArgs e)
         {
             if (_grid.SelectedItem is not SMDWin.Models.LocalNetworkDevice dev) return;
             _selectedDevice = dev;

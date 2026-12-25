@@ -45,7 +45,8 @@ namespace SMDWin.Views
                 _ = LoadPublicIpInfoAsync();
         }
 
-        internal async void RefreshPublicIp_Click(object s, RoutedEventArgs e)
+        internal void RefreshPublicIp_Click(object s, RoutedEventArgs e) => RefreshPublicIp_ClickCore(s, e).Watch("RefreshPublicIp_Click");
+        private async Task RefreshPublicIp_ClickCore(object s, RoutedEventArgs e)
             => await LoadPublicIpInfoAsync();
 
         internal void CopyPublicIp_Click(object s, RoutedEventArgs e)

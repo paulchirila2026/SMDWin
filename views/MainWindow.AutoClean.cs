@@ -221,7 +221,8 @@ namespace SMDWin.Views
         // HIBERNATE
         // ══════════════════════════════════════════════════════════════════════
 
-        private async void ToggleHibernate_Click(object s, RoutedEventArgs e)
+        private void ToggleHibernate_Click(object s, RoutedEventArgs e) => ToggleHibernate_ClickCore(s, e).Watch("ToggleHibernate_Click");
+        private async Task ToggleHibernate_ClickCore(object s, RoutedEventArgs e)
         {
             // Hibernation is active when hiberfil.sys exists
             bool isEnabled = await Task.Run(() => System.IO.File.Exists(@"C:\hiberfil.sys"));

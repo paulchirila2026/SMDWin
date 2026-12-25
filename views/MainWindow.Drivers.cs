@@ -171,7 +171,7 @@ namespace SMDWin.Views
                 return ("#22C55E", "#22C55E", ro
                     ? $"Driver OK · din {dt.Year}. E normal ca hardware-ul mai vechi să nu mai primească drivere noi."
                     : PTF($"Driver OK · from {dt.Year}. Older hardware often has no newer driver, and that's fine."));
-            return ("#22C55E", "#22C55E", ro ? "Driver OK" : "Driver OK");
+            return ("#22C55E", "#22C55E", "Driver OK");
         }
 
         private static string GetPowerEstimate(string category, string? deviceName = null)
@@ -364,7 +364,8 @@ namespace SMDWin.Views
         // ─────────────────────────────────────────────────────────────────────────────
         //  DriverBasicFilter_Click — quick filters (All / Problems / Old / etc.)
         // ─────────────────────────────────────────────────────────────────────────────
-        private async void DriverBasicFilter_Click(object s, RoutedEventArgs e)
+        private void DriverBasicFilter_Click(object s, RoutedEventArgs e) => DriverBasicFilter_ClickCore(s, e).Watch("DriverBasicFilter_Click");
+        private async Task DriverBasicFilter_ClickCore(object s, RoutedEventArgs e)
         {
             if (s is Button btn) _driverBasicFilter = btn.Tag?.ToString() ?? "All";
 
@@ -389,7 +390,8 @@ namespace SMDWin.Views
         // ─────────────────────────────────────────────────────────────────────────────
         //  DriverScan_Click — rescans and invalidates the cache
         // ─────────────────────────────────────────────────────────────────────────────
-        private async void DriverScan_Click(object s, RoutedEventArgs e)
+        private void DriverScan_Click(object s, RoutedEventArgs e) => DriverScan_ClickCore(s, e).Watch("DriverScan_Click");
+        private async Task DriverScan_ClickCore(object s, RoutedEventArgs e)
         {
             _allDevices.Clear();
             _advDriversCache = null;
@@ -824,7 +826,8 @@ namespace SMDWin.Views
         //  Handlers kept from the original
         // ─────────────────────────────────────────────────────────────────────────────
 
-        private async void LoadAllDrivers_Click(object s, RoutedEventArgs e)
+        private void LoadAllDrivers_Click(object s, RoutedEventArgs e) => LoadAllDrivers_ClickCore(s, e).Watch("LoadAllDrivers_Click");
+        private async Task LoadAllDrivers_ClickCore(object s, RoutedEventArgs e)
             => await LoadAllDriversInternalAsync(force: true);
 
         private void OpenDeviceManager_Click(object s, RoutedEventArgs e)
@@ -1055,8 +1058,8 @@ namespace SMDWin.Views
         private bool ConfirmBlockDriver(string hardwareId)
         {
             bool ok = AppDialog.Confirm(
-                "Block Windows from installing or updating the driver for this device?\n\n" + hardwareId +
-                "\n\nThe driver already installed is NOT removed. You can unblock it later from the same list.",
+                PT("Block Windows from installing or updating the driver for this device?") + "\n\n" + hardwareId +
+                "\n\n" + PT("The driver already installed is not removed. It can be unblocked later from the same list."),
                 PT("Block driver updates"));
             ToolActivityLog.Add("Driver blocker", (ok ? "Blocked: " : "Cancelled: ") + hardwareId, ok ? "ok" : "info");
             return ok;

@@ -389,50 +389,6 @@ namespace SMDWin.Services
             double SeqWriteMin, double SeqWriteMid, double SeqWriteMax,
             string Note);
 
-        public static BenchReference? GetReference(double seqReadMBps, bool isSsd, bool isNvme)
-        {
-            if (isNvme)
-                return seqReadMBps >= 4000
-                    ? new BenchReference("NVMe PCIe 4.0 SSD", 5000, 6500, 7000, 3000, 5000, 7000,
-                        "Gen4 NVMe (Samsung 990 Pro, WD SN850X, etc.)")
-                    : new BenchReference("NVMe PCIe 3.0 SSD", 2000, 3000, 3500, 1500, 2000, 3500,
-                        "Gen3 NVMe (Samsung 970 EVO, WD SN750, etc.)");
-            if (isSsd)
-                return new BenchReference("SATA SSD", 480, 530, 560, 400, 500, 540,
-                    "SATA III SSD (Samsung 870 EVO, Kingston A400, etc.)");
-            // HDD
-            return new BenchReference("HDD 7200 RPM", 100, 160, 200, 80, 150, 200,
-                "Desktop HDD (Seagate Barracuda, WD Blue 7200 RPM)");
-        }
-
-        public static BenchReference? GetReference(double seqReadMBps)
-        {
-            // Classify by sequential read speed (fallback when the type is unknown)
-            if (seqReadMBps >= 4000)
-                return new BenchReference("NVMe PCIe 4.0 SSD",
-                    5000, 6500, 7000,  3000, 5000, 7000,
-                    "Gen4 NVMe (Samsung 990 Pro, WD SN850X, etc.)");
-
-            if (seqReadMBps >= 2000)
-                return new BenchReference("NVMe PCIe 3.0 SSD",
-                    2000, 3000, 3500,  1500, 2000, 3500,
-                    "Gen3 NVMe (Samsung 970 EVO, WD SN750, etc.)");
-
-            if (seqReadMBps >= 400)
-                return new BenchReference("SATA SSD",
-                    480, 530, 560,  400, 500, 540,
-                    "SATA III SSD (Samsung 870 EVO, Kingston A400, etc.)");
-
-            if (seqReadMBps >= 100)
-                return new BenchReference("HDD 7200 RPM",
-                    100, 160, 200,  80, 150, 200,
-                    "Desktop HDD (Seagate Barracuda, WD Blue 7200 RPM)");
-
-            return new BenchReference("HDD 5400 RPM",
-                50, 100, 130,  50, 90, 120,
-                "Laptop HDD (WD Blue 5400 RPM, Seagate Laptop HDD)");
-        }
-
         /// <summary>
         /// Returns what percentile the user's result falls into vs typical drives of that class.
         /// </summary>

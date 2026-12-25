@@ -291,12 +291,6 @@ namespace SMDWin.Views
 
         private bool _settingsAboutBuilt;
 
-        private void BuildSettingsAbout()
-        {
-            if (_settingsAboutBuilt || FindName("SetAboutHost") is not Border host) return;
-            BuildSettingsAboutInto(host);
-        }
-
         private void BuildSettingsAboutInto(Border host)
         {
             _settingsAboutBuilt = true;

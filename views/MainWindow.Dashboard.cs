@@ -57,26 +57,6 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"Uptime tooltip: {ex.Message}"); }
         }
 
-        // ── Speed Dial click handlers ─────────────────────────────────────────
-
-        private async void SpeedDialStorageBench_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                await NavigateTo("Disk");
-                await System.Threading.Tasks.Task.Delay(300);
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    if (_fullBenchCts == null) RunFullBench_Click(sender, e);   // a run in progress keeps going
-                }, System.Windows.Threading.DispatcherPriority.Background);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warning(ex, "SpeedDialStorageBench_Click");
-                ShowToastError(string.Format(LanguageService.S("Msg", "StorageBenchFailFmt"), ex.Message));
-            }
-        }
-
         #pragma warning disable CS1998
         // ── Benchmark reference tables — real-world calibration points ───────
         // CPU: CompositeScore from RunFullBenchmark (i5-8400 = 500 by design)
@@ -1087,7 +1067,6 @@ namespace SMDWin.Views
                     wifiActive   ? WpfColor.FromRgb(34,  197, 94)
                   : wifiIsApipa  ? WpfColor.FromRgb(245, 158, 11)
                   : wifiUp       ? WpfColor.FromRgb(245, 158, 11)
-                  : wifiPresent  ? WpfColor.FromRgb(107, 114, 128)
                   :                WpfColor.FromRgb(107, 114, 128));
                 if (ColWifi != null) ColWifi.Opacity = wifiActive ? 1.0 : 0.55;
                 if (TxtDashWifiSsid != null)

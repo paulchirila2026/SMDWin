@@ -112,18 +112,6 @@ namespace SMDWin.Services
             catch { return false; }
         }
 
-        /// <summary>The date the pause ends, or null.</summary>
-        public static DateTime? PausedUntil()
-        {
-            try
-            {
-                using var k = Registry.LocalMachine.OpenSubKey(UxKey);
-                return k?.GetValue("PauseUpdatesExpiryTime") is string s && DateTime.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.AdjustToUniversal, out var until) ? until.ToLocalTime() : null;
-            }
-            catch { return null; }
-        }
-
         /// <summary>
         /// Windows waits for a restart to finish updates it has already installed (Windows Update or the servicing stack).
         /// After turning updates off this still shows as "Restart required" — those updates came before the block.
@@ -299,18 +287,6 @@ namespace SMDWin.Services
 
             AppLogger.Info("WindowsUpdateBlocker.RestoreServices: " + string.Join(" | ", steps.Select(s => $"{s.Step}={(s.Ok ? "OK" : "FAIL " + s.Detail)}")));
             return steps;
-        }
-
-        // ── Helpers ─────────────────────────────────────────────────────────────
-        private static ServiceState ReadState(string svc)
-        {
-            var st = new ServiceState { Name = svc };
-            using var k = Registry.LocalMachine.OpenSubKey(SvcKey(svc));
-            if (k == null) return st;
-            st.Start            = k.GetValue("Start") as int?;
-            st.DelayedAutostart = k.GetValue("DelayedAutostart") as int?;
-            if (k.GetValue("FailureActions") is byte[] fa) st.FailureActionsHex = Convert.ToHexString(fa);
-            return st;
         }
 
         /// <summary>.bat script that restores the saved values, with self-elevation. Does not depend on SMD Win — works even if

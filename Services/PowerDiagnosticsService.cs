@@ -280,32 +280,5 @@ namespace SMDWin.Services
             }
             catch (Exception ex) { AppLogger.Debug($"PowerDiagnostics.GetLastWake: {ex.Message}"); return null; }
         }
-
-        /// <summary>Unexpected shutdowns (Kernel-Power 41) in the last 30 days.</summary>
-        public static ShutdownStats? GetUnexpectedShutdowns()
-        {
-            try
-            {
-                long ms = (long)TimeSpan.FromDays(30).TotalMilliseconds;
-                var q = new EventLogQuery("System", PathType.LogName,
-                    $"*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41) and TimeCreated[timediff(@SystemTime) <= {ms}]]]")
-                { ReverseDirection = true };
-                using var reader = new EventLogReader(q);
-                int count = 0; DateTime? last = null;
-                var dates = new System.Collections.Generic.List<DateTime>();
-                for (EventRecord? r = reader.ReadEvent(); r != null; r = reader.ReadEvent())
-                {
-                    using (r)
-                    {
-                        count++;
-                        last ??= r.TimeCreated;
-                        if (r.TimeCreated.HasValue) dates.Add(r.TimeCreated.Value);
-                        if (count > 500) break;
-                    }
-                }
-                return new ShutdownStats(count, last, dates);
-            }
-            catch (Exception ex) { AppLogger.Debug($"PowerDiagnostics.GetUnexpectedShutdowns: {ex.Message}"); return null; }
-        }
     }
 }

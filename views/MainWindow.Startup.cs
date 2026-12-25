@@ -111,7 +111,8 @@ namespace SMDWin.Views
         }
 
         // ── Boot Time Breakdown ──────────────────────────────────────────────
-        private async void RefreshBootTime_Click(object sender, RoutedEventArgs e) => await LoadBootTimeAsync();
+        private void RefreshBootTime_Click(object sender, RoutedEventArgs e) => RefreshBootTime_ClickCore(sender, e).Watch("RefreshBootTime_Click");
+        private async Task RefreshBootTime_ClickCore(object sender, RoutedEventArgs e) => await LoadBootTimeAsync();
 
         private async Task LoadBootTimeAsync()
         {
@@ -386,7 +387,8 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Warning(ex, "StartupOpenFolder_Click"); }
         }
 
-        private async void LoadStartup_Click(object s, RoutedEventArgs e) => await LoadStartupAsync();
+        private void LoadStartup_Click(object s, RoutedEventArgs e) => LoadStartup_ClickCore(s, e).Watch("LoadStartup_Click");
+        private async Task LoadStartup_ClickCore(object s, RoutedEventArgs e) => await LoadStartupAsync();
 
         private async void StartupShowAllServices_Toggle(object s, System.Windows.Input.MouseButtonEventArgs e)
         {
@@ -426,7 +428,8 @@ namespace SMDWin.Views
             }
         }
 
-        private async void StartupToggle_Click(object sender, RoutedEventArgs e)
+        private void StartupToggle_Click(object sender, RoutedEventArgs e) => StartupToggle_ClickCore(sender, e).Watch("StartupToggle_Click");
+        private async Task StartupToggle_ClickCore(object sender, RoutedEventArgs e)
         {
             if (sender is System.Windows.Controls.CheckBox cb && cb.Tag is StartupEntry entry)
             {
@@ -460,21 +463,24 @@ namespace SMDWin.Views
 
         private StartupEntry? SelectedStartup => StartupGrid.SelectedItem as StartupEntry;
 
-        private async void EnableStartup_Click(object s, RoutedEventArgs e)
+        private void EnableStartup_Click(object s, RoutedEventArgs e) => EnableStartup_ClickCore(s, e).Watch("EnableStartup_Click");
+        private async Task EnableStartup_ClickCore(object s, RoutedEventArgs e)
         {
             if (SelectedStartup == null) { AppDialog.Show(_LS("Startup", "SelectEntry")); return; }
             _startupSvc.SetEnabled(SelectedStartup, true);
             await LoadStartupAsync();
         }
 
-        private async void DisableStartup_Click(object s, RoutedEventArgs e)
+        private void DisableStartup_Click(object s, RoutedEventArgs e) => DisableStartup_ClickCore(s, e).Watch("DisableStartup_Click");
+        private async Task DisableStartup_ClickCore(object s, RoutedEventArgs e)
         {
             if (SelectedStartup == null) { AppDialog.Show(_LS("Startup", "SelectEntry")); return; }
             _startupSvc.SetEnabled(SelectedStartup, false);
             await LoadStartupAsync();
         }
 
-        private async void RemoveStartup_Click(object s, RoutedEventArgs e)
+        private void RemoveStartup_Click(object s, RoutedEventArgs e) => RemoveStartup_ClickCore(s, e).Watch("RemoveStartup_Click");
+        private async Task RemoveStartup_ClickCore(object s, RoutedEventArgs e)
         {
             if (SelectedStartup == null) { AppDialog.Show(_LS("Startup", "SelectEntry")); return; }
             if (!AppDialog.Confirm(

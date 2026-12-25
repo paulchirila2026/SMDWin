@@ -79,7 +79,8 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Warning(ex, "ShowCrashDetail"); }
         }
 
-        private async void CrDetPage_Click(object sender, RoutedEventArgs e)
+        private void CrDetPage_Click(object sender, RoutedEventArgs e) => CrDetPage_ClickCore(sender, e).Watch("CrDetPage_Click");
+        private async Task CrDetPage_ClickCore(object sender, RoutedEventArgs e)
         {
             if (!string.IsNullOrEmpty(_crDetPage)) await NavigateTo(_crDetPage);
         }

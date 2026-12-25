@@ -86,13 +86,11 @@ namespace SMDWin.Views
 
             // Schedule Windows shutdown: /s=shutdown /f=force /t=seconds
             int secs = mins * 60;
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            if (SMDWin.Services.ShutdownCommand.Schedule(secs) is string refused)
             {
-                FileName  = SMDWin.Services.WinTool.Exe("shutdown"),
-                Arguments = $"/s /f /t {secs}",
-                CreateNoWindow     = true,
-                UseShellExecute    = false,
-            });
+                AppDialog.Show(PT("Windows did not accept the timer: {0}", refused), "SMD Win", AppDialog.Kind.Warning);
+                return;
+            }
 
             _shutdownTotalSeconds = secs;
             _shutdownTargetTime   = DateTime.Now.AddSeconds(secs);
@@ -168,16 +166,14 @@ namespace SMDWin.Views
 
         private void CancelShutdownTimer_Click(object sender, RoutedEventArgs e)
         {
+            if (SMDWin.Services.ShutdownCommand.Cancel() is string refused)
+            {
+                // the PC would still turn off: the clock stays on
+                AppDialog.Show(PT("Windows did not cancel the shutdown: {0}", refused), "SMD Win", AppDialog.Kind.Warning);
+                return;
+            }
             _shutdownTimer?.Stop();
             _shutdownTimer = null;
-
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName  = SMDWin.Services.WinTool.Exe("shutdown"),
-                Arguments = "/a",
-                CreateNoWindow     = true,
-                UseShellExecute    = false,
-            });
 
             BtnStartShutdown.Visibility  = Visibility.Visible;
             BtnCancelShutdown.Visibility = Visibility.Collapsed;

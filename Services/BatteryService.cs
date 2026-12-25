@@ -20,7 +20,7 @@ namespace SMDWin.Services
         private Dictionary<string, BatteryPart> _slow = new();
         private DateTime _slowUtc = DateTime.MinValue;
         private string _slowFor = "?";
-        private BatteryPart? _fromReport;
+        private List<BatteryPart> _fromReport = new();
 
         private int _lastChargePercent = -1;
         private bool _loggedOddPercent;
@@ -186,9 +186,9 @@ namespace SMDWin.Services
                     // powercfg starts a program and writes a file: only once for a battery, and only when root\WMI gives no capacities
                     if (changed)
                     {
-                        _fromReport = null;
-                        if (!_slow.Values.Any(p => p.DesignMWh > 0 && p.FullMWh > 0)) _fromReport = ReadPowercfgReport();
-                        if (_fromReport == null && !_slow.Values.Any(p => p.FullMWh > 0))
+                        _fromReport = new();
+                        if (!_slow.Values.Any(p => p.DesignMWh > 0 && p.FullMWh > 0)) _fromReport = BatteryReport.Read();
+                        if (_fromReport.Count == 0 && !_slow.Values.Any(p => p.FullMWh > 0))
                             AppLogger.Info("BatteryService: root\\WMI + powercfg battery static data unavailable on this system — wear/capacity will show as \"—\".");
                         AppLogger.Info("BatteryService: {0} battery(ies): {1}", _slow.Count, string.Join(" · ", _slow.Values.Select(p => $"{p.Name} {p.FullMWh}/{p.DesignMWh} mWh, {p.Cycles} cycles")));
                     }
@@ -207,7 +207,7 @@ namespace SMDWin.Services
                     p.RemainingMWh = Int(o, "RemainingCapacity");
                 });
                 var list = now.Values.ToList();
-                if (_fromReport != null) { if (list.Count == 0) list.Add(new BatteryPart()); if (list.Count == 1) FillFrom(list[0], _fromReport); }
+                if (list.Count == 0) list.AddRange(_fromReport); else if (list.Count == _fromReport.Count) for (int i = 0; i < list.Count; i++) FillFrom(list[i], _fromReport[i]);
                 return list;
             }
         }
@@ -267,71 +267,6 @@ namespace SMDWin.Services
             if (raw.Length >= 8 && raw.Contains('.') && int.TryParse(raw[..4], out int y) && int.TryParse(raw.Substring(4, 2), out int m)
                 && y >= 1990 && y <= DateTime.Now.Year + 1 && m is >= 1 and <= 12) return $"{m:D2}/{y}";
             return DecodeAcpiPackedDate(raw);
-        }
-
-        private static BatteryPart? ReadPowercfgReport()
-        {
-            try
-            {
-                var tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "smdwin_bat.xml");
-                try { if (System.IO.File.Exists(tmp)) System.IO.File.Delete(tmp); } catch (Exception logEx) { AppLogger.Debug(logEx.Message); }
-
-                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"),
-                    $"/batteryreport /xml /output \"{tmp}\"")
-                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-
-                using var proc = System.Diagnostics.Process.Start(psi);
-                if (proc != null)
-                {
-                    var o = proc.StandardOutput.ReadToEndAsync();
-                    var e = proc.StandardError.ReadToEndAsync();
-                    proc.WaitForExit(15000);
-                    o.GetAwaiter().GetResult(); e.GetAwaiter().GetResult();
-                }
-
-                if (!System.IO.File.Exists(tmp)) return null;
-                var xml = System.IO.File.ReadAllText(tmp);
-
-                // Try multiple tag name variants across Windows versions
-                int design = XInt(xml, "DesignCapacity") ?? XInt(xml, "DESIGN_CAPACITY") ?? XInt(xml, "design-capacity") ?? 0;
-                int full   = XInt(xml, "FullChargeCapacity") ?? XInt(xml, "FULL_CHARGE_CAPACITY") ?? XInt(xml, "last-full-charge-capacity") ?? 0;
-                int cycles = XInt(xml, "CycleCount") ?? XInt(xml, "CYCLE_COUNT") ?? XInt(xml, "charge-cycles") ?? 0;
-                string? mfr = XStr(xml, "ManufactureName") ?? XStr(xml, "Manufacturer");
-
-                try { System.IO.File.Delete(tmp); } catch (Exception logEx) { AppLogger.Debug(logEx.Message); }
-                return design > 0 || full > 0 ? new BatteryPart { DesignMWh = design, FullMWh = full, Cycles = cycles, Manufacturer = mfr?.Trim() ?? "" } : null;
-            }
-            catch (Exception ex) { AppLogger.Debug(ex.Message); return null; }
-        }
-
-        private static int? XInt(string xml, string tag)
-        {
-            try
-            {
-                int s = xml.IndexOf($"<{tag}>", StringComparison.OrdinalIgnoreCase);
-                if (s < 0) return null;
-                s += tag.Length + 2;
-                int e = xml.IndexOf($"</{tag}>", s, StringComparison.OrdinalIgnoreCase);
-                if (e < 0) return null;
-                var raw = xml.Substring(s, e - s).Trim();
-                return int.TryParse(raw, out int v) && v > 0 ? v : null;
-            }
-            catch { return null; }
-        }
-
-        private static string? XStr(string xml, string tag)
-        {
-            try
-            {
-                int s = xml.IndexOf($"<{tag}>", StringComparison.OrdinalIgnoreCase);
-                if (s < 0) return null;
-                s += tag.Length + 2;
-                int e = xml.IndexOf($"</{tag}>", s, StringComparison.OrdinalIgnoreCase);
-                if (e < 0) return null;
-                var val = xml.Substring(s, e - s).Trim();
-                return string.IsNullOrWhiteSpace(val) ? null : val;
-            }
-            catch { return null; }
         }
 
         [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = false)]

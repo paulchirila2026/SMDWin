@@ -588,7 +588,7 @@ namespace SMDWin.Views
             {
                 bool active = child.Tag?.ToString() == _kindFilter;
                 child.Style = active
-                    ? (Style)Application.Current.Resources["OutlineButtonStyle"]
+                    ? (Style)Application.Current.Resources["OutlineButtonActiveStyle"]
                     : (Style)Application.Current.Resources["OutlineButtonStyle"];
             }
         }

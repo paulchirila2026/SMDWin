@@ -574,7 +574,8 @@ namespace SMDWin.Views.Net
             finally { _btnDupes.IsEnabled = true; }
         }
 
-        private async void FirewallStatus_Click(object sender, RoutedEventArgs e)
+        private void FirewallStatus_Click(object sender, RoutedEventArgs e) => FirewallStatus_ClickCore(sender, e).Watch("FirewallStatus_Click");
+        private async Task FirewallStatus_ClickCore(object sender, RoutedEventArgs e)
         {
             if (sender is not Button btn || btn.Tag is not FirewallRule rule) return;
             await ChangeAsync(new Dictionary<FirewallRule, bool> { [rule] = rule.Action != "Allow" });
@@ -631,13 +632,15 @@ namespace SMDWin.Views.Net
             return tpl;
         }
 
-        private async void FirewallAllow_ContextClick(object sender, RoutedEventArgs e)
+        private void FirewallAllow_ContextClick(object sender, RoutedEventArgs e) => FirewallAllow_ContextClickCore(sender, e).Watch("FirewallAllow_ContextClick");
+        private async Task FirewallAllow_ContextClickCore(object sender, RoutedEventArgs e)
         {
             if (_grid.SelectedItem is not FirewallRule rule) return;
             await ChangeAsync(new Dictionary<FirewallRule, bool> { [rule] = true });
         }
 
-        private async void FirewallDeny_ContextClick(object sender, RoutedEventArgs e)
+        private void FirewallDeny_ContextClick(object sender, RoutedEventArgs e) => FirewallDeny_ContextClickCore(sender, e).Watch("FirewallDeny_ContextClick");
+        private async Task FirewallDeny_ContextClickCore(object sender, RoutedEventArgs e)
         {
             if (_grid.SelectedItem is not FirewallRule rule) return;
             await ChangeAsync(new Dictionary<FirewallRule, bool> { [rule] = false });

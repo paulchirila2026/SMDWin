@@ -38,7 +38,8 @@ namespace SMDWin.Views
         private DateTime _evtFrom = DateTime.Today.AddDays(-1);
         private DateTime _evtTo   = DateTime.Now.AddDays(1);
 
-        private async void EventTimeRange_Click(object sender, RoutedEventArgs e)
+        private void EventTimeRange_Click(object sender, RoutedEventArgs e) => EventTimeRange_ClickCore(sender, e).Watch("EventTimeRange_Click");
+        private async Task EventTimeRange_ClickCore(object sender, RoutedEventArgs e)
         {
             if (sender is not Button btn) return;
             var tag = btn.Tag?.ToString() ?? "24h";
@@ -60,7 +61,8 @@ namespace SMDWin.Views
             await RunEventScan();
         }
 
-        private async void ScanEvents_Click(object sender, RoutedEventArgs e)
+        private void ScanEvents_Click(object sender, RoutedEventArgs e) => ScanEvents_ClickCore(sender, e).Watch("ScanEvents_Click");
+        private async Task ScanEvents_ClickCore(object sender, RoutedEventArgs e)
         {
             InitPerfmonEventsOverlay();
             await RunEventScan();
@@ -70,7 +72,8 @@ namespace SMDWin.Views
         private string _selectedEventLevel = "Errors & Warnings";
         private bool _groupRepeatedEvents = true;
 
-        private async void ChkGroupEvents_Changed(object sender, RoutedEventArgs e)
+        private void ChkGroupEvents_Changed(object sender, RoutedEventArgs e) => ChkGroupEvents_ChangedCore(sender, e).Watch("ChkGroupEvents_Changed");
+        private async Task ChkGroupEvents_ChangedCore(object sender, RoutedEventArgs e)
         {
             _groupRepeatedEvents = (sender as System.Windows.Controls.CheckBox)?.IsChecked == true;
             if (_eventScan != null) ShowEvents(_eventScan);
@@ -168,7 +171,8 @@ namespace SMDWin.Views
             }
         }
 
-        private async void EventLevel_Click(object sender, RoutedEventArgs e)
+        private void EventLevel_Click(object sender, RoutedEventArgs e) => EventLevel_ClickCore(sender, e).Watch("EventLevel_Click");
+        private async Task EventLevel_ClickCore(object sender, RoutedEventArgs e)
         {
             if (sender is not System.Windows.Controls.Button btn) return;
             _selectedEventLevel = btn.Tag?.ToString() ?? "All";

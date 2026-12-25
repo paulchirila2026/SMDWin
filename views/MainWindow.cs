@@ -1594,6 +1594,8 @@ namespace SMDWin.Views
             try { if (SMDWin.Services.TurboRestore.RestoreAndClear()) SMDWin.Services.ToolActivityLog.Add("Turbo Boost", "previous settings restored when closing the app", "info"); }
             catch (Exception ex) { AppLogger.Warning(ex, "OnClosing.turbo"); }
 
+            try { SMDWin.Views.Net.NetSettingsPage.PutBackIfNotKept(); } catch (Exception ex) { AppLogger.Warning(ex, "OnClosing.network"); }
+
             // Processes paused from SMD Win are never left frozen after it closes
             try
             {
@@ -1608,13 +1610,13 @@ namespace SMDWin.Views
                 if (_shutdownTimer != null && _shutdownTimer.IsEnabled && _shutdownTargetTime > DateTime.Now)
                 {
                     bool keep = AppDialog.Confirm(
-                        $"A PC shutdown is scheduled for {_shutdownTargetTime:HH:mm}.\n\n" +
-                        "Yes = keep it scheduled (the PC will still shut down after SMDWin is closed, open apps are closed without saving).\n" +
-                        "No = cancel the shutdown.",
+                        PT("A PC shutdown is scheduled for {0}.", _shutdownTargetTime.ToString("HH:mm")) + "\n\n" +
+                        PT("Yes = keep it scheduled (the PC still shuts down after SMD Win is closed; open programs are closed without saving).") + "\n" +
+                        PT("No = cancel the shutdown."),
                         PT("Shutdown timer is active"));
                     if (!keep)
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("shutdown"), "/a") { CreateNoWindow = true, UseShellExecute = false });
+                        SMDWin.Services.ShutdownCommand.Cancel();
                         SMDWin.Services.ToolActivityLog.Add("Shutdown timer", "cancelled when closing the app", "info");
                     }
                     else SMDWin.Services.ToolActivityLog.Add("Shutdown timer", "left armed after closing the app", "warn");

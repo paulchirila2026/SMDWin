@@ -40,7 +40,8 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Debug($"EnsureWinPEChoice: {ex.Message}"); }
         }
 
-        internal async void OpenOtherWindows_Click(object sender, RoutedEventArgs e)
+        internal void OpenOtherWindows_Click(object sender, RoutedEventArgs e) => OpenOtherWindows_ClickCore(sender, e).Watch("OpenOtherWindows_Click");
+        private async Task OpenOtherWindows_ClickCore(object sender, RoutedEventArgs e)
         {
             HookAnalyzedWindows();
             var found = await Task.Run(() => AnalyzedWindows.Find());

@@ -96,13 +96,6 @@ namespace SMDWin.Services
 
     public class HardwareInfo
     {
-        // Pre-compiled Regex — allocated once at class load, reused on every call.
-        // Regex construction is expensive (~5–20 µs each); these are called per-battery-query.
-        private static readonly Regex RxMwh = new(
-            @"([\d][,.\d]*)\s*mwh", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-        private static readonly Regex RxThousandSep = new(
-            @"[,.](?=\d{3})", RegexOptions.Compiled);
-
         public CpuInfo?          Cpu        { get; private set; }
         public List<GpuInfo>     Gpus       { get; private set; } = new();
         public double            RamTotalGB { get; private set; }
@@ -573,94 +566,9 @@ namespace SMDWin.Services
 
         private static (string health, int design, int full) GetBatteryHealth()
         {
-            try
-            {
-                string tmp = Path.Combine(Path.GetTempPath(), "sm_battreport.html");
-                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"),
-                    "/batteryreport /output \"" + tmp + "\" /duration 1")
-                { CreateNoWindow = true, UseShellExecute = false,
-                  RedirectStandardOutput = true, RedirectStandardError = true };
-                using (var p = Process.Start(psi))
-                {
-                    if (p != null)
-                    {
-                        // Drain both pipes to prevent deadlock; kill on timeout
-                        var outT = p.StandardOutput.ReadToEndAsync();
-                        var errT = p.StandardError.ReadToEndAsync();
-                        if (!p.WaitForExit(15000))
-                        { try { p.Kill(entireProcessTree: true); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); } }
-                        outT.GetAwaiter().GetResult();
-                        errT.GetAwaiter().GetResult();
-                    }
-                }
-                if (!File.Exists(tmp)) return ("N/A (run as Admin)", 0, 0);
-                string html = File.ReadAllText(tmp, Encoding.UTF8);
-                try { File.Delete(tmp); } catch (Exception logEx) { AppLogger.Warning(logEx, "Unhandled exception"); }
-                int design = ParseMWh(html, "design capacity");
-                int full   = ParseMWh(html, "full charge capacity");
-                if (full <= 0) full = ParseMWh(html, "full charge cap");
-                if (design > 0 && full > 0)
-                    return (Math.Round(full * 100.0 / design, 1) + "%", design, full);
-
-                // Try XML report if HTML didn't have the values
-                string tmpXml = Path.Combine(Path.GetTempPath(), "sm_battreport.xml");
-                var psi2 = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"),
-                    "/batteryreport /xml /output \"" + tmpXml + "\"")
-                { CreateNoWindow = true, UseShellExecute = false,
-                  RedirectStandardOutput = true, RedirectStandardError = true };
-                using (var p2 = Process.Start(psi2))
-                {
-                    if (p2 != null)
-                    {
-                        var outT = p2.StandardOutput.ReadToEndAsync();
-                        var errT = p2.StandardError.ReadToEndAsync();
-                        if (!p2.WaitForExit(10000))
-                        { try { p2.Kill(entireProcessTree: true); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); } }
-                        outT.GetAwaiter().GetResult();
-                        errT.GetAwaiter().GetResult();
-                    }
-                }
-                if (File.Exists(tmpXml))
-                {
-                    string xml = File.ReadAllText(tmpXml);
-                    try { File.Delete(tmpXml); } catch (Exception logEx) { AppLogger.Warning(logEx, "Unhandled exception"); }
-                    // XML tags: <DesignCapacity>35000</DesignCapacity>
-                    int xDesign = ParseXmlTagInt(xml, "DesignCapacity");
-                    int xFull   = ParseXmlTagInt(xml, "FullChargeCapacity");
-                    if (xDesign <= 0) xDesign = design;
-                    if (xFull   <= 0) xFull   = full;
-                    if (xDesign > 0 && xFull > 0)
-                        return (Math.Round(xFull * 100.0 / xDesign, 1) + "%", xDesign, xFull);
-                    if (xDesign > 0 || xFull > 0)
-                        return ("N/A", xDesign, xFull);
-                }
-
-                return ("N/A", design, full);
-            }
-            catch (Exception ex) { return ("N/A (" + ex.Message + ")", 0, 0); }
-        }
-
-        private static int ParseXmlTagInt(string xml, string tag)
-        {
-            int idx = xml.IndexOf("<" + tag + ">", StringComparison.OrdinalIgnoreCase);
-            if (idx < 0) return 0;
-            int start = idx + tag.Length + 2;
-            int end   = xml.IndexOf("</" + tag + ">", start, StringComparison.OrdinalIgnoreCase);
-            if (end < 0) return 0;
-            string val = xml.Substring(start, end - start).Trim();
-            return int.TryParse(val, out int v) ? v : 0;
-        }
-
-        private static int ParseMWh(string html, string label)
-        {
-            int idx = html.IndexOf(label, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0) return 0;
-            string snippet = html.Substring(idx, Math.Min(400, html.Length - idx));
-            var m = RxMwh.Match(snippet);
-            if (!m.Success) return 0;
-            string clean = RxThousandSep.Replace(m.Groups[1].Value, "")
-                                .Replace(",", "").Replace(".", "");
-            return int.TryParse(clean, out int v) ? v : 0;
+            var parts = BatteryReport.Read();
+            int design = parts.Sum(p => p.DesignMWh), full = parts.Sum(p => p.FullMWh);
+            return (design > 0 && full > 0 ? Math.Round(full * 100.0 / design, 1) + "%" : "N/A", design, full);
         }
 
         // ── Display ───────────────────────────────────────────────────────────

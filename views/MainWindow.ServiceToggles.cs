@@ -139,7 +139,8 @@ namespace SMDWin.Views
         /// <summary>Win Update ON/OFF — a full block in the WUB style (Services/WindowsUpdateBlocker): wuauserv + UsoSvc +
         /// WaaSMedicSvc disabled in the registry, without automatic re-enabling, with exact restore and a restore script in
         /// C:\ProgramData\SMDWin (works without SMD Win too). Disabling only wuauserv is not enough: Medic repairs it by itself.</summary>
-        private async void ToggleWindowsUpdate_Click(object s, RoutedEventArgs e)
+        private void ToggleWindowsUpdate_Click(object s, RoutedEventArgs e) => ToggleWindowsUpdate_ClickCore(s, e).Watch("ToggleWindowsUpdate_Click");
+        private async Task ToggleWindowsUpdate_ClickCore(object s, RoutedEventArgs e)
         {
             bool blocked = SMDWin.Services.WindowsUpdateBlocker.IsBlocked();
             if (!blocked)
@@ -189,10 +190,13 @@ namespace SMDWin.Views
             if (PanelServices?.Visibility == Visibility.Visible)
                 await ReloadServicesAsync();
         }
-        private async void ToggleSysMain_Click      (object s, RoutedEventArgs e) => await ToggleServiceFull("SysMain",   isWindowsUpdate: false);
-        private async void ToggleWindowsSearch_Click(object s, RoutedEventArgs e) => await ToggleServiceFull("WSearch",   isWindowsUpdate: false);
+        private void ToggleSysMain_Click(object s, RoutedEventArgs e) => ToggleSysMain_ClickCore().Watch("ToggleSysMain_Click");
+        private async Task ToggleSysMain_ClickCore() => await ToggleServiceFull("SysMain",   isWindowsUpdate: false);
+        private void ToggleWindowsSearch_Click(object s, RoutedEventArgs e) => ToggleWindowsSearch_ClickCore(s, e).Watch("ToggleWindowsSearch_Click");
+        private async Task ToggleWindowsSearch_ClickCore(object s, RoutedEventArgs e) => await ToggleServiceFull("WSearch",   isWindowsUpdate: false);
 
-        private async void ToggleTelemetry_Click(object s, RoutedEventArgs e) => await ToggleTelemetryFull();
+        private void ToggleTelemetry_Click(object s, RoutedEventArgs e) => ToggleTelemetry_ClickCore(s, e).Watch("ToggleTelemetry_Click");
+        private async Task ToggleTelemetry_ClickCore(object s, RoutedEventArgs e) => await ToggleTelemetryFull();
 
         private async Task ToggleTelemetryFull()
         {
