@@ -15,6 +15,20 @@ function Picture($name) {
 }
 function ById($id) { New-Object System.Windows.Automation.PropertyCondition($auto::AutomationIdProperty, $id) }
 
+# what is on the screen and what the program wrote, when something is wrong
+function Tell {
+    $top = New-Object System.Windows.Automation.PropertyCondition($auto::ProcessIdProperty, $p.Id)
+    foreach ($w in $auto::RootElement.FindAll('Children', $top)) {
+        Write-Host "WINDOW '$($w.Current.Name)' id=$($w.Current.AutomationId) $($w.Current.BoundingRectangle) hidden=$($w.Current.IsOffscreen)"
+        $k = 0
+        foreach ($c in $w.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) { if ($k++ -lt 25) { Write-Host "   $($c.Current.ClassName) '$($c.Current.Name)' id=$($c.Current.AutomationId)" } }
+    }
+    Get-ChildItem (Join-Path (Split-Path $Exe) 'Data') -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
+        Write-Host "LOG $($_.Name)"
+        $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $r = New-Object IO.StreamReader $fs; $r.ReadToEnd() -split "`n" | Select-Object -Last 90 | ForEach-Object { Write-Host "  $_" }; $r.Close()
+    }
+}
+
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process $Exe -PassThru
 $main = $null
@@ -24,7 +38,7 @@ while (-not $main -and $clock.Elapsed.TotalSeconds -lt 120) {
     $mine = New-Object System.Windows.Automation.PropertyCondition($auto::ProcessIdProperty, $p.Id)
     foreach ($w in $auto::RootElement.FindAll('Children', $mine)) { if ($w.FindFirst('Descendants', (ById 'BtnDashboard'))) { $main = $w } }
 }
-if (-not $main) { Picture 'no-window'; throw 'The main window did not appear in 120 s' }
+if (-not $main) { Picture 'no-window'; Tell; throw 'The main window did not appear in 120 s' }
 Write-Host "Main window after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s"
 Start-Sleep 12
 Picture '00-start'
