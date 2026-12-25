@@ -52,6 +52,11 @@ foreach ($id in 'BtnSysInfo','BtnStress','BtnBenchmark','BtnDisk','BtnRam','BtnB
     Start-Sleep 5
     if ($p.HasExited) { throw "SMDWin.exe closed on $id, code $($p.ExitCode)" }
     Picture ('{0:00}-{1}' -f $n, $id.Substring(3))
+    $texts = $main.FindAll('Descendants', (New-Object System.Windows.Automation.AndCondition(
+        (New-Object System.Windows.Automation.PropertyCondition($auto::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)),
+        (New-Object System.Windows.Automation.PropertyCondition($auto::IsOffscreenProperty, $false)))))
+    $first = @($texts | ForEach-Object { $_.Current.Name } | Where-Object { $_.Length -gt 3 })
+    Write-Host ("{0,-14} {1,4} texts: {2}" -f $id.Substring(3), $texts.Count, (($first | Select-Object -Last 6) -join ' | '))
 }
 if ($missing) { Write-Host "Not in the sidebar on this PC: $($missing -join ', ')" }
 
@@ -61,7 +66,7 @@ if (-not $p.WaitForExit(20000)) { Write-Host 'Still open 20 s after closing (it 
 $logs = Get-ChildItem (Join-Path (Split-Path $Exe) 'Data') -Recurse -Filter *.log -ErrorAction SilentlyContinue
 if (-not $logs) { throw 'No log was written' }
 $lines = $logs | Get-Content -Encoding UTF8
-$bad = $lines | Select-String -Pattern '\[(ERR|FTL|Error|Fatal)\]|unhandled exception'
+$bad = $lines | Select-String -Pattern '\[(ERR|FTL|Error|Fatal)\]|unhandled exception|Splash on a separate thread'
 Write-Host "Log lines: $($lines.Count) - errors: $($bad.Count) - warnings: $(($lines | Select-String -Pattern '\[(WRN|Warning)\]').Count)"
 # each warning with the lines under it (where in the program it came from)
 $show = 0

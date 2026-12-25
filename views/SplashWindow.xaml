@@ -20,14 +20,6 @@
         <SolidColorBrush x:Key="SplashTitle"     Color="#F4F5F7"/>
         <SolidColorBrush x:Key="SplashMuted"     Color="#8EA3C7"/>
         <SolidColorBrush x:Key="SplashMeta"      Color="#A9B0BA"/>
-        <!-- The splash runs on its own thread. The program's general styles use brushes that belong to the thread that first asks for them:
-             asked for here, the main window could not use them any more and the program stopped at start (seen with .NET 10).
-             So every kind of element of this window has a style of its own, and nothing is taken from the program's styles. -->
-        <Style TargetType="{x:Type TextBlock}"/>
-        <Style TargetType="{x:Type Grid}"/>
-        <Style TargetType="{x:Type StackPanel}"/>
-        <Style TargetType="{x:Type Border}"/>
-        <Style TargetType="{x:Type Window}"/>
     </Window.Resources>
 
     <Grid x:Name="Stage" RenderTransformOrigin="0.5,0.5">

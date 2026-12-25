@@ -40,7 +40,9 @@ namespace SMDWin.Views
         protected override void OnInitialized(System.EventArgs e)
         {
             base.OnInitialized(e);
-            if (!_mutedKeySet) _smd.SetResourceReference(TextElement.ForegroundProperty, _mutedKey);
+            // (WPF calls this already from the constructor, when the first word is added, so the splash's own key is not known yet: outside the
+            // main thread there is no default)
+            if (!_mutedKeySet && Application.Current?.Dispatcher.CheckAccess() != false) _smd.SetResourceReference(TextElement.ForegroundProperty, _mutedKey);
         }
     }
 }

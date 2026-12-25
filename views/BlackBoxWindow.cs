@@ -38,7 +38,7 @@ namespace SMDWin.Views
                 b.Margin = new Thickness(0, 0, span == 1 && c == 0 ? 12 : 0, row < 2 ? 12 : 0);
                 Grid.SetRow(b, row); Grid.SetColumn(b, c); Grid.SetColumnSpan(b, span); col.Children.Add(b);
             }
-            Put(Card(null, Top(s, r, w)), 0, 0, 2);
+            Put(Card(null, TopCard(s, r, w)), 0, 0, 2);
             Put(Card(PT("Who stopped first · last 10 seconds"), Parts(r)), 1, 0);
             Put(Card(PT("Last values read"), Values(s)), 1, 1);
             Put(Card(PT("What changed on the PC"), Changes(s, earlier, w)), 2, 0);
@@ -99,7 +99,7 @@ namespace SMDWin.Views
                 : PT("Everything stopped at the same moment, with no sign before. The board, the power supply, the memory or a driver can do this.")),
         };
 
-        private UIElement Top(BlackBox.Session s, V.Result r, V.Windows w)
+        private UIElement TopCard(BlackBox.Session s, V.Result r, V.Windows w)
         {
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition());

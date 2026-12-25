@@ -390,7 +390,7 @@ namespace SMDWin.Views.Net
                             {
                                 client.SendBufferSize = client.ReceiveBufferSize = 1 << 20;
                                 var ns = client.GetStream();
-                                var cmd = new byte[1]; await ns.ReadAsync(cmd, ct);
+                                var cmd = new byte[1]; await ns.ReadExactlyAsync(cmd, ct);
                                 var bigBuf = new byte[65536]; new Random().NextBytes(bigBuf);
                                 if (cmd[0] == 0x01)
                                     while (!ct.IsCancellationRequested) await ns.WriteAsync(bigBuf, ct);

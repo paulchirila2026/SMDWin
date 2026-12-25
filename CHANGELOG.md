@@ -67,6 +67,8 @@ Dates are in day.month.year format.
 - Firewall: a click changes only that rule, not every rule with the same name. After “Block all”, “Put back” returns each rule to what it was, instead of allowing everything.
 - Battery: laptops with two batteries show both, added up and one by one; the health check goes by the weaker one. A changed battery is noticed without restarting the program.
 - Clock: the last synchronization is read in any Windows language, and a clock that follows only the PC itself is said.
+- The program now runs on .NET 10 (security fixes until November 2028; those for .NET 8 ended in November 2026). It is still one exe with nothing to install.
+- A start-up crash that could appear when the start window asked for a colour before the main window.
 
 ## [0.4.8 Beta] — 21.12.2026
 

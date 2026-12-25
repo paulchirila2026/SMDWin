@@ -168,7 +168,7 @@ namespace SMDWin.Views
                         $"that ticks were missed — throttling on excluded pages or a minimized window)");
                     // S171: the charts from the history at once — on battery the next read comes after 3 s, and until then the
                     // cards showed "Collecting data…" although minutes of data were there
-                    Dispatcher.BeginInvoke(new Action(RedrawStressChartsNow), System.Windows.Threading.DispatcherPriority.Loaded);
+                    _ = Dispatcher.BeginInvoke(new Action(RedrawStressChartsNow), System.Windows.Threading.DispatcherPriority.Loaded);
                 }
 
                 try
