@@ -34,7 +34,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new ProcessStartInfo("powercfg", args)
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), args)
                 {
                     RedirectStandardOutput = true, RedirectStandardError = true,
                     UseShellExecute = false, CreateNoWindow = true,

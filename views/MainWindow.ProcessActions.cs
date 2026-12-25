@@ -361,7 +361,7 @@ namespace SMDWin.Views
             }
             ToolActivityLog.Add("Processes", $"Memory dump: {p.Name} ({p.Pid}) → {path}", "ok");
             ShowToastSuccess(PT("Memory dump saved: {0}", System.IO.Path.GetFileName(path)));
-            try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); }
+            try { Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\"") { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Debug(ex.Message); }
         }
     }

@@ -155,7 +155,7 @@ namespace SMDWin.Views
         {
             try
             {
-                using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("sc.exe", args) { CreateNoWindow = true, UseShellExecute = false });
+                using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("sc.exe"), args) { CreateNoWindow = true, UseShellExecute = false });
                 p?.WaitForExit(30_000);
                 // "stop" returns before the service has stopped: wait for it a little
                 if (args.StartsWith("stop "))
@@ -250,7 +250,7 @@ _LS("Tools", "DisableHibernateTitle"))) return;
             try
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-"powercfg", args)
+SMDWin.Services.WinTool.Exe("powercfg"), args)
                 { UseShellExecute = true, Verb = "runas", CreateNoWindow = true, WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden });
             }
             catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.Events.ToggleHibernate_Click"); }

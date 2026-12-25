@@ -364,7 +364,7 @@ namespace SMDWin.Views
                 {
                     var psi = new System.Diagnostics.ProcessStartInfo
                     {
-                        FileName               = "powershell.exe",
+                        FileName               = SMDWin.Services.WinTool.Exe("powershell.exe"),
                         Arguments              = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{cmd.Replace("\"", "\\\"")}\"",
                         RedirectStandardOutput = true,
                         RedirectStandardError  = true,

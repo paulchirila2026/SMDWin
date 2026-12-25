@@ -118,7 +118,7 @@ namespace SMDWin.Services
             var map = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                var r = await ProcessRunner.RunAsync("fsutil", "behavior query DisableDeleteNotify", 5000).ConfigureAwait(false);
+                var r = await ProcessRunner.RunAsync(SMDWin.Services.WinTool.Exe("fsutil"), "behavior query DisableDeleteNotify", 5000).ConfigureAwait(false);
                 if (r.TimedOut) { AppLogger.Warning("DiskAdvancedService: fsutil DisableDeleteNotify timed out"); return map; }
 
                 // "NTFS DisableDeleteNotify = 0  (…localized text…)" or the old "DisableDeleteNotify = 0".
@@ -157,7 +157,7 @@ namespace SMDWin.Services
                 if (letter.Length != 1 || !char.IsAsciiLetter(letter[0]))
                     return (false, $"Invalid drive letter: '{driveLetter}'");
 
-                var r = await ProcessRunner.RunAsync("powershell",
+                var r = await ProcessRunner.RunAsync(SMDWin.Services.WinTool.Exe("powershell"),
                     $"-NoProfile -NonInteractive -Command \"Optimize-Volume -DriveLetter {letter} -ReTrim -Verbose\"",
                     180_000).ConfigureAwait(false);
 
@@ -197,7 +197,7 @@ namespace SMDWin.Services
             {
                 await Task.Run(() =>
                 {
-                    var psi = new ProcessStartInfo("chkdsk",
+                    var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("chkdsk"),
                         $"{letter}: /scan")
                     {
                         RedirectStandardOutput = true,

@@ -205,7 +205,7 @@ namespace SMDWin.Views
         }
         private void OpenServicesMsc_Click(object s, RoutedEventArgs e)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("services.msc") { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("services.msc")) { UseShellExecute = true });
         }
 
         // ── QUICK ACTIONS ─────────────────────────────────────────────────────
@@ -267,8 +267,9 @@ namespace SMDWin.Views
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName        = "cmd.exe",
+                    FileName        = SMDWin.Services.WinTool.Exe("cmd.exe"),
                     Arguments       = $"/k {cmd}",
+                    WorkingDirectory = SMDWin.Services.WinTool.System32,   // cmd looks in its working folder first
                     UseShellExecute = true,
                     Verb            = "runas", // run as admin for system commands
                 });

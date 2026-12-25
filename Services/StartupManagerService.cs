@@ -255,7 +255,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("schtasks.exe",
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("schtasks.exe"),
                     "/query /fo CSV /v")
                 {
                     RedirectStandardOutput = true,
@@ -512,7 +512,7 @@ namespace SMDWin.Services
                     string arg = enable ? $"/change /tn \"{entry.RegistryKey}\" /enable"
                                        : $"/change /tn \"{entry.RegistryKey}\" /disable";
                     var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        "schtasks.exe", arg) { UseShellExecute = false, CreateNoWindow = true });
+                        SMDWin.Services.WinTool.Exe("schtasks.exe"), arg) { UseShellExecute = false, CreateNoWindow = true });
                     p?.WaitForExit(3000);
                     return true;
                 }

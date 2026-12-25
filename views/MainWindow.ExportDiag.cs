@@ -853,7 +853,7 @@ if (Inc("smdlogs"))
                             {
                                 try
                                 {
-                                    var psi = new System.Diagnostics.ProcessStartInfo(exe, args)
+                                    var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe(exe), args)
                                     {
                                         CreateNoWindow = true, UseShellExecute = false,
                                         RedirectStandardOutput = true, RedirectStandardError = true,
@@ -889,7 +889,7 @@ if (Inc("smdlogs"))
                             try
                             {
                                 string msinfoPath = System.IO.Path.Combine(tmpDir, "msinfo32_report.txt");
-                                var psiMs = new System.Diagnostics.ProcessStartInfo("msinfo32", $"/report \"{msinfoPath}\"")
+                                var psiMs = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("msinfo32"), $"/report \"{msinfoPath}\"")
                                 { CreateNoWindow = true, UseShellExecute = false };
                                 using var pMs = System.Diagnostics.Process.Start(psiMs);
                                 pMs?.WaitForExit(60000);
@@ -903,7 +903,7 @@ if (Inc("smdlogs"))
                             try
                             {
                                 string dxdiagPath = System.IO.Path.Combine(tmpDir, "dxdiag_report.txt");
-                                var psiDx = new System.Diagnostics.ProcessStartInfo("dxdiag", $"/t \"{dxdiagPath}\"")
+                                var psiDx = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("dxdiag"), $"/t \"{dxdiagPath}\"")
                                 { CreateNoWindow = true, UseShellExecute = false };
                                 using var pDx = System.Diagnostics.Process.Start(psiDx);
                                 pDx?.WaitForExit(30000);

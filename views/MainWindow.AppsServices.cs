@@ -294,7 +294,7 @@ namespace SMDWin.Views
             try
             {
                 if (Directory.Exists(app.InstallLocation))
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{app.InstallLocation}\"") { UseShellExecute = true });
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"\"{app.InstallLocation}\"") { UseShellExecute = true });
             }
             catch (Exception ex) { AppLogger.Warning(ex, "AppOpenFolder_Click"); }
         }
@@ -320,7 +320,7 @@ namespace SMDWin.Views
 
         private void OpenAddRemovePrograms_Click(object s, RoutedEventArgs e)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("appwiz.cpl") { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("appwiz.cpl")) { UseShellExecute = true });
         }
 
         // ── SERVICES ──────────────────────────────────────────────────────────

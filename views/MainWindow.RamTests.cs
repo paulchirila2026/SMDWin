@@ -528,7 +528,7 @@ namespace SMDWin.Views
 
         internal void OpenMemDiag_Click(object s, RoutedEventArgs e)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("mdsched.exe") { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("mdsched.exe")) { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "OpenMemDiag_Click"); }
         }
     }

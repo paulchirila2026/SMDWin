@@ -576,7 +576,7 @@ namespace SMDWin.Services
             try
             {
                 string tmp = Path.Combine(Path.GetTempPath(), "sm_battreport.html");
-                var psi = new ProcessStartInfo("powercfg",
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"),
                     "/batteryreport /output \"" + tmp + "\" /duration 1")
                 { CreateNoWindow = true, UseShellExecute = false,
                   RedirectStandardOutput = true, RedirectStandardError = true };
@@ -604,7 +604,7 @@ namespace SMDWin.Services
 
                 // Try XML report if HTML didn't have the values
                 string tmpXml = Path.Combine(Path.GetTempPath(), "sm_battreport.xml");
-                var psi2 = new ProcessStartInfo("powercfg",
+                var psi2 = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"),
                     "/batteryreport /xml /output \"" + tmpXml + "\"")
                 { CreateNoWindow = true, UseShellExecute = false,
                   RedirectStandardOutput = true, RedirectStandardError = true };

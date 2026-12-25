@@ -924,7 +924,7 @@ namespace SMDWin.Views
 
         private static void RevealInExplorer(string path)
         {
-            try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""); }
+            try { System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\""); }
             catch (Exception ex) { AppLogger.Warning(ex, "SpaceView.Reveal"); }
         }
 

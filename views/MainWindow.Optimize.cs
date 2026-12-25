@@ -109,7 +109,7 @@ namespace SMDWin.Views
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("powercfg", "/getactivescheme")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), "/getactivescheme")
                 { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
                 using var p = System.Diagnostics.Process.Start(psi);
                 string? output = p != null ? SMDWin.Services.ProcessRunner.ReadStdoutBounded(p, 3000) : null;
@@ -221,7 +221,7 @@ namespace SMDWin.Views
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("powercfg", "/getactivescheme")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), "/getactivescheme")
                 { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
                 using var p = System.Diagnostics.Process.Start(psi);
                 string? output = p != null ? SMDWin.Services.ProcessRunner.ReadStdoutBounded(p, 3000) : null;
@@ -260,7 +260,7 @@ namespace SMDWin.Views
         }
         private static bool RunCmd(string exe, string args)
         {
-            var psi = new System.Diagnostics.ProcessStartInfo(exe, args)
+            var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe(exe), args)
             {
                 CreateNoWindow = true, UseShellExecute = false,
                 RedirectStandardOutput = true, RedirectStandardError = true,

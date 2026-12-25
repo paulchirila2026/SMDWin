@@ -178,7 +178,7 @@ namespace SMDWin.Services
             // Windows Installer package: msiexec gets only the arguments (the program name removed however it is written)
             if (AppCommands.MsiArguments(cmd) is string msiArgs)
             {
-                Process.Start(new ProcessStartInfo("msiexec.exe", msiArgs)
+                Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("msiexec.exe"), msiArgs)
                 {
                     UseShellExecute = true
                 });
@@ -188,12 +188,12 @@ namespace SMDWin.Services
                 var (file, args) = SplitCommand(cmd);
                 try
                 {
-                    Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo(WinTool.IfWindows(file), args) { UseShellExecute = true });
                 }
                 catch (Exception ex)
                 {
                     AppLogger.Warning(ex, "AppsService.Uninstall: direct execution failed, falling back to cmd.exe (last resort)");
-                    var psi = new ProcessStartInfo("cmd.exe") { UseShellExecute = true, CreateNoWindow = true };
+                    var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("cmd.exe")) { UseShellExecute = true, CreateNoWindow = true };
                     psi.ArgumentList.Add("/c");
                     psi.ArgumentList.Add(cmd);
                     Process.Start(psi);

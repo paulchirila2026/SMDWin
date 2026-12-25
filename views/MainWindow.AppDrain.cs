@@ -446,7 +446,7 @@ namespace SMDWin.Views
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr")
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("taskmgr"))
                     { UseShellExecute = true });
             }
             catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.Monitor.AppDrainAnalyze_Click"); }

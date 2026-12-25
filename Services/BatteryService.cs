@@ -258,7 +258,7 @@ namespace SMDWin.Services
                 var tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "smdwin_bat.xml");
                 try { if (System.IO.File.Exists(tmp)) System.IO.File.Delete(tmp); } catch (Exception logEx) { AppLogger.Debug(logEx.Message); }
 
-                var psi = new System.Diagnostics.ProcessStartInfo("powercfg",
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"),
                     $"/batteryreport /xml /output \"{tmp}\"")
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
 

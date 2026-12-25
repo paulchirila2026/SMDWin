@@ -39,7 +39,7 @@ namespace SMDWin.Views
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName = "control.exe",
+                    FileName = SMDWin.Services.WinTool.Exe("control.exe"),
                     Arguments = "/name Microsoft.PowerOptions",
                     UseShellExecute = true
                 });

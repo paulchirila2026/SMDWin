@@ -276,7 +276,7 @@ namespace SMDWin.Views
             try
             {
                 tmp = Path.Combine(Path.GetTempPath(), $"smdwin_battreport_{Guid.NewGuid():N}.xml");
-                var psi = new System.Diagnostics.ProcessStartInfo("powercfg", $"/batteryreport /xml /output \"{tmp}\"")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), $"/batteryreport /xml /output \"{tmp}\"")
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
                 using var proc = System.Diagnostics.Process.Start(psi);
                 if (proc == null) return null;

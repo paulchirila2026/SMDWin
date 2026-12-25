@@ -184,7 +184,7 @@ namespace SMDWin.Views
                 var b = new Wpf.Ui.Controls.Button { Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary, Content = text, ToolTip = tip + "\n" + command, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 6), Cursor = Cursors.Hand };
                 b.Click += (_, _) =>
                 {
-                    try { Process.Start(new ProcessStartInfo("cmd.exe", "/k " + command) { UseShellExecute = true, Verb = "runas" }); }
+                    try { Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("cmd.exe"), "/k " + command) { UseShellExecute = true, Verb = "runas", WorkingDirectory = SMDWin.Services.WinTool.System32 }); }
                     catch (Exception ex) { AppLogger.Warning(ex, "OfflineWindows check"); }
                 };
                 wrap.Children.Add(b);

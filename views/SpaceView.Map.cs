@@ -278,7 +278,7 @@ namespace SMDWin.Views
             {
                 Item(S("MenuOpenFolder", "Open in Explorer"), () =>
                 {
-                    try { System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\""); }
+                    try { System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"\"{path}\""); }
                     catch (Exception ex) { AppLogger.Warning(ex, "SpaceView.OpenFolder"); }
                 });
                 Item(S("MenuShowFolder", "Show inside its parent folder"), () => RevealInExplorer(path));

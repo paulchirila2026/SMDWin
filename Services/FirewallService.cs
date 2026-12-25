@@ -141,7 +141,7 @@ namespace SMDWin.Services
                     $out | ConvertTo-Json -Compress -Depth 3
                 ";
 
-                var psi = new ProcessStartInfo("powershell.exe",
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powershell.exe"),
                     "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -")
                 {
                     RedirectStandardInput  = true,
@@ -258,7 +258,7 @@ namespace SMDWin.Services
                 string dir = System.IO.Path.Combine(AppContext.BaseDirectory, "Data", "FirewallBackups");
                 System.IO.Directory.CreateDirectory(dir);
                 string file = System.IO.Path.Combine(dir, $"firewall-{DateTime.Now:yyyyMMdd-HHmmss}.wfw");
-                var psi = new ProcessStartInfo("netsh.exe", $"advfirewall export \"{file}\"")
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh.exe"), $"advfirewall export \"{file}\"")
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
                 using var p = Process.Start(psi);
                 if (p == null) return "";
@@ -291,7 +291,7 @@ namespace SMDWin.Services
                     {
                         string names = string.Join(",", batch.Select(i => "'" + i.Replace("'", "''") + "'"));
                         string script = "$ErrorActionPreference='SilentlyContinue'\n$n=0\nforeach($id in @(" + names + ")){ Remove-NetFirewallRule -Name $id -ErrorAction SilentlyContinue; if($?){$n++} }\n$n";
-                        var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -")
+                        var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powershell.exe"), "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command -")
                         {
                             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
                             UseShellExecute = false, CreateNoWindow = true,
@@ -321,7 +321,7 @@ namespace SMDWin.Services
                 try
                 {
                     string action = allow ? "allow" : "block";
-                    var psi = new ProcessStartInfo("netsh",
+                    var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh"),
                         $"advfirewall firewall set rule name=\"{ruleName}\" new action={action}")
                     {
                         UseShellExecute = true,
@@ -435,7 +435,7 @@ namespace SMDWin.Services
 
         private static bool RunNetsh(string args)
         {
-            var psi = new ProcessStartInfo("netsh", args)
+            var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh"), args)
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError  = true,

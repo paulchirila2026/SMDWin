@@ -1802,6 +1802,9 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "when_copied_the_key_is_not_kept_in_the_clipboard_history_and": "Une fois copiée, la clé n'est pas conservée dans l'historique du presse-papiers ni envoyée à d'autres appareils.",
+    "copy_the_key": "Copier la clé",
+    "the_key_was_copied": "La clé a été copiée",
     "the_settings_file_was_damaged_the_last_good_copy_is_used": "Le fichier des paramètres était endommagé. La dernière bonne copie est utilisée.",
     "the_settings_file_was_damaged_and_there_is_no_good_copy_the": "Le fichier des paramètres était endommagé et il n'existe pas de bonne copie : les paramètres par défaut sont utilisés.",
     "windows_part": "Partie Windows",

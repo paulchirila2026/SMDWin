@@ -143,7 +143,7 @@ namespace SMDWin.Views
 
         internal void StorageCleanmgr_Click(object sender, RoutedEventArgs e)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cleanmgr.exe") { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("cleanmgr.exe")) { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "StorageCleanmgr_Click"); }
         }
 

@@ -442,7 +442,7 @@ namespace SMDWin.Views.Net
                 System.IO.Directory.CreateDirectory(dir);
                 string path = System.IO.Path.Combine(dir, $"Network-Apps_{DateTime.Now:yyyy-MM-dd_HHmm}.csv");
                 System.IO.File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(true));
-                try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""); }
+                try { System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\""); }
                 catch (Exception ex) { AppLogger.Debug($"Open export folder: {ex.Message}"); }
             }
             catch (Exception ex)

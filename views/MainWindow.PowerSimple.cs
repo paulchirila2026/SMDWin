@@ -327,7 +327,7 @@ namespace SMDWin.Views
             {
                 await Task.Run(() =>
                 {
-                    var psi = new System.Diagnostics.ProcessStartInfo("powercfg", $"/setactive {guid}") { UseShellExecute = false, CreateNoWindow = true };
+                    var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), $"/setactive {guid}") { UseShellExecute = false, CreateNoWindow = true };
                     using var p = System.Diagnostics.Process.Start(psi);
                     p?.WaitForExit(3000);
                 });
@@ -478,7 +478,7 @@ namespace SMDWin.Views
         private void AskRestartNow()
         {
             if (!AppDialog.Confirm(PSim("RestartConfirm", "Restart Windows now?\n\nSave your work first — open programs will be closed."), "SMD Win")) return;
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown", "/r /t 5") { UseShellExecute = false, CreateNoWindow = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("shutdown"), "/r /t 5") { UseShellExecute = false, CreateNoWindow = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "Restart"); }
         }
 

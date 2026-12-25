@@ -384,7 +384,7 @@ namespace SMDWin.Views
                 Directory.CreateDirectory(dir);
                 string path = Path.Combine(dir, $"USB-Monitor_{DateTime.Now:yyyy-MM-dd_HHmm}.txt");
                 File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
-                try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""); } catch { }
+                try { System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\""); } catch { }
             }
             catch (Exception ex)
             {

@@ -226,7 +226,7 @@ namespace SMDWin.Views
             {
                 using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Applets\Regedit"))
                     key?.SetValue("LastKey", @"Computer\" + app.RegistryPath);
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("regedit.exe", "/m") { UseShellExecute = true });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("regedit.exe"), "/m") { UseShellExecute = true });
             }
             catch (Exception ex)
             {

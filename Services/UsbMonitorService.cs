@@ -143,7 +143,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var r = await ProcessRunner.RunAsync("powercfg", $"/q SCHEME_CURRENT {SubUsb} {SetSelectiveSuspend}", 8000).ConfigureAwait(false);
+                var r = await ProcessRunner.RunAsync(SMDWin.Services.WinTool.Exe("powercfg"), $"/q SCHEME_CURRENT {SubUsb} {SetSelectiveSuspend}", 8000).ConfigureAwait(false);
                 // the last two hex values of the output are the AC and DC indexes (the labels around them are translated)
                 var hex = Regex.Matches(r.Stdout ?? "", @"0x([0-9a-fA-F]{8})").Select(x => Convert.ToInt32(x.Groups[1].Value, 16)).ToList();
                 if (hex.Count < 2) return (null, null);
@@ -157,9 +157,9 @@ namespace SMDWin.Services
         {
             try
             {
-                var a = await ProcessRunner.RunAsync("powercfg", $"/setacvalueindex SCHEME_CURRENT {SubUsb} {SetSelectiveSuspend} 0", 8000).ConfigureAwait(false);
-                var d = await ProcessRunner.RunAsync("powercfg", $"/setdcvalueindex SCHEME_CURRENT {SubUsb} {SetSelectiveSuspend} 0", 8000).ConfigureAwait(false);
-                var s = await ProcessRunner.RunAsync("powercfg", "/setactive SCHEME_CURRENT", 8000).ConfigureAwait(false);
+                var a = await ProcessRunner.RunAsync(SMDWin.Services.WinTool.Exe("powercfg"), $"/setacvalueindex SCHEME_CURRENT {SubUsb} {SetSelectiveSuspend} 0", 8000).ConfigureAwait(false);
+                var d = await ProcessRunner.RunAsync(SMDWin.Services.WinTool.Exe("powercfg"), $"/setdcvalueindex SCHEME_CURRENT {SubUsb} {SetSelectiveSuspend} 0", 8000).ConfigureAwait(false);
+                var s = await ProcessRunner.RunAsync(SMDWin.Services.WinTool.Exe("powercfg"), "/setactive SCHEME_CURRENT", 8000).ConfigureAwait(false);
                 AppLogger.Info($"USB selective suspend turned off (exit codes {a.ExitCode}/{d.ExitCode}/{s.ExitCode})");
                 return a.ExitCode == 0;
             }

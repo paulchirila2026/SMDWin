@@ -258,7 +258,7 @@ namespace SMDWin.Services
 
         public void OpenDeviceManager()
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("devmgmt.msc")
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("devmgmt.msc"))
             {
                 UseShellExecute = true
             });

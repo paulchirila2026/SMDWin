@@ -159,7 +159,7 @@ namespace SMDWin.Views
                             System.Media.SystemSounds.Asterisk.Play();
                             if (AppDialog.Confirm(string.Format(QT("QuickSelfTestDoneDialog", "Self-test done.\n\nThe file {0} is saved next to SMD Win.\n\nOpen the folder?"), Path.GetFileName(zipPath)),
                                                   QT("QuickSelfTestDoneTitle", "Self-test done")))
-                                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{zipPath}\"");
+                                System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{zipPath}\"");
                         }
                         catch (Exception ex) { AppLogger.Debug($"Self-test done dialog: {ex.Message}"); }
                     }));

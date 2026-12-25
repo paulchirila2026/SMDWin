@@ -353,7 +353,7 @@ namespace SMDWin.Services
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo(exe, args)
+                using var p = Process.Start(new ProcessStartInfo(WinTool.Exe(exe), args)
                 {
                     CreateNoWindow = true, UseShellExecute = false,
                     RedirectStandardOutput = true, RedirectStandardError = true,

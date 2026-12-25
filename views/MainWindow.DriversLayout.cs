@@ -463,7 +463,7 @@ namespace SMDWin.Views
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rundll32.exe",
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("rundll32.exe"),
                     $"devmgr.dll,DeviceProperties_RunDLL /DeviceID \"{d.DeviceId}\"") { UseShellExecute = false });
                 ToolActivityLog.Add("Drivers", $"Device properties: {d.Name}", "info");
             }
@@ -475,7 +475,7 @@ namespace SMDWin.Views
             if (string.IsNullOrWhiteSpace(deviceId)) return false;
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("pnputil.exe", $"{verb} \"{deviceId.Replace("\"", "")}\"")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("pnputil.exe"), $"{verb} \"{deviceId.Replace("\"", "")}\"")
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
                 using var p = System.Diagnostics.Process.Start(psi);
                 if (p == null) return false;

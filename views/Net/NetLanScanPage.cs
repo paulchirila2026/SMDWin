@@ -469,7 +469,7 @@ namespace SMDWin.Views.Net
             {
                 AppLogger.Warning(ex, "LAN open in browser (shell)");
                 // plan B: the same address through explorer, when the default association for http does not respond
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", url) { UseShellExecute = true }); }
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), url) { UseShellExecute = true }); }
                 catch (Exception ex2) { AppLogger.Warning(ex2, "LAN open in browser (explorer)"); }
             }
         }

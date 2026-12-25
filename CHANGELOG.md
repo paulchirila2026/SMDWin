@@ -55,6 +55,10 @@ Dates are in day.month.year format.
 - A damaged settings file no longer resets everything without a word: the last good copy is used and the damaged file is kept.
 - Saved data (settings, undo values, histories) can no longer be left half written by a power loss or a stick pulled out.
 - “Remove the sensor driver on closing” removes it only from the PCs where SMD Win installed it.
+- Windows programs (netsh, powercfg, PowerShell…) are started by their full path. Before, a file with the same name next to SMDWin.exe could have started instead, with administrator rights.
+- The sensor driver installer and smartctl run from folders that only administrators can change, and the installer stays locked from the check until it starts.
+- Leftovers after an uninstall: all of them are listed before the question, and a registry key is deleted only when its copy was really saved.
+- The BitLocker key is copied only on request; keys and Wi-Fi passwords stay out of the clipboard history and are not sent to other devices.
 
 ## [0.4.8 Beta] — 21.12.2026
 

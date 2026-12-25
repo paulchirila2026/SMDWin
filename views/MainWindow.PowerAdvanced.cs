@@ -318,7 +318,7 @@ namespace SMDWin.Views
                 {
                     try
                     {
-                        var psi = new System.Diagnostics.ProcessStartInfo("powercfg", $"/batteryreport /output \"{reportPath}\"")
+                        var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), $"/batteryreport /output \"{reportPath}\"")
                         {
                             CreateNoWindow = true,
                             UseShellExecute = false,

@@ -155,7 +155,7 @@ namespace SMDWin.Services
             Process.Start(new ProcessStartInfo("ms-settings:network") { UseShellExecute = true });
 
         public void OpenNetworkAdapters() =>
-            Process.Start(new ProcessStartInfo("ncpa.cpl") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("ncpa.cpl")) { UseShellExecute = true });
 
         /// <summary>
         /// Scans the local subnet and returns all responding devices (like Wireless Network Watcher).
@@ -449,7 +449,7 @@ namespace SMDWin.Services
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                var psi = new ProcessStartInfo("arp", "-a")
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("arp"), "-a")
                 {
                     RedirectStandardOutput = true,
                     UseShellExecute = false,
@@ -481,7 +481,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("nbtstat", $"-A {ip}")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("nbtstat"), $"-A {ip}")
                 {
                     RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true,
                 };

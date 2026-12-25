@@ -165,7 +165,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new ProcessStartInfo("powercfg.exe", args)
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg.exe"), args)
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
                 using var p = Process.Start(psi);
                 if (p == null) return (-1, "");

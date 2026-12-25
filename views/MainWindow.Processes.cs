@@ -545,7 +545,7 @@ namespace SMDWin.Views
                 var proc = System.Diagnostics.Process.GetProcessById(p.Pid);
                 string? path = proc.MainModule?.FileName;
                 if (string.IsNullOrEmpty(path)) { AppDialog.Show(LanguageService.S("Msg", "ProcPathUnreadable")); return; }
-                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
+                System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\"");
             }
             catch (Exception ex) { AppDialog.Show(string.Format(LanguageService.S("Msg", "OpenLocationFailFmt"), ex.Message)); }
         }

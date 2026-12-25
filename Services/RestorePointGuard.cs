@@ -43,7 +43,7 @@ namespace SMDWin.Services
                         "finally { if ($old -ne $null) { Set-ItemProperty $k -Name SystemRestorePointCreationFrequency -Value $old -Type DWord } else { Remove-ItemProperty $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue } }";
             try
             {
-                var psi = new ProcessStartInfo("powershell.exe",
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powershell.exe"),
                     "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\\\"") + "\"")
                 {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,

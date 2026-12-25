@@ -510,7 +510,7 @@ namespace SMDWin.Views
             if (sender is not Button btn || btn.Tag is not string guid) return;
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("powercfg", $"/setactive {guid}")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), $"/setactive {guid}")
                 { UseShellExecute = false, CreateNoWindow = true };
                 using var p = System.Diagnostics.Process.Start(psi);
                 p?.WaitForExit(2000);

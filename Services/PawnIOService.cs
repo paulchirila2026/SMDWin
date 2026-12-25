@@ -109,6 +109,7 @@ namespace SMDWin.Services
             // a new folder with a unique name for every install: no other program can replace a file with a known name in %TEMP%
             string installerDir = Path.Combine(Path.GetTempPath(), TempPrefix + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(installerDir);
+            ProtectedFolder.Secure(installerDir);
             string installer = Path.Combine(installerDir, "PawnIO_setup.exe");
 
             // 1) OFFLINE FIRST: try to extract the installer bundled in the EXE (embedded resource).
@@ -225,13 +226,20 @@ namespace SMDWin.Services
             // Windows without updates (e.g. an unpatched 10 LTSC 2021) does not know the newer root certificates, so the signature
             // cannot be verified. For the installer shipped inside SMDWin there is a second safe path: the file's SHA-256
             // fingerprint is written in the program; if the extracted file has exactly this fingerprint, it is the shipped one
-            // and it runs. The file stays open (no write access for others) until the installer starts.
+            // and it runs. The file is opened BEFORE any check and stays open (no write access for others) until the installer
+            // starts: what was checked is what runs.
             FileStream? pinnedLock = null;
-            bool sigOk = AuthenticodeVerifier.IsValidAndTrusted(installer, out string sigError);
-            if (!sigOk && haveLocal && MatchesBundledHash(installer, out pinnedLock))
+            bool isShipped = haveLocal && MatchesBundledHash(installer, out pinnedLock);
+            bool sigOk = isShipped;
+            string sigError = "";
+            if (!isShipped)
             {
-                AppLogger.Info("PawnIOService: signature cannot be verified on this Windows ({0}), but the installer has the fingerprint of the one shipped with SMDWin — continuing.", sigError);
-                sigOk = true;
+                try
+                {
+                    pinnedLock = new FileStream(installer, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    sigOk = AuthenticodeVerifier.IsValidAndTrusted(installer, out sigError);
+                }
+                catch (Exception ex) { sigError = ex.Message; }
             }
             if (!sigOk)
             {
@@ -239,13 +247,15 @@ namespace SMDWin.Services
                 LastFailureReason = LanguageService.S("PawnIo", "SignatureUnverified",
                     "The driver installer's digital signature could not be verified, so it was not run. This usually happens on Windows installations without recent updates, which do not recognize newer certificates. Install the latest Windows updates, then try again.");
                 progress?.Report(LastFailureReason);
+                pinnedLock?.Dispose();
                 try { File.Delete(installer); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 return false;
             }
-            if (pinnedLock == null && !IsExpectedPublisher(installer, out string? actualSubject))
+            if (!isShipped && !IsExpectedPublisher(installer, out string? actualSubject))
             {
                 AppLogger.Warning("PawnIOService.InstallAsync: valid signature, but unexpected publisher ({0}) for {1} — the install does NOT continue.", actualSubject ?? "necunoscut", installer);
                 progress?.Report(LiteralTexts.Translate("Security check failed: the installer is signed by an unexpected publisher. Installation aborted."));
+                pinnedLock?.Dispose();
                 try { File.Delete(installer); } catch (Exception ex) { AppLogger.Debug(ex.Message); }
                 return false;
             }
@@ -300,6 +310,7 @@ namespace SMDWin.Services
                 if (!Environment.IsPrivilegedProcess || !IsInstalled()) return false;
                 string dir = Path.Combine(Path.GetTempPath(), TempPrefix + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(dir);
+                ProtectedFolder.Secure(dir);
                 string exe = Path.Combine(dir, "PawnIO_setup.exe");
                 var asm = System.Reflection.Assembly.GetExecutingAssembly();
                 string? res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("PawnIO_setup.exe", StringComparison.OrdinalIgnoreCase));

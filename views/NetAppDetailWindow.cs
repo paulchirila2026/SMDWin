@@ -209,7 +209,7 @@ namespace SMDWin.Views
                 string safe = string.Concat(_name.Where(ch => !Path.GetInvalidFileNameChars().Contains(ch)));
                 string path = Path.Combine(dir, $"Network-{safe}_{DateTime.Now:yyyy-MM-dd_HHmm}.csv");
                 File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
-                try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""); }
+                try { System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\""); }
                 catch (Exception ex) { AppLogger.Debug($"Open export folder: {ex.Message}"); }
             }
             catch (Exception ex) { AppDialog.Show(MainWindow.PT("Could not save the file: {0}", ex.Message), MainWindow.PT("Export"), AppDialog.Kind.Error, this); }

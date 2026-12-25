@@ -382,7 +382,7 @@ namespace SMDWin.Views
         private void StartupOpenFolder_Click(object sender, RoutedEventArgs e)
         {
             if (SelectedStartup is not StartupEntry en || en.TargetPath.Length == 0 || !File.Exists(en.TargetPath)) return;
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{en.TargetPath}\"") { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{en.TargetPath}\"") { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "StartupOpenFolder_Click"); }
         }
 
@@ -487,13 +487,13 @@ namespace SMDWin.Views
 
         private void OpenTaskManager_Click(object s, RoutedEventArgs e)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("taskmgr.exe")) { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "OpenTaskManager_Click"); }
         }
 
         private void OpenMsconfig_Click(object s, RoutedEventArgs e)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("msconfig.exe") { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("msconfig.exe")) { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "OpenMsconfig_Click"); }
         }
 

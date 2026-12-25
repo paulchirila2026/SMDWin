@@ -527,7 +527,7 @@ namespace SMDWin.Views
             try
             {
                 Directory.CreateDirectory(dir);
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), "\"" + dir + "\"") { UseShellExecute = true });
             }
             catch (Exception ex) { AppLogger.Warning(ex, "OpenFolder " + dir); }
         }

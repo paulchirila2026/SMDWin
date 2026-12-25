@@ -126,7 +126,7 @@ namespace SMDWin.Services
             if (_trimOff.HasValue) return _trimOff.Value;
             try
             {
-                var psi = new ProcessStartInfo("fsutil.exe", "behavior query DisableDeleteNotify") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("fsutil.exe"), "behavior query DisableDeleteNotify") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
                 using var p = Process.Start(psi)!;
                 string o = p.StandardOutput.ReadToEnd(); p.WaitForExit(5000);
                 var m = Regex.Match(o, @"NTFS\s+DisableDeleteNotify\s*=\s*(\d)", RegexOptions.IgnoreCase);

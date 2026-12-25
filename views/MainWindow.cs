@@ -1614,7 +1614,7 @@ namespace SMDWin.Views
                         PT("Shutdown timer is active"));
                     if (!keep)
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown", "/a") { CreateNoWindow = true, UseShellExecute = false });
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("shutdown"), "/a") { CreateNoWindow = true, UseShellExecute = false });
                         SMDWin.Services.ToolActivityLog.Add("Shutdown timer", "cancelled when closing the app", "info");
                     }
                     else SMDWin.Services.ToolActivityLog.Add("Shutdown timer", "left armed after closing the app", "warn");

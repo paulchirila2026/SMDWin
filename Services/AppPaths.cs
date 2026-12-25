@@ -78,6 +78,9 @@ namespace SMDWin.Services
                 string buildId = asm.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 12);
                 string root = Path.Combine(Path.GetTempPath(), "SMDWin", "bundle", buildId);
                 int written = 0, total = 0;
+                // smartctl is started as administrator from here: nobody else may put a file (a .dll) next to it
+                var tools = asm.GetManifestResourceNames().Where(n => n.StartsWith(BundlePrefix + "Tools/", StringComparison.Ordinal)).Select(n => n.Substring(BundlePrefix.Length + 6)).ToList();
+                if (tools.Count > 0) ProtectedFolder.Secure(Path.Combine(root, "Tools"), tools);
                 foreach (var name in asm.GetManifestResourceNames())
                 {
                     if (!name.StartsWith(BundlePrefix, StringComparison.Ordinal)) continue;

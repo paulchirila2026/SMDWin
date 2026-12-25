@@ -299,7 +299,7 @@ namespace SMDWin.Views
                 RepairKind.Dism => "/Online /Cleanup-Image /RestoreHealth",
                 _ => "/Online /Cleanup-Image /StartComponentCleanup",
             };
-            var psi = new ProcessStartInfo(kind == RepairKind.Sfc ? "sfc.exe" : "dism.exe", args)
+            var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe(kind == RepairKind.Sfc ? "sfc.exe" : "dism.exe"), args)
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 // sfc writes UTF-16 when its output is redirected; dism uses the console code page
@@ -372,10 +372,10 @@ namespace SMDWin.Views
         /// <summary>Runs a command line hidden and returns its exit code and output.</summary>
         private static async Task<(int exit, string output)> RunHiddenAsync(string file, string args, int timeoutSec = 300)
         {
-            var psi = new ProcessStartInfo(file, args)
+            var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe(file), args)
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardOutputEncoding = OemEncoding(),
+                StandardOutputEncoding = OemEncoding(), WorkingDirectory = SMDWin.Services.WinTool.System32,
             };
             using var p = Process.Start(psi) ?? throw new InvalidOperationException("could not start " + file);
             var o = p.StandardOutput.ReadToEndAsync();
@@ -453,7 +453,7 @@ namespace SMDWin.Views
             if (exit == 0)
             {
                 ShowToast(PT("{0} drivers saved", count));
-                try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{target}\"") { UseShellExecute = true }); } catch { }
+                try { Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"\"{target}\"") { UseShellExecute = true }); } catch { }
             }
             else AppDialog.Show(PT("The drivers could not be saved.") + "\n\n" + output.Trim(), PT("Back up drivers"), AppDialog.Kind.Warning);
         }
@@ -471,16 +471,16 @@ namespace SMDWin.Views
             }
             string text = PT("Recovery key of drive C: — note it down or save it before a repair or a reinstall:") + "\n\n" +
                           string.Join("\n\n", keys.Select((k, i) => (i < ids.Count ? "ID " + ids[i] + "\n" : "") + k)) +
-                          "\n\n" + PT("The key is now also in the clipboard.");
-            try { System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, keys)); } catch { }
+                          "\n\n" + PT("When copied, the key is not kept in the clipboard history and not sent to other devices.");
             ToolActivityLog.Add("BitLocker", "recovery key shown", "info");
-            AppDialog.Show(text, "BitLocker");
+            if (AppDialog.Choose(text, "BitLocker", PT("Close"), PT("Copy the key")) == 0 && SecretClipboard.Copy(string.Join(Environment.NewLine, keys)))
+                ShowToast(PT("The key was copied"));
         }
 
         private async Task ScheduleMemoryTestAsync()
         {
             ToolActivityLog.Add("Memory test", "Windows Memory Diagnostic opened", "info");
-            try { Process.Start(new ProcessStartInfo("mdsched.exe") { UseShellExecute = true }); }
+            try { Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("mdsched.exe")) { UseShellExecute = true }); }
             catch (Exception ex) { AppDialog.Show(ex.Message, PT("Memory test"), AppDialog.Kind.Warning); }
             await Task.CompletedTask;
         }

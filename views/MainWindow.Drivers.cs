@@ -794,7 +794,7 @@ namespace SMDWin.Views
                              $"Write-Host 'Done. Drivers exported to {dest}'";
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName        = "powershell.exe",
+                    FileName        = SMDWin.Services.WinTool.Exe("powershell.exe"),
                     Arguments       = $"-NoProfile -ExecutionPolicy Bypass -Command \"{cmd}\"",
                     UseShellExecute = true,
                     Verb            = "runas",   // needs admin for a full export
@@ -870,7 +870,7 @@ namespace SMDWin.Views
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName        = "powershell.exe",
+                    FileName        = SMDWin.Services.WinTool.Exe("powershell.exe"),
                     Arguments       = $"-NoProfile -Command \"{cmd}\"",
                     UseShellExecute = true,
                     Verb            = "runas"

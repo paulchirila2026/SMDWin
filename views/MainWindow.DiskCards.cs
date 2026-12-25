@@ -47,7 +47,7 @@ namespace SMDWin.Views
             {
                 if (string.IsNullOrWhiteSpace(letter) || letter == "—") return;
                 string path = letter.TrimEnd(':', '\\') + ":\\";
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", path) { UseShellExecute = true });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), path) { UseShellExecute = true });
             }
             catch (Exception ex) { AppLogger.Debug(ex.Message); }
         }

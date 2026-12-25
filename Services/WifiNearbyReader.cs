@@ -25,7 +25,7 @@ namespace SMDWin.Services
             var list = new List<NearbyWifi>();
             try
             {
-                var psi = new ProcessStartInfo("netsh", "wlan show networks mode=bssid")
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh"), "wlan show networks mode=bssid")
                 {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
                     StandardOutputEncoding = Encoding.UTF8,

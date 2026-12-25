@@ -722,7 +722,7 @@ namespace SMDWin.Views.Net
             try
             {
                 var listProc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    "netsh", "wlan show profiles")
+                    SMDWin.Services.WinTool.Exe("netsh"), "wlan show profiles")
                 { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true });
                 string listOut = (listProc != null ? SMDWin.Services.ProcessRunner.ReadStdoutBounded(listProc, 10000) : null) ?? "";
                 listProc?.WaitForExit();
@@ -735,7 +735,7 @@ namespace SMDWin.Views.Net
                     if (string.IsNullOrEmpty(ssid)) continue;
 
                     var detailProc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        "netsh", $"wlan show profile name=\"{ssid}\" key=clear")
+                        SMDWin.Services.WinTool.Exe("netsh"), $"wlan show profile name=\"{ssid}\" key=clear")
                     { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true });
                     string detail = (detailProc != null ? SMDWin.Services.ProcessRunner.ReadStdoutBounded(detailProc, 10000) : null) ?? "";
                     detailProc?.WaitForExit();
@@ -821,7 +821,7 @@ namespace SMDWin.Views.Net
                         isDark ? WpfColor.FromRgb(147,197,253) : WpfColor.FromRgb(37,99,235));
                     copyBtn.MouseLeftButtonUp += (_, _) =>
                     {
-                        System.Windows.Clipboard.SetText(capturedPwd);
+                        SecretClipboard.Copy(capturedPwd);
                         NetWindowHelper.ShowInfo(SMDWin.Views.MainWindow.PT("Password copied!"), "SMD Win", this);
                     };
                     actPanel.Children.Add(copyBtn);

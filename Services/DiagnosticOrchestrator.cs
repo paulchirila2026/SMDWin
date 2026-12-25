@@ -995,7 +995,7 @@ namespace SMDWin.Services
             {
                 var psi = new ProcessStartInfo
                 {
-                    FileName = "w32tm.exe",
+                    FileName = SMDWin.Services.WinTool.Exe("w32tm.exe"),
                     Arguments = "/query /status",
                     RedirectStandardOutput = true,
                     UseShellExecute = false,

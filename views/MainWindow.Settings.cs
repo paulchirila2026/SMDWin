@@ -73,7 +73,7 @@ namespace SMDWin.Views
                         ? $"{r.UnknownCount} of {r.TotalChecked} components are not in the hardware database yet."
                         : $"All {r.TotalChecked} components were recognized; RAM part numbers were saved.") +
                         $"\n\nSaved to:\n{r.Path}", "Unknown hardware report", AppDialog.Kind.Info);
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{r.Path}\"") { UseShellExecute = true });
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{r.Path}\"") { UseShellExecute = true });
                 }
             }
             catch (Exception ex)
@@ -87,7 +87,7 @@ namespace SMDWin.Views
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe",
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"),
                     "\"" + SMDWin.Services.AppPaths.DataDirectory + "\"") { UseShellExecute = true });
             }
             catch (Exception ex) { SMDWin.Services.AppLogger.Warning(ex, "OpenDataFolder_Click"); }
@@ -738,7 +738,7 @@ namespace SMDWin.Views
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
                     return;
                 }
-                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{latest.FullName}\"");
+                System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{latest.FullName}\"");
             }
             catch (Exception ex) { AppDialog.Show(string.Format(LanguageService.S("Msg", "LogOpenFailFmt"), ex.Message), "SMD Win", AppDialog.Kind.Error); }
         }

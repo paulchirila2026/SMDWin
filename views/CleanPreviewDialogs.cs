@@ -304,7 +304,7 @@ namespace SMDWin.Views
                 var (exit, output) = await Task.Run(() =>
                 {
                     // /English: the same words on every Windows language, so the numbers can be read
-                    var psi = new ProcessStartInfo("dism.exe", "/English /Online /Cleanup-Image /AnalyzeComponentStore")
+                    var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("dism.exe"), "/English /Online /Cleanup-Image /AnalyzeComponentStore")
                     {
                         UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                         StandardOutputEncoding = Encoding.UTF8,

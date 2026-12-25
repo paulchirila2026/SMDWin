@@ -267,7 +267,7 @@ namespace SMDWin.Services
         public void OpenMinidumpFolder()
         {
             if (Directory.Exists(MiniDumpPath))
-                System.Diagnostics.Process.Start("explorer.exe", MiniDumpPath);
+                System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), MiniDumpPath);
         }
 
         private static readonly string[] WinDbgPaths =
@@ -306,7 +306,7 @@ namespace SMDWin.Services
             {
                 var psi = new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName  = "winget",
+                    FileName  = SMDWin.Views.MainWindow.WingetPath() ?? throw new System.IO.FileNotFoundException("winget"),
                     Arguments = "install --id Microsoft.WinDbg -e --accept-source-agreements --accept-package-agreements",
                     UseShellExecute = false,
                     CreateNoWindow  = true,

@@ -475,7 +475,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new ProcessStartInfo("powercfg", args)
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), args)
                 {
                     CreateNoWindow = true, UseShellExecute = false,
                     RedirectStandardOutput = true, RedirectStandardError = true,
@@ -500,7 +500,7 @@ namespace SMDWin.Services
 
         private static string RunPowercfgOutput(string args)
         {
-            var psi = new ProcessStartInfo("powercfg", args)
+            var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), args)
             {
                 CreateNoWindow = true, UseShellExecute = false,
                 RedirectStandardOutput = true, RedirectStandardError = true,
@@ -515,7 +515,7 @@ namespace SMDWin.Services
 
         private static void RunPowercfg(string args)
         {
-            var psi = new ProcessStartInfo("powercfg", args)
+            var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("powercfg"), args)
             {
                 CreateNoWindow = true, UseShellExecute = false,
                 RedirectStandardOutput = true, RedirectStandardError = true,

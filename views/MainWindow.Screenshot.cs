@@ -35,7 +35,7 @@ namespace SMDWin.Views
             try
             {
                 Directory.CreateDirectory(ScreenshotDir);
-                System.Diagnostics.Process.Start("explorer.exe", $"\"{ScreenshotDir}\"");
+                System.Diagnostics.Process.Start(SMDWin.Services.WinTool.Exe("explorer.exe"), $"\"{ScreenshotDir}\"");
             }
             catch (Exception ex) { AppLogger.Warning(ex, "Open screenshot folder"); }
         }
@@ -95,7 +95,7 @@ namespace SMDWin.Views
                     copied ? T4("Saved and copied", "Salvată și copiată", "Gespeichert und kopiert", "Enregistrée et copiée")
                            : T4("Saved", "Salvată", "Gespeichert", "Enregistrée"),
                     T4("Open folder", "Deschide folderul", "Ordner öffnen", "Ouvrir le dossier"),
-                    () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); } catch (Exception ex) { AppLogger.Debug($"Open screenshot folder: {ex.Message}"); } });
+                    () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\"") { UseShellExecute = true }); } catch (Exception ex) { AppLogger.Debug($"Open screenshot folder: {ex.Message}"); } });
             }
             catch (Exception ex)
             {

@@ -20,7 +20,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new ProcessStartInfo(exe, args)
+                var psi = new ProcessStartInfo(WinTool.Exe(exe), args)
                 {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                     StandardOutputEncoding = Encoding.UTF8,
@@ -114,7 +114,7 @@ namespace SMDWin.Services
                 File.Copy(HostsPath, Path.Combine(dir, $"hosts-{DateTime.Now:yyyyMMdd-HHmmss}.txt"), true);
             }
             catch (Exception ex) { AppLogger.Swallowed(ex); }
-            Process.Start(new ProcessStartInfo("notepad.exe", "\"" + HostsPath + "\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("notepad.exe"), "\"" + HostsPath + "\"") { UseShellExecute = true });
         }
 
         // ── proxy ───────────────────────────────────────────────────────────────────────────────────────────────────

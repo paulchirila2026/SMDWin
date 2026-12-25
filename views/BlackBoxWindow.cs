@@ -266,7 +266,7 @@ namespace SMDWin.Views
             string path = System.IO.Path.Combine(AppPaths.ReportsDirectory, $"SMDWin-test-stop-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
             System.IO.Directory.CreateDirectory(AppPaths.ReportsDirectory);
             System.IO.File.WriteAllText(path, _text.ToString(), new UTF8Encoding(true));
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("explorer.exe"), $"/select,\"{path}\"") { UseShellExecute = true });
         }
     }
 }

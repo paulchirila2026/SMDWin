@@ -238,7 +238,7 @@ namespace SMDWin.Views
 
         internal void BtnStorageDevMgr_Click(object sender, RoutedEventArgs e)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("diskmgmt.msc") { UseShellExecute = true }); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("diskmgmt.msc")) { UseShellExecute = true }); }
             catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.Hardware.BtnStorageDevMgr_Click"); }
         }
 
@@ -248,8 +248,9 @@ namespace SMDWin.Views
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName       = "cmd.exe",
+                    FileName       = SMDWin.Services.WinTool.Exe("cmd.exe"),
                     Arguments      = "/c diskpart",
+                    WorkingDirectory = SMDWin.Services.WinTool.System32,   // cmd looks in its working folder first
                     Verb           = "runas",
                     UseShellExecute = true
                 });

@@ -88,7 +88,7 @@ namespace SMDWin.Views
             int secs = mins * 60;
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName  = "shutdown",
+                FileName  = SMDWin.Services.WinTool.Exe("shutdown"),
                 Arguments = $"/s /f /t {secs}",
                 CreateNoWindow     = true,
                 UseShellExecute    = false,
@@ -173,7 +173,7 @@ namespace SMDWin.Views
 
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName  = "shutdown",
+                FileName  = SMDWin.Services.WinTool.Exe("shutdown"),
                 Arguments = "/a",
                 CreateNoWindow     = true,
                 UseShellExecute    = false,

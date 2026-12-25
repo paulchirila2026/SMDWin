@@ -219,7 +219,7 @@ namespace SMDWin.Services
         {
             try
             {
-                var psi = new ProcessStartInfo("netsh", args)
+                var psi = new ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh"), args)
                 {
                     UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
@@ -259,7 +259,7 @@ namespace SMDWin.Services
                 }
             }
             Netsh("interface ip delete arpcache");
-            try { Process.Start(new ProcessStartInfo("ipconfig", "/flushdns") { CreateNoWindow = true, UseShellExecute = false })?.WaitForExit(5000); } catch { }
+            try { Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe("ipconfig"), "/flushdns") { CreateNoWindow = true, UseShellExecute = false })?.WaitForExit(5000); } catch { }
             return errors.Count == 0 ? null : string.Join("\n", errors.Distinct());
         });
 

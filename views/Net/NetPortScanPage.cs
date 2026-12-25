@@ -225,7 +225,7 @@ namespace SMDWin.Views.Net
                 {
                     foreach (var args in new[] { "stop simptcp", "config simptcp start= disabled" })
                     {
-                        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("sc.exe", args) { CreateNoWindow = true, UseShellExecute = false });
+                        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("sc.exe"), args) { CreateNoWindow = true, UseShellExecute = false });
                         p?.WaitForExit(15000);
                     }
                 });

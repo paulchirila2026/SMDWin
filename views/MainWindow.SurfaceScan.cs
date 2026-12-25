@@ -1424,8 +1424,9 @@ namespace SMDWin.Views
                 try
                 {
                     // a visible window and no "echo y": chkdsk asks in the language of Windows and the user answers it
-                    var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/k chkdsk {driveLetter} /r")
+                    var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("cmd.exe"), $"/k chkdsk {driveLetter} /r")
                     {
+                        WorkingDirectory = SMDWin.Services.WinTool.System32,   // cmd looks in its working folder first
                         UseShellExecute = true,
                         Verb            = "runas",
                         WindowStyle     = System.Diagnostics.ProcessWindowStyle.Normal,

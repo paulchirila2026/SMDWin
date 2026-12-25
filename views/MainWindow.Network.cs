@@ -670,7 +670,7 @@ namespace SMDWin.Views
             {
                 await Task.Run(() =>
                 {
-                    var psi = new System.Diagnostics.ProcessStartInfo("ipconfig", "/flushdns")
+                    var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("ipconfig"), "/flushdns")
                     {
                         UseShellExecute        = false,
                         CreateNoWindow         = true,
@@ -695,7 +695,7 @@ namespace SMDWin.Views
                 {
                     void Run(string args)
                     {
-                        var psi = new System.Diagnostics.ProcessStartInfo("ipconfig", args)
+                        var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("ipconfig"), args)
                         { UseShellExecute = false, CreateNoWindow = true };
                         var p = System.Diagnostics.Process.Start(psi)!;
                         p.WaitForExit(15000);
@@ -714,7 +714,7 @@ namespace SMDWin.Views
 PT("This will reset the Winsock catalog.\nA system restart is required afterward.\n\nContinue?"), PT("Reset Winsock"))) return;
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("netsh", "winsock reset")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("netsh"), "winsock reset")
                 { UseShellExecute = true, Verb = "runas", CreateNoWindow = true };
                 System.Diagnostics.Process.Start(psi);
                 if (TxtNetUtilStatus != null) TxtNetUtilStatus.Text = LanguageService.S("Network", "WinsockReset");
@@ -772,7 +772,7 @@ PT("Low — may affect performance");
         {
             try
             {
-                var psi = new System.Diagnostics.ProcessStartInfo("eventvwr.msc")
+                var psi = new System.Diagnostics.ProcessStartInfo(SMDWin.Services.WinTool.Exe("eventvwr.msc"))
                 {
                     UseShellExecute = true
                 };

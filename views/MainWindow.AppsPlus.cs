@@ -75,7 +75,7 @@ namespace SMDWin.Views
             catch (Exception ex) { AppLogger.Warning(ex, "EnrichAppsAsync"); }
         }
 
-        private static string? WingetPath()
+        internal static string? WingetPath()
         {
             string alias = Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe");
             if (File.Exists(alias)) return alias;
@@ -238,7 +238,7 @@ namespace SMDWin.Views
                 var found = await Task.Run(() => FindLeftovers(app, others));
                 if (found.Count == 0) { ToolActivityLog.Add("Uninstall " + app.Name, "no leftovers", "ok"); return; }
                 long bytes = found.Where(f => !f.IsKey).Sum(f => f.Bytes);
-                string list = string.Join("\n", found.Take(8).Select(f => "• " + f.Path + (f.IsKey ? "" : $"  ({LeftoverBytes(f.Bytes)})"))) + (found.Count > 8 ? $"\n• … +{found.Count - 8}" : "");
+                string list = string.Join("\n", found.Select(f => "• " + f.Path + (f.IsKey ? "" : $"  ({LeftoverBytes(f.Bytes)})")));   // all of them: nothing is removed without being shown
                 bool go = AppDialog.Confirm(PT("{0} was uninstalled, but it left {1} items behind ({2}):", app.Name, found.Count, LeftoverBytes(bytes)) + "\n\n" + list + "\n\n" +
                                             PT("Remove them? Folders go to the Recycle Bin; registry keys are saved to Data\\Backups first."), PT("Leftovers"));
                 if (!go) return;
@@ -353,8 +353,15 @@ namespace SMDWin.Views
                     {
                         string safe = Regex.Replace(appName, @"[^\w\-]+", "_");
                         string file = Path.Combine(backups, $"leftover-{safe}-{DateTime.Now:yyyyMMdd-HHmmss}-{removed}.reg");
-                        RunQuiet("reg.exe", $"export \"{it.Path}\" \"{file}\" /y");
-                        if (RunQuiet("reg.exe", $"delete \"{it.Path}\" /f") == 0) removed++;
+                        // the copy was promised: without it the key stays
+                        if (RunQuiet("reg.exe", $"export \"{it.Path}\" \"{file}\" /y") != 0 || !File.Exists(file) || new FileInfo(file).Length == 0)
+                        {
+                            AppLogger.Warning("Leftover kept, its copy could not be saved: {0}", it.Path);
+                            ToolActivityLog.Add("Uninstall " + appName, "key kept, no copy could be saved: " + it.Path, "warn");
+                            continue;
+                        }
+                        if (RunQuiet("reg.exe", $"delete \"{it.Path}\" /f") != 0) continue;
+                        removed++;
                     }
                     else
                     {
@@ -373,7 +380,7 @@ namespace SMDWin.Views
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true });
+                using var p = Process.Start(new ProcessStartInfo(SMDWin.Services.WinTool.Exe(file), args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true });
                 if (p == null) return -1;
                 p.WaitForExit(30000);
                 return p.ExitCode;
