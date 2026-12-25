@@ -630,7 +630,7 @@
               <StackPanel Margin="0,10,0,0">
                 <DataGrid Style="{StaticResource VanillaDataGridStyle}" x:Name="LstAppDrain" AutoGenerateColumns="False" IsReadOnly="True"
                           MaxHeight="205" BorderThickness="0" GridLinesVisibility="Horizontal"
-                          HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
+                          HorizontalGridLinesBrush="{DynamicResource BorderBrush2}"
                           RowBackground="Transparent"
                           AlternatingRowBackground="{DynamicResource RowAltBrush}"
                           RowHeight="32" ColumnHeaderHeight="30" FontSize="{StaticResource FontSizeS}"

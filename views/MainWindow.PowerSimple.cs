@@ -11,8 +11,6 @@ using SMDWin.Services;
 using SMDWin.Views.Net;
 using Button      = System.Windows.Controls.Button;
 using CheckBox    = System.Windows.Controls.CheckBox;
-using ContextMenu = System.Windows.Controls.ContextMenu;
-using MenuItem    = System.Windows.Controls.MenuItem;
 using Orientation = System.Windows.Controls.Orientation;
 using HAlign      = System.Windows.HorizontalAlignment;
 using VAlign      = System.Windows.VerticalAlignment;

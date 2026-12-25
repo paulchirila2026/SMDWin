@@ -10,8 +10,8 @@ echo.
 
 where dotnet >nul 2>&1
 if %errorlevel% neq 0 (
-    echo  [ERROR] The .NET 8 SDK is not installed.
-    echo  https://dotnet.microsoft.com/download/dotnet/8.0
+    echo  [ERROR] The .NET 10 SDK is not installed.
+    echo  https://dotnet.microsoft.com/download/dotnet/10.0
     pause
     exit /b 1
 )

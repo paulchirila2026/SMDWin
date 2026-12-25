@@ -116,7 +116,7 @@ Logs and reports stay on the PC. They contain details of the hardware (serial nu
 
 ## Building from source
 
-Requirements: Windows, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Requirements: Windows, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```
 build.bat      builds in Release and starts SMD Win as administrator

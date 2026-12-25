@@ -7,7 +7,7 @@ using Microsoft.Win32;
 namespace SMDWin.Services
 {
     /// <summary>
-    /// The basic facts of the PC read without WMI, for PCs where WMI cannot be used. System.Management (.NET 8) needs
+    /// The basic facts of the PC read without WMI, for PCs where WMI cannot be used. System.Management needs
     /// wminet_utils.dll from .NET Framework 4: on a Windows where that is missing or damaged every WMI query fails
     /// ("Failed to load required native library"), and System Info showed empty cards and "Unlicensed".
     /// </summary>

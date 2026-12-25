@@ -3,7 +3,7 @@
     <!-- WFAC010: the WinForms analyzer wants DPI in code, but WPF reads PerMonitorV2 from app.manifest; the manifest stays -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>SMDWin</AssemblyName>
@@ -24,6 +24,9 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <DebugType>embedded</DebugType>
+    <!-- .NET 9+ asks Windows for the hardware shadow stack. On service PCs old video drivers, overlays and antivirus programs load
+         their own code into every program, and one that is not ready for it would close SMD Win without a message. -->
+    <CETCompat>false</CETCompat>
   </PropertyGroup>
   <!-- The publish settings live in the project, not only on the publish.bat command line.
        They apply to ANY win-x64 publish (publish.bat or VS). -->
@@ -55,8 +58,7 @@
     <PackageReference Include="SharpDX.DXGI" Version="4.2.0" />
     <PackageReference Include="SharpDX.Mathematics" Version="4.2.0" />
     <PackageReference Include="System.Management" Version="10.0.2" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.0" />
-    <PackageReference Include="Microsoft.VisualBasic" Version="10.3.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.2" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <!-- Logging — Serilog with rolling file sink + debug sink -->
     <PackageReference Include="Serilog" Version="4.1.0" />

@@ -310,57 +310,6 @@
   </Style>
 
   <!-- ============================================================
-       ACCENT CTA  ·  Lift.Accent  (indigo)
-       ============================================================ -->
-  <Style x:Key="Lift.Accent" TargetType="{x:Type Button}"
-         BasedOn="{StaticResource Lift.Primary}">
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="Background" Value="{DynamicResource Lift.Accent}" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <Grid>
-            <!-- the shadow sits on its own layer: an effect on the element with text would blur the text -->
-            <Border x:Name="bdShadow" Background="{TemplateBinding Background}" CornerRadius="10" Effect="{DynamicResource Lift.Shadow1}" IsHitTestVisible="False"/>
-            <Border x:Name="bd"
-                  Background="{TemplateBinding Background}"
-                  CornerRadius="10"
-                  Padding="{TemplateBinding Padding}"
-                  SnapsToDevicePixels="True">
-            <ContentPresenter HorizontalAlignment="Center"
-                              VerticalAlignment="Center"
-                              TextElement.Foreground="{TemplateBinding Foreground}"
-                              TextElement.FontFamily="{TemplateBinding FontFamily}"
-                              TextElement.FontSize="{TemplateBinding FontSize}"
-                              TextElement.FontWeight="{TemplateBinding FontWeight}" />
-          </Border>
-          </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="bd" Property="Background"
-                      Value="{DynamicResource Lift.AccentHover}" />
-              <Setter TargetName="bdShadow" Property="Effect"
-                      Value="{DynamicResource Lift.Shadow2}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="bd" Property="Background"
-                      Value="{DynamicResource Lift.AccentPress}" />
-              <Setter TargetName="bdShadow" Property="Effect" Value="{x:Null}" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="bd" Property="Background"
-                      Value="{DynamicResource Lift.Border}" />
-              <Setter TargetName="bdShadow" Property="Effect" Value="{x:Null}" />
-              <Setter Property="Foreground"
-                      Value="{DynamicResource Lift.TextDim}" />
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
-  <!-- ============================================================
        DANGER CTA  ·  Lift.Danger  (red outline)
        ============================================================ -->
   <Style x:Key="Lift.Danger" TargetType="{x:Type Button}">

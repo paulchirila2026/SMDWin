@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using DataGrid = System.Windows.Controls.DataGrid;
 
 namespace SMDWin.Views
 {

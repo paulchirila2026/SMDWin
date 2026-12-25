@@ -16,7 +16,6 @@ using ComboBox             = System.Windows.Controls.ComboBox;
 using Cursors              = System.Windows.Input.Cursors;
 using FontFamily           = System.Windows.Media.FontFamily;
 using HorizontalAlignment  = System.Windows.HorizontalAlignment;
-using MenuItem             = System.Windows.Controls.MenuItem;
 using MessageBox           = System.Windows.MessageBox;
 using Orientation          = System.Windows.Controls.Orientation;
 using Panel                = System.Windows.Controls.Panel;

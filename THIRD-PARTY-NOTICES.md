@@ -11,7 +11,7 @@ SMD Win uses the following open-source components and data. Each remains under i
 | [PDFsharp](https://github.com/empira/PDFsharp) | MIT | PDF reports |
 | [SharpDX](https://github.com/sharpdx/SharpDX) | MIT | DirectX access for the graphics stress test |
 | [Serilog](https://github.com/serilog/serilog) (+ Sinks.File, Sinks.Debug, Enrichers.Thread) | Apache-2.0 | Logging |
-| System.Management, System.ServiceProcess.ServiceController, Microsoft.VisualBasic | MIT | WMI, services, helpers (.NET) |
+| System.Management, System.ServiceProcess.ServiceController | MIT | WMI, services, helpers (.NET) |
 
 ## Bundled programs
 

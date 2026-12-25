@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
 
       - name: Build
         run: dotnet build SMDWin.csproj -c Release
@@ -36,5 +36,31 @@ jobs:
         with:
           name: drawings
           path: visual
+          if-no-files-found: ignore
+          retention-days: 5
+
+  # the exe made exactly as for a release, started, and every page opened once: an error in any of them fails the check
+  start:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish like a release
+        run: dotnet publish SMDWin.csproj -c Release -r win-x64 -p:SmdPublish=true --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false -p:SatelliteResourceLanguages=en -o publish
+
+      - name: Start it and open every page
+        shell: powershell
+        run: ./.github/open-every-page.ps1 -Exe publish/SMDWin.exe -Out pages
+
+      - name: Pictures of the pages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages
+          path: pages
           if-no-files-found: ignore
           retention-days: 5

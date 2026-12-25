@@ -7,8 +7,6 @@ using System.Windows;
 using System.Windows.Controls;
 using SMDWin.Models;
 using SMDWin.Services;
-using ContextMenu = System.Windows.Controls.ContextMenu;
-using MenuItem    = System.Windows.Controls.MenuItem;
 using Separator   = System.Windows.Controls.Separator;
 
 namespace SMDWin.Views
