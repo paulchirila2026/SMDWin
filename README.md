@@ -36,6 +36,8 @@ SMD Win is made for the moment someone asks "is this computer OK?". It is starte
 **Temperatures and stress tests**
 - Live temperatures, clock speeds, power and fan speeds.
 - Processor, graphics and full-system stress tests (Standard or Long), with integrity checks and automatic stop after the chosen time.
+- Game test: a flight over a 3D bay that loads the graphics card, processor, memory and disk in stages, also in the background for PCs that freeze after hours.
+- Black box: the values during any stress test are saved at once, so after a freeze or a restart the program can tell when it happened and what stopped first.
 - Throttling detection with a plain explanation.
 - Turbo Boost and processor boost mode, either temporary (only while SMD Win is open) or permanent.
 
