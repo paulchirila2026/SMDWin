@@ -1730,14 +1730,14 @@ namespace SMDWin.Views
             if (_prHealthGrow) { _prHealthGrow = false; from = 0; _prHealthGrowUntil = DateTime.UtcNow.AddMilliseconds(fullMs + 250); }
             double left = (_prHealthGrowUntil - DateTime.UtcNow).TotalMilliseconds;
             if (left < 50) return;
-            fill.HorizontalAlignment = HorizontalAlignment.Left;
+            fill.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
             fill.Width = from;
             RoutedEventHandler? start = null;
             start = (_, _) =>
             {
                 fill.Loaded -= start;
                 double to = fill.Parent is Grid g && g.ColumnDefinitions.Count > 0 ? g.ColumnDefinitions[0].ActualWidth : 0;
-                void Done() { fill.BeginAnimation(FrameworkElement.WidthProperty, null); fill.Width = double.NaN; fill.HorizontalAlignment = HorizontalAlignment.Stretch; }
+                void Done() { fill.BeginAnimation(FrameworkElement.WidthProperty, null); fill.Width = double.NaN; fill.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch; }
                 if (to <= from) { Done(); return; }
                 var a = new System.Windows.Media.Animation.DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Min(left, fullMs)))
                 { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };

@@ -416,7 +416,7 @@ namespace SMDWin.Views
                     }
                     return new DashNet(
                         Read("adapters", System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces, Array.Empty<System.Net.NetworkInformation.NetworkInterface>()),
-                        Read<SMDWin.Services.WifiInfo?>("Wi-Fi", SMDWin.Services.WifiReader.Read, null),
+                        Read<SMDWin.Services.WifiInfo?>("Wi-Fi", () => SMDWin.Services.WifiReader.Read(), null),
                         Read("Bluetooth service", () => { using var sc = new System.ServiceProcess.ServiceController("bthserv"); return sc.Status == System.ServiceProcess.ServiceControllerStatus.Running; }, false),
                         Read<string?>("Bluetooth version", GetBluetoothVersionViaApi, null));
                 });
