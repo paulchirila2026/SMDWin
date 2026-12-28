@@ -1725,7 +1725,7 @@ namespace SMDWin.Views
         {
             double from = _prHealthFill?.ActualWidth ?? 0;
             _prHealthFill = fill;
-            const int fullMs = 900;
+            const int fullMs = 750;
             if (!SMDWin.Services.SettingsService.Current.EnableAnimations) return;
             if (_prHealthGrow) { _prHealthGrow = false; from = 0; _prHealthGrowUntil = DateTime.UtcNow.AddMilliseconds(fullMs + 250); }
             double left = (_prHealthGrowUntil - DateTime.UtcNow).TotalMilliseconds;
@@ -1742,6 +1742,20 @@ namespace SMDWin.Views
                 var a = new System.Windows.Media.Animation.DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Min(left, fullMs)))
                 { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
                 a.Completed += (_, _) => Done();   // from now on the width follows the window again
+                // one gleam over the bar, just before it is full (Paul, 28.12: variant B, quick)
+                const double gleamWidth = 70;
+                var light = new System.Windows.Media.LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 0) };
+                light.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0, 255, 255, 255), 0));
+                light.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(170, 255, 255, 255), 0.5));
+                light.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0, 255, 255, 255), 1));
+                var move = new System.Windows.Media.TranslateTransform(-gleamWidth, 0);
+                var gleam = new Canvas { ClipToBounds = true, IsHitTestVisible = false };
+                gleam.Children.Add(new System.Windows.Shapes.Rectangle { Width = gleamWidth, Height = 6, Fill = light, RenderTransform = move });
+                fill.Child = gleam;
+                var pass = new System.Windows.Media.Animation.DoubleAnimation(-gleamWidth, to, TimeSpan.FromMilliseconds(420))
+                { BeginTime = TimeSpan.FromMilliseconds(Math.Max(0, Math.Min(left, fullMs) - 250)) };
+                pass.Completed += (_, _) => fill.Child = null;
+                move.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, pass);
                 fill.BeginAnimation(FrameworkElement.WidthProperty, a);
             };
             fill.Loaded += start;

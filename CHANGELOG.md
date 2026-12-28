@@ -12,7 +12,7 @@ Dates are in day.month.year format.
 - The window could stand still for many seconds at start, and shorter times during tests, on laptops where Windows lists the network adapters slowly. The adapters, Wi-Fi and Bluetooth are read in the background now.
 - Graphics card power: the made-up number some laptop cards give when they fall asleep (590 W at rest) is no longer shown, recorded or put in reports.
 - Settings use the whole width of the page.
-- Battery health: a thinner bar, which fills up when the page is opened.
+- Battery health: a thinner bar, which fills up with a short gleam when the page is opened.
 - Benchmark: the advice for a slow NVMe drive no longer speaks of a SATA cable.
 
 ## [0.4.9 Beta] — 27.12.2026
