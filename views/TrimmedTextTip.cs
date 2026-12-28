@@ -39,7 +39,7 @@ namespace SMDWin.Views
                 if (string.IsNullOrWhiteSpace(text) || !IsCut(tb, text)) return;
                 // the tooltip of the row or card around it goes under the full text
                 string around = "";
-                for (DependencyObject? p = VisualTreeHelper.GetParent(tb); p != null; p = VisualTreeHelper.GetParent(p))
+                for (DependencyObject? p = SMDWin.Views.TreeUp.Parent(tb); p != null; p = SMDWin.Views.TreeUp.Parent(p))
                     if (p is FrameworkElement { ToolTip: string s } && s.Length > 0) { around = s; break; }
                 tb.ToolTip = around.Length == 0 ? text : around.Contains(text, StringComparison.Ordinal) ? around : text + "\n" + around;
                 tb.SetValue(OwnTipProperty, true);

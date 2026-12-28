@@ -139,7 +139,7 @@ namespace SMDWin.Views
                 for (int depth = 0; node != null && depth < 5 && !hasTip; depth++)
                 {
                     if (node is FrameworkElement fe && fe.ToolTip != null) hasTip = true;
-                    node = System.Windows.Media.VisualTreeHelper.GetParent(node);
+                    node = SMDWin.Views.TreeUp.Parent(node);
                 }
                 if (hasTip) continue;
                 string text = tb.Text.Length > 40 ? tb.Text[..40] + "…" : tb.Text;

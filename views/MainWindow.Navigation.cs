@@ -71,7 +71,7 @@ namespace SMDWin.Views
                         return;
                     }
                 }
-                el = System.Windows.Media.VisualTreeHelper.GetParent(el);
+                el = SMDWin.Views.TreeUp.Parent(el);
             }
         }
 
@@ -274,6 +274,7 @@ namespace SMDWin.Views
                             break;
                         case "Startup":    await LoadStartupAsync(useCache: true); break;
                         case "Battery":
+                            _prHealthGrow = true;
                             await LoadBatteryAsync();
                             StartPowerCardsFit(); // the cards fill the rest of the window (MainWindow.PowerPage.cs)
                             StartAppDrainAutoRefresh();

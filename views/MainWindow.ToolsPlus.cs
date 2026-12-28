@@ -221,7 +221,7 @@ namespace SMDWin.Views
             _repairPanels[kind] = p;
             // insert right after the row that holds the button
             DependencyObject? d = button;
-            while (d != null && !(d is Border row && LogicalTreeHelper.GetParent(row) is StackPanel)) d = LogicalTreeHelper.GetParent(d) ?? VisualTreeHelper.GetParent(d);
+            while (d != null && !(d is Border row && LogicalTreeHelper.GetParent(row) is StackPanel)) d = LogicalTreeHelper.GetParent(d) ?? SMDWin.Views.TreeUp.Parent(d);
             if (d is Border rowB && LogicalTreeHelper.GetParent(rowB) is StackPanel host)
                 host.Children.Insert(host.Children.IndexOf(rowB) + 1, p);
             return p;

@@ -60,7 +60,7 @@ namespace SMDWin.Services
             s.CpuPowerW       = Range(s.CpuPowerW,       0f, MaxPowerW);
             s.CpuCoresPowerW  = Range(s.CpuCoresPowerW,  0f, MaxPowerW);
             s.CpuUncorePowerW = Range(s.CpuUncorePowerW, 0f, MaxPowerW);
-            s.GpuPowerW       = Range(s.GpuPowerW,       0f, MaxPowerW);
+            s.GpuPowerW       = GpuPower(s.GpuPowerW, s.GpuSensorName, s.GpuLoadPct);
             s.GpuMemUsedMB    = Range(s.GpuMemUsedMB,    0f, MaxVramMB);
             // under 0.3 V is not a working core voltage (Ryzen mobile reports 0.1–0.3 V for parked cores): no value instead
             s.CpuVCoreV       = Range(s.CpuVCoreV,     0.3f, MaxVoltage);
@@ -79,11 +79,26 @@ namespace SMDWin.Services
                 g.HotSpot    = Temp(g.HotSpot);
                 g.VramTemp   = Temp(g.VramTemp);
                 g.LoadPct    = Pct(g.LoadPct);
-                g.PowerW     = Range(g.PowerW, 0f, MaxPowerW);
+                g.PowerW     = GpuPower(g.PowerW, g.Name, g.LoadPct);
                 g.FreqMHz    = Range(g.FreqMHz, 1f, MaxClockMHz);
                 g.MemFreqMHz = Range(g.MemFreqMHz, 1f, MaxClockMHz * 4f);
                 g.MemUsedMB  = Range(g.MemUsedMB, 0f, MaxVramMB);
             }
+        }
+
+        /// <summary>
+        /// The power of a graphics card. A laptop card that falls asleep answers with a made-up number (RTX 4050 Laptop, 28.12: 590 W with load 0, between
+        /// readings of 15 W). It is dropped, not cut to a limit: a number that is wrong says nothing about the real one.
+        /// </summary>
+        internal static float? GpuPower(float? watts, string? name, float? loadPct)
+        {
+            var w = Range(watts, 0f, MaxPowerW);
+            if (w is not float v) return null;
+            bool laptop = name != null && (name.Contains("Laptop", StringComparison.OrdinalIgnoreCase) || name.Contains("Max-Q", StringComparison.OrdinalIgnoreCase)
+                                           || name.Contains("Mobile", StringComparison.OrdinalIgnoreCase));
+            if (laptop && v > 250f) return null;          // the strongest laptop cards are allowed about 175 W
+            if (v > 150f && loadPct is <= 5f) return null; // nothing to do and such a power do not go together
+            return v;
         }
 
         /// <summary>

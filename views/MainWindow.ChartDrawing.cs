@@ -272,7 +272,7 @@ namespace SMDWin.Views
             {
                 try
                 {
-                    if (System.Windows.Media.VisualTreeHelper.GetParent(overlay) == null)
+                    if (SMDWin.Views.TreeUp.Parent(overlay) == null)
                         canvas.Children.Add(overlay);
                 }
                 catch (Exception ex) { AppLogger.Debug(ex.Message); }

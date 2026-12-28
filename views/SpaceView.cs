@@ -802,7 +802,7 @@ namespace SMDWin.Views
             for (int i = 0; node != null && i < 30; i++)
             {
                 if (ReferenceEquals(node, target)) return true;
-                node = node is Visual || node is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node);
+                node = node is Visual || node is System.Windows.Media.Media3D.Visual3D ? SMDWin.Views.TreeUp.Parent(node) : LogicalTreeHelper.GetParent(node);
             }
             return false;
         }

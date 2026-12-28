@@ -1715,6 +1715,38 @@ namespace SMDWin.Views
             _prBatChartHost.Children.Add(PrSparkline(_batDrawHist.Select(p => p.W).ToList(), 54, "DataBrush", _batDrawHist.Select(p => p.T).ToList()));
         }
 
+        private DateTime _prHealthGrowUntil;
+        private bool _prHealthGrow;
+        private Border? _prHealthFill;
+
+        /// <summary>The bar fills up to its value once, when the page is opened. The card is written again at every reading: one that comes while the bar
+        /// still fills goes on from where it is, a later one shows it full.</summary>
+        private void GrowHealthBar(Border fill)
+        {
+            double from = _prHealthFill?.ActualWidth ?? 0;
+            _prHealthFill = fill;
+            const int fullMs = 900;
+            if (!SMDWin.Services.SettingsService.Current.EnableAnimations) return;
+            if (_prHealthGrow) { _prHealthGrow = false; from = 0; _prHealthGrowUntil = DateTime.UtcNow.AddMilliseconds(fullMs + 250); }
+            double left = (_prHealthGrowUntil - DateTime.UtcNow).TotalMilliseconds;
+            if (left < 50) return;
+            fill.HorizontalAlignment = HorizontalAlignment.Left;
+            fill.Width = from;
+            RoutedEventHandler? start = null;
+            start = (_, _) =>
+            {
+                fill.Loaded -= start;
+                double to = fill.Parent is Grid g && g.ColumnDefinitions.Count > 0 ? g.ColumnDefinitions[0].ActualWidth : 0;
+                void Done() { fill.BeginAnimation(FrameworkElement.WidthProperty, null); fill.Width = double.NaN; fill.HorizontalAlignment = HorizontalAlignment.Stretch; }
+                if (to <= from) { Done(); return; }
+                var a = new System.Windows.Media.Animation.DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Min(left, fullMs)))
+                { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
+                a.Completed += (_, _) => Done();   // from now on the width follows the window again
+                fill.BeginAnimation(FrameworkElement.WidthProperty, a);
+            };
+            fill.Loaded += start;
+        }
+
         private void RenderHealthCard(SMDWin.Models.BatteryInfo info)
         {
             _prHealthBody!.Children.Clear();
@@ -1732,18 +1764,19 @@ namespace SMDWin.Views
             var value = PrText(health is int hv ? $"{hv} %" : PT("Cannot be measured now"), "TextPrimaryBrush", health is int ? (_prBig ? 26 : 22) : Ui.FontL, bold: true, wrap: true);
             if (health is int && TryFindResource("NumFont") is System.Windows.Media.FontFamily numFont) value.FontFamily = numFont;
             _prHealthBody.Children.Add(value);
-            var bar = new Grid { Height = 12, Margin = new Thickness(0, 6, 0, 8) };
+            var bar = new Grid { Height = 6, Margin = new Thickness(0, 8, 0, 10) };
             if (health is int hp)
             {
                 double f = hp / 100.0;
                 bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(f, GridUnitType.Star) });
                 bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - f, GridUnitType.Star) });
-                var bg = new Border { CornerRadius = new CornerRadius(6) }; bg.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush"); Grid.SetColumnSpan(bg, 2); bar.Children.Add(bg);
-                var fg = new Border { CornerRadius = new CornerRadius(6) }; fg.SetResourceReference(Border.BackgroundProperty, StatusRules.BatteryBarBrush(hp)); bar.Children.Add(fg);
+                var bg = new Border { CornerRadius = new CornerRadius(3) }; bg.SetResourceReference(Border.BackgroundProperty, "GaugeTrackBrush"); Grid.SetColumnSpan(bg, 2); bar.Children.Add(bg);
+                var fg = new Border { CornerRadius = new CornerRadius(3) }; fg.SetResourceReference(Border.BackgroundProperty, StatusRules.BatteryBarBrush(hp)); bar.Children.Add(fg);
+                GrowHealthBar(fg);
             }
             else
             {
-                var empty = new System.Windows.Shapes.Rectangle { RadiusX = 6, RadiusY = 6, StrokeThickness = 1, StrokeDashArray = new System.Windows.Media.DoubleCollection { 4, 3 } };
+                var empty = new System.Windows.Shapes.Rectangle { RadiusX = 3, RadiusY = 3, StrokeThickness = 1, StrokeDashArray = new System.Windows.Media.DoubleCollection { 4, 3 } };
                 empty.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextSecondaryBrush");
                 bar.Children.Add(empty);
             }

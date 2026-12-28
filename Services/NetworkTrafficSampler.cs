@@ -188,10 +188,13 @@ namespace SMDWin.Services
         /// <summary>Sum over the physical adapters (excludes Hyper-V/VMware/VirtualBox/VPN/tunnel) — used for the "total
         /// traffic" card on the Dashboard, so the same traffic is not counted twice (once on the physical adapter, once on
         /// the associated virtual adapter).</summary>
-        public static (double sendKBs, double recvKBs) GetPhysicalTotal()
+        public static (double sendKBs, double recvKBs) GetPhysicalTotal() => PhysicalTotal(GetCurrentTraffic());
+
+        /// <summary>The same sum for a sample already read (nothing is read again).</summary>
+        public static (double sendKBs, double recvKBs) PhysicalTotal(IEnumerable<AdapterTrafficEntry> sample)
         {
             double s = 0, r = 0;
-            foreach (var a in GetCurrentTraffic())
+            foreach (var a in sample)
             {
                 if (a.IsVirtual) continue;
                 s += a.SendKBs; r += a.RecvKBs;

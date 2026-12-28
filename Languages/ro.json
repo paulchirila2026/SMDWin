@@ -1610,6 +1610,7 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "on_an_nvme_ssd_this_usually_means_that_the_drive_is_almost_f": "La un SSD NVMe, de obicei înseamnă că discul e aproape plin sau fierbinte, că zona lui rapidă de scriere s-a umplut sau că scriu și alte programe. Testul se repetă mai târziu, cu mai mult spațiu liber, înainte de a bănui discul.",
     "the_drive_0_cannot_be_opened_windows_error_1": "Discul {0} nu poate fi deschis (eroarea Windows {1}).",
     "a_pc_shutdown_is_scheduled_for_0": "Oprirea PC-ului este programată la {0}.",
     "yes_keep_it_scheduled_the_pc_still_shuts_down_after_smd_win": "Da = rămâne programată (PC-ul se oprește și după ce SMD Win e închis; programele deschise se închid fără salvare).",

@@ -155,7 +155,7 @@ namespace SMDWin.Views
             DependencyObject? p = b;
             for (int i = 0; i < 4 && p != null; i++)
             {
-                p = (p as FrameworkElement)?.Parent ?? System.Windows.Media.VisualTreeHelper.GetParent(p);
+                p = (p as FrameworkElement)?.Parent ?? SMDWin.Views.TreeUp.Parent(p);
                 if (p is FrameworkElement fe && fe.Tag is string t && t == "SegTrack") return true;
             }
             return false;

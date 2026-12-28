@@ -134,8 +134,8 @@ namespace SMDWin.Views
                 if (d is TextBlock tb && tb.ActualWidth > 2 && tb.ActualHeight > 2)
                 {
                     // what is really drawn: Text keeps the English original when the pieces were replaced one by one (the shut-down note in Tools)
-                    string text = tb.Inlines.Count > 1 ? new System.Windows.Documents.TextRange(tb.ContentStart, tb.ContentEnd).Text : tb.Text;
-                    if (string.IsNullOrEmpty(text)) text = string.Concat(tb.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text));
+                    string text = TreeUp.Pieces(tb).Count > 1 ? new System.Windows.Documents.TextRange(tb.ContentStart, tb.ContentEnd).Text : tb.Text;
+                    if (string.IsNullOrEmpty(text)) text = string.Concat(TreeUp.Pieces(tb).OfType<System.Windows.Documents.Run>().Select(r => r.Text));
                     if (!string.IsNullOrWhiteSpace(text))
                     {
                         CheckCutOff(tb, text, ppd, Add);
@@ -181,7 +181,7 @@ namespace SMDWin.Views
 
         private static bool IsAncestorOrSame(DependencyObject a, DependencyObject b)
         {
-            for (DependencyObject? p = b; p != null; p = VisualTreeHelper.GetParent(p)) if (ReferenceEquals(p, a)) return true;
+            for (DependencyObject? p = b; p != null; p = SMDWin.Views.TreeUp.Parent(p)) if (ReferenceEquals(p, a)) return true;
             return false;
         }
 
@@ -190,10 +190,10 @@ namespace SMDWin.Views
         {
             if (tb.TextWrapping != TextWrapping.NoWrap) return;
             // a row made of differently formatted pieces ("SMD " light + "Win" bold) cannot be measured as one text
-            if (string.IsNullOrEmpty(tb.Text) || tb.Inlines.Count > 1) return;
+            if (string.IsNullOrEmpty(tb.Text) || TreeUp.Pieces(tb).Count > 1) return;
             // a text hidden on purpose until it fits (Health Check's "5 checks" at opacity 0) is not a cut-off text
             double op = 1;
-            for (DependencyObject? p = tb; p != null && op >= 0.25; p = VisualTreeHelper.GetParent(p)) if (p is UIElement u) op *= u.Opacity;
+            for (DependencyObject? p = tb; p != null && op >= 0.25; p = SMDWin.Views.TreeUp.Parent(p)) if (p is UIElement u) op *= u.Opacity;
             if (op < 0.25) return;
             try
             {
@@ -216,7 +216,7 @@ namespace SMDWin.Views
             if (tb.Foreground is not SolidColorBrush fgBrush) return;
             double opacity = 1;
             var layers = new List<(Color C, double A)>();
-            for (DependencyObject? p = tb; p != null; p = VisualTreeHelper.GetParent(p))
+            for (DependencyObject? p = tb; p != null; p = SMDWin.Views.TreeUp.Parent(p))
             {
                 if (p is UIElement u) opacity *= u.Opacity;
                 // a label inside a scaled picture (the "SSD" on the disk drawing) sits on shapes, not on a background this
@@ -311,8 +311,8 @@ namespace SMDWin.Views
         /// <summary>The label next to a value: the first other text in the same small group (e.g. "Clock now" above "—").</summary>
         private static string? NearbyLabel(DependencyObject el)
         {
-            DependencyObject? p = VisualTreeHelper.GetParent(el);
-            for (int up = 0; p != null && up < 3; up++, p = VisualTreeHelper.GetParent(p))
+            DependencyObject? p = SMDWin.Views.TreeUp.Parent(el);
+            for (int up = 0; p != null && up < 3; up++, p = SMDWin.Views.TreeUp.Parent(p))
             {
                 if (p is not Panel pn) continue;
                 foreach (var child in pn.Children)
@@ -336,7 +336,7 @@ namespace SMDWin.Views
         /// <summary>The card a text sits in: the nearest rounded border with a background.</summary>
         private static Border? CardOf(DependencyObject el)
         {
-            for (DependencyObject? p = VisualTreeHelper.GetParent(el); p != null; p = VisualTreeHelper.GetParent(p))
+            for (DependencyObject? p = SMDWin.Views.TreeUp.Parent(el); p != null; p = SMDWin.Views.TreeUp.Parent(p))
                 if (p is Border b && b.Background != null && b.CornerRadius.TopLeft >= 6 && b.ActualWidth > 60) return b;
             return null;
         }
@@ -382,7 +382,7 @@ namespace SMDWin.Views
 
         private static bool InsideScroller(DependencyObject el)
         {
-            for (DependencyObject? p = VisualTreeHelper.GetParent(el); p != null; p = VisualTreeHelper.GetParent(p))
+            for (DependencyObject? p = SMDWin.Views.TreeUp.Parent(el); p != null; p = SMDWin.Views.TreeUp.Parent(p))
                 if (p is ScrollViewer or ScrollContentPresenter) return true;
             return false;
         }

@@ -298,7 +298,7 @@ namespace SMDWin.Services
 
         private static void Walk(DependencyObject d)
         {
-            if (d is TextBlock tb && tb.Inlines.Count <= 1)
+            if (d is TextBlock tb && SMDWin.Views.TreeUp.Pieces(tb).Count <= 1)
             {
                 string t = T(tb.Text);
                 if (t != tb.Text) tb.Text = t;

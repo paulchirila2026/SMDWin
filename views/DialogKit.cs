@@ -119,7 +119,7 @@ namespace SMDWin.Views
 
         private static bool IsInsideButton(DependencyObject d)
         {
-            for (var cur = d; cur != null; cur = VisualTreeHelper.GetParent(cur))
+            for (var cur = d; cur != null; cur = SMDWin.Views.TreeUp.Parent(cur))
                 if (cur is System.Windows.Controls.Primitives.ButtonBase) return true;
             return false;
         }
@@ -167,7 +167,7 @@ namespace SMDWin.Views
 
         private static bool IsInsideToggle(DependencyObject d)
         {
-            for (var cur = d; cur != null; cur = VisualTreeHelper.GetParent(cur))
+            for (var cur = d; cur != null; cur = SMDWin.Views.TreeUp.Parent(cur))
                 if (cur is System.Windows.Controls.Primitives.ToggleButton) return true;
             return false;
         }

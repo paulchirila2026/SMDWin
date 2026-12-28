@@ -419,7 +419,7 @@ namespace SMDWin.Views
                 for (int k = 0; k < groups[c].Count; k++)
                 {
                     var s = groups[c][k];
-                    if (VisualTreeHelper.GetParent(s) is System.Windows.Controls.Panel old) old.Children.Remove(s);
+                    if (SMDWin.Views.TreeUp.Parent(s) is System.Windows.Controls.Panel old) old.Children.Remove(s);
                     s.VerticalAlignment = WpfVAlign.Top;
                     s.Margin = new Thickness(0, 0, 0, k == groups[c].Count - 1 ? 2 : 18);
                     stack.Children.Add(s);

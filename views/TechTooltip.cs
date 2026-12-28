@@ -75,7 +75,7 @@ namespace SMDWin.Views
                 if (cur is FrameworkElement fe && !string.IsNullOrEmpty(GetText(fe)))
                     return fe;
                 cur = (cur is System.Windows.Media.Visual || cur is System.Windows.Media.Media3D.Visual3D)
-                    ? System.Windows.Media.VisualTreeHelper.GetParent(cur)
+                    ? SMDWin.Views.TreeUp.Parent(cur)
                     : null;
             }
             return null;

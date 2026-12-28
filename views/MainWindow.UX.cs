@@ -409,7 +409,7 @@ namespace SMDWin.Views
             {
                 if (ReferenceEquals(cur, container)) return true;
                 cur = cur is Visual || cur is System.Windows.Media.Media3D.Visual3D
-                    ? VisualTreeHelper.GetParent(cur)
+                    ? SMDWin.Views.TreeUp.Parent(cur)
                     : LogicalTreeHelper.GetParent(cur);
             }
             return false;

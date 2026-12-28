@@ -1610,6 +1610,7 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "on_an_nvme_ssd_this_usually_means_that_the_drive_is_almost_f": "On an NVMe SSD this usually means that the drive is almost full or hot, that its fast write area is used up, or that other programs are writing. Repeat the test later, with more free space, before suspecting the drive.",
     "the_drive_0_cannot_be_opened_windows_error_1": "The drive {0} cannot be opened (Windows error {1}).",
     "a_pc_shutdown_is_scheduled_for_0": "A PC shutdown is scheduled for {0}.",
     "yes_keep_it_scheduled_the_pc_still_shuts_down_after_smd_win": "Yes = keep it scheduled (the PC still shuts down after SMD Win is closed; open programs are closed without saving).",

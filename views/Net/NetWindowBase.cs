@@ -726,7 +726,7 @@ namespace SMDWin.Views.Net
             grid.PreviewMouseRightButtonDown += (_, e) =>
             {
                 DependencyObject? d = e.OriginalSource as DependencyObject;
-                while (d != null && d is not DataGridRow) d = System.Windows.Media.VisualTreeHelper.GetParent(d);
+                while (d != null && d is not DataGridRow) d = SMDWin.Views.TreeUp.Parent(d);
                 if (d is DataGridRow row) { row.IsSelected = true; row.Focus(); }
             };
         }

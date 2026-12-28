@@ -1051,7 +1051,9 @@ namespace SMDWin.Services
                             try { slow = string.Format(Part("WriteSlow", slowEnglish), speed); }
                             catch (FormatException) { slow = string.Format(slowEnglish, speed); }
                             result.WriteWarning = slow
-                                + " " + (readMuchFaster
+                                + " " + (result.IsNvme
+                                    ? LiteralTexts.Translate("On an NVMe SSD this usually means that the drive is almost full or hot, that its fast write area is used up, or that other programs are writing. Repeat the test later, with more free space, before suspecting the drive.")
+                                    : readMuchFaster
                                     ? Part("WriteSlowReadFast", "Reading is much faster than writing, which usually points to a worn-out or failing SSD, a drive that is almost full, or a bad SATA cable/port.")
                                     : Part("WriteSlowCauses", "Possible causes: a worn-out or failing SSD, a drive that is almost full, or a bad SATA cable/port."))
                                 + " " + Part("WriteSlowAdvice", "Check the drive's SMART page and the Windows Event Viewer for disk warnings, and back up important data.")

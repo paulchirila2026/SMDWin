@@ -144,7 +144,7 @@ namespace SMDWin.Views
 
         private static bool IsInside(DependencyObject src, DependencyObject target)
         {
-            for (var x = src; x != null; x = VisualTreeHelper.GetParent(x))
+            for (var x = src; x != null; x = SMDWin.Views.TreeUp.Parent(x))
                 if (ReferenceEquals(x, target)) return true;
             return false;
         }

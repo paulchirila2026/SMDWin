@@ -18,7 +18,7 @@ namespace SMDWin.Services
     internal static class UiStallLogger
     {
         private const int ThresholdMs = 500;
-        private static readonly Stack<(Stopwatch Sw, long Awake, long Nested, TimeSpan Gc, int G0, int G1, int G2)> _stack = new();
+        private static readonly Stack<(Stopwatch Sw, long Awake, long Nested, TimeSpan Gc, int G0, int G1, int G2, int MarksAt)> _stack = new();
         private static long _nestedStarts;
         private static readonly List<(string Label, long Ms)> _marks = new();
         private static FieldInfo? _methodField, _argsField, _tickField;
@@ -47,12 +47,14 @@ namespace SMDWin.Services
                 {
                     if (_stack.Count == 0) _marks.Clear();
                     else _nestedStarts++;   // an operation inside another one: a modal dialog / nested message loop
-                    _stack.Push((Stopwatch.StartNew(), RunWatch.AwakeMs(), _nestedStarts, GC.GetTotalPauseDuration(), GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)));
+                    _stack.Push((Stopwatch.StartNew(), RunWatch.AwakeMs(), _nestedStarts, GC.GetTotalPauseDuration(), GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2), _marks.Count));
                 };
                 dispatcher.Hooks.OperationCompleted += (_, e) =>
                 {
                     if (_stack.Count == 0) return;
                     var s = _stack.Pop();
+                    var mine = _marks.Skip(s.MarksAt).ToList();
+                    if (_marks.Count > s.MarksAt) _marks.RemoveRange(s.MarksAt, _marks.Count - s.MarksAt);
                     long ms = s.Sw.ElapsedMilliseconds;
                     if (ms < ThresholdMs) return;
                     // S141: other operations ran inside this one (a modal dialog waiting for the user, e.g. the beta notice):
@@ -71,11 +73,11 @@ namespace SMDWin.Services
                     {
                         double gcMs = (GC.GetTotalPauseDuration() - s.Gc).TotalMilliseconds;
                         string marks = "";
-                        if (_stack.Count == 0 && _marks.Count > 0)
+                        if (mine.Count > 0)
                         {
                             var sb = new StringBuilder(" | repere: ");
-                            for (int i = 0; i < _marks.Count && i < 24; i++)
-                                sb.Append(i > 0 ? ", " : "").Append(_marks[i].Label).Append(" +").Append(_marks[i].Ms).Append("ms");
+                            for (int i = 0; i < mine.Count && i < 24; i++)
+                                sb.Append(i > 0 ? ", " : "").Append(mine[i].Label).Append(" +").Append(mine[i].Ms).Append("ms");
                             marks = sb.ToString();
                         }
                         AppLogger.Warning($"UI-STALL{(inTest ? " [self-test]" : "")} {ms} ms: {Describe(e.Operation)} | priority {e.Operation.Priority} | GC pause {gcMs:F0} ms " +
@@ -106,10 +108,7 @@ namespace SMDWin.Services
         {
             if (!_installed || Environment.CurrentManagedThreadId != _uiThreadId || _stack.Count == 0) return;
             if (_marks.Count >= 64) return;
-            // time since the start of the outermost operation (the last in the stack = the first started)
-            long ms = 0;
-            foreach (var item in _stack) ms = item.Sw.ElapsedMilliseconds;
-            _marks.Add((label, ms));
+            _marks.Add((label, _stack.Peek().Sw.ElapsedMilliseconds));   // since the start of the operation it belongs to
         }
 
         private static string Describe(DispatcherOperation op)

@@ -120,9 +120,9 @@ namespace SMDWin.Views
 
         private static T? FindAncestor<T>(DependencyObject d) where T : DependencyObject
         {
-            var parent = System.Windows.Media.VisualTreeHelper.GetParent(d);
+            var parent = SMDWin.Views.TreeUp.Parent(d);
             while (parent != null && parent is not T)
-                parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
+                parent = SMDWin.Views.TreeUp.Parent(parent);
             return parent as T;
         }
 

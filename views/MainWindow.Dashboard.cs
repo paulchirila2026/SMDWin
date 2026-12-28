@@ -388,6 +388,292 @@ namespace SMDWin.Views
         private string? _cachedLicenseText;
         private SolidColorBrush? _cachedLicenseBrush;
 
+        private sealed record DashNet(System.Net.NetworkInformation.NetworkInterface[] Nics, SMDWin.Services.WifiInfo? Wifi, bool BluetoothOn, string? BluetoothVersion);
+        private DashNet? _dashNet;
+        private bool _dashNetReading;
+
+        /// <summary>
+        /// The network adapters, the Wi-Fi name and Bluetooth, read in the background and then written on the Dashboard. They were read on the window's own
+        /// thread while Windows was still loading the graphics and sensor drivers: 16 s of a frozen window at start on an ASUS G614 (28.12).
+        /// </summary>
+        private async Task RefreshDashNetworkAsync()
+        {
+            if (_dashNet != null) ApplyDashNetwork(_dashNet);   // what is already known, at once
+            if (_dashNetReading) return;
+            _dashNetReading = true;
+            try
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                string times = "";
+                var net = await Task.Run(() =>
+                {
+                    T Read<T>(string what, Func<T> read, T none)
+                    {
+                        long from = sw.ElapsedMilliseconds;
+                        try { return read(); }
+                        catch (Exception ex) { AppLogger.Debug($"Dashboard network, {what}: {ex.Message}"); return none; }
+                        finally { times += $"{what} {sw.ElapsedMilliseconds - from} ms, "; }
+                    }
+                    return new DashNet(
+                        Read("adapters", System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces, Array.Empty<System.Net.NetworkInformation.NetworkInterface>()),
+                        Read<SMDWin.Services.WifiInfo?>("Wi-Fi", SMDWin.Services.WifiReader.Read, null),
+                        Read("Bluetooth service", () => { using var sc = new System.ServiceProcess.ServiceController("bthserv"); return sc.Status == System.ServiceProcess.ServiceControllerStatus.Running; }, false),
+                        Read<string?>("Bluetooth version", GetBluetoothVersionViaApi, null));
+                });
+                if (sw.ElapsedMilliseconds > 1000) AppLogger.Info($"Dashboard: slow network data, in the background: {times.TrimEnd(',', ' ')}");
+                _dashNet = net;
+                ApplyDashNetwork(net);
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "RefreshDashNetworkAsync"); }
+            finally { _dashNetReading = false; }
+        }
+
+        private void ApplyDashNetwork(DashNet net)
+        {
+            var _allNics = net.Nics;
+
+            if (TxtDashNetStatus != null || TxtDashNetIp != null)
+            {
+                try
+                {
+                    var activeNics = _allNics
+                        .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up
+                                 && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
+                        .ToList();
+                    var active = activeNics.FirstOrDefault(n => n.GetIPProperties().GatewayAddresses.Count > 0) ?? activeNics.FirstOrDefault();
+                    if (active != null)
+                    {
+                        if (TxtDashNetStatus != null)
+                        {
+                            TxtDashNetStatus.Text = LanguageService.S("Dashboard", "NetworkConnected");
+                            TxtDashNetStatus.Foreground = _brGreen; // connected = green, fixed, regardless of the dynamic resource
+                        }
+                        var props = active.GetIPProperties();
+                        var ip = props.UnicastAddresses
+                            .FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                            ?.Address.ToString() ?? "";
+                        if (TxtDashNetIp != null) TxtDashNetIp.Text = ip;
+                        // Local IP, gateway, DNS in the Network card
+                        if (FindName("TxtDashLocalIp") is TextBlock dli) dli.Text = ip;
+                        if (FindName("TxtDashGatewayV") is TextBlock gw)
+                        {
+                            var gwAddr = props.GatewayAddresses
+                                .FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                                ?.Address.ToString();
+                            gw.Text = string.IsNullOrEmpty(gwAddr) ? "—" : gwAddr;
+                        }
+                        if (FindName("TxtDashDnsV") is TextBlock dns)
+                        {
+                            var dnsAddr = props.DnsAddresses
+                                .FirstOrDefault(d => d.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                                ?.ToString();
+                            dns.Text = string.IsNullOrEmpty(dnsAddr) ? "—" : dnsAddr;
+                        }
+                    }
+                    else
+                    {
+                        if (TxtDashNetStatus != null)
+                        {
+                            TxtDashNetStatus.Text = LanguageService.S("Dashboard", "NetworkDisconnected");
+                            TxtDashNetStatus.Foreground = _brRed;
+                        }
+                        if (TxtDashNetIp    != null) TxtDashNetIp.Text    = "";
+                        if (FindName("TxtDashLocalIp") is TextBlock dli2) dli2.Text = "—";
+                        if (FindName("TxtDashGatewayV") is TextBlock gw2) gw2.Text = "—";
+                        if (FindName("TxtDashDnsV") is TextBlock dns2) dns2.Text = "—";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warning(ex, "PopulateDashboardFromSummary: network status failed");
+                    if (TxtDashNetStatus != null) TxtDashNetStatus.Text = "—";
+                }
+            }
+
+            // ── Network device status dots — 3 states: Active / Inactive / Not Present ──
+            // Green  = Active   (adapter present + valid IP + Up)
+            // Orange = Inactive (adapter present but cable unplugged / Wi-Fi off / BT service stopped)
+            // Grey   = Not Present (hardware absent)
+            try
+            {
+                var nics = _allNics; // reuse cached from above — avoids double enumeration
+
+                // ── LAN (Ethernet) ────────────────────────────────────────────────────
+                var eth = nics.FirstOrDefault(n =>
+                    n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet &&
+                    !n.Name.ToLower().Contains("bluetooth") &&
+                    !n.Name.ToLower().Contains("virtual") &&
+                    !n.Name.ToLower().Contains("vmware") &&
+                    !n.Name.ToLower().Contains("vbox") &&
+                    !n.Description.ToLower().Contains("virtual") &&
+                    !n.Description.ToLower().Contains("hyper-v"));
+                bool ethPresent = eth != null;
+                bool ethHasIp   = ethPresent &&
+                    eth!.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
+                    eth.GetIPProperties().UnicastAddresses
+                       .Any(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                                 !System.Net.IPAddress.IsLoopback(a.Address));
+
+                if (DotEthernet != null) DotEthernet.Fill = new SolidColorBrush(
+                    ethHasIp   ? WpfColor.FromRgb(34,  197, 94)   // green — Active (cable + IP)
+                  : ethPresent ? WpfColor.FromRgb(245, 158, 11)   // orange — Inactive (cable unplugged)
+                  :              WpfColor.FromRgb(107, 114, 128)); // gri — Not Present
+                if (ColEthernet != null) ColEthernet.Opacity = ethHasIp ? 1.0 : 0.55;
+                bool ethNotUp = !ethHasIp;
+                if (FindName("PnlEthernetFields") is FrameworkElement ethFields)
+                    ethFields.Visibility = ethNotUp ? Visibility.Collapsed : Visibility.Visible;
+                if (FindName("TxtDashEthNotConnected") is TextBlock ethNc)
+                {
+                    ethNc.Visibility = ethNotUp ? Visibility.Visible : Visibility.Collapsed;
+                    ethNc.Text = ethPresent ? T4("Not connected", "Neconectat", "Nicht verbunden", "Non connecté") : T4("No adapter", "Fără adaptor", "Kein Adapter", "Aucun adaptateur");
+                }
+                if (TxtDashEthernetIp != null)
+                {
+                    if (ethHasIp)
+                    {
+                        var ip = eth!.GetIPProperties().UnicastAddresses
+                            .FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                                                 !System.Net.IPAddress.IsLoopback(a.Address))
+                            ?.Address.ToString() ?? "";
+                        TxtDashEthernetIp.Text = ip.Length > 0 ? ip : "active";
+                    }
+                    else
+                        TxtDashEthernetIp.Text = ethPresent ? T4("disconnected", "deconectat", "getrennt", "déconnecté") : "—";
+                }
+                if (FindName("TxtDashEthernetName") is TextBlock ethName)
+                    ethName.Text = eth != null ? eth.Name : "—";
+                if (FindName("TxtDashEthernetSpeed") is TextBlock ethSpeed)
+                    ethSpeed.Text = eth != null && ethHasIp
+                        ? (eth.Speed >= 1_000_000_000 ? $"{eth.Speed/1_000_000_000} Gbps"
+                           : eth.Speed >= 1_000_000   ? $"{eth.Speed/1_000_000} Mbps"
+                           : "—")
+                        : "—";
+                if (FindName("TxtDashEthernetMac") is TextBlock ethMac)
+                    ethMac.Text = eth != null ? BitConverter.ToString(eth.GetPhysicalAddress().GetAddressBytes()).Replace("-", ":") : "—";
+
+                System.Net.NetworkInformation.NetworkInterface? wifi = null;
+                System.Net.NetworkInformation.UnicastIPAddressInformation? wifiIpAddr = null;
+
+                foreach (var nic in nics)
+                {
+                    if (nic.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                    var nicName = nic.Name.ToLower();
+                    var nicDesc = nic.Description.ToLower();
+                    if (nicName.Contains("bluetooth") || nicDesc.Contains("bluetooth")) continue;
+                    if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
+                    if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+                    // Skip pure Ethernet (no wifi/wireless in the description)
+                    if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet
+                        && !nicDesc.Contains("wi-fi") && !nicDesc.Contains("wifi") && !nicDesc.Contains("wireless")
+                        && !nicName.Contains("wi-fi") && !nicName.Contains("wifi")) continue;
+                    // Skip if it is the Ethernet already detected
+                    if (eth != null && nic == eth) continue;
+
+                    var ipv4 = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(a =>
+                        a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                        !System.Net.IPAddress.IsLoopback(a.Address) &&
+                        !a.Address.ToString().StartsWith("169.254."));
+
+                    bool isWifi = nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
+                                  || nicName.Contains("wi-fi") || nicName.Contains("wifi") || nicName.Contains("wireless")
+                                  || nicDesc.Contains("wi-fi") || nicDesc.Contains("wifi") || nicDesc.Contains("wireless");
+
+                    if (ipv4 != null && (wifi == null || isWifi))
+                    {
+                        wifi = nic;
+                        wifiIpAddr = ipv4;
+                        if (isWifi) break;
+                    }
+                }
+
+                if (wifi == null)
+                {
+                    wifi = nics.FirstOrDefault(nic =>
+                    {
+                        var nicName = nic.Name.ToLower();
+                        var nicDesc = nic.Description.ToLower();
+                        if (nicName.Contains("bluetooth") || nicDesc.Contains("bluetooth")) return false;
+                        if (eth != null && nic == eth) return false;
+                        return nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
+                            || nicName.Contains("wi-fi") || nicName.Contains("wifi") || nicName.Contains("wireless")
+                            || nicDesc.Contains("wi-fi") || nicDesc.Contains("wifi") || nicDesc.Contains("wireless");
+                    });
+                    // wifiIpAddr stays null — the adapter exists but has no valid active IP.
+                }
+
+                bool wifiPresent = wifi != null;
+                bool wifiUp      = wifiPresent;
+                bool wifiHasIp   = wifiIpAddr != null;
+                bool wifiIsApipa = false;
+                bool wifiActive  = wifiHasIp;
+
+                                if (DotWifi != null) DotWifi.Fill = new SolidColorBrush(
+                    wifiActive   ? WpfColor.FromRgb(34,  197, 94)
+                  : wifiIsApipa  ? WpfColor.FromRgb(245, 158, 11)
+                  : wifiUp       ? WpfColor.FromRgb(245, 158, 11)
+                  :                WpfColor.FromRgb(107, 114, 128));
+                if (ColWifi != null) ColWifi.Opacity = wifiActive ? 1.0 : 0.55;
+                if (TxtDashWifiSsid != null)
+                {
+                    if (wifiActive)
+                        TxtDashWifiSsid.Text = wifiIpAddr!.Address.ToString();
+                    else if (wifiIsApipa || wifiUp)
+                        TxtDashWifiSsid.Text = "no internet";
+                    else
+                        TxtDashWifiSsid.Text = wifiPresent ? T4("disconnected", "deconectat", "getrennt", "déconnecté") : "—";
+                }
+                if (FindName("TxtDashWifiName") is TextBlock wifiNameTb)
+                    wifiNameTb.Text = wifi != null ? wifi.Description : "—";
+                if (FindName("TxtDashWifiIp") is TextBlock wifiIpTb)
+                    wifiIpTb.Text = wifiActive ? wifiIpAddr!.Address.ToString() : "—";
+                // Override TxtDashWifiSsid with the real SSID if it is wireless
+                if (TxtDashWifiSsid != null && wifi != null)
+                {
+                    bool isRealWifi = wifi.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
+                                      || wifi.Name.ToLower().Contains("wi-fi") || wifi.Name.ToLower().Contains("wifi");
+                    if (isRealWifi)
+                    {
+                        // Incearca sa citeasca SSID-ul curent prin WlanApi
+                        string ssid = "";
+                        int sigPct = -1;
+                        if (net.Wifi is { } wr) { ssid = wr.Ssid ?? ""; sigPct = wr.SignalPct; }
+                        UpdateDashWifiBars(wifiActive && !string.IsNullOrEmpty(ssid) ? sigPct : -1);
+                        TxtDashWifiSsid.Text = !string.IsNullOrEmpty(ssid) ? ssid
+                            : wifiActive ? wifiIpAddr!.Address.ToString() : "not connected";
+                    }
+                }
+
+                // ── Bluetooth ─────────────────────────────────────────────────────────
+                bool btAdapterPresent = nics.Any(n =>
+                    n.Name.ToLower().Contains("bluetooth") ||
+                    n.Description.ToLower().Contains("bluetooth"));
+                bool btServiceRunning = net.BluetoothOn;
+                if (btServiceRunning) btAdapterPresent = true;
+
+                if (DotBluetooth != null) DotBluetooth.Fill = new SolidColorBrush(
+                    btServiceRunning  ? WpfColor.FromRgb(96,  165, 250)
+                  : btAdapterPresent  ? WpfColor.FromRgb(245, 158, 11)
+                  :                     WpfColor.FromRgb(107, 114, 128));
+                if (ColBluetooth != null) ColBluetooth.Opacity = btServiceRunning ? 1.0 : 0.55;
+                if (TxtDashBtDevices != null)
+                    TxtDashBtDevices.Text = btServiceRunning ? "active"
+                                          : btAdapterPresent ? "off"
+                                          :                    "—";
+                if (FindName("TxtDashBtName") is TextBlock btNameTb)
+                {
+                    var btNic = nics.FirstOrDefault(n =>
+                        n.Name.ToLower().Contains("bluetooth") || n.Description.ToLower().Contains("bluetooth"));
+                    btNameTb.Text = btNic != null ? btNic.Description : (btAdapterPresent ? "Bluetooth" : "—");
+                }
+                if (FindName("TxtDashBtVersion") is TextBlock btVerTb)
+                {
+                    string? btVer = net.BluetoothVersion;
+                    btVerTb.Text = btVer ?? (btAdapterPresent ? "present" : "—");
+                }
+            }
+            catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.unknown"); }
+        }
+
         private void PopulateDashboardFromSummary(SystemSummary s)
         {
             SMDWin.Services.UiStallLogger.Mark("Populate:start");
@@ -864,68 +1150,7 @@ namespace SMDWin.Views
             if (TxtRamDash       != null) TxtRamDash.Text       = s.TotalRam;
             if (TxtRamTypeLabel  != null) TxtRamTypeLabel.Text  = s.RamType;
 
-            // Network status — get all NICs once, reuse below for status dots
-            System.Net.NetworkInformation.NetworkInterface[] _allNics = Array.Empty<System.Net.NetworkInformation.NetworkInterface>();
-            try { _allNics = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces(); }
-            catch (Exception ex) { AppLogger.Warning(ex, "PopulateDashboardFromSummary: GetAllNetworkInterfaces failed"); }
-
-            if (TxtDashNetStatus != null || TxtDashNetIp != null)
-            {
-                try
-                {
-                    var activeNics = _allNics
-                        .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up
-                                 && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
-                        .ToList();
-                    var active = activeNics.FirstOrDefault(n => n.GetIPProperties().GatewayAddresses.Count > 0) ?? activeNics.FirstOrDefault();
-                    if (active != null)
-                    {
-                        if (TxtDashNetStatus != null)
-                        {
-                            TxtDashNetStatus.Text = LanguageService.S("Dashboard", "NetworkConnected");
-                            TxtDashNetStatus.Foreground = _brGreen; // connected = green, fixed, regardless of the dynamic resource
-                        }
-                        var props = active.GetIPProperties();
-                        var ip = props.UnicastAddresses
-                            .FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                            ?.Address.ToString() ?? "";
-                        if (TxtDashNetIp != null) TxtDashNetIp.Text = ip;
-                        // Local IP, gateway, DNS in the Network card
-                        if (FindName("TxtDashLocalIp") is TextBlock dli) dli.Text = ip;
-                        if (FindName("TxtDashGatewayV") is TextBlock gw)
-                        {
-                            var gwAddr = props.GatewayAddresses
-                                .FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                                ?.Address.ToString();
-                            gw.Text = string.IsNullOrEmpty(gwAddr) ? "—" : gwAddr;
-                        }
-                        if (FindName("TxtDashDnsV") is TextBlock dns)
-                        {
-                            var dnsAddr = props.DnsAddresses
-                                .FirstOrDefault(d => d.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                                ?.ToString();
-                            dns.Text = string.IsNullOrEmpty(dnsAddr) ? "—" : dnsAddr;
-                        }
-                    }
-                    else
-                    {
-                        if (TxtDashNetStatus != null)
-                        {
-                            TxtDashNetStatus.Text = LanguageService.S("Dashboard", "NetworkDisconnected");
-                            TxtDashNetStatus.Foreground = _brRed;
-                        }
-                        if (TxtDashNetIp    != null) TxtDashNetIp.Text    = "";
-                        if (FindName("TxtDashLocalIp") is TextBlock dli2) dli2.Text = "—";
-                        if (FindName("TxtDashGatewayV") is TextBlock gw2) gw2.Text = "—";
-                        if (FindName("TxtDashDnsV") is TextBlock dns2) dns2.Text = "—";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    AppLogger.Warning(ex, "PopulateDashboardFromSummary: network status failed");
-                    if (TxtDashNetStatus != null) TxtDashNetStatus.Text = "—";
-                }
-            }
+            _ = RefreshDashNetworkAsync();
             if (s.HasBattery)
             {
                 if (TxtDashBatNetLabel != null) TxtDashBatNetLabel.Text = LanguageService.S("Dashboard", "LabelBatteryCaps");
@@ -945,195 +1170,6 @@ namespace SMDWin.Views
                     if (TryFindResource(bk) is Brush bb) TxtDashBatHealth.Foreground = bb;
                 }
             }
-
-            // ── Network device status dots — 3 states: Active / Inactive / Not Present ──
-            // Green  = Active   (adapter present + valid IP + Up)
-            // Orange = Inactive (adapter present but cable unplugged / Wi-Fi off / BT service stopped)
-            // Grey   = Not Present (hardware absent)
-            try
-            {
-                var nics = _allNics; // reuse cached from above — avoids double enumeration
-
-                // ── LAN (Ethernet) ────────────────────────────────────────────────────
-                var eth = nics.FirstOrDefault(n =>
-                    n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet &&
-                    !n.Name.ToLower().Contains("bluetooth") &&
-                    !n.Name.ToLower().Contains("virtual") &&
-                    !n.Name.ToLower().Contains("vmware") &&
-                    !n.Name.ToLower().Contains("vbox") &&
-                    !n.Description.ToLower().Contains("virtual") &&
-                    !n.Description.ToLower().Contains("hyper-v"));
-                bool ethPresent = eth != null;
-                bool ethHasIp   = ethPresent &&
-                    eth!.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
-                    eth.GetIPProperties().UnicastAddresses
-                       .Any(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
-                                 !System.Net.IPAddress.IsLoopback(a.Address));
-
-                if (DotEthernet != null) DotEthernet.Fill = new SolidColorBrush(
-                    ethHasIp   ? WpfColor.FromRgb(34,  197, 94)   // green — Active (cable + IP)
-                  : ethPresent ? WpfColor.FromRgb(245, 158, 11)   // orange — Inactive (cable unplugged)
-                  :              WpfColor.FromRgb(107, 114, 128)); // gri — Not Present
-                if (ColEthernet != null) ColEthernet.Opacity = ethHasIp ? 1.0 : 0.55;
-                bool ethNotUp = !ethHasIp;
-                if (FindName("PnlEthernetFields") is FrameworkElement ethFields)
-                    ethFields.Visibility = ethNotUp ? Visibility.Collapsed : Visibility.Visible;
-                if (FindName("TxtDashEthNotConnected") is TextBlock ethNc)
-                {
-                    ethNc.Visibility = ethNotUp ? Visibility.Visible : Visibility.Collapsed;
-                    ethNc.Text = ethPresent ? T4("Not connected", "Neconectat", "Nicht verbunden", "Non connecté") : T4("No adapter", "Fără adaptor", "Kein Adapter", "Aucun adaptateur");
-                }
-                if (TxtDashEthernetIp != null)
-                {
-                    if (ethHasIp)
-                    {
-                        var ip = eth!.GetIPProperties().UnicastAddresses
-                            .FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
-                                                 !System.Net.IPAddress.IsLoopback(a.Address))
-                            ?.Address.ToString() ?? "";
-                        TxtDashEthernetIp.Text = ip.Length > 0 ? ip : "active";
-                    }
-                    else
-                        TxtDashEthernetIp.Text = ethPresent ? T4("disconnected", "deconectat", "getrennt", "déconnecté") : "—";
-                }
-                if (FindName("TxtDashEthernetName") is TextBlock ethName)
-                    ethName.Text = eth != null ? eth.Name : "—";
-                if (FindName("TxtDashEthernetSpeed") is TextBlock ethSpeed)
-                    ethSpeed.Text = eth != null && ethHasIp
-                        ? (eth.Speed >= 1_000_000_000 ? $"{eth.Speed/1_000_000_000} Gbps"
-                           : eth.Speed >= 1_000_000   ? $"{eth.Speed/1_000_000} Mbps"
-                           : "—")
-                        : "—";
-                if (FindName("TxtDashEthernetMac") is TextBlock ethMac)
-                    ethMac.Text = eth != null ? BitConverter.ToString(eth.GetPhysicalAddress().GetAddressBytes()).Replace("-", ":") : "—";
-
-                System.Net.NetworkInformation.NetworkInterface? wifi = null;
-                System.Net.NetworkInformation.UnicastIPAddressInformation? wifiIpAddr = null;
-
-                foreach (var nic in nics)
-                {
-                    if (nic.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
-                    var nicName = nic.Name.ToLower();
-                    var nicDesc = nic.Description.ToLower();
-                    if (nicName.Contains("bluetooth") || nicDesc.Contains("bluetooth")) continue;
-                    if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
-                    if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
-                    // Skip pure Ethernet (no wifi/wireless in the description)
-                    if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet
-                        && !nicDesc.Contains("wi-fi") && !nicDesc.Contains("wifi") && !nicDesc.Contains("wireless")
-                        && !nicName.Contains("wi-fi") && !nicName.Contains("wifi")) continue;
-                    // Skip if it is the Ethernet already detected
-                    if (eth != null && nic == eth) continue;
-
-                    var ipv4 = nic.GetIPProperties().UnicastAddresses.FirstOrDefault(a =>
-                        a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
-                        !System.Net.IPAddress.IsLoopback(a.Address) &&
-                        !a.Address.ToString().StartsWith("169.254."));
-
-                    bool isWifi = nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
-                                  || nicName.Contains("wi-fi") || nicName.Contains("wifi") || nicName.Contains("wireless")
-                                  || nicDesc.Contains("wi-fi") || nicDesc.Contains("wifi") || nicDesc.Contains("wireless");
-
-                    if (ipv4 != null && (wifi == null || isWifi))
-                    {
-                        wifi = nic;
-                        wifiIpAddr = ipv4;
-                        if (isWifi) break;
-                    }
-                }
-
-                if (wifi == null)
-                {
-                    wifi = nics.FirstOrDefault(nic =>
-                    {
-                        var nicName = nic.Name.ToLower();
-                        var nicDesc = nic.Description.ToLower();
-                        if (nicName.Contains("bluetooth") || nicDesc.Contains("bluetooth")) return false;
-                        if (eth != null && nic == eth) return false;
-                        return nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
-                            || nicName.Contains("wi-fi") || nicName.Contains("wifi") || nicName.Contains("wireless")
-                            || nicDesc.Contains("wi-fi") || nicDesc.Contains("wifi") || nicDesc.Contains("wireless");
-                    });
-                    // wifiIpAddr stays null — the adapter exists but has no valid active IP.
-                }
-
-                bool wifiPresent = wifi != null;
-                bool wifiUp      = wifiPresent;
-                bool wifiHasIp   = wifiIpAddr != null;
-                bool wifiIsApipa = false;
-                bool wifiActive  = wifiHasIp;
-
-                                if (DotWifi != null) DotWifi.Fill = new SolidColorBrush(
-                    wifiActive   ? WpfColor.FromRgb(34,  197, 94)
-                  : wifiIsApipa  ? WpfColor.FromRgb(245, 158, 11)
-                  : wifiUp       ? WpfColor.FromRgb(245, 158, 11)
-                  :                WpfColor.FromRgb(107, 114, 128));
-                if (ColWifi != null) ColWifi.Opacity = wifiActive ? 1.0 : 0.55;
-                if (TxtDashWifiSsid != null)
-                {
-                    if (wifiActive)
-                        TxtDashWifiSsid.Text = wifiIpAddr!.Address.ToString();
-                    else if (wifiIsApipa || wifiUp)
-                        TxtDashWifiSsid.Text = "no internet";
-                    else
-                        TxtDashWifiSsid.Text = wifiPresent ? T4("disconnected", "deconectat", "getrennt", "déconnecté") : "—";
-                }
-                if (FindName("TxtDashWifiName") is TextBlock wifiNameTb)
-                    wifiNameTb.Text = wifi != null ? wifi.Description : "—";
-                if (FindName("TxtDashWifiIp") is TextBlock wifiIpTb)
-                    wifiIpTb.Text = wifiActive ? wifiIpAddr!.Address.ToString() : "—";
-                // Override TxtDashWifiSsid with the real SSID if it is wireless
-                if (TxtDashWifiSsid != null && wifi != null)
-                {
-                    bool isRealWifi = wifi.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
-                                      || wifi.Name.ToLower().Contains("wi-fi") || wifi.Name.ToLower().Contains("wifi");
-                    if (isRealWifi)
-                    {
-                        // Incearca sa citeasca SSID-ul curent prin WlanApi
-                        string ssid = "";
-                        int sigPct = -1;
-                        try { var wr = SMDWin.Services.WifiReader.Read(); ssid = wr.Ssid ?? ""; sigPct = wr.SignalPct; } catch (Exception ex) { AppLogger.Debug(ex.Message); }
-                        UpdateDashWifiBars(wifiActive && !string.IsNullOrEmpty(ssid) ? sigPct : -1);
-                        TxtDashWifiSsid.Text = !string.IsNullOrEmpty(ssid) ? ssid
-                            : wifiActive ? wifiIpAddr!.Address.ToString() : "not connected";
-                    }
-                }
-
-                // ── Bluetooth ─────────────────────────────────────────────────────────
-                bool btAdapterPresent = nics.Any(n =>
-                    n.Name.ToLower().Contains("bluetooth") ||
-                    n.Description.ToLower().Contains("bluetooth"));
-                bool btServiceRunning = false;
-                try
-                {
-                    var btSvc = new System.ServiceProcess.ServiceController("bthserv");
-                    btServiceRunning = btSvc.Status == System.ServiceProcess.ServiceControllerStatus.Running;
-                    if (!btAdapterPresent && btServiceRunning) btAdapterPresent = true;
-                }
-                catch (Exception ex) { AppLogger.Warning(ex, "Bluetooth service status check failed"); }
-
-                if (DotBluetooth != null) DotBluetooth.Fill = new SolidColorBrush(
-                    btServiceRunning  ? WpfColor.FromRgb(96,  165, 250)
-                  : btAdapterPresent  ? WpfColor.FromRgb(245, 158, 11)
-                  :                     WpfColor.FromRgb(107, 114, 128));
-                if (ColBluetooth != null) ColBluetooth.Opacity = btServiceRunning ? 1.0 : 0.55;
-                if (TxtDashBtDevices != null)
-                    TxtDashBtDevices.Text = btServiceRunning ? "active"
-                                          : btAdapterPresent ? "off"
-                                          :                    "—";
-                if (FindName("TxtDashBtName") is TextBlock btNameTb)
-                {
-                    var btNic = nics.FirstOrDefault(n =>
-                        n.Name.ToLower().Contains("bluetooth") || n.Description.ToLower().Contains("bluetooth"));
-                    btNameTb.Text = btNic != null ? btNic.Description : (btAdapterPresent ? "Bluetooth" : "—");
-                }
-                if (FindName("TxtDashBtVersion") is TextBlock btVerTb)
-                {
-                    string? btVer = GetBluetoothVersionViaApi();
-                    btVerTb.Text = btVer ?? (btAdapterPresent ? "present" : "—");
-                }
-            }
-            catch (Exception ex) { AppLogger.Warning(ex, "MainWindow.unknown"); }
 
             if (!_hwConfigLogged && !string.IsNullOrWhiteSpace(s.Cpu))
             {

@@ -72,6 +72,7 @@ namespace SMDWin.Views
             bool pollWifi = (DateTime.UtcNow - _lastWifiPoll).TotalSeconds >= 10;
             float sdrU = 0, sdwU = 0;
             Exception? wifiEx = null, diskIoEx = null;
+            var _trafficU = new List<SMDWin.Models.AdapterTrafficEntry>();
             await Task.Run(() =>
             {
                 if (pollWifi)
@@ -83,6 +84,9 @@ namespace SMDWin.Views
                 catch (Exception ex) { diskIoEx = ex; }
                 try { SamplePerDiskActivity(); }   // each disk separately, for the charts in the Storage disk cards
                 catch (Exception ex) { diskIoEx ??= ex; }
+                // listing the network adapters took 0.8 s per second on an ASUS G614 (28.12), on the window's own thread
+                try { _trafficU = _netTrafficSvc.GetCurrentTraffic(); }
+                catch (Exception ex) { AppLogger.Debug(ex.Message); }
             });
             SMDWin.Services.UiStallLogger.Mark("TempTick:after-io");
             if (wifiEx != null) AppLogger.Debug(wifiEx.Message);
@@ -96,12 +100,11 @@ namespace SMDWin.Views
                     _lastWifiPoll = DateTime.UtcNow;
                     if (wifiResult != null) _lastWifi = wifiResult;
                 }
-                var _trafficU = _netTrafficSvc.GetCurrentTraffic();
                 if (_trafficU.Count > 0)
                 {
                     // the sum of the physical adapters ONLY — a Hyper-V/VMware/VPN adapter would otherwise double the traffic of the same
                     // physical connection on the Dashboard.
-                    var (totalSend, totalRecv) = SMDWin.Services.NetworkTrafficSampler.GetPhysicalTotal();
+                    var (totalSend, totalRecv) = SMDWin.Services.NetworkTrafficSampler.PhysicalTotal(_trafficU);
                     _emaNetDown = (float)totalRecv;
                     _emaNetUp   = (float)totalSend;
                     // The name: the first adapter with real traffic, or the first in the list.
