@@ -5,6 +5,29 @@ Dates are in day.month.year format.
 
 ## [Unreleased]
 
+### Added
+- Power, Battery tab: the charge over the last 24 hours or 3 days, with the time on battery and on the charger. Windows keeps this history, so it is there from the first start. The page now reaches the bottom of the window.
+- Stress test: when a test stops for safety, the reason stays on the page until it is closed, and is also in the notifications, the history, the PDF and the Health window.
+- Battery: one that takes power from the charger but does not fill is marked as suspect.
+- Benchmark: says when the processor reached its temperature limit even if it kept its speed, when a cool processor is held back by its power limit, and when a disk answers from its own memory.
+- Apps: when winget cannot start, the page says so.
+
+### Changed
+- No warning at start when the PC has no internet. The alarm comes only if the connection worked and then dropped.
+- Disks: a warning that comes only from the Windows log no longer shows a made-up 80 %; it says where it comes from. Errors from before the disk was installed are not counted.
+- “TJ MAX reached” only at the real limit of the processor.
+- About window: the earlier look is back.
+- Small screens at a high scale (under 1200 points wide) get smaller contents automatically.
+- A graphics driver installed while the program runs is picked up without a restart.
+- PDF report: all graphics cards in the header, clearer labels for the battery capacity and the maximum values.
+- More disks and memory modules recognised.
+
+### Fixed
+- Two sudden restarts two minutes apart were counted as one.
+- The maker written twice in the model (“HP HP ProBook”).
+- Two disks of the same model were shown as one on the Dashboard.
+- Self-test: cools down between stages, tells apart “not tested”, “stopped by temperature” and a problem of the program, and no longer warns without a reason.
+
 ## [0.4.9.1 Beta] — 28.12.2026
 
 ### Fixed
