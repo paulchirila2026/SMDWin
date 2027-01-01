@@ -1744,6 +1744,11 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "battery_in_the_last_24_hours": "Akku in den letzten 24 Stunden",
+    "battery_in_the_last_3_days": "Akku in den letzten 3 Tagen",
+    "3_days": "3 Tage",
+    "on_battery_0_on_the_charger_1_green": "im Akkubetrieb {0} · am Netzteil {1} (grün)",
+    "windows_has_no_battery_history_here_yet_the_line_grows_while": "Windows hat hier noch keinen Akkuverlauf. Die Linie wächst, solange SMD Win läuft.",
     "power_used": "Leistung",
     "errors_in_the_windows_log": "Fehler im Windows-Protokoll",
     "its_own_counters_are_clean": "eigene Zähler ohne Fehler",

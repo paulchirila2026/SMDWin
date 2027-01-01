@@ -43,6 +43,7 @@ namespace SMDWin.Views
                 {
                     var info = await _batterySvc.GetBatteryInfoAsync();
                     if (!info.Present) { _batSampler?.Stop(); return; }
+                    BatteryHistory.Add(DateTime.Now, info.ChargePercent, info.IsAC);
                     double w = info.IsCharging ? info.ChargePowerW : info.DischargePowerW;
                     if (w > 0.05)
                     {
@@ -145,6 +146,7 @@ namespace SMDWin.Views
 
         private void UpdateBatteryCardExtras(SMDWin.Models.BatteryInfo info, double? liveW, bool healthTrusted = true)
         {
+            UpdateBatteryHistory(info);
             try
             {
                 bool ro = LanguageService.CurrentCode == "ro";

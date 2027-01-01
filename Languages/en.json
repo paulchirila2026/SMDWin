@@ -1611,6 +1611,11 @@
     "Empty": "No notifications — everything looks fine."
   },
   "PageText": {
+    "battery_in_the_last_24_hours": "Battery in the last 24 hours",
+    "battery_in_the_last_3_days": "Battery in the last 3 days",
+    "3_days": "3 days",
+    "on_battery_0_on_the_charger_1_green": "on battery {0} · on the charger {1} (green)",
+    "windows_has_no_battery_history_here_yet_the_line_grows_while": "Windows has no battery history here yet. The line grows while SMD Win runs.",
     "power_used": "Power",
     "errors_in_the_windows_log": "Errors in the Windows log",
     "its_own_counters_are_clean": "its own counters are clean",

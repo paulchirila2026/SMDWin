@@ -462,7 +462,7 @@ namespace SMDWin.Views
                     sub.Text = laptop ? PSim("SubtitleLaptop", "Battery, power plan and sleep") : PSim("Subtitle", "How the PC saves energy, and what stops it from sleeping");
                 UpdatePowerTabs();
 
-                foreach (var c in new FrameworkElement?[] { _prPlanCard, _prIdleCard, _prAwakeCard, _prStartupCard, _prEventsCard, _prUseCard, _prBatCard, _prHealthCard, _prSaverCard, _prAppsCard, _prEventsStrip })
+                foreach (var c in new FrameworkElement?[] { _prPlanCard, _prIdleCard, _prAwakeCard, _prStartupCard, _prEventsCard, _prUseCard, _prBatCard, _prHealthCard, _prSaverCard, _prAppsCard, _prEventsStrip, _prHistCard })
                     if (c != null) Detach(c);
                 grid.Children.Clear();
                 grid.RowDefinitions.Clear();
@@ -517,15 +517,21 @@ namespace SMDWin.Views
                     var r0 = Row(0, 1.45, 1);
                     Put(r0, 0, _prBatCard);
                     Put(r0, 1, _prHealthCard);
-                    // three short cards; without a reading of the power use its card gives its place to the apps. They do not stretch
-                    // over a tall window: past this height they would only show empty space
-                    grid.RowDefinitions[1].MaxHeight = 330;
+                    // three short cards; without a reading of the power use its card gives its place to the apps.
+                    // 02.01: the charge of the last days under them when there is room for it, otherwise the cards take the rest (FitBatteryHistory)
+                    grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
+                    var hc = BatteryHistoryCard();
+                    hc.Visibility = Visibility.Collapsed;
+                    Grid.SetRow(hc, 2);
+                    grid.Children.Add(hc);
                     grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                     var r1 = _prNoUse ? Row(1, 1, 2) : Row(1, 1, 1, 1);
                     Put(r1, 0, _prSaverCard);
-                    if (_prEventsStrip != null) { Grid.SetRow(_prEventsStrip, 2); grid.Children.Add(_prEventsStrip); }
+                    if (_prEventsStrip != null) { Grid.SetRow(_prEventsStrip, 3); grid.Children.Add(_prEventsStrip); }
                     Put(r1, 1, _prAppsCard);
                     if (!_prNoUse) Put(r1, 2, _prUseCard);
+                    _prHistTop = r0; _prHistCards = r1;
+                    Dispatcher.BeginInvoke(new Action(FitBatteryHistory), System.Windows.Threading.DispatcherPriority.Loaded);
                 }
 
                 _prDialBase = huge ? 200 : _prShort ? 118 : 132;
@@ -660,6 +666,7 @@ namespace SMDWin.Views
             RenderEventsCard();
             RenderPowerUse();
             if (_lastBatteryInfo is { Present: true } bi) RenderBattery(bi);
+            UpdateBatteryHistory(_lastBatteryInfo);
             RenderSaverCard();
             UpdatePowerTabs();
         }

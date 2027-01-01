@@ -1744,6 +1744,11 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "battery_in_the_last_24_hours": "Batterie sur les dernières 24 heures",
+    "battery_in_the_last_3_days": "Batterie sur les 3 derniers jours",
+    "3_days": "3 jours",
+    "on_battery_0_on_the_charger_1_green": "sur batterie {0} · sur secteur {1} (vert)",
+    "windows_has_no_battery_history_here_yet_the_line_grows_while": "Windows n'a pas encore d'historique de batterie ici. La ligne s'allonge tant que SMD Win fonctionne.",
     "power_used": "Puissance",
     "errors_in_the_windows_log": "Erreurs dans le journal Windows",
     "its_own_counters_are_clean": "ses propres compteurs sont sains",

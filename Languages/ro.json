@@ -1611,6 +1611,11 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "battery_in_the_last_24_hours": "Bateria în ultimele 24 de ore",
+    "battery_in_the_last_3_days": "Bateria în ultimele 3 zile",
+    "3_days": "3 zile",
+    "on_battery_0_on_the_charger_1_green": "pe baterie {0} · la încărcător {1} (verde)",
+    "windows_has_no_battery_history_here_yet_the_line_grows_while": "Windows nu are încă un istoric al bateriei aici. Linia crește cât timp rulează SMD Win.",
     "power_used": "Putere",
     "errors_in_the_windows_log": "Erori în jurnalul Windows",
     "its_own_counters_are_clean": "contoarele lui sunt curate",
