@@ -814,7 +814,7 @@ namespace SMDWin.Views.Net
                 {
                     string capturedPwd = wifi.Password;
 
-                    var copyBtn = MakeActionChip("Copy", isDark,
+                    var copyBtn = MakeActionChip(MainWindow.PT("Copy"), isDark,
                         WpfColor.FromArgb(50,80,130,220), WpfColor.FromArgb(80,96,165,250),
                         WpfColor.FromArgb(40,37,99,235),  WpfColor.FromArgb(100,37,99,235),
                         isDark ? WpfColor.FromRgb(147,197,253) : WpfColor.FromRgb(37,99,235));

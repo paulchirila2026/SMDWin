@@ -23,6 +23,7 @@ namespace SMDWin.Services
         private List<BatteryPart> _fromReport = new();
 
         private int _lastChargePercent = -1;
+        private static readonly ChargeProgress _progress = new();
         private bool _loggedOddPercent;
         private DateTime _lastChargeCheckUtc = DateTime.MinValue;
 
@@ -145,6 +146,7 @@ namespace SMDWin.Services
                 }
                 _lastChargePercent   = info.ChargePercent;
                 _lastChargeCheckUtc  = DateTime.UtcNow;
+                lock (_progress) info.ChargeStuck = _progress.Add(DateTime.UtcNow, info.IsCharging, info.ChargePowerW, info.ChargePercent, info.FullCapacityMWh / 1000.0);
 
                 return info;
             });

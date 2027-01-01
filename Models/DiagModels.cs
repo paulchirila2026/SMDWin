@@ -1316,11 +1316,15 @@ namespace SMDWin.Models
         /// <summary>The health of the weakest battery: two good halves and a dead one are not "66 %, fine".</summary>
         public int? WeakestHealth => Parts.Count > 1 && Parts.Any(p => p.Health.HasValue) ? Parts.Min(p => p.Health ?? 100) : HealthPercent;
 
+        /// <summary>Power goes in, the percentage does not go up (MSI of 29.12: 31 W for 20 minutes, 0 → 1 %). Set by ChargeProgress.</summary>
+        public bool ChargeStuck { get; set; }
+
         /// <summary>What is wrong with the reading itself (laptops of 14.12): "misread" — a charge above 100 % (Lenovo V110 138 %,
         /// Dell 160 %); "dead" — on the charger the battery reports 0 % and no capacity (ASUS X712: Windows shows 100 %, the laptop
         /// shuts off when unplugged; ThinkPad T570). Empty when the reading looks sane.</summary>
         public string ReadIssue =>
             !Present ? ""
+            : ChargeStuck ? "stuck"
             : ChargePercent > 100 ? "misread"
             : ChargePercent <= 0 && IsAC && FullCapacityMWh <= 0 ? "dead"
             // 0 % on the charger and no charging, although it still reports its full capacity (Acer Nitro of 24.12: “100 % health” at 0.0 V)

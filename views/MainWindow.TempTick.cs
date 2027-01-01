@@ -951,15 +951,15 @@ namespace SMDWin.Views
                             System.Windows.Controls.Grid.SetColumn(chk, 0); rowGrid.Children.Add(chk);
 
                             // Fan label — a StackPanel with a coloured bar, like any other row in the table (see "Power" above in XAML).
-                            var lblPanel = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+                            var lblPanel = new System.Windows.Controls.StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
                             lblPanel.Children.Add(new System.Windows.Controls.TextBlock
                             {
-                                Text = name, FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold,
+                                Text = name, FontSize = Ui.FontM, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = name,
                                 Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
                                 VerticalAlignment = VerticalAlignment.Center
                             });
                             // what the fan does: "45 %" (how hard it is driven), "Stopped", "Not spinning"
-                            var noteTb = new System.Windows.Controls.TextBlock { FontSize = Ui.FontXS, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                            var noteTb = new System.Windows.Controls.TextBlock { FontSize = Ui.FontXS, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
                             noteTb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");
                             lblPanel.Children.Add(noteTb);
                             _fanNoteRefs[tag] = noteTb;
@@ -1012,7 +1012,8 @@ namespace SMDWin.Views
                         if (!_fanRowRefs.TryGetValue(tag, out var refs)) continue;
 
                         refs.val.Text = $"{rpm:F0} RPM";
-                        refs.val.Foreground = rpm > 0 ? _brGreen : _brGray;
+                        if (rpm > 0) refs.val.Foreground = _brGreen;
+                        else refs.val.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextSecondaryBrush");   // the fixed grey was too pale on Light
                         if (_fanNoteRefs.TryGetValue(tag, out var note))
                         {
                             string fname = snap.FanSpeeds[fi].Name;

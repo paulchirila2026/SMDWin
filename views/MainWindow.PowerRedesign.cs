@@ -1637,7 +1637,7 @@ namespace SMDWin.Views
             _prChargeRing.Width = _prChargeRing.Height = _prBig ? 122 : 96;
             _prChargeRing.Margin = new Thickness(0, 0, 22, 0);
             _prChargeRing.VerticalAlignment = VAlign.Center;
-            bool notCharging = info.ReadIssue is "dead" or "nocharge";
+            bool notCharging = info.ReadIssue is "dead" or "nocharge" or "stuck";
             string zone = BatteryLevel.ZoneOf(info.ChargePercent) switch { BatteryZone.Crit => "StatusProblemBrush", BatteryZone.Warn => "StatusCheckBrush", _ => "StatusGoodBrush" };
             _prChargeRing.Show(info.ChargePercent, zone);
             g.Children.Add(_prChargeRing);
@@ -1764,11 +1764,11 @@ namespace SMDWin.Views
         private void RenderHealthCard(SMDWin.Models.BatteryInfo info)
         {
             _prHealthBody!.Children.Clear();
-            int? health = info.HealthPercent; bool suspect = info.ReadIssue is "dead" or "nocharge";
+            int? health = info.HealthPercent; bool suspect = info.ReadIssue is "dead" or "nocharge", stuck = info.ReadIssue == "stuck";
             string key = health is int hh ? StatusRules.BatteryBrush(hh) : "TextSecondaryBrush";
             if (_prHealthChip != null)
             {
-                _prHealthChip.Child = suspect ? DiagChip(PT("Suspect"), "StatusCheckBrush") : health is null ? null
+                _prHealthChip.Child = suspect || stuck ? DiagChip(PT("Suspect"), "StatusCheckBrush") : health is null ? null
                     : DiagChip(health >= StatusRules.BatteryGoodPct ? PSim("HealthGood", "Good")
                              : health >= StatusRules.BatteryWornPct ? PT("Normal wear")
                              : health >= StatusRules.BatteryReplacePct ? PSim("HealthWorn", "Worn") : PSim("HealthReplace", "Replace soon"), key);
@@ -1795,7 +1795,8 @@ namespace SMDWin.Views
                 bar.Children.Add(empty);
             }
             _prHealthBody.Children.Add(bar);
-            string line = suspect ? PT("The battery takes no charge, so the capacity it reports does not show its health.")
+            string line = stuck ? PT("Power goes in, but the percentage hardly goes up. The figure above is only what the battery reports — check it again after an hour on the charger.")
+                : suspect ? PT("The battery takes no charge, so the capacity it reports does not show its health.")
                 : health is int && fullWh > 0 && designWh > 0 ? PT("Holds {0} Wh of the {1} Wh it held when new", fullWh.ToString("F1"), designWh.ToString("F1"))
                 : health is int ? ""
                 : designWh <= 0 && fullWh > 0 ? PSim("NoDesign", "The battery does not report its capacity when new, so its wear cannot be worked out.")

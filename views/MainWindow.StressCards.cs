@@ -284,9 +284,9 @@ namespace SMDWin.Views
                 // integrated graphics have no memory of their own: "shared" instead of an empty "—" (Intel UHD)
                 StSetText("TxtStGpuMemClk", snap.GpuMemFreqMHz is float mc && mc > 0 ? $"{mc:F0} MHz"
                                           : GpuPackage.IsIntegrated(_summary?.GpuName) ? PT("shared with the system") : "—");
-                if (snap.GpuPowerW is float gp && gp > 0) { StSetText("TxtStGpuPowerKey", "Power"); StSetText("TxtStGpuPower", $"{gp:F1} W"); }
+                if (snap.GpuPowerW is float gp && gp > 0) { StSetText("TxtStGpuPowerKey", "Power used"); StSetText("TxtStGpuPower", $"{gp:F1} W"); }
                 else if (!string.IsNullOrWhiteSpace(_summary?.GpuDriverVersion)) { StSetText("TxtStGpuPowerKey", "Driver"); StSetText("TxtStGpuPower", SMDWin.Services.GpuPackage.DriverText(_summary!.GpuName ?? "", _summary.GpuDriverVersion)); }
-                else { StSetText("TxtStGpuPowerKey", "Power"); StSetText("TxtStGpuPower", "—"); }
+                else { StSetText("TxtStGpuPowerKey", "Power used"); StSetText("TxtStGpuPower", "—"); }
                 if (snap.GpuHotSpot is float hs && hs > 0) { StSetText("TxtStGpuHotKey", "Hot spot"); StSetText("TxtStGpuHot", $"{TempUnit.Fmt(hs, 0, true)}"); }
                 else if (FindName("StGpuChartLoad") is MiniLineChart gl2 && double.IsFinite(gl2.Peak)) { StSetText("TxtStGpuHotKey", "Max load"); StSetText("TxtStGpuHot", $"{gl2.Peak:F0}%"); }
                 else { StSetText("TxtStGpuHotKey", "Hot spot"); StSetText("TxtStGpuHot", "—"); }

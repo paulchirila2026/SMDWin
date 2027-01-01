@@ -1520,7 +1520,7 @@ namespace SMDWin.Views
             {
                 long ev = wParam.ToInt64();
                 if (ev == 0x8000 || ev == 0x8004) ScheduleStorageRefreshAfterDeviceChange(volumeEvent: true);   // DBT_DEVICEARRIVAL / DBT_DEVICEREMOVECOMPLETE
-                else if (ev == 0x0007) ScheduleStorageRefreshAfterDeviceChange(volumeEvent: false);             // DBT_DEVNODES_CHANGED
+                else if (ev == 0x0007) { ScheduleGpuCheckAfterDeviceChange(); ScheduleStorageRefreshAfterDeviceChange(volumeEvent: false); }             // DBT_DEVNODES_CHANGED
             }
             if (msg == WM_GETMINMAXINFO)
             {

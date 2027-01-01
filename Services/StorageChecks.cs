@@ -52,6 +52,7 @@ namespace SMDWin.Services
             catch { return -1; }
         }
         private static Dictionary<int, DiskEvents>? _events;
+        private static Dictionary<int, DateTime> _diskSince = new();   // when Windows first saw the disk that has this number now
         private static Dictionary<string, int>? _ntfsByVolume;
         private static DateTime _eventsAt;
         private static readonly object _evLock = new();
@@ -115,9 +116,34 @@ namespace SMDWin.Services
                             }
                 }
                 catch (Exception ex) { AppLogger.Debug($"StorageChecks events: {ex.Message}"); }
+                // the log knows the disks by number only: what was written before this disk was put in the PC is about another one
+                var since = new Dictionary<int, DateTime>();
+                foreach (int idx in map.Keys)
+                    if (FirstSeen(idx) is DateTime first && EventsCountFrom(first, OsRegistryInfo.Current.InstalledOn) is DateTime from) since[idx] = from;
+                _diskSince = since;
                 _events = map; _ntfsByVolume = ntfs; _ntfsTimes = ntfsT; _eventsAt = DateTime.Now;
             }
         }
+
+        /// <summary>When Windows installed the disk with this number for the first time; null when it does not say.</summary>
+        private static DateTime? FirstSeen(int diskIndex)
+        {
+            try
+            {
+                string? pnp = null;
+                using (var s = new ManagementObjectSearcher($"SELECT PNPDeviceID FROM Win32_DiskDrive WHERE Index={diskIndex}"))
+                    foreach (ManagementObject o in s.Get()) using (o) pnp = o["PNPDeviceID"]?.ToString();
+                if (string.IsNullOrEmpty(pnp)) return null;
+                object? v = DevProps(pnp, "DEVPKEY_Device_FirstInstallDate").GetValueOrDefault("DEVPKEY_Device_FirstInstallDate");
+                return v is DateTime d ? d : v is string t && t.Length >= 14 ? ManagementDateTimeConverter.ToDateTime(t) : null;
+            }
+            catch (Exception ex) { AppLogger.Debug($"StorageChecks first seen: {ex.Message}"); return null; }
+        }
+
+        /// <summary>From when the events of a disk number are about the disk that has it now. Null = all of them: the date is not known, or it
+        /// is the day Windows itself was installed / upgraded (then every disk gets that date).</summary>
+        internal static DateTime? EventsCountFrom(DateTime firstSeen, DateTime? windowsInstalled)
+            => windowsInstalled is DateTime w && Math.Abs((firstSeen - w).TotalHours) < 24 ? null : firstSeen.AddMinutes(-5);
 
         // ── TRIM (one setting for all NTFS volumes), read once ───────────────────────────────────────────────────────────
         private static bool? _trimOff;
@@ -247,13 +273,13 @@ namespace SMDWin.Services
                         PT("Since this drive was connected, Windows logged {0} failed reads or writes on it. On USB drives they can come from a loose connection or a worn stick. Run a Surface scan to check it.", ev.BadBlock + ev.HardFail)));
                 else if (ev.BadBlock + ev.HardFail > 0)
                     list.Add(new(DiskFinding.Level.Crit, PT("{0} bad-block errors", ev.BadBlock + ev.HardFail),
-                        PT("Windows could not read or write some blocks of this drive in the last 30 days ({0} times). Back up the important data and run a Surface scan.", ev.BadBlock + ev.HardFail)));
+                        PT("Windows could not read or write some blocks of this drive in the last 30 days ({0} times). Back up the important data and run a Surface scan.", ev.BadBlock + ev.HardFail) + LastOf(ev, 7, 154)));
                 if (ev.Controller > 0)
                     list.Add(new(DiskFinding.Level.Warn, PT("{0} controller errors", ev.Controller),
-                        PT("The connection to this drive failed {0} times in the last 30 days — most often the cable, the port or the power (for a USB drive: another port or cable, no hub).", ev.Controller)));
+                        PT("The connection to this drive failed {0} times in the last 30 days — most often the cable, the port or the power (for a USB drive: another port or cable, no hub).", ev.Controller) + LastOf(ev, 11)));
                 if (ev.Retried + ev.Paging > 0)
                     list.Add(new(DiskFinding.Level.Warn, PT("{0} retried operations", ev.Retried + ev.Paging),
-                        PT("Windows had to repeat {0} reads or writes on this drive in the last 30 days. A few are harmless; many, or more each week, point to a failing drive or connection.", ev.Retried + ev.Paging)));
+                        PT("Windows had to repeat {0} reads or writes on this drive in the last 30 days. A few are harmless; many, or more each week, point to a failing drive or connection.", ev.Retried + ev.Paging) + LastOf(ev, 51, 153)));
             }
             if (_ntfsByVolume != null)
             {
@@ -299,15 +325,29 @@ namespace SMDWin.Services
         {
             var all = _events;
             if (all == null || !all.TryGetValue(d.DiskIndex, out var ev)) return null;
-            if (!IsRemovable(d)) return ev;
+            if (!IsRemovable(d)) return _diskSince.TryGetValue(d.DiskIndex, out var from) ? Pick(ev.Items.Where(x => x.T >= from)) : ev;
             int dr = CurrentDr(d.DiskIndex);
             DateTime boot = DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
-            var mine = ev.Items.Where(x => x.T >= boot && (dr < 0 || x.Dr == dr)).ToList();
-            return new DiskEvents
+            return Pick(ev.Items.Where(x => x.T >= boot && (dr < 0 || x.Dr == dr)));
+        }
+
+        private static DiskEvents Pick(IEnumerable<(int Dr, DateTime T, int Id)> items)
+        {
+            var mine = items.ToList();
+            var ev = new DiskEvents
             {
                 BadBlock = mine.Count(x => x.Id == 7), Controller = mine.Count(x => x.Id == 11), Paging = mine.Count(x => x.Id == 51),
                 Retried = mine.Count(x => x.Id == 153), HardFail = mine.Count(x => x.Id == 154),
             };
+            ev.Items.AddRange(mine);
+            return ev;
+        }
+
+        /// <summary>" Last one: 27 Dec 14:10." for the errors of the given kinds.</summary>
+        private static string LastOf(DiskEvents ev, params int[] ids)
+        {
+            var t = ev.Items.Where(x => ids.Contains(x.Id) && x.T > DateTime.MinValue).Select(x => x.T).DefaultIfEmpty(DateTime.MinValue).Max();
+            return t == DateTime.MinValue ? "" : " " + PT("Last one: {0}.", t.ToString("g"));
         }
 
         /// <summary>File system damage logged on the volumes of this drive (a USB drive's letter was used by other drives too:

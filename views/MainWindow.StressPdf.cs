@@ -31,6 +31,18 @@ namespace SMDWin.Views
             }
         }
 
+        /// <summary>All the graphics cards of the PC: on a laptop with two, the header named only one of them.</summary>
+        private string GpuNamesForPdf()
+        {
+            try
+            {
+                var names = GpuSuiteBenchmark.Adapters().Select(a => PdfKit.CleanName(a.Name)).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (names.Count > 1) return string.Join(" + ", names.Take(2));
+            }
+            catch (Exception ex) { AppLogger.Debug($"PDF graphics cards: {ex.Message}"); }
+            return PdfKit.CleanName(_summary?.GpuName ?? "");
+        }
+
         private void GenerateStressPdf(string path)
         {
             PdfKit.EnsureFontResolver();
@@ -82,7 +94,7 @@ namespace SMDWin.Views
             // ── antet ──
             string model = PdfKit.CleanName(PcModelName.Of(_summary?.Manufacturer, _summary?.Model));
             if (string.IsNullOrWhiteSpace(model)) model = Environment.MachineName;
-            string hw = string.Join(" · ", new[] { PdfKit.CleanName(_summary?.Cpu ?? ""), PdfKit.CleanName(_summary?.GpuName ?? "") }.Where(s => s.Length > 0));
+            string hw = string.Join(" · ", new[] { PdfKit.CleanName(_summary?.Cpu ?? ""), GpuNamesForPdf() }.Where(s => s.Length > 0));
             var right = new List<string> { $"{DateTime.Now:d MMM yyyy · HH:mm}" };
             if (anyStress) right.Add($"Test: {testKind} · {Dur(stressSec)}");
             if (ReportBranding.NameAndPhone.Length > 0) right.Add(ReportBranding.NameAndPhone);
@@ -191,12 +203,12 @@ namespace SMDWin.Views
             }
             string tU = TempUnit.Symbol;
             string TNum(float? v) => v.HasValue && v.Value > 0 ? $"{TempUnit.Convert(v.Value):F0}" : "—";
-            Kpi(0, "CPU max temperature", TNum(pk.CpuMax), tU, null, pk.CpuMax.HasValue ? pk.CpuMax.Value / 100.0 : null, pk.CpuMax >= cpuWarn ? PdfKit.Problem : PdfKit.Accent);
+            Kpi(0, "CPU max temperature", TNum(pk.CpuMax), tU, "over all tests of the session", pk.CpuMax.HasValue ? pk.CpuMax.Value / 100.0 : null, pk.CpuMax >= cpuWarn ? PdfKit.Problem : PdfKit.Accent);
             bool gpuIsCpu = _lastTempSnap?.GpuTempIsCpu == true;
             if (gpuIsCpu)   // an integrated GPU with no sensor of its own: its "temperature" is the processor's — not shown as a GPU reading
                 Kpi(1, "GPU max temperature", "≈ CPU", "", "integrated, no own sensor", null, PdfKit.Orange);
             else
-                Kpi(1, "GPU max temperature", TNum(pk.GpuMax), tU, null, pk.GpuMax.HasValue ? pk.GpuMax.Value / 100.0 : null, pk.GpuMax >= gpuWarn ? PdfKit.Problem : PdfKit.Orange);
+                Kpi(1, "GPU max temperature", TNum(pk.GpuMax), tU, "over all tests of the session", pk.GpuMax.HasValue ? pk.GpuMax.Value / 100.0 : null, pk.GpuMax >= gpuWarn ? PdfKit.Problem : PdfKit.Orange);
             Kpi(2, "CPU power (peak)", pk.CpuPowerMax > 0 ? $"{pk.CpuPowerMax:F1}" : "—", "W", "package power", null, PdfKit.Accent);
             if (IsLaptopChassisPublic())
             {

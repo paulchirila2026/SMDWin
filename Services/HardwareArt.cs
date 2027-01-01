@@ -264,7 +264,7 @@ namespace SMDWin.Services
         {
             var (b, t) = BaseAndTurbo(cpuName, wmiMhzText);
             if (b == null) return "—";
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var ci = System.Globalization.CultureInfo.CurrentCulture;
             return t is double tt ? $"{b.Value.ToString("0.0#", ci)} GHz · turbo {tt.ToString("0.0#", ci)} GHz" : $"{b.Value.ToString("0.0#", ci)} GHz";
         }
     }

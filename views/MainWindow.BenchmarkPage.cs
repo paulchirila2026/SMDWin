@@ -1664,6 +1664,11 @@ namespace SMDWin.Views
             var awake = KeepAwake.Begin("benchmark");
             _benchWatch = new RunWatch(() => _benchTimeline?.Current ?? "");
             if (!BlackBox.Running) { BlackBox.Stage = "Processor"; BlackBox.Start("Benchmark", "", 1000); WatchUi(true); }
+            // the list of graphics cards is read again: a driver installed since the page was opened changes it (Acer Swift of 30.12)
+            try { _benchGpuAdapters = await Task.Run(() => GpuSuiteBenchmark.Adapters()); }
+            catch (Exception ex) { AppLogger.Debug($"Benchmark adapters: {ex.Message}"); }
+            if (_benchGpuAdapters is { } cards && cards.All(a => a.Index != _benchGpuAdapter)) _benchGpuAdapter = GpuSuiteBenchmark.DefaultAdapterIndex(cards);
+            if (BenchGpuName() is { Length: > 0 } cardNow) _benchComps[3].Device = cardNow;
             var s0 = _summary;
             _benchRec = new BenchmarkRecord
             {
@@ -1671,7 +1676,7 @@ namespace SMDWin.Views
                 Pc = s0 == null ? "" : string.Join(" · ", new[]
                 {
                     PcModelName.Of(s0.Manufacturer, s0.Model), s0.Cpu, s0.CpuThreads > 0 ? $"{s0.CpuThreads} threads" : "",
-                    s0.RamTotalGB > 0 ? $"{s0.RamTotalGB:0} GB {s0.RamType}".Trim() : "", s0.GpuName, $"{s0.OsName} {s0.OsBuild}".Trim(),
+                    s0.RamTotalGB > 0 ? $"{s0.RamTotalGB:0} GB {s0.RamType}".Trim() : "", BenchGpuName() is { Length: > 0 } gpuNow && GpuPackage.IsBasicDriver(s0.GpuName ?? "") ? gpuNow : s0.GpuName, $"{s0.OsName} {s0.OsBuild}".Trim(),
                 }.Where(x => !string.IsNullOrWhiteSpace(x))),
             };
             var rec = _benchRec;
@@ -1876,6 +1881,7 @@ namespace SMDWin.Views
                 rec.Details.Add($"Storage: write avg {dr.WriteAvgMBps:0} MB/s (min {dr.WriteMinMBps:0}, max {dr.WriteMaxMBps:0}) · 4K write {dr.WriteIOPS} IOPS · slow write mode {dr.IsSlowWriteMode}");
                 if (dr.HasQdResults) rec.Details.Add($"Storage: seq Q8 read {dr.SeqReadQ8MBps:0} / write {dr.SeqWriteQ8MBps:0} MB/s · 4K Q32 read {dr.Rand4kReadQ32Iops} / write {dr.Rand4kWriteQ32Iops} IOPS");
                 if (dr.LatencyP50Us > 0) rec.Details.Add($"Storage: latency p50 {dr.LatencyP50Us:0} µs · p95 {dr.LatencyP95Us:0} · p99 {dr.LatencyP99Us:0} · max {dr.LatencyMaxUs:0}");
+                if (DiskBenchmarkService.ReadsFromDriveMemory(dr.ReadIOPS)) rec.Details.Add($"Storage: {dr.ReadIOPS} IOPS one at a time is faster than flash can answer — read from the drive's own memory");
                 if (!string.IsNullOrEmpty(dr.CacheWarning)) rec.Details.Add("Storage warning: " + dr.CacheWarning);
                 if (!string.IsNullOrEmpty(dr.ErrorWarning)) rec.Details.Add("Storage errors: " + dr.ErrorWarning);
                 if (dr.FailedOps > 0) rec.Details.Add($"Storage failed operations (not counted): {dr.FailedOps}");
@@ -1950,7 +1956,13 @@ namespace SMDWin.Views
                         BenchSlowdown.Cause.Power => (_benchBattery ? PT("The processor kept {0}% of its speed: limited power on battery", keptPct) : PT("The processor kept {0}% of its speed: power limit, not heat", keptPct), "StatusCheckBrush"),
                         _ => (PT("The processor kept {0}% of its speed — cause not clear", keptPct), "StatusCheckBrush"),
                     });
-                _benchRec?.Details.Add($"Processor slowdown: {_benchSlow} · highest temperature in the processor test {_benchCpuStepTemp:0} °C · clock under full load {_benchLoadMhzMin:0}–{_benchLoadMhzMax:0} MHz · temperature limit {_benchThermalSec:0} s, power limit {_benchPowerSec:0} s · battery {_benchBattery}");
+                // the limit was touched, but the speed stayed: both are true, and both are said (i7-14700F of 29.12: 100 °C, 14 s, 92 % kept)
+                if (!cancelled && !slowed && _benchThermalSec >= 2)
+                    _benchDoneChips.Add((PT("Heat limit reached for {0} s (max {1}) — without a clear loss of speed", _benchThermalSec.ToString("0"), TempUnit.Fmt((float)_benchCpuStepTemp, 0, true)), "StatusCheckBrush"));
+                // cool, on the charger and still slow: a power limit, not heat (ProBook 470 G5 of 30.12: 1.6–1.7 GHz at 54 °C)
+                if (!cancelled && !broken.Contains(0) && !_benchBattery && _benchThermalSec < 2 && _benchCpuStepTemp is > 0 and < 75 && _benchLoadMhzMax > 0 && _benchCpuMhzMax > 0 && _benchLoadMhzMax < _benchCpuMhzMax * 0.6)
+                    _benchDoneChips.Add((PT("With all cores at work the processor stays at {0} GHz although it is cool ({1}): a power limit set by the laptop — check the charger, the chipset drivers and the BIOS", (_benchLoadMhzMax / 1000).ToString("0.0"), TempUnit.Fmt((float)_benchCpuStepTemp, 0, true)), "StatusCheckBrush"));
+                _benchRec?.Details.Add($"Processor slowdown: {(slowed ? _benchSlow.ToString() : _benchThermalSec >= 2 ? "None (the heat limit was reached, the speed was kept)" : "None")} · highest temperature in the processor test {_benchCpuStepTemp:0} °C · clock under full load {_benchLoadMhzMin:0}–{_benchLoadMhzMax:0} MHz · temperature limit {_benchThermalSec:0} s, power limit {_benchPowerSec:0} s · battery {_benchBattery}");
                 // S141: the processor stayed well under the clock it reached elsewhere in the run (power limit, battery, power plan)
                 // — not heat. Said plainly, since it explains a low processor mark.
                 if (!cancelled && !slowed && _benchCpuMhzMax > 0 && _benchCpuMhzSeen > 0 && _benchCpuMhzMax < _benchCpuMhzSeen * 0.8)
@@ -1998,7 +2010,7 @@ namespace SMDWin.Views
                     _benchRec.Outcome = outcome;
                     _benchRec.CalcErrors = errors;
                     _benchRec.Took = took;
-                    _benchRec.Notes = $"Highest temperatures: CPU {(_benchMaxCpuTemp > 0 ? $"{_benchMaxCpuTemp:0} °C" : "not read")} · GPU {(_benchMaxGpuTemp > 0 ? $"{_benchMaxGpuTemp:0} °C" : "no sensor of its own (integrated graphics read through the processor)")} · CPU clock in the processor step {_benchCpuMhzMinLate:0}–{_benchCpuMhzMax:0} MHz · slowed down: {(slowed ? "yes" : "no")} · drive {_benchDrive}";
+                    _benchRec.Notes = $"Highest temperatures: CPU {(_benchMaxCpuTemp > 0 ? $"{_benchMaxCpuTemp:0} °C" : "not read")} · GPU {(_benchMaxGpuTemp > 0 ? $"{_benchMaxGpuTemp:0} °C" : _benchNoVideoDriver ? "not tested, no video driver" : _benchComps[3].Mark == null ? "not read, the graphics test has no result" : "no sensor of its own (integrated graphics read through the processor)")} · CPU clock in the processor step {_benchCpuMhzMinLate:0}–{_benchCpuMhzMax:0} MHz · slowed down: {(slowed ? "yes" : _benchThermalSec >= 2 ? $"no, but the heat limit was reached for {_benchThermalSec:0} s" : "no")} · drive {_benchDrive}";
                     LastBenchmarkFile = _benchRec.Save();
                     AppLogger.Info("Benchmark record ({0}):\n{1}", LastBenchmarkFile ?? "not saved", _benchRec.ToText());
                 }

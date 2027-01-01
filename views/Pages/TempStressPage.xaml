@@ -346,7 +346,7 @@
                   </Grid>
                 </Grid>
                 <Border Grid.Row="2" Style="{StaticResource CompFootBand}">
-                  <UniformGrid Columns="4"><Border Style="{StaticResource CompFootCellFirst}"><StackPanel><TextBlock Text="Power" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuPower" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="VCore" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuVCore" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStCpuHotKey" Text="Hottest core" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuHot" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStCpuThrottleKey" Text="Slowed down" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuThrottle" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border></UniformGrid>
+                  <UniformGrid Columns="4"><Border Style="{StaticResource CompFootCellFirst}"><StackPanel><TextBlock Text="Power used" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuPower" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="VCore" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuVCore" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStCpuHotKey" Text="Hottest core" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuHot" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStCpuThrottleKey" Text="Slowed down" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStCpuThrottle" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border></UniformGrid>
                 </Border>
               </Grid>
             </Border>
@@ -422,7 +422,7 @@
                   </Grid>
                 </Grid>
                 <Border Grid.Row="2" Style="{StaticResource CompFootBand}">
-                  <UniformGrid Columns="4"><Border Style="{StaticResource CompFootCellFirst}"><StackPanel><TextBlock Text="VRAM used" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuVram" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="Memory clock" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuMemClk" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStGpuPowerKey" Text="Power" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuPower" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStGpuHotKey" Text="Hot spot" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuHot" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border></UniformGrid>
+                  <UniformGrid Columns="4"><Border Style="{StaticResource CompFootCellFirst}"><StackPanel><TextBlock Text="VRAM used" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuVram" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock Text="Memory clock" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuMemClk" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStGpuPowerKey" Text="Power used" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuPower" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border><Border Style="{StaticResource CompFootCell}"><StackPanel><TextBlock x:Name="TxtStGpuHotKey" Text="Hot spot" Style="{StaticResource CompFootKey}"/><TextBlock x:Name="TxtStGpuHot" Text="—" Style="{StaticResource CompFootVal}"/></StackPanel></Border></UniformGrid>
                 </Border>
               </Grid>
             </Border>
@@ -618,7 +618,7 @@
                               Background="Transparent" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1.5"
                               VerticalAlignment="Center" HorizontalAlignment="Center"/>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
-                        <TextBlock Text="Power" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Power used" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                       </StackPanel>
                       <TextBlock x:Name="TxtCpuPower"       Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
                                  Foreground="{DynamicResource TextPrimaryBrush}" TextAlignment="Right" VerticalAlignment="Center"/>
@@ -833,7 +833,7 @@
                     <Grid x:Name="RowGpuBoardPower" Margin="8,1,8,1" MinHeight="28" Visibility="Collapsed">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*" MinWidth="120"/><ColumnDefinition Width="70"/><ColumnDefinition Width="62"/><ColumnDefinition Width="62"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
-                        <TextBlock Text="Power" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Power used" FontSize="{StaticResource FontSizeM}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                       </StackPanel>
                       <TextBlock x:Name="TxtGpuBoardPowerNow" Grid.Column="2" Text="—" FontSize="{StaticResource FontSizeL}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
                                  Foreground="{DynamicResource TextPrimaryBrush}" TextAlignment="Right" VerticalAlignment="Center"/>

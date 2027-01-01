@@ -36,15 +36,18 @@ namespace SMDWin.Services
         public static List<Incident> Build(IEnumerable<Raw> raws)
         {
             var list = new List<Incident>();
-            Incident? cur = null; DateTime last = DateTime.MinValue;
+            Incident? cur = null; DateTime last = DateTime.MinValue; bool curHasShutdown = false;
             foreach (var r in raws.OrderBy(x => x.Time))
             {
-                if (cur == null || (r.Time - last).TotalMinutes > 2)
+                // every Kernel-Power 41 is a shutdown of its own (one per start): two of them 2 minutes apart are two, not one
+                if (cur == null || (r.Time - last).TotalMinutes > 2 || (r.Kind == RawKind.UnexpectedShutdown && curHasShutdown))
                 {
                     cur = new Incident { Time = r.Time };
                     list.Add(cur);
+                    curHasShutdown = false;
                 }
                 last = r.Time;
+                if (r.Kind == RawKind.UnexpectedShutdown) curHasShutdown = true;
                 cur.Sources++;
                 switch (r.Kind)
                 {

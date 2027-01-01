@@ -283,7 +283,8 @@ namespace SMDWin.Services
         /// <summary>Looks up a disk (SSD/HDD) by model — used as a 4th source of truth for SSD/NVMe/HDD detection (next to
         /// BusType, SpindleSpeed and the name heuristics in HardwareService.cs) — if the exact model is in the database, the
         /// answer is certain, not a guess.</summary>
-        public static StorageSpec? LookupStorage(string model)
+        /// <param name="sizeBytes">The size Windows gives, when known: a series exists in several sizes.</param>
+        public static StorageSpec? LookupStorage(string model, ulong sizeBytes = 0)
         {
             if (string.IsNullOrWhiteSpace(model)) return null;
             var key = NormalizeKey(model);
@@ -291,7 +292,33 @@ namespace SMDWin.Services
             if (exact != null) return exact;
             // Partial match — disk models reported by WMI often have the manufacturer and capacity glued to the model
             // ("KINGSTON SA400S37480G"), so a two-way "Contains" catches more real cases.
-            return Storage.FirstOrDefault(s => key.Contains(s.Key) || s.Key.Contains(key));
+            return Storage.FirstOrDefault(s => key.Contains(s.Key) || s.Key.Contains(key)) ?? BySeries(key, sizeBytes > 0 ? sizeBytes / 1e9 : CapacityIn(model));
+        }
+
+        /// <summary>The maker's code holds the series ("KINGSTON SKC3000S1024G" → KC3000, "Vi3000 … 2TB" → Vi3000), while the database has the
+        /// shop name. A series counts only with letters and digits, in the same size, and a short one (A400) only next to its maker's name.</summary>
+        private static StorageSpec? BySeries(string key, double gb)
+        {
+            if (gb <= 0) return null;
+            StorageSpec? best = null; int bestLen = 0;
+            foreach (var s in Storage)
+            {
+                string series = NormalizeKey(s.Series ?? "");
+                if (series.Length < 4 || series.Length <= bestLen || !series.Any(char.IsLetter) || !series.Any(char.IsDigit) || !key.Contains(series, StringComparison.Ordinal)) continue;
+                if (series.Length < 6 && !key.Contains(NormalizeKey(s.Manufacturer ?? ""), StringComparison.Ordinal)) continue;
+                if (s.CapacityGb is not double c || c <= 0 || Math.Abs(c - gb) / gb > 0.08) continue;
+                best = s; bestLen = series.Length;
+            }
+            return best;
+        }
+
+        /// <summary>The size written in a model name, in GB ("1024G", "2TB"); 0 when there is none.</summary>
+        internal static double CapacityIn(string model)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(model, @"(?<!\d)(\d{1,4})\s?(TB|T|GB|G)(?![A-Z])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!m.Success) return 0;
+            double n = double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            return m.Groups[2].Value.StartsWith("T", StringComparison.OrdinalIgnoreCase) ? n * 1000 : n;
         }
     }
 }

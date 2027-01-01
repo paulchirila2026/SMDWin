@@ -1280,6 +1280,14 @@ namespace SMDWin.Services
             });
         }
 
+        /// <summary>The next summary is read again from Windows (a driver was installed, a part changed).</summary>
+        public void ForgetSummary()
+        {
+            lock (_sharedHwLock) _sharedHwAt = DateTime.MinValue;
+            _summaryCacheTime = DateTime.Now - _summaryCacheTtl - TimeSpan.FromSeconds(1);   // not MinValue: that one means "cold start, use the file"
+            _summaryCache = null;
+        }
+
         private volatile SystemSummary? _summaryCache;
         private DateTime _summaryCacheTime = DateTime.MinValue;
         private static readonly TimeSpan _summaryCacheTtl = TimeSpan.FromMinutes(5);

@@ -449,7 +449,7 @@ namespace SMDWin.Services
                     // generic USB sticks and SD cards ("USB DISK 2.0") have no catalogue model
                     if (d.Kind is "USB stick" or "SD card")
                         Log($"  · Disk {d.DiskIndex}: removable flash media — not checked against the hardware database.");
-                    else if (SMDWin.Services.HardwareDatabaseService.LookupStorage(d.Model) == null)
+                    else if (SMDWin.Services.HardwareDatabaseService.LookupStorage(d.Model, (ulong)Math.Max(0, (double)d.SizeBytes)) == null)
                     {
                         TrackHwDb(known: false);
                         Sys($"Disk {d.DiskIndex} not in hardware database", $"model=\"{d.Model}\" — add to Data/HardwareDB/storage.json in a future session");
@@ -862,6 +862,7 @@ namespace SMDWin.Services
             try
             {
                 string cutoff30 = DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-ddTHH:mm:ssZ");
+                int fromFuture = 0;
                 int CountProviderEvents(string logName, string[] providers, int[]? eventIds = null)
                 {
                     try
@@ -883,6 +884,7 @@ namespace SMDWin.Services
                                 // the first ten are listed, so the report shows WHAT was counted
                                 if (count < 10)
                                     Log($"      {cntRec.TimeCreated:yyyy-MM-dd HH:mm} · {cntRec.ProviderName} · ID {cntRec.Id} · {(cntRec.Level switch { 1 => "critical", 2 => "error", 3 => "warning", _ => "level " + cntRec.Level })}");
+                                if (cntRec.TimeCreated is DateTime et && et > DateTime.Now.AddMinutes(10)) fromFuture++;
                                 count++;
                             }
                         }
@@ -906,6 +908,7 @@ namespace SMDWin.Services
                 CheckGroup("Display driver reset/TDR", new[] { "nvlddmkm", "amdkmdag", "igfx", "Display" });
                 CheckGroup("Disk / Storage controller errors", new[] { "disk", "Ntfs", "storahci", "stornvme", "iaStorAC", "nvme" });
                 CheckGroup("USB errors", new[] { "usbhub3", "USB", "Microsoft-Windows-USB-USBHUB3" });
+                if (fromFuture > 0) Sys($"{fromFuture} event(s) are dated later than now ({DateTime.Now:yyyy-MM-dd HH:mm})", "the clock or the time zone of this computer was changed — check the date and time");
             }
             catch (Exception ex) { Fail("Critical event provider check failed", ex.Message); }
 

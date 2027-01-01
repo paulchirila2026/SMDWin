@@ -172,7 +172,8 @@ namespace SMDWin.Views
             double gb = list.Sum(a => (double)a.SizeBytes) / 1_073_741_824.0;
             if (TxtAppsTableSub != null) TxtAppsTableSub.Text = PT("{0} programs", list.Count) + $" · {gb:F1} GB";
             if (TxtAppsCount != null)
-                TxtAppsCount.Text = _appFilter == "Recent" ? PT("Newest first") : _appFilter == "Unused" ? PT("Longest unused first") : PT("Sorted by size");
+                TxtAppsCount.Text = _wingetProblem is { } wp ? wp : _appFilter == "Recent" ? PT("Newest first") : _appFilter == "Unused" ? PT("Longest unused first") : PT("Sorted by size");
+            if (TxtAppsCount != null) TxtAppsCount.ToolTip = _wingetProblem;
             if (FindName("BtnAppUpdateAll") is FrameworkElement upAll)
                 upAll.Visibility = _appFilter == "Updates" && list.Count > 0 && !_wingetBusy ? Visibility.Visible : Visibility.Collapsed;
             if (BtnUninstall != null) BtnUninstall.IsEnabled = AppsGrid.SelectedItem is InstalledApp;

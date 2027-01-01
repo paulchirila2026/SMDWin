@@ -177,7 +177,7 @@ namespace SMDWin.Services
             var sb = new StringBuilder();
             sb.AppendLine($"Disk {d.DiskIndex}: {d.Model} · {d.Kind} · {d.Size} · firmware {d.Firmware}");
             sb.AppendLine($"Device path: {d.PhysicalDevicePath}");
-            sb.AppendLine($"Verdict: {v.Word} {v.PercentText} (state {v.Level}, SMART score {v.Score}, life left {(v.LifeLeft?.ToString(CultureInfo.InvariantCulture) ?? "unknown")}, figure is {(v.IsLifeLeft ? "life left" : "health")})");
+            sb.AppendLine($"Verdict: {v.Word} {v.PercentText} (state {v.Level}, SMART score {(v.Partial ? "not given: partial data, read through Windows" : v.Score.ToString(CultureInfo.InvariantCulture))}{(v.FromLogOnly ? ", warning only from the Windows log" : "")}, life left {(v.LifeLeft?.ToString(CultureInfo.InvariantCulture) ?? "unknown")}, figure is {(v.IsLifeLeft ? "life left" : "health")})");
             sb.AppendLine($"Data source: {(d.SmartAttributes.Any(a => (a.SmartctlName ?? "").Length > 0) || d.NvmeHealthRows.Count > 0 ? "smartctl" : d.SmartAttributes.Count > 0 ? "Windows (WMI)" : "none")}");
             sb.AppendLine($"smartctl endurance used: {(d.SmartctlEnduranceUsed?.ToString(CultureInfo.InvariantCulture) ?? "—")} · {(DriveVerdict.Of(d).HasData ? "status text: " + d.Status : "status: Unknown (no health data; Windows device status: " + d.Status + ")")}");
             sb.AppendLine("Problems: " + (v.Problems.Count > 0 ? string.Join(", ", v.Problems) : "none"));

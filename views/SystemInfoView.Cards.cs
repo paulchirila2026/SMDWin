@@ -366,7 +366,7 @@ namespace SMDWin.Views
                 {
                     (L("Capacity","Capacitate","Kapazität","Capacité"), disk.Size),
                     (L("Type","Tip","Typ","Type"),            disk.TypeText),   // "M.2 SATA SSD" — also on the PDF sheet
-                    (L("Status","Status","Status","État"),       disk.Status),
+                    (L("Status","Status","Status","État"),       DriveVerdict.Of(disk).HasData ? disk.Status : L("no health data","fără date de sănătate","keine Zustandsdaten","pas de données d'état")),
                     (L("Health","Sănătate","Zustand","État"),     DriveVerdict.Of(disk).PercentText),
                 };
                 if (disk.UsbLinkText.Length > 0)
@@ -394,7 +394,7 @@ namespace SMDWin.Views
                         (L("Health","Sănătate","Zustand","État"),                       hasWear ? $"{hp}%" : "—"),
                         (L("Cycle Count","Cicluri","Ladezyklen","Nombre de cycles"),                   bat.CycleCount > 0 ? bat.CycleCount.ToString() : "—"),
                         (L("Design Capacity","Capacitate Proiectată","Nennkapazität","Capacité nominale"), bat.DesignCapacityMWh > 0 ? $"{bat.DesignCapacityMWh} mWh" : "—"),
-                        (L("Current Capacity","Capacitate Curentă","Aktuelle Kapazität","Capacité actuelle"),   bat.FullCapacityMWh  > 0 ? $"{bat.FullCapacityMWh} mWh"  : "—"),
+                        (L("Full charge capacity","Capacitate la plin","Volle Ladekapazität","Capacité à pleine charge"),   bat.FullCapacityMWh  > 0 ? $"{bat.FullCapacityMWh} mWh"  : "—"),
                     });
             }
 

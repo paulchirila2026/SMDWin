@@ -306,8 +306,8 @@ namespace SMDWin.Views
             sb.AppendLine($"Screen: {SystemParameters.PrimaryScreenWidth * dpi.DpiScaleX:0} × {SystemParameters.PrimaryScreenHeight * dpi.DpiScaleY:0} px · scaling {dpi.DpiScaleX * 100:0} %");
             sb.AppendLine($"Work area: {wa.Width:0} × {wa.Height:0} (WPF units)");
             sb.AppendLine($"Window: {ActualWidth:0} × {ActualHeight:0} · {WindowState}");
-            bool compact = RootGrid?.LayoutTransform is ScaleTransform st && st.ScaleX < 0.999;
-            sb.AppendLine($"Density: {SettingsService.Current.UiDensity} → {(compact ? "Compact (90 %)" : "Normal")}");
+            double shown = RootGrid?.LayoutTransform is ScaleTransform st ? st.ScaleX : 1;
+            sb.AppendLine($"Density: {SettingsService.Current.UiDensity} → {(shown < 0.999 ? $"Compact ({shown * 100:0} %)" : "Normal")}");
             sb.AppendLine($"Theme: {SettingsService.Current.ThemeName}{(SettingsService.Current.AutoTheme ? " (auto)" : "")} · language: {LanguageService.CurrentCode} · culture: {System.Globalization.CultureInfo.CurrentCulture.Name}");
             sb.AppendLine($"Animations: {(SettingsService.Current.EnableAnimations ? "on" : "off")} · update speed: {SettingsService.Current.UpdateSpeed}");
             sb.AppendLine($"Dashboard chart window: {_chartTimeRangeSeconds} s · Temp & Stress: {_stressChartRangeSeconds} s");

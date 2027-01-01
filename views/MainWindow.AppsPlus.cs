@@ -26,6 +26,7 @@ namespace SMDWin.Views
     {
         private Dictionary<string, (string Id, string Installed, string Available, string Name)>? _wingetUpdates;
         private bool _wingetChecked, _wingetBusy;
+        private string? _wingetProblem;   // winget is on the PC but did not start: said on the page, not only in the log
         private readonly Dictionary<string, (bool Known, DateTime? Last)> _lastRunCache = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Puts the cached winget results and last starts on the (reloaded) list.</summary>
@@ -66,7 +67,16 @@ namespace SMDWin.Views
                 if (!_wingetChecked)
                 {
                     _wingetChecked = true;
-                    _wingetUpdates = await Task.Run(ReadWingetUpdates);
+                    _wingetProblem = null;
+                    try { _wingetUpdates = await Task.Run(ReadWingetUpdates); }
+                    catch (Exception wex)
+                    {
+                        // e.g. 1920 "the file cannot be accessed by the system": the App Installer package is broken or not finished yet
+                        _wingetUpdates = null;
+                        int code = (wex as System.ComponentModel.Win32Exception ?? wex.InnerException as System.ComponentModel.Win32Exception)?.NativeErrorCode ?? 0;
+                        _wingetProblem = PT("Updates could not be checked: winget does not start{0}. Updating “App Installer” from the Microsoft Store repairs it.", code > 0 ? $" ({code})" : "");
+                        AppLogger.Warning("Apps: winget does not start — {0}", wex.Message);
+                    }
                     AppLogger.Info("Apps: winget {0}", _wingetUpdates == null ? "not available" : $"{_wingetUpdates.Count} updates");
                     ApplyAppExtras();
                     ApplyAppsView();

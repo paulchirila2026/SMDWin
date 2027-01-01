@@ -225,6 +225,10 @@ namespace SMDWin.Services
             return new IntPtr(addr);
         }
 
+        /// <summary>One request at a time, flash memory answers in about 40–100 µs (10,000–25,000 a second). Over 60,000 a second the data
+        /// came from the drive's own memory (MSI of 28.12: 235,000, 4 µs each): a true figure, but not of the flash.</summary>
+        internal static bool ReadsFromDriveMemory(long iops) => iops > 60_000;
+
         private static long _parallelFailed;
 
         /// <summary>A hard disk whose small random reads came from a cache: the figures of the test on the whole disk take their place, or none at all.</summary>
@@ -783,6 +787,8 @@ namespace SMDWin.Services
                         result.ReadIOPS = sw.Elapsed.TotalSeconds > 0
                             ? (long)(readOps / sw.Elapsed.TotalSeconds) : 0;
                         result.FailedOps += readFailed;
+                        if (ReadsFromDriveMemory(result.ReadIOPS) && string.IsNullOrEmpty(result.CacheWarning))
+                            result.CacheWarning = MainWindowText("The small random reads came from the SSD's own fast memory: the real figure for old data is lower.");
                         if (readFailed > (readOps + readFailed) / 100)
                         {
                             result.ReadIOPS = 0;

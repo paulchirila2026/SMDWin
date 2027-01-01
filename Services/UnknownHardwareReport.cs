@@ -51,7 +51,7 @@ namespace SMDWin.Services
                 string model = Str(o, "Model");
                 if (model.Length == 0) continue;
                 checkedCount++;
-                if (HardwareDatabaseService.LookupStorage(model) == null)
+                if (HardwareDatabaseService.LookupStorage(model, ulong.TryParse(Str(o, "Size"), out var bytes) ? bytes : 0) == null)
                     unknown.Add(new() { ["type"] = "storage", ["model"] = model, ["interface"] = Str(o, "InterfaceType"),
                                         ["size_bytes"] = Str(o, "Size"), ["firmware"] = Str(o, "FirmwareRevision") });
             }

@@ -27,8 +27,8 @@ namespace SMDWin.Views
 
         /// <summary>An SSD that does not say how much life it has left: its 100 is the SMART score, not the life.</summary>
         private static bool LifeUnknown(DriveVerdict v, DiskHealthEntry d) => v.HasData && !v.IsLifeLeft && v.LifeLeft == null && KindLabel(d).Contains("SSD", StringComparison.OrdinalIgnoreCase);
-        private static string HealthCaption(DriveVerdict v, DiskHealthEntry d) => v.IsLifeLeft ? DS("LifeWord", "life left") : v.Partial ? PT("partial data") : LifeUnknown(v, d) ? "SMART" : DS("HealthWord", "health");
-        private static string? HealthTip(DriveVerdict v, DiskHealthEntry d) => v.Partial ? PT("No errors in the data that can be read. The storage driver does not pass on the full report, so the wear is not known.") : LifeUnknown(v, d) ? PT("This SSD does not report its life left. The number comes from its SMART values (errors), not from its wear.") : null;
+        private static string HealthCaption(DriveVerdict v, DiskHealthEntry d) => v.IsLifeLeft ? DS("LifeWord", "life left") : v.Partial ? PT("partial data") : v.FromLogOnly ? PT("SMART clean") : LifeUnknown(v, d) ? "SMART" : DS("HealthWord", "health");
+        private static string? HealthTip(DriveVerdict v, DiskHealthEntry d) => v.FromLogOnly ? PT("The disk's own counters show no fault, so no percentage is given: the warning comes from errors in the Windows log of the last 30 days.") : v.Partial ? PT("No errors in the data that can be read. The storage driver does not pass on the full report, so the wear is not known.") : LifeUnknown(v, d) ? PT("This SSD does not report its life left. The number comes from its SMART values (errors), not from its wear.") : null;
 
         /// <summary>The figures of a disk, gathered once (ATA or NVMe). Null = the disk does not report the value.</summary>
         private sealed class DriveFacts
@@ -177,7 +177,7 @@ namespace SMDWin.Views
         {
             // the one verdict of the disk (DriveVerdict): the lower of the SMART score and the life left an SSD reports
             var dv = DriveVerdict.Of(d);
-            int dialValue = dv.Partial ? 0 : dv.Percent;
+            int dialValue = dv.NoFigure ? 0 : dv.Percent;
             var dock = new DockPanel();
             var dialGrid = new Grid { Style = TryFindResource("CompDialGrid") as Style };
             dialGrid.Children.Add(new PercentGauge { ShowValue = false, WarnAt = 101, CritAt = 101, HasValue = dialValue > 0, Value = dialValue });
@@ -197,6 +197,11 @@ namespace SMDWin.Views
             right.Children.Add(BandKey(DS("StatusWord", "Status")));
             var word = BandBig(PT(dv.Word), statusKey);
             right.Children.Add(word);
+            // one line under the word, when the word alone does not say it: where the warning comes from, heat in the past, partial data
+            string? under = dv.FromLogOnly ? PT("Errors in the Windows log")
+                          : dv.Partial ? PT("Partial data, wear unknown")
+                          : dv.Notes.Any(n => n.StartsWith("Critical Composite Temperature", StringComparison.OrdinalIgnoreCase)) ? PT("It ran too hot in the past") : null;
+            if (under != null) { var u = Txt2(under, "TextSecondaryBrush", Ui.FontS); u.TextWrapping = TextWrapping.Wrap; right.Children.Add(u); }
             f.WarnNames = dv.Problems.ToList();
             // only the word under "Status"; the reason is in the tooltip of the whole cell
             string verdict = f.WarnNames.Count == 0
@@ -206,6 +211,10 @@ namespace SMDWin.Views
             foreach (var w in f.WarnNames.Take(8)) tip.Append("\n• ").Append(PT(w));
             if (dv.Problems.Contains("Windows log errors"))
                 tip.Append("\n\n").Append(PT("Windows logged read or write errors for this drive. When SMART and the Surface scan look fine, they usually come from the cable, the adapter or the USB port — try another cable or port."));
+            // two sources for the life left (ADATA SU650 of 30.12: attribute A9 = 100 %, the endurance statistics = 8 % used)
+            if (dv.IsLifeLeft && d.SmartctlEnduranceUsed is int used && used >= 0
+                && d.SmartAttributes.FirstOrDefault(a => a.NameSaysLife && a.CurrentValue is > 0 and <= 100) is { } lifeAttr && Math.Abs(lifeAttr.CurrentValue - dv.Percent) >= 3)
+                tip.Append("\n\n").Append(PT("Attribute {0} says {1}%, but the disk's own endurance statistics say {2}% is used. The statistics are more exact, so they give the figure.", lifeAttr.IdHex, lifeAttr.CurrentValue, used));
             dock.ToolTip = tip.ToString();
             dock.Children.Add(right);
             return dock;

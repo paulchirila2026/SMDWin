@@ -1131,15 +1131,25 @@ namespace SMDWin.Views
             return wa.Height < 860 || wa.Width < 1440;
         }
 
-        /// <summary>Compact = the whole window scaled to 90%, to fit more on small screens.</summary>
+        /// <summary>The scale of the window: 100 % normal, 90 % compact. On a very narrow work area (Surface Laptop at 200 %: 1128 × 704) 90 %
+        /// still cut 209 texts, so Auto goes to 82 % there; the pages then have the width of an ordinary 1366 laptop.</summary>
+        internal static double DensityScale(string? pref, double workWidth, double workHeight)
+        {
+            if (pref == "Normal") return 1;
+            if (pref == "Compact") return 0.9;
+            if (workWidth < 1200) return 0.82;
+            return workHeight < 860 || workWidth < 1440 ? 0.9 : 1;
+        }
+
+        /// <summary>Compact = the whole window scaled down, to fit more on small screens.</summary>
         private void ApplyUiDensity()
         {
             try
             {
                 string pref = SettingsService.Current.UiDensity ?? "Auto";
-                bool compact = pref == "Compact" || (pref != "Normal" && ScreenWantsCompact());
+                double scale = DensityScale(pref, SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height);
                 if (RootGrid != null)
-                    RootGrid.LayoutTransform = compact ? new ScaleTransform(0.9, 0.9) : Transform.Identity;
+                    RootGrid.LayoutTransform = scale < 1 ? new ScaleTransform(scale, scale) : Transform.Identity;
                 UpdateDensityDescription();
                 SetTileActive(BtnDensityAuto, pref != "Compact" && pref != "Normal");
                 SetTileActive(BtnDensityCompact, pref == "Compact");

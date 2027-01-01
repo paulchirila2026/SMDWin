@@ -197,12 +197,19 @@ namespace SMDWin.Views
                 Interval = TimeSpan.FromSeconds(NetRefreshSeconds())
             };
             ApplyNetRefreshToChart();
-            _netPageTimer.Tick += (_, _) =>
+            bool reading = false;
+            _netPageTimer.Tick += async (_, _) =>
             {
                 if (_currentPanel != "Network") { StopNetPageTimer(); return; }
                 if (++_netChainTick % Math.Max(1, 10 / NetRefreshSeconds()) == 0) _ = CheckNetChainAsync();   // the chain: about every 10 s
-                // Refresh the traffic in the cards
-                var traffic = _netTrafficSvc.GetCurrentTraffic();
+                // Refresh the traffic in the cards; the counters are read in the background (they held the window for 0.9 s on a slow laptop)
+                if (reading) return;
+                reading = true;
+                System.Collections.Generic.List<SMDWin.Services.AdapterTrafficEntry>? traffic = null;
+                try { traffic = await Task.Run(() => _netTrafficSvc.GetCurrentTraffic()); }
+                catch (Exception ex) { AppLogger.Debug($"Network page traffic: {ex.Message}"); }
+                finally { reading = false; }
+                if (_currentPanel != "Network" || _netPageTimer == null) return;
                 if (AdapterCardsPanel?.ItemsSource is System.Collections.Generic.IEnumerable<AdapterCardVm> cards)
                 {
                     string FormatKBs(double kbs) => kbs >= 1024

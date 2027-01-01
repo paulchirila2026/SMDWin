@@ -35,6 +35,11 @@ namespace SMDWin.Services
         /// <summary>An SSD read only through Windows (e.g. behind an Intel RAID driver): no errors in what can be read, but neither its wear nor the full
         /// report — so no percentage (Acer Nitro of 24.12: “100 %” from nine values).</summary>
         public bool Partial { get; init; }
+        /// <summary>A disk without a fault of its own (SMART clean), marked only for what Windows wrote in its log. The figure was held at
+        /// 80 % then: a ceiling of ours that looked like a measurement (WD Blue of 30.12). It has no figure now — the state and the reason.</summary>
+        public bool FromLogOnly { get; init; }
+        /// <summary>No percentage is shown: partial data, or a warning that comes only from the Windows log.</summary>
+        public bool NoFigure => Partial || FromLogOnly;
         public State Level { get; init; }
         /// <summary>The values that set the state (red first).</summary>
         public IReadOnlyList<string> Problems { get; init; } = Array.Empty<string>();
@@ -58,7 +63,7 @@ namespace SMDWin.Services
         };
         /// <summary>"93 %" or "—".</summary>
         // 21.12: a real 0 % (worn out, or failing) is shown as 0 %, not as "—" (that means "no data")
-        public string PercentText => HasData && !Partial && (Percent > 0 || IsLifeLeft || Level == State.Failing) ? Percent.ToString(CultureInfo.InvariantCulture) + "%" : "—";
+        public string PercentText => HasData && !NoFigure && (Percent > 0 || IsLifeLeft || Level == State.Failing) ? Percent.ToString(CultureInfo.InvariantCulture) + "%" : "—";
 
         private const string Green = "#22C55E", Red = "#EF4444";
 
@@ -130,6 +135,7 @@ namespace SMDWin.Services
 
             // what Windows logged for this drive (read / write failures, file system damage): a warning, since on external drives
             // it is often the cable, adapter or port and not the drive
+            int ownProblems = red.Count + amber.Count;
             var (logErrors, fsErrors) = StorageChecks.KnownErrors(d);
             if (logErrors >= 5) amber.Add("Windows log errors");
             if (fsErrors > 0) amber.Add("File system errors");
@@ -139,6 +145,7 @@ namespace SMDWin.Services
             int? life = LifeLeftOf(d);
             int percent = life.HasValue ? Math.Min(score, life.Value) : score;
             bool isLife = life.HasValue && life.Value <= score;
+            bool fromLogOnly = !isLife && ownProblems == 0 && amber.Count > 0 && score >= 90;
             if (life is <= 10) amber.Add("Little life left");
 
             // the score now holds only real findings (no wear), so a low score is a warning; "critical" needs a reason above
@@ -147,7 +154,7 @@ namespace SMDWin.Services
             // the figure never says more than the word: at most 80 % with a warning, 40 % when critical — but only for the
             // health score. 20.12 (storage audit P1.10): when the figure is the drive's own life left (wear), it stays the
             // value the drive reports (98 % stays 98 %); the warning is shown by the state and its reasons, not by a lower %
-            if (!isLife)
+            if (!isLife && !fromLogOnly)
             {
                 if (level == State.Watch) percent = Math.Min(percent, 80);
                 else if (level == State.Failing) percent = Math.Min(percent, 40);
@@ -155,7 +162,7 @@ namespace SMDWin.Services
 
             return new DriveVerdict
             {
-                HasData = true, Percent = percent, Partial = level == State.Good && life == null && OnlyFromWindows(d), IsLifeLeft = isLife, LifeLeft = life, Score = score, Level = level,
+                HasData = true, Percent = percent, Partial = level == State.Good && life == null && OnlyFromWindows(d), FromLogOnly = fromLogOnly, IsLifeLeft = isLife, LifeLeft = life, Score = score, Level = level,
                 Problems = red.Concat(amber).Distinct().ToList(), Notes = notes.Distinct().ToList(),
             };
         }

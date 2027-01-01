@@ -501,9 +501,13 @@ namespace SMDWin.Services
             // At TjMax itself it counts anyway.
             if (!float.IsNaN(temp) && (temp >= _tjMaxC || (temp >= limitC && ratio < 0.90f) || (temp >= hotC && ratio < 0.85f)))
             {
+                // "TJ MAX reached" was said from TjMax − 10 on (ASUS of 28.12: 94–97 °C, limit 100)
                 string detail = string.Format(
-                    LanguageService.S("Throttle", "ThermalDetail",
-                        "CPU at {0}°C — TJ MAX reached. Check the thermal paste and clean the heatsink.\nFrequency: {1} MHz ({2}% of max)"),
+                    temp >= _tjMaxC
+                        ? LanguageService.S("Throttle", "ThermalDetail",
+                            "CPU at {0}°C — TJ MAX reached. Check the thermal paste and clean the heatsink.\nFrequency: {1} MHz ({2}% of max)")
+                        : LanguageService.S("Throttle", "ThermalHotDetail",
+                            "CPU at {0}°C, close to its limit, and the clock dropped. Check the thermal paste and clean the heatsink.\nFrequency: {1} MHz ({2}% of max)"),
                     temp.ToString("F0"), freqMHz.ToString("F0"), (ratio * 100).ToString("F0"));
                 return (ThrottleReason.Thermal, LanguageService.S("Throttle", "ThermalLabel", "Thermal Throttle"), detail);
             }

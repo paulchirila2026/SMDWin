@@ -399,6 +399,7 @@ namespace SMDWin.Views
                 _lastBatteryInfo ??= b;
                 ThrottleDetector.BatteryUnresponsive = b.ReadIssue == "dead";
                 if (b.ReadIssue == "dead") LogAlert("Battery", "does not respond: 0 % and no capacity on the charger — probably dead; the laptop will switch off when unplugged");
+                if (b.ReadIssue == "stuck") AppLogger.Warning("CHECK battery: ⚠ it takes {0:F0} W, but the charge stays at {1} %", b.ChargePowerW, b.ChargePercent);
                 if (b.ReadIssue == "misread") AppLogger.Warning("CHECK battery: ⚠ the charge reads {0} % — a wrong reading from the battery", b.ChargePercent);
                 var parts = new List<string> { $"{b.ChargePercent}%", b.IsAC ? "on the charger" : "on battery" };
                 if (b.DesignCapacityMWh > 0 && b.FullCapacityMWh > 0)

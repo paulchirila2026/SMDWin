@@ -41,6 +41,10 @@ namespace SMDWin.Views
 {
     public partial class MainWindow
     {
+        /// <summary>The physical disk a drive letter ("C:") is on; null when it is not known.</summary>
+        private DiskHealthEntry? DiskOfLetter(string letter) => _allDisks.FirstOrDefault(d => d.Partitions.Any(p =>
+            string.Equals(p.Letter?.TrimEnd('\\'), letter.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)));
+
         /// <summary>The Uptime cell: "34 min" here and "not restarted for 31 days" in Health are two different clocks
         /// — the tooltip says which is which (a PC that hibernates was turned on 34 min ago, Windows was restarted 31 days ago).</summary>
         private void SetUptimeCell(string uptimeText)
@@ -1324,7 +1328,9 @@ namespace SMDWin.Views
                             string model, double totalGB, double freeGB, double usedPct, string health)>>();
                     foreach (var entry in entries)
                     {
-                        string groupKey = !string.IsNullOrWhiteSpace(entry.Item4) && entry.Item4 != "—" ? entry.Item4 : entry.Item1;
+                        // by the disk itself: two disks of the same model were shown as one
+                        var owner = DiskOfLetter(entry.Item1);
+                        string groupKey = owner != null ? "#" + owner.DiskIndex : !string.IsNullOrWhiteSpace(entry.Item4) && entry.Item4 != "—" ? entry.Item4 : entry.Item1;
                         if (!diskGroups.ContainsKey(groupKey)) diskGroups[groupKey] = new();
                         diskGroups[groupKey].Add(entry);
                     }
@@ -1475,7 +1481,8 @@ namespace SMDWin.Views
                         // card of a Samsung SSD showed the 82 % of the second drive (an HDD). The other drives are listed in the tooltip.
                         // the one verdict of each disk (DriveVerdict) — the same figure as on the Storage page
                         var withHealth = _allDisks.Where(d => SMDWin.Services.DriveVerdict.Of(d).HasData).ToList();
-                        var mainDisk = withHealth.FirstOrDefault(d => string.Equals(d.Model?.Trim(), mainGrp[0].model?.Trim(), StringComparison.OrdinalIgnoreCase))
+                        var mainDisk = (DiskOfLetter(mainGrp[0].drivePath) is { } own && withHealth.Contains(own) ? own : null)
+                                       ?? withHealth.FirstOrDefault(d => string.Equals(d.Model?.Trim(), mainGrp[0].model?.Trim(), StringComparison.OrdinalIgnoreCase))
                                        ?? withHealth.OrderBy(d => d.DiskIndex).FirstOrDefault();
                         var mainV = SMDWin.Services.DriveVerdict.Of(mainDisk);
                         var healths = mainDisk != null ? new List<int> { mainV.Percent } : new List<int>();
@@ -1486,7 +1493,7 @@ namespace SMDWin.Views
                         {
                             int worst = healths.Min();
                             // the cell is already labelled "Health": only the figure, in the theme's status colour
-                            rowHealth.Text = mainV.Partial ? "OK" : $"{worst}%";
+                            rowHealth.Text = mainV.Partial ? "OK" : mainV.FromLogOnly ? PT("Check") : $"{worst}%";
                             // the mark (bound to Tag) carries the state colour; the word stays neutral when all is well
                             if (mainV.Level == SMDWin.Services.DriveVerdict.State.Good)
                             {

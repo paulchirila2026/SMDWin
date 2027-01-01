@@ -605,7 +605,7 @@ namespace SMDWin.Views
                         if (manyEqual) cap = $"{slots.Count} × {cap}";
                         // the text inside the coloured block (its parent's background is the block itself — the contrast check read
                         // the card behind it: "white on white")
-                        fill.Child = new TextBlock { Text = cap, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Foreground = System.Windows.Media.Brushes.White,
+                        fill.Child = new TextBlock { Text = cap, FontSize = Ui.FontXS, FontWeight = FontWeights.SemiBold, Foreground = ReadableOn(TryFindResource("AccentBrush")),
                                                        HorizontalAlignment = WpfHAlign.Center, VerticalAlignment = WpfVAlign.Center };
                     }
                     else
@@ -686,10 +686,10 @@ namespace SMDWin.Views
                 {
                     var dv = DriveVerdict.Of(d);
                     int hp = dv.Percent;
-                    if (!dv.Partial) minHealth = Math.Min(minHealth, hp);
+                    if (!dv.NoFigure) minHealth = Math.Min(minHealth, hp);
                     string hb = dv.Level switch { DriveVerdict.State.Good => "StatusGoodBrush", DriveVerdict.State.Watch => "StatusCheckBrush", _ => "StatusProblemBrush" };
                     // an SSD reports its life left — the same word as SMART and the Overview
-                    pills.Children.Add(SmallPill(dv.Partial ? MainWindow.PT("No errors · partial data") : dv.IsLifeLeft ? MainWindow.PT("Life left {0}%", hp) : string.Format(SI("CellHealth", "Health {0}%"), hp), hb, "Shield"));
+                    pills.Children.Add(SmallPill(dv.Partial ? MainWindow.PT("No errors · partial data") : dv.FromLogOnly ? MainWindow.PT("Errors in the Windows log") : dv.IsLifeLeft ? MainWindow.PT("Life left {0}%", hp) : string.Format(SI("CellHealth", "Health {0}%"), hp), hb, "Shield"));
                 }
                 var tAttr = d.SmartAttributes.FirstOrDefault(a => a.Id == 0xC2 || a.Id == 0xBE);
                 long tC = tAttr != null ? tAttr.RawValue & 0xFF : 0;
@@ -1167,7 +1167,7 @@ namespace SMDWin.Views
             // month is written short, and what does not fit is cut with "…" (the full date is in the tooltip)
             var labels = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             labels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            labels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            labels.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             string Month(DateTime d) => d.ToString("MMM yyyy", LanguageService.UiCulture).Replace(".", "");
             // 22.12: "Instalat dec 2026Actualizat dec 2026" ran into each other. The same month is said once; in the same year
             // the year stands only at the first label.
@@ -1176,8 +1176,9 @@ namespace SMDWin.Views
             var a = HeroText(sameMonth ? MainWindow.PT("Installed and updated in {0}", Month(update)) : Capitalized(string.Format(SI("CellInstalled", "installed {0}"), Month(start))), Ui.FontXS, "TextSecondaryBrush");
             if (sameMonth) Grid.SetColumnSpan(a, 2);
             a.TextTrimming = TextTrimming.CharacterEllipsis;
+            if (!sameMonth) a.Margin = new Thickness(0, 0, 10, 0);   // "Instalat ian 2025Dec 2026" (29.12): always a gap
             // 24.12: “Instalat apr 2024Actualizat dec 2026” still touched; the line itself shows that the second date is the update (the tooltip says both)
-            var b2 = HeroText(sameMonth ? "" : start.Year == update.Year ? Capitalized(string.Format(SI("CellUpdated", "updated {0}"), updMonth)) : Capitalized(updMonth), Ui.FontXS, stale ? "StatusCheckBrush" : "TextSecondaryBrush", semibold: stale);
+            var b2 = HeroText(sameMonth ? "" : start.Year == update.Year ? Capitalized(string.Format(SI("CellUpdated", "updated {0}"), updMonth)) : updMonth, Ui.FontXS, stale ? "StatusCheckBrush" : "TextSecondaryBrush", semibold: stale);
             b2.TextTrimming = TextTrimming.CharacterEllipsis;
             b2.HorizontalAlignment = WpfHAlign.Right; Grid.SetColumn(b2, 1);
             labels.Children.Add(a); labels.Children.Add(b2);
@@ -1186,6 +1187,17 @@ namespace SMDWin.Views
             sp.Children.Insert(0, labels);
             return sp;
         }
+
+        /// <summary>White or near-black, whichever reads better on a coloured block (white on the light blue of Spectrum had 2.2:1).</summary>
+        private static System.Windows.Media.Brush ReadableOn(object? background)
+        {
+            if (background is not System.Windows.Media.SolidColorBrush b) return System.Windows.Media.Brushes.White;
+            static double Lin(byte v) { double c = v / 255.0; return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+            double l = 0.2126 * Lin(b.Color.R) + 0.7152 * Lin(b.Color.G) + 0.0722 * Lin(b.Color.B);
+            return 1.05 / (l + 0.05) >= 3.5 ? System.Windows.Media.Brushes.White : DarkInk;
+        }
+        private static readonly System.Windows.Media.Brush DarkInk = MakeDarkInk();
+        private static System.Windows.Media.Brush MakeDarkInk() { var b = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0F, 0x1A, 0x2B)); b.Freeze(); return b; }
 
         /// <summary>Protection: the five protections as labels (on green, off orange), the antivirus and the boot mode.</summary>
         private TableRowData? RowProtection(Dictionary<string, HeroCards.CardParts> parts)

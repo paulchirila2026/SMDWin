@@ -637,7 +637,7 @@ namespace SMDWin.Views
                 var disks = _allDisks?.ToList();
                 if (disks == null || disks.Count == 0) return;
 
-                var results = await Task.WhenAll(disks.Select(async d => (Disk: d, TempC: await ReadStorageTempAsync(d))));
+                var results = await Task.WhenAll(disks.Select(async d => (Disk: d, TempC: await Task.Run(() => ReadStorageTempAsync(d)))));   // starting smartctl alone held the window for 0.7 s
                 if (_currentPanel != "Disk") return;  // the user left in the meantime
 
                 foreach (var (disk, tempValue) in results)

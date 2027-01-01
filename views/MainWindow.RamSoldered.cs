@@ -81,8 +81,8 @@ namespace SMDWin.Views
             sp.Children.Add(top);
 
             // the chips: at most 8 per row (some boards report 8 sixteen-bit channels)
-            var chipRow = new UGrid { Rows = (int)Math.Ceiling(chips.Count / 8.0), Columns = Math.Min(8, chips.Count),
-                                      HorizontalAlignment = HAlign.Left, Margin = new Thickness(0, 0, 0, 14) };
+            // they go on a second row when the card is narrow (Surface: each chip was cut in half and the names ran into each other)
+            var chipRow = new WrapPanel { HorizontalAlignment = HAlign.Left, Margin = new Thickness(0, 0, 0, 10) };
             for (int i = 0; i < chips.Count; i++) chipRow.Children.Add(MakeRamChip(chips[i], i));
             sp.Children.Add(chipRow);
 
@@ -111,7 +111,7 @@ namespace SMDWin.Views
         /// <summary>One chip: a dark package with pins on two sides, the size written on it, the channel number under it.</summary>
         private FrameworkElement MakeRamChip(RamEntry m, int index)
         {
-            var sp = new StackPanel { Margin = new Thickness(0, 0, 10, 4), Width = 64 };
+            var sp = new StackPanel { Margin = new Thickness(0, 0, 10, 6), Width = 64 };
             var pinBrush = TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.Gray;
 
             UGrid Pins()

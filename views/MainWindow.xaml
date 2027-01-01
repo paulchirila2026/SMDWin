@@ -280,7 +280,7 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="NavCatPrincipal" Text="Principal" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
-                             Opacity="0.75" Margin="0,0,6,0"/>
+                             Opacity="0.95" Margin="0,0,6,0"/>
                   <!-- a trace that ends in a pad, as on a circuit board -->
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
                           Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
@@ -445,7 +445,7 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="NavCatHw" Text="Hardware" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
-                             Opacity="0.75" Margin="0,0,6,0"/>
+                             Opacity="0.95" Margin="0,0,6,0"/>
                   <!-- a trace that ends in a pad, as on a circuit board -->
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
                           Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
@@ -631,7 +631,7 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="NavCatSys" Text="Software" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
-                             Opacity="0.75" Margin="0,0,6,0"/>
+                             Opacity="0.95" Margin="0,0,6,0"/>
                   <!-- a trace that ends in a pad, as on a circuit board -->
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
                           Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
@@ -746,7 +746,7 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="NavCatDiag" Text="Diagnosticare" FontSize="{StaticResource FontSizeS}" FontWeight="SemiBold"
                              Foreground="{DynamicResource NavCatFgBrush}" VerticalAlignment="Center"
-                             Opacity="0.75" Margin="0,0,6,0"/>
+                             Opacity="0.95" Margin="0,0,6,0"/>
                   <!-- a trace that ends in a pad, as on a circuit board -->
                   <Border Grid.Column="1" Height="1" VerticalAlignment="Center" Margin="0,0,10,0"
                           Background="{DynamicResource NavCatFgBrush}" Opacity="0.34"/>
