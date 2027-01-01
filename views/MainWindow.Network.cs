@@ -205,7 +205,7 @@ namespace SMDWin.Views
                 // Refresh the traffic in the cards; the counters are read in the background (they held the window for 0.9 s on a slow laptop)
                 if (reading) return;
                 reading = true;
-                System.Collections.Generic.List<SMDWin.Services.AdapterTrafficEntry>? traffic = null;
+                System.Collections.Generic.List<SMDWin.Models.AdapterTrafficEntry>? traffic = null;
                 try { traffic = await Task.Run(() => _netTrafficSvc.GetCurrentTraffic()); }
                 catch (Exception ex) { AppLogger.Debug($"Network page traffic: {ex.Message}"); }
                 finally { reading = false; }

@@ -347,7 +347,7 @@ namespace SMDWin.Services
         private static string LastOf(DiskEvents ev, params int[] ids)
         {
             var t = ev.Items.Where(x => ids.Contains(x.Id) && x.T > DateTime.MinValue).Select(x => x.T).DefaultIfEmpty(DateTime.MinValue).Max();
-            return t == DateTime.MinValue ? "" : " " + PT("Last one: {0}.", t.ToString("g"));
+            return t == DateTime.MinValue ? "" : " " + SMDWin.Views.MainWindow.PT("Last one: {0}.", t.ToString("g"));
         }
 
         /// <summary>File system damage logged on the volumes of this drive (a USB drive's letter was used by other drives too:
