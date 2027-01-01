@@ -531,7 +531,10 @@ namespace SMDWin.Views
                     Put(r1, 1, _prAppsCard);
                     if (!_prNoUse) Put(r1, 2, _prUseCard);
                     _prHistTop = r0; _prHistCards = r1;
-                    Dispatcher.BeginInvoke(new Action(FitBatteryHistory), System.Windows.Threading.DispatcherPriority.Loaded);
+                    // the starts and the battery values arrive later than the layout and change these heights, not the one of the page
+                    r0.SizeChanged += (_, _) => QueueFitHistory();
+                    r1.SizeChanged += (_, _) => QueueFitHistory();
+                    QueueFitHistory();
                 }
 
                 _prDialBase = huge ? 200 : _prShort ? 118 : 132;

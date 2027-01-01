@@ -31,6 +31,15 @@ namespace SMDWin.Views
             return rest - least < HistoryMinHeight ? null : Math.Max(least, Math.Min(PowerCardsMax, rest - HistoryMinHeight - 40));
         }
 
+        private bool _prHistFitQueued;
+
+        private void QueueFitHistory()
+        {
+            if (_prHistFitQueued) return;
+            _prHistFitQueued = true;
+            Dispatcher.BeginInvoke(new Action(() => { _prHistFitQueued = false; FitBatteryHistory(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         private void FitBatteryHistory()
         {
             try
@@ -38,7 +47,7 @@ namespace SMDWin.Views
                 if (_prHistCard?.Parent is not Grid grid || _prHistTop == null || _prHistCards == null || grid.RowDefinitions.Count < 4 || grid.ActualHeight <= 0) return;
                 double rest = grid.ActualHeight - _prHistTop.DesiredSize.Height - (_prEventsStrip?.DesiredSize.Height ?? 0);
                 double? cards = CardsHeight(rest, _prHistCards.DesiredSize.Height);
-                AppLogger.Info($"PRHIST grid {grid.ActualHeight:0} rest {rest:0} need {_prHistCards.DesiredSize.Height:0} cards {cards?.ToString("0") ?? "-"}"); cards ??= 120;
+                AppLogger.Info($"PRHIST grid {grid.ActualHeight:0} rest {rest:0} need {_prHistCards.DesiredSize.Height:0} cards {cards?.ToString("0") ?? "-"}"); 
                 var (r1, r2) = (grid.RowDefinitions[1], grid.RowDefinitions[2]);
                 bool show = cards != null;
                 if (show == (_prHistCard.Visibility == Visibility.Visible) && Math.Abs(r1.MinHeight - (cards ?? 0)) < 1) return;
@@ -56,7 +65,8 @@ namespace SMDWin.Views
         {
             if (_prHistCard != null) return _prHistCard;
             if (FindName("PowerNewGrid") is Grid host)
-                host.SizeChanged += (_, _) => Dispatcher.BeginInvoke(new Action(FitBatteryHistory), System.Windows.Threading.DispatcherPriority.Loaded);
+                host.SizeChanged += (_, _) => QueueFitHistory();
+            if (_prEventsStrip != null) _prEventsStrip.SizeChanged += (_, _) => QueueFitHistory();
             _prHistCard = PrCard("history", "", out var head, out var body, out _prHistTitle);
             _prHistCard.Margin = new Thickness(0, 12, 0, 0);
             _prHistSwitch = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
