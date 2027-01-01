@@ -210,7 +210,7 @@ namespace SMDWin.Services
         {
             lock (_liveLock)
             {
-                if (_live.Count > 0) { owned = false; return _live[0]; }
+                if (_live.Count > 0) { owned = false; return _live[^1]; }   // the newest: after a recovery the older one is abandoned
             }
             owned = true;
             return new TempReader();
@@ -585,6 +585,13 @@ namespace SMDWin.Services
             return lines;
         }
 
+        private sealed record LatestCpuTemp(float TempC, string Sensor, DateTime Utc);
+        private static volatile LatestCpuTemp? _latestCpu;
+        /// <summary>The last processor temperature any reader gave, if it is at most <paramref name="maxAgeSec"/> old: two reads close
+        /// together can leave the second one without a value (the sensor library skips it), though the page has just shown it.</summary>
+        public static (float TempC, string Sensor)? RecentCpuTemp(double maxAgeSec = 6)
+            => _latestCpu is { } l && (DateTime.UtcNow - l.Utc).TotalSeconds <= maxAgeSec ? (l.TempC, l.Sensor) : null;
+
         public TempSnapshot Read()
         {
             ThreadTags.Set("sensor read (LHM)");
@@ -618,6 +625,7 @@ namespace SMDWin.Services
                         }
                         var snap = ReadCore();
                         _lastGoodSnap = snap;
+                        if (snap.CpuTemp is float okT && okT > 0 && float.IsFinite(okT)) _latestCpu = new LatestCpuTemp(okT, snap.CpuSensorName ?? "", DateTime.UtcNow);
                         return snap;
                     }
                     finally
@@ -736,6 +744,7 @@ namespace SMDWin.Services
         /// </summary>
         public void AbandonClose()
         {
+            lock (_liveLock) _live.Remove(this);
             bool got = false, gotGlobal = false;
             try
             {

@@ -1418,6 +1418,7 @@ namespace SMDWin.Services
             AddStressDetails(r, t);
             string when = Tx("{0} test on {1}", Dur(t.DurationSec), TestAge(t.When));
             if (t.IntegrityErrors > 0) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("{0} wrong results under load · {1}", t.IntegrityErrors, when); }
+            else if (t.Outcome == SMDWin.Models.TestOutcome.ThermalStop) { r.Severity = DiagnosticSeverity.Warning; r.Summary = Tx("The last stress test was stopped by the temperature guard · {0}", when); }
             else if (t.MaxTempC >= 95) { r.Severity = DiagnosticSeverity.Critical; r.Summary = Tx("Reached {0} under load · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }
             else if (t.MaxTempC >= 88) { r.Severity = DiagnosticSeverity.Warning; r.Summary = Tx("Hot under load: {0} · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }
             else { r.Severity = DiagnosticSeverity.Ok; r.Summary = Tx("Stable, max {0} · {1}", TempUnit.Fmt(t.MaxTempC, 0, true), when); }

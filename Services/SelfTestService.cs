@@ -13,6 +13,11 @@ namespace SMDWin.Services
     public static class SelfTestService
     {
         /// <summary>The disk's one verdict as the app shows it ("Healthy 93%", "No health data"), not the raw SMART score.</summary>
+        /// <summary>The filters Windows puts over a network card ("…-WFP Native MAC Layer LightWeight Filter-0000", "…-QoS Packet
+        /// Scheduler-0000") are listed as adapters of their own: one Wi-Fi card was shown five times.</summary>
+        internal static bool IsNetworkFilter(string name) =>
+            System.Text.RegularExpressions.Regex.IsMatch(name ?? "", @"-\d{4}$|LightWeight Filter|Packet Scheduler|Filter Driver", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
         private static string SmdHealth(DiskHealthEntry d)
         {
             var v = DriveVerdict.Of(d);
@@ -97,7 +102,7 @@ namespace SMDWin.Services
                 Ok("RAM", $"{sum.TotalRam} ({sum.RamType})");
                 Ok("OS", $"{sum.OsName} {sum.OsBuild} ({sum.OsBuildNumber}) · " +
                    (sum.OsArch.Length > 0 ? sum.OsArch : OsRegistryInfo.Current.Architecture));   // OsArch was never filled in
-                Ok("Model", $"{sum.Manufacturer} {sum.Model}");
+                Ok("Model", PcModelName.Of(sum.Manufacturer, sum.Model));
                 if (NoWmiFallback.WmiLibraryMissing) Fail("WMI cannot work on this PC", "wminet_utils.dll (.NET Framework 4) is missing — hardware data comes from the registry / DirectX fallbacks only");
                 if (string.IsNullOrWhiteSpace(sum.Cpu)) Warn("CPU empty in SystemSummary — possibly slow/stuck WMI");
                 if (string.IsNullOrWhiteSpace(sum.GpuName)) Warn("GPU empty in SystemSummary");
@@ -211,7 +216,10 @@ namespace SMDWin.Services
                     Warn($"No temperature read: {idleTemps[0].Name.Replace("Temperatures unavailable — ", "")}");   // the real reason, from GetTemperaturesAsync
                 else
                 {
-                    Ok($"Temperature sensors detected: {idleTemps.Count}");
+                    // 01.01: the processor is checked on its own — one graphics sensor was enough for a ✔ with no processor temperature
+                    if (!NoCpu(idleTemps)) Ok($"Temperature sensors detected: {idleTemps.Count}");
+                    else if (PawnIOService.IsInstalled()) Warn($"Processor temperature not read", $"{idleTemps.Count} other sensor(s) answered");
+                    else Sys("Processor temperature not read", "the sensor driver (PawnIO) is not installed");
                     int nullCount = idleTemps.Count(t => t.Temperature <= 0);
                     if (nullCount > 0) Warn($"Sensors with invalid/N-A value: {nullCount}/{idleTemps.Count}");
                     foreach (var t in idleTemps.Take(20))
@@ -288,11 +296,12 @@ namespace SMDWin.Services
                     if (parsed.Count > 0)
                     {
                         var latest = parsed[0];
-                        int daysAgo = Math.Max(0, (int)(DateTime.Now - latest.Date!.Value).TotalDays);
+                        int daysAgo = (int)Math.Floor((DateTime.Now - latest.Date!.Value).TotalDays);
                         string upd = $"{latest.Id} — {latest.Date:dd-MM-yyyy} ({daysAgo} day(s) ago)";
-                        if (daysAgo > 90) Sys("Most recent update is old", upd + " — Windows normally installs an update every month");
+                        if (daysAgo < -1) Sys("The date of this computer looks wrong", $"today is {DateTime.Now:dd-MM-yyyy}, but {latest.Id} was installed on {latest.Date:dd-MM-yyyy} — set the clock; the events of the last 30 days cannot be told either");
+                        else if (daysAgo > 90) Sys("Most recent update is old", upd + " — Windows normally installs an update every month");
                         else Ok("Most recent update", upd);
-                        if (daysAgo <= 3)
+                        if (daysAgo is >= 0 and <= 3)
                             Log("      · Installed very recently — if problems started around this time, this update is a reasonable first suspect");
                     }
                 }
@@ -473,20 +482,23 @@ namespace SMDWin.Services
             try
             {
                 var ramModules = await hw.GetRamAsync().WaitAsync(TimeSpan.FromSeconds(10), ct);
-                foreach (var m in ramModules.Where(m => !m.IsEmpty))
+                // memory soldered on the board is listed as 4–8 identical chips: one line (and one part) for each part number
+                foreach (var g in ramModules.Where(m => !m.IsEmpty).GroupBy(m => (m.PartNumber ?? "").Trim().ToUpperInvariant()))
                 {
+                    var m = g.First();
+                    string bank = g.Count() > 1 ? $"{m.BankLabel} (×{g.Count()})" : m.BankLabel;
                     string ramName = $"{m.Manufacturer} {m.PartNumber}".Trim();
                     if (string.IsNullOrWhiteSpace(m.PartNumber))
-                        Log($"  · {m.BankLabel}: no part number reported — skipping database check.");
+                        Log($"  · {bank}: no part number reported — skipping database check.");
                     else if (SMDWin.Services.HardwareDatabaseService.LookupRam(m.PartNumber) == null)
                     {
                         TrackHwDb(known: false);
-                        Sys($"RAM module {m.BankLabel} not in hardware database", $"part=\"{m.PartNumber}\" — add to Data/HardwareDB/ram.json in a future session");
+                        Sys($"RAM module {bank} not in hardware database", $"part=\"{m.PartNumber}\" — add to Data/HardwareDB/ram.json in a future session");
                     }
                     else
                     {
                         TrackHwDb(known: true);
-                        Ok($"RAM module {m.BankLabel} in hardware database", ramName);
+                        Ok($"RAM module {bank} in hardware database", ramName);
                     }
                 }
             }
@@ -526,6 +538,7 @@ namespace SMDWin.Services
                         var tempSnap = await Task.Run(() => tempReader.Read(), ct).WaitAsync(TimeSpan.FromSeconds(8), ct);
                         float cpuTempC = (float)(tempSnap?.CpuTemp ?? double.NaN);
                         var throttleSnap = throttle.Read(cpuTempC, 100f); // load=100 — the stress really runs
+                        if (cpuTempC >= SettingsService.Current.TempWarnCpu + 10) { Log($"      stopped early: the processor is at {cpuTempC:F0} °C"); break; }
                         if (throttleSnap == null) continue;
                         maxFreqSeen = Math.Max(maxFreqSeen, throttleSnap.FreqMHz);
                         minRatioSeen = Math.Min(minRatioSeen, throttleSnap.FreqRatio);
@@ -590,6 +603,7 @@ namespace SMDWin.Services
                     if (name.Contains("bluetooth") || desc.Contains("bluetooth")) return false;
                     // virtual adapters created by Windows (Wi-Fi Direct, hosted network) are not Wi-Fi adapters
                     if (desc.Contains("wi-fi direct") || desc.Contains("virtual")) return false;
+                    if (IsNetworkFilter(n.Name) || IsNetworkFilter(n.Description)) return false;
                     return n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211
                         || name.Contains("wi-fi") || name.Contains("wifi") || name.Contains("wireless")
                         || desc.Contains("wi-fi") || desc.Contains("wifi") || desc.Contains("wireless");

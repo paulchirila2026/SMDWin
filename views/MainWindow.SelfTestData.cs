@@ -80,7 +80,10 @@ namespace SMDWin.Views
                 try
                 {
                     var ps = System.Windows.Forms.SystemInformation.PowerStatus;
-                    if (ps.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery)) Ok("Battery: none (desktop)");
+                    if (ps.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery))
+                        lines.Add(IsLaptopChassis()
+                            ? "◆ System: Battery: this is a laptop, but Windows sees no battery — missing, disconnected, worn out, or its driver is not installed"
+                            : "✓ Battery: none (desktop)");
                     else
                     {
                         int a = (int)Math.Round(ps.BatteryLifePercent * 100);
@@ -105,6 +108,8 @@ namespace SMDWin.Views
                 }, ct);
                 string sensorGpu = _lastTempSnap?.GpuSensorName ?? "";
                 if (names.Count == 0) Warn("Graphics card: WMI lists none");
+                else if (names.All(n => n.Contains("Basic Display", StringComparison.OrdinalIgnoreCase) || n.Contains("Basic Render", StringComparison.OrdinalIgnoreCase)))
+                    lines.Add("· Graphics card: no video driver installed (Windows' stand-in driver) — not compared");
                 else if (sensorGpu.Length < 3 || sensorGpu == "--") Warn($"Graphics card: {string.Join(", ", names)} — the sensors name none");
                 else if (!names.Any(n => Similar(n, sensorGpu))) Warn($"Graphics card: WMI \"{string.Join(", ", names)}\" vs sensors \"{sensorGpu}\"");
                 else Ok($"Graphics card: {string.Join(", ", names)}");
@@ -118,6 +123,7 @@ namespace SMDWin.Views
             var series = new Dictionary<string, List<float?>>();
             var winLoad = new List<float>();
             var winClock = new List<float>();
+            var clockPairs = new List<(float Shown, float Win)>();   // only the seconds with the processor at work
             System.Diagnostics.PerformanceCounter? pcUtil = null, pcPerf = null;
             float baseMhz = 0;
             try
@@ -151,7 +157,12 @@ namespace SMDWin.Views
                 try
                 {
                     if (pcUtil != null) winLoad.Add(Math.Min(100, pcUtil.NextValue()));
-                    if (pcPerf != null && baseMhz > 0) winClock.Add(baseMhz * pcPerf.NextValue() / 100f);
+                    if (pcPerf != null && baseMhz > 0)
+                    {
+                        float win = baseMhz * pcPerf.NextValue() / 100f;
+                        winClock.Add(win);
+                        if (win > 0 && sn?.CpuFreqMHz is float shown && shown > 0 && winLoad.Count > 0 && winLoad[^1] >= 60) clockPairs.Add((shown, win));
+                    }
                 }
                 catch (Exception ex) { AppLogger.Debug($"SelfTestData counter read: {ex.Message}"); }
                 progress?.Invoke(0.2 + 0.8 * (i + 1) / 20.0);
@@ -200,14 +211,22 @@ namespace SMDWin.Views
             var clockVals = series.TryGetValue("CPU clock MHz", out var cv) ? cv.Where(v => v.HasValue).Select(v => v!.Value).ToList() : new List<float>();
             if (clockVals.Count > 5 && winClock.Count > 5 && winClock.Average() > 0)
             {
-                double ratio = clockVals.Average() / winClock.Average();
+                // 01.01: at idle the two are different measures — the app shows the fastest core, Windows averages all the cores over
+                // the whole second, with the sleeping ones too (1.7x apart on two healthy laptops). Under load they must agree.
                 string t = $"CPU clock: shown {clockVals.Average():0} MHz vs Windows {winClock.Average():0} MHz";
-                if (ratio > 1.35 || ratio < 0.6) Warn(t + $" — {ratio:0.00}× apart"); else Ok(t);
+                if (clockPairs.Count < 3) lines.Add("· " + t + " — not compared: the processor was mostly idle, and then the fastest core and the average of all cores differ");
+                else
+                {
+                    double ratio = clockPairs.Average(p => p.Shown) / clockPairs.Average(p => p.Win);
+                    if (ratio > 1.35 || ratio < 0.6) Warn(t + $" — under load {ratio:0.00}× apart"); else Ok(t);
+                }
             }
         }
 
-        private static bool Similar(string a, string b)
+        internal static bool Similar(string a, string b)
         {
+            // names made only of common words ("AMD Radeon (TM) Graphics") leave nothing after the cleaning below
+            if (string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
             // 22.12 (audit ST-020): "(8GB)", "(≈ CPU pkg)", "(R)", "(TM)" and the words GPU / Graphics are not part of the name —
             // "Intel(R) Arc(TM) 140V GPU (8GB)" and "Intel(R) Arc(TM) Graphics (≈ CPU pkg)" are the same iGPU
             static string Norm(string s) => new string(System.Text.RegularExpressions.Regex.Replace(s, @"\([^)]*\)", " ")
@@ -215,6 +234,8 @@ namespace SMDWin.Views
                     .ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
                 .Replace("NVIDIA", "").Replace("GEFORCE", "").Replace("AMD", "").Replace("RADEON", "").Replace("INTEL", "").Replace("TM", "").Replace("R", "");
             string x = Norm(a), y = Norm(b);
+            if (x.Length == 0 && y.Length == 0)   // both generic: the same maker is the same card
+                return new[] { "AMD", "INTEL", "NVIDIA" }.Any(m => a.Contains(m, StringComparison.OrdinalIgnoreCase) && b.Contains(m, StringComparison.OrdinalIgnoreCase));
             return x.Length > 0 && y.Length > 0 && (x.Contains(y) || y.Contains(x));
         }
     }

@@ -80,7 +80,7 @@ namespace SMDWin.Views
             string Ghz(float mhz) => mhz > 0 && mhz < float.MaxValue ? $"{mhz / 1000f:F2}" : "—";
 
             // ── antet ──
-            string model = PdfKit.CleanName($"{_summary?.Manufacturer} {_summary?.Model}".Trim());
+            string model = PdfKit.CleanName(PcModelName.Of(_summary?.Manufacturer, _summary?.Model));
             if (string.IsNullOrWhiteSpace(model)) model = Environment.MachineName;
             string hw = string.Join(" · ", new[] { PdfKit.CleanName(_summary?.Cpu ?? ""), PdfKit.CleanName(_summary?.GpuName ?? "") }.Where(s => s.Length > 0));
             var right = new List<string> { $"{DateTime.Now:d MMM yyyy · HH:mm}" };
@@ -100,6 +100,11 @@ namespace SMDWin.Views
             {
                 (vTitle, vWord, vKind, vCol, vSoft) = ("Errors during the test — the system may be unstable", "Problem", "x", PdfKit.Problem, PdfKit.ProblemSoft);
                 vText = $"{errors} calculation error(s) found. Repeat the test; if they come back, check cooling, memory and overclock settings.";
+            }
+            else if (StressStopsForPdf() is { Length: > 0 } stops)
+            {
+                (vTitle, vWord, vKind, vCol, vSoft) = ("The test was stopped for safety", "Problem", "x", PdfKit.Problem, PdfKit.ProblemSoft);
+                vText = stops + " Check the cooling, then test again.";
             }
             else if (spans.Any(s => s.Gpu) && pk.GpuLoadMax > 0 && pk.GpuLoadMax < 90)
             {

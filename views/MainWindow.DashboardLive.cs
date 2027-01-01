@@ -617,14 +617,15 @@ namespace SMDWin.Views
                     {
                         // patient: "failed" (red) only after about a minute without any answer and never in the first 30 s
                         // after start — a Wi-Fi hiccup or a network that is still starting only shows "no data"
-                        if (_dashPingHasRunOnce && _dashLastPingFailed && _dashPingFailStreak >= 20 && _appStartStopwatch.Elapsed.TotalSeconds > 30)
+                        if (_pingAnsweredThisSession && _dashPingHasRunOnce && _dashLastPingFailed && _dashPingFailStreak >= 20 && _appStartStopwatch.Elapsed.TotalSeconds > 30)
                         {
                             TxtDashPingStatus.Text = _LS("Network", "PingFailed");
                             TxtDashPingStatus.Foreground = _brRed;
                         }
                         else
                         {
-                            TxtDashPingStatus.Text = _LS("Network", "PingNoData");
+                            // never connected since the start: said plainly, in grey — it is not an error
+                            TxtDashPingStatus.Text = !_pingAnsweredThisSession && _dashPingFailStreak >= 5 ? PT("No internet") : _LS("Network", "PingNoData");
                             TxtDashPingStatus.Foreground = (System.Windows.Media.Brush)(TryFindResource("TextSecondaryBrush") ?? System.Windows.Media.Brushes.Gray);
                         }
                     }

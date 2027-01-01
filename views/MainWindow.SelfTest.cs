@@ -222,19 +222,41 @@ namespace SMDWin.Views
         }
 
         /// <summary>
+        /// A pause between two heavy stages, until the processor is well under the safety stop (20 °C below it) or for
+        /// <paramref name="maxSeconds"/> at most. Without it the heat of the processor stage stopped the graphics stage too
+        /// (i7-14700F, 29.12).
+        /// </summary>
+        internal async Task SelfTestCoolDownAsync(Action<string>? log, int maxSeconds, CancellationToken ct)
+        {
+            float goal = SettingsService.Current.TempWarnCpu + StressThermalMarginC - 20;
+            float first = float.NaN, last = float.NaN;
+            int sec = 0;
+            for (; sec < maxSeconds; sec++)
+            {
+                last = _lastTempSnap?.CpuTemp ?? float.NaN;
+                if (float.IsNaN(first)) first = last;
+                if (float.IsNaN(last) || last <= goal) break;
+                await Task.Delay(1000, ct);
+            }
+            if (sec > 0) log?.Invoke($"      cooling pause: {sec} s, processor {first:F0} → {last:F0} °C");
+        }
+
+        /// <summary>
         /// CPU stress using the app's real _cpuStress instance — checks not only that it "started", but that the load
         /// (CpuLoadPct, read from the same TempReader/LHM the Dashboard uses) actually gets close to 100%.
         /// </summary>
         public async Task RunSelfTestCpuStressAsync(Action<string> log, int seconds, CancellationToken ct)
         {
-            log($"CPU Stress — {seconds}s, all cores ({Environment.ProcessorCount}):");
+            log($"CPU Stress — {seconds}s, {Math.Max(1, Environment.ProcessorCount - 1)} of {Environment.ProcessorCount} threads (one left free for Windows):");
             // 20.12 (report): the self-test must not stop a stress test the user started — it skips its own instead
             if (_cpuStress.Running || AnyStressActive) { log("  ○ skipped — a stress test started by the user is running (left untouched)"); return; }
+            await SelfTestCoolDownAsync(log, 45, ct);
+            var cpuTestStartUtc = DateTime.UtcNow;
             double maxLoad = 0, sumLoad = 0; int samples = 0;
             double maxUiLagMs = 0, sumUiLagMs = 0; int uiSamples = 0;
             try
             {
-                _cpuStress.Start(Environment.ProcessorCount);
+                _cpuStress.Start(Environment.ProcessorCount, reserveCores: 1);
                 if (_tempReader != null) _tempReader.StressActive = true;
                 try { SetNavTaskBadge("TaskBadgeStress", true); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
 
@@ -273,6 +295,7 @@ namespace SMDWin.Views
                         }
                     }
                     catch (Exception ex) { log($"      t+{s + 1,2}s   load read failed: {ex.Message}"); }
+                    if (_lastThermalStopUtc >= cpuTestStartUtc) break;   // the safety stop ended the test: nothing more to measure
                 }
             }
             finally
@@ -282,7 +305,9 @@ namespace SMDWin.Views
                 try { SetNavTaskBadge("TaskBadgeStress", _cpuStress.Running || _gpuStress.IsRunning); } catch (System.Exception __ignored) { SMDWin.Services.AppLogger.Swallowed(__ignored); }
             }
 
-            if (samples == 0)
+            if (_lastThermalStopUtc >= cpuTestStartUtc)
+                log($"  ◆ System: CPU stress was stopped by the temperature safety ({_lastThermalStopText}) — the computer runs too hot; the stage is not judged");
+            else if (samples == 0)
                 log("  ⚠ Could not read CPU load percentage (sensor unavailable) — stress ran, but load % could not be confirmed.");
             else
             {
@@ -336,6 +361,7 @@ namespace SMDWin.Views
             log($"GPU Stress — {seconds}s:");
             if (_gpuStress.IsRunning || AnyStressActive) { log("  ○ skipped — a stress test started by the user is running (left untouched)"); return; }
             if (!GpuStressService.HasHardwareAdapter()) { log("  ◆ System: GPU not tested — no video driver installed, only the Microsoft adapter, which draws on the processor"); return; }
+            await SelfTestCoolDownAsync(log, 90, ct);
             var gpuTestStartUtc = DateTime.UtcNow;
             double maxLoad = 0, sumLoad = 0; int loadSamples = 0;
             double maxUiLagMs = 0;
@@ -371,6 +397,7 @@ namespace SMDWin.Views
                         }
                     }
                     catch (Exception ex) { log($"      t+{s + 1,2}s   load read failed: {ex.Message}"); }
+                    if (_lastThermalStopUtc >= gpuTestStartUtc) break;
                 }
             }
             finally
@@ -381,7 +408,7 @@ namespace SMDWin.Views
             }
 
             if (_lastThermalStopUtc >= gpuTestStartUtc)
-                log($"  ⚠ GPU stress was stopped by the temperature safety ({_lastThermalStopText}) — the test is not judged; the computer is already too hot");
+                log($"  ◆ System: GPU stress was stopped by the temperature safety ({_lastThermalStopText}) — the computer runs too hot; the stage is not judged");
             else if (maxDispatchHz <= 0 && _gpuStress.CompletedFrames == 0)
                 log("  ✘ GPU stress did NOT actually run — no batch was sent or finished in the whole test");
             else if (loadSamples == 0)

@@ -186,6 +186,7 @@ namespace SMDWin.Views
                     await NavigateTo("Stress");
                     await Task.Delay(700, ct);
                     if (AnyStressActive) return false;
+                    await SelfTestCoolDownAsync(null, 60, ct);
                     StartCpuStress();
                     StartGpuStress();
                     UpdateStressPlanUi();

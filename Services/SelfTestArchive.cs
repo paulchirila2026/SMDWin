@@ -82,17 +82,19 @@ namespace SMDWin.Services
 
         /// <summary>21.12: the self-test report as data — per stage ("── 2/7  CPU STRESS …" headers and the stages that follow),
         /// the count of ✘ failures, ⚠ warnings and ◆ PC findings, and the stage outcome (Passed / Failed / Partial when
-        /// warnings only / Cancelled when the run was stopped there).</summary>
+        /// warnings only / ThermalStop / NotTested when the stage did
+        /// not run — it was "Passed" — / Cancelled when the run was stopped there).</summary>
         public static string ResultsJson(string report, bool stopped)
         {
             var stages = new List<Dictionary<string, object>>();
             Dictionary<string, object>? cur = null;
-            int f = 0, w = 0, sys = 0, lines = 0;
+            int f = 0, w = 0, sys = 0, lines = 0, good = 0;
+            bool hot = false, skipped = false;
             void Close()
             {
                 if (cur == null) return;
                 cur["fail"] = f; cur["warn"] = w; cur["system"] = sys; cur["lines"] = lines;
-                cur["outcome"] = f > 0 ? "Failed" : w > 0 ? "Partial" : "Passed";
+                cur["outcome"] = f > 0 ? "Failed" : hot ? "ThermalStop" : w > 0 ? "Partial" : skipped && good == 0 ? "NotTested" : "Passed";
                 stages.Add(cur);
             }
             foreach (var raw in report.Split('\n'))
@@ -104,7 +106,7 @@ namespace SMDWin.Services
                     Close();
                     string name = t.Substring(3).TrimEnd('─', ' ');
                     cur = new Dictionary<string, object> { ["stage"] = name };
-                    f = w = sys = lines = 0;
+                    f = w = sys = lines = good = 0; hot = skipped = false;
                     continue;
                 }
                 if (cur == null) continue;
@@ -112,6 +114,10 @@ namespace SMDWin.Services
                 if (t.StartsWith("✘")) f++;
                 else if (t.StartsWith("⚠")) w++;
                 else if (t.StartsWith("◆")) sys++;
+                else if (t.StartsWith("✔") || t.StartsWith("✓")) good++;
+                if (t.Contains("stopped by the temperature safety", StringComparison.Ordinal)) hot = true;
+                if (t.Contains("not tested", StringComparison.OrdinalIgnoreCase) || t.StartsWith("○ skipped", StringComparison.Ordinal)
+                    || t.EndsWith("skipping.", StringComparison.Ordinal)) skipped = true;
             }
             Close();
             if (stopped && stages.Count > 0) stages[^1]["outcome"] = "Cancelled";

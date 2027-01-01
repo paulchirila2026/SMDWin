@@ -402,6 +402,7 @@ namespace SMDWin.Views
             if (!_psuStress.IsRunning) IconB(BtnMaxLoad,"Max Load","Max Load");
             if (!_enduranceModeOn) IconB(BtnEnduranceMode,"Long test","Test lung");
             UpdateStressPlanUi();   // the texts of the test bar
+            UpdateStressStopCard();
             UpdateStressRangeButton();   // the chart interval (the menu button)
             SetStressButtonIconState(BtnStressCpu, _cpuStress.Running);
             SetStressButtonIconState(BtnStressGpu, _gpuStress.IsRunning);

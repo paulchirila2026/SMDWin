@@ -1743,6 +1743,10 @@
     "Empty": "Keine Benachrichtigungen — alles sieht gut aus."
   },
   "PageText": {
+    "the_stress_test_was_stopped_the_temperature_could_not_be_rea": "Der Belastungstest wurde gestoppt: Die Temperatur war nicht mehr lesbar",
+    "stopped_at_0_after_1_the_processor_temperature_was_missing_f": "Gestoppt um {0}, nach {1}. Die Prozessortemperatur fehlte 30 Sekunden lang, und ohne sie läuft kein Test weiter.",
+    "the_stress_test_was_stopped_for_safety_0_at_1": "Der Belastungstest wurde zur Sicherheit gestoppt: {0} bei {1}",
+    "stopped_at_0_after_1_the_safety_stop_is_at_2_10_degrees_abov": "Gestoppt um {0}, nach {1}. Der Sicherheitsstopp liegt bei {2}: 10 Grad über dem Grenzwert in den Einstellungen ({3}). Das ist kein Fehler des Tests: Lüfter, Staub und Wärmeleitpaste prüfen, dann erneut testen.",
     "on_an_nvme_ssd_this_usually_means_that_the_drive_is_almost_f": "Bei einer NVMe-SSD bedeutet das meist, dass sie fast voll oder heiß ist, dass ihr schneller Schreibbereich aufgebraucht ist oder dass andere Programme schreiben. Den Test später mit mehr freiem Platz wiederholen, bevor das Laufwerk verdächtigt wird.",
     "the_drive_0_cannot_be_opened_windows_error_1": "Das Laufwerk {0} kann nicht geöffnet werden (Windows-Fehler {1}).",
     "a_pc_shutdown_is_scheduled_for_0": "Der PC wird um {0} heruntergefahren.",

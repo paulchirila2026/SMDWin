@@ -82,6 +82,7 @@ namespace SMDWin.Views
             {
                 bool anyRunning = _cpuStress.Running || _gpuStress.IsRunning || _psuStress.IsRunning;
                 if (!anyRunning) { _stressHotReads = 0; return; }
+                if (_stressStop is { } old && (DateTime.Now - old.When).TotalSeconds > 5) HideStressStop();   // another test runs now
                 var s = SettingsService.Current;
                 float cpuStop = s.TempWarnCpu + StressThermalMarginC;
                 float gpuStop = s.TempWarnGpu + StressThermalMarginC;
@@ -94,9 +95,11 @@ namespace SMDWin.Views
                     {
                         _stressNoTempReads = 0;
                         AppLogger.Warning("Stress: no CPU temperature for 30 s — stopped");
+                        double blindAfter = StressElapsedSec();
                         if (_cpuRun != null) _cpuRun.StopReason = SMDWin.Models.TestOutcome.Unavailable;
                         try { StopAllStress(); } catch (Exception ex) { AppLogger.Warning(ex, "Telemetry stop"); }
                         try { StopCpuStress(); } catch (Exception ex) { AppLogger.Warning(ex, "Telemetry stop CPU"); }
+                        NoteStressStop(new StressStopInfo(DateTime.Now, "", float.NaN, s.TempWarnCpu, blindAfter));
                         ShowToast(PT("Stress test stopped: the processor temperature could not be read for 30 s."), "⚠", 8000, ToastKind.Warning);
                         return;
                     }
@@ -114,6 +117,7 @@ namespace SMDWin.Views
                 AppLogger.Warning("Stress: safety stop, {0} at {1:F0} °C (limit {2:F0} °C + {3:F0})", part, temp, limit, StressThermalMarginC);
                 _lastThermalStopUtc = DateTime.UtcNow;
                 _lastThermalStopText = $"{part} at {temp:F0} °C";
+                double after = StressElapsedSec();
                 if (_cpuRun != null) _cpuRun.StopReason = SMDWin.Models.TestOutcome.ThermalStop;
                 if (_gpuRun != null) _gpuRun.StopReason = SMDWin.Models.TestOutcome.ThermalStop;
                 try { StopCpuStress(); } catch (Exception ex) { AppLogger.Warning(ex, "ThermalStop CPU"); }
@@ -123,7 +127,7 @@ namespace SMDWin.Views
 
                 string msg = string.Format(LanguageService.S("Stress", "ThermalStopFmt"), part,
                     TempUnit.Fmt(temp, space: true), TempUnit.Fmt(limit, space: true));
-                ToolActivityLog.Add("Stress test", msg, "warn");
+                NoteStressStop(new StressStopInfo(DateTime.Now, part, temp, limit, after));
                 ShowToast(msg, "⚠", 8000, ToastKind.Warning);
             }
             catch (Exception ex) { AppLogger.Warning(ex, "CheckStressThermalStop"); }

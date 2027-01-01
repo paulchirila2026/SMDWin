@@ -536,6 +536,7 @@ namespace SMDWin.Views
 
                     _dashPingHasRunOnce = true;
                     _dashLastPingFailed = float.IsNaN(ms);
+                    if (!float.IsNaN(ms)) _pingAnsweredThisSession = true;
                     _dashPingFailStreak = float.IsNaN(ms) ? _dashPingFailStreak + 1 : 0;
 
                     // Scriere atomica a indexului — evita race condition cu UI thread

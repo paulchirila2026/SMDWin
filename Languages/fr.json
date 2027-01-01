@@ -1743,6 +1743,10 @@
     "Empty": "Aucune notification — tout va bien."
   },
   "PageText": {
+    "the_stress_test_was_stopped_the_temperature_could_not_be_rea": "Le test de stress a été arrêté : la température n'a pas pu être lue",
+    "stopped_at_0_after_1_the_processor_temperature_was_missing_f": "Arrêté à {0}, après {1}. La température du processeur a manqué pendant 30 secondes, et un test ne continue pas sans elle.",
+    "the_stress_test_was_stopped_for_safety_0_at_1": "Le test de stress a été arrêté par sécurité : {0} à {1}",
+    "stopped_at_0_after_1_the_safety_stop_is_at_2_10_degrees_abov": "Arrêté à {0}, après {1}. L'arrêt de sécurité est à {2} : 10 degrés au-dessus de la limite des Paramètres ({3}). Ce n'est pas une erreur du test : vérifier le ventilateur, la poussière et la pâte thermique, puis réessayer.",
     "on_an_nvme_ssd_this_usually_means_that_the_drive_is_almost_f": "Sur un SSD NVMe, cela signifie en général que le disque est presque plein ou chaud, que sa zone d'écriture rapide est épuisée ou que d'autres programmes écrivent. Refaire le test plus tard, avec plus d'espace libre, avant de soupçonner le disque.",
     "the_drive_0_cannot_be_opened_windows_error_1": "Le disque {0} ne peut pas être ouvert (erreur Windows {1}).",
     "a_pc_shutdown_is_scheduled_for_0": "L'arrêt du PC est prévu à {0}.",

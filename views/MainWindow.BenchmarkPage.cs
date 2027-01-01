@@ -1392,7 +1392,7 @@ namespace SMDWin.Views
             var sb = new StringBuilder();
             var s = _summary;
             sb.AppendLine($"SMD Win · {PT("Benchmark")} · {DateTime.Now:dd.MM.yyyy HH:mm}");
-            if (s != null) sb.AppendLine(string.Join(" · ", new[] { $"{s.Manufacturer} {s.Model}".Trim(), s.Cpu, s.GpuName }.Where(x => !string.IsNullOrWhiteSpace(x))));
+            if (s != null) sb.AppendLine(string.Join(" · ", new[] { PcModelName.Of(s.Manufacturer, s.Model), s.Cpu, s.GpuName }.Where(x => !string.IsNullOrWhiteSpace(x))));
             double? all = BenchmarkScore.Mean(_benchComps.Select(c => c.Mark));
             if (all is double a) sb.AppendLine($"{PT("General mark")}: {BNum(a)} / 10{(_benchComps.Count(c => c.Mark != null) is int k and < 4 ? " (" + PT("Partial mark: {0} of {1} components", k, 4) + ")" : "")} · {PT("Performance class")}: {PT(BenchmarkScore.TierOf(a).Name)}");
             sb.AppendLine();
@@ -1670,7 +1670,7 @@ namespace SMDWin.Views
                 Machine = MachineIdentity.Current,
                 Pc = s0 == null ? "" : string.Join(" · ", new[]
                 {
-                    $"{s0.Manufacturer} {s0.Model}".Trim(), s0.Cpu, s0.CpuThreads > 0 ? $"{s0.CpuThreads} threads" : "",
+                    PcModelName.Of(s0.Manufacturer, s0.Model), s0.Cpu, s0.CpuThreads > 0 ? $"{s0.CpuThreads} threads" : "",
                     s0.RamTotalGB > 0 ? $"{s0.RamTotalGB:0} GB {s0.RamType}".Trim() : "", s0.GpuName, $"{s0.OsName} {s0.OsBuild}".Trim(),
                 }.Where(x => !string.IsNullOrWhiteSpace(x))),
             };

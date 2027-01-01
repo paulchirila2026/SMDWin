@@ -245,7 +245,7 @@ namespace SMDWin.Views
                         if (Directory.Exists(benchDir))
                             foreach (string bf in Directory.GetFiles(benchDir, "benchmark-*.txt"))
                                 // the stick goes from one PC to another: only the runs of this one
-                                if (BenchmarkRecord.IsFrom(ReadSharedText(bf), MachineIdentity.Current, $"{LastSummary?.Manufacturer} {LastSummary?.Model}", LastSummary?.Cpu ?? ""))
+                                if (BenchmarkRecord.IsFrom(ReadSharedText(bf), MachineIdentity.Current, PcModelName.Of(LastSummary?.Manufacturer, LastSummary?.Model), LastSummary?.Cpu ?? ""))
                                     AddShared(zip, bf, "benchmark/" + Path.GetFileName(bf));
                     }
                     catch (Exception exB) { AppLogger.Debug($"Self-test zip benchmark files: {exB.Message}"); }

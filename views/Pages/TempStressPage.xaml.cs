@@ -69,6 +69,7 @@ namespace SMDWin.Views.Pages
         private void CpuFreqChart_SizeChanged(object sender, System.Windows.SizeChangedEventArgs e) { if (_ready) Main?.CpuFreqChart_SizeChanged(sender, e); }
         private void CpuTempChart_SizeChanged(object sender, System.Windows.SizeChangedEventArgs e) { if (_ready) Main?.CpuTempChart_SizeChanged(sender, e); }
         private void CpuUsageChart_SizeChanged(object sender, System.Windows.SizeChangedEventArgs e) { if (_ready) Main?.CpuUsageChart_SizeChanged(sender, e); }
+        private void StressStopClose_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.HideStressStop(); }
         private void DismissLastAlert_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.DismissLastAlert_Click(sender, e); }
         private void ExportStressPdf_Click(object sender, System.Windows.RoutedEventArgs e) { if (_ready) Main?.ExportStressPdf_Click(sender, e); }
         private void GpuLoadChart_SizeChanged(object sender, System.Windows.SizeChangedEventArgs e) { if (_ready) Main?.GpuLoadChart_SizeChanged(sender, e); }

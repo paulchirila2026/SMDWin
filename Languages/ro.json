@@ -1610,6 +1610,10 @@
     "Empty": "Nicio notificare — totul arată bine."
   },
   "PageText": {
+    "the_stress_test_was_stopped_the_temperature_could_not_be_rea": "Testul de stres a fost oprit: temperatura nu a mai putut fi citită",
+    "stopped_at_0_after_1_the_processor_temperature_was_missing_f": "Oprit la {0}, după {1}. Temperatura procesorului a lipsit 30 de secunde, iar un test nu e lăsat să meargă fără ea.",
+    "the_stress_test_was_stopped_for_safety_0_at_1": "Testul de stres a fost oprit pentru siguranță: {0} la {1}",
+    "stopped_at_0_after_1_the_safety_stop_is_at_2_10_degrees_abov": "Oprit la {0}, după {1}. Oprirea de siguranță e la {2}: cu 10 grade peste limita din Setări ({3}). Nu e o eroare a testului: de verificat ventilatorul, praful și pasta termică, apoi testul se poate relua.",
     "on_an_nvme_ssd_this_usually_means_that_the_drive_is_almost_f": "La un SSD NVMe, de obicei înseamnă că discul e aproape plin sau fierbinte, că zona lui rapidă de scriere s-a umplut sau că scriu și alte programe. Testul se repetă mai târziu, cu mai mult spațiu liber, înainte de a bănui discul.",
     "the_drive_0_cannot_be_opened_windows_error_1": "Discul {0} nu poate fi deschis (eroarea Windows {1}).",
     "a_pc_shutdown_is_scheduled_for_0": "Oprirea PC-ului este programată la {0}.",

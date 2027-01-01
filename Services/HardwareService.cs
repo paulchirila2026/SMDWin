@@ -1235,7 +1235,9 @@ namespace SMDWin.Services
                         snap = reader.Read();
                     }
 
-                    if (snap.CpuTemp.HasValue && snap.CpuTemp > 0)
+                    if (!(snap.CpuTemp > 0) && TempReader.RecentCpuTemp() is { } recent)
+                        results.Add(new TemperatureEntry { Name = $"CPU — {recent.Sensor}", Temperature = Math.Round(recent.TempC, 1) });
+                    else if (snap.CpuTemp.HasValue && snap.CpuTemp > 0)
                         results.Add(new TemperatureEntry { Name = $"CPU — {snap.CpuSensorName}", Temperature = Math.Round(snap.CpuTemp.Value, 1) });
 
                     if (snap.GpuTemp.HasValue && snap.GpuTemp > 0)

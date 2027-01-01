@@ -109,7 +109,7 @@ namespace SMDWin.Views
             head.Children.Add(SideText(PT("This PC"), "TextPrimaryBrush", Ui.FontM, bold: true));
             ProcSideHost.Children.Add(head);
             if (s == null) { ProcSideHost.Children.Add(SideText(PT("Reading…"), "TextSecondaryBrush")); return; }
-            string model = $"{s.Manufacturer} {s.Model}".Trim();
+            string model = PcModelName.Of(s.Manufacturer, s.Model);
             ProcSideHost.Children.Add(SideText(string.Join(" · ", new[] { model, s.OsName }.Where(x => !string.IsNullOrWhiteSpace(x))), "TextSecondaryBrush", Ui.FontXS, wrap: true));
             ProcSideHost.Children.Add(SideTile("#38BDF8", "", PT("Processor"), s.Cpu, string.Join(" · ", new[] { s.CpuCores, CpuPackage.BaseTurboText(s.Cpu, s.CpuMaxMHz) }.Where(x => !string.IsNullOrWhiteSpace(x) && x != "—"))));
             ProcSideHost.Children.Add(SideTile("#A78BFA", "", PT("Memory"), s.TotalRam, s.RamType));

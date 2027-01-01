@@ -46,6 +46,9 @@ namespace SMDWin.Views
         private SpeedTestService? _pingSvc;
 
         private bool _pingRunning = false;
+        /// <summary>An answer came at least once since SMD Win started. A PC that is simply not connected is not a fault: the loss is
+        /// announced only when a connection that worked goes down.</summary>
+        private volatile bool _pingAnsweredThisSession;
         private bool _optimizerOpen = false;
 
         private void StartAutoPing(string host)
@@ -80,7 +83,7 @@ namespace SMDWin.Views
                     {
                         _pingLostCount++;
                         _pingConsecutiveLost++;
-                        if (_pingConsecutiveLost == PingLossThreshold)
+                        if (_pingConsecutiveLost == PingLossThreshold && _pingAnsweredThisSession)
                         {
                             _pingTimeoutEvents.Add((DateTime.Now.AddSeconds(-PingLossThreshold), null, null));
 
@@ -133,6 +136,7 @@ namespace SMDWin.Views
                     }
                     else
                     {
+                        _pingAnsweredThisSession = true;
                         // Close the active episode (if any) on the first good reply.
                         if (_pingConsecutiveLost >= PingLossThreshold && _pingTimeoutEvents.Count > 0)
                         {
