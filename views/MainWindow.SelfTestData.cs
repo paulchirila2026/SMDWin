@@ -201,6 +201,10 @@ namespace SMDWin.Views
                 else Ok($"{name}: {range}{(missing > 0 ? $" ({missing} missing)" : "")}");
             }
 
+            // a window that stood still for seconds is a fault of the program, also when everything else passed (100/100 on a laptop with 60 s of it)
+            if (UiStallLogger.LongestStallMs >= 3000)
+                Warn($"Window: stood still for {UiStallLogger.LongestStallMs / 1000.0:0.0} s at one moment ({UiStallLogger.StallCount} blocks since start) — see “UI-STALL” in the log");
+
             // the processor load and clock against Windows' own counters (the ones Task Manager shows)
             if (loadVals.Count > 5 && winLoad.Count > 5)
             {

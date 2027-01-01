@@ -50,5 +50,35 @@ namespace SMDWin.Tests
         [InlineData(500, 360, null)]      // the cards need more themselves
         public void TheChart_OnlyWhereItFits(double rest, double cards, double? height)
             => Assert.Equal(height, SMDWin.Views.MainWindow.CardsHeight(rest, cards));
+
+        /// <summary>The chart draws with a full day, with three days, with one reading and with none.</summary>
+        [Fact]
+        public void TheChart_Draws()
+        {
+            Exception? error = null; int[] painted = new int[4];
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    var day = Enumerable.Range(0, 48).Select(i => new P(Now.AddMinutes(-30 * (47 - i)), 100 - i, i > 30)).ToArray();
+                    var cases = new (P[] Pts, double Hours)[] { (day, 24), (day, 72), (day[..1], 24), (Array.Empty<P>(), 24) };
+                    for (int k = 0; k < cases.Length; k++)
+                    {
+                        var c = new SMDWin.Views.BatteryHistoryChart();
+                        c.Show(cases[k].Pts, cases[k].Hours, Now);
+                        c.Measure(new System.Windows.Size(900, 180)); c.Arrange(new System.Windows.Rect(0, 0, 900, 180)); c.UpdateLayout();
+                        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(900, 180, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                        bmp.Render(c);
+                        var px = new byte[900 * 180 * 4]; bmp.CopyPixels(px, 900 * 4, 0);
+                        painted[k] = Enumerable.Range(0, 900 * 180).Count(i => px[i * 4 + 3] > 0);
+                    }
+                }
+                catch (Exception ex) { error = ex; }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start(); t.Join();
+            Assert.Null(error);
+            Assert.True(painted[0] > painted[1] && painted[1] > painted[2], string.Join(" ", painted));
+            Assert.Equal(painted[2], painted[3]);   // one reading is not a line yet: only the grid
+        }
     }
 }
