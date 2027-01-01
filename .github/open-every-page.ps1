@@ -68,6 +68,7 @@ if (-not $logs) { throw 'No log was written' }
 $lines = $logs | Get-Content -Encoding UTF8
 $bad = $lines | Select-String -Pattern '\[(ERR|FTL|Error|Fatal)\]|unhandled exception|Splash on a separate thread'
 Write-Host "Log lines: $($lines.Count) - errors: $($bad.Count) - warnings: $(($lines | Select-String -Pattern '\[(WRN|Warning)\]').Count)"
+$lines | Select-String -Pattern "PRHIST|Battery history|BatteryHistory" | Select-Object -First 30 | ForEach-Object { Write-Host "  $_" }
 # each warning with the lines under it (where in the program it came from)
 $show = 0
 foreach ($l in $lines) { if ($l -match '^\d{4}-') { $show = if ($l -match '\[(WRN|ERR|FTL)\]|BOOT-TIMING|Brushes of') { 14 } else { 0 } }; if ($show-- -gt 0) { Write-Host "  $l" } }

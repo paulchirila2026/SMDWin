@@ -16,7 +16,7 @@ namespace SMDWin.Views
         private TextBlock? _prHistTitle, _prHistSub, _prHistEmpty;
         private StackPanel? _prHistSwitch;
         private double _prHistHours = 24;
-        private bool _prHistBusy;
+        private bool _prHistBusy; private int _prHistSeed;
         private Grid? _prHistTop, _prHistCards;
 
         internal const double HistoryMinHeight = 170, PowerCardsMin = 250, PowerCardsMax = 342;
@@ -38,6 +38,7 @@ namespace SMDWin.Views
                 if (_prHistCard?.Parent is not Grid grid || _prHistTop == null || _prHistCards == null || grid.RowDefinitions.Count < 4 || grid.ActualHeight <= 0) return;
                 double rest = grid.ActualHeight - _prHistTop.DesiredSize.Height - (_prEventsStrip?.DesiredSize.Height ?? 0);
                 double? cards = CardsHeight(rest, _prHistCards.DesiredSize.Height);
+                AppLogger.Info($"PRHIST grid {grid.ActualHeight:0} rest {rest:0} need {_prHistCards.DesiredSize.Height:0} cards {cards?.ToString("0") ?? "-"}"); cards ??= 120;
                 var (r1, r2) = (grid.RowDefinitions[1], grid.RowDefinitions[2]);
                 bool show = cards != null;
                 if (show == (_prHistCard.Visibility == Visibility.Visible) && Math.Abs(r1.MinHeight - (cards ?? 0)) < 1) return;
@@ -46,8 +47,9 @@ namespace SMDWin.Views
                 r2.Height = show ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
                 _prHistCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
                 if (show) UpdateBatteryHistory(null);
+                Dispatcher.BeginInvoke(new Action(() => { AppLogger.Info($"PRHIST drawn: card {_prHistCard.ActualWidth:0}x{_prHistCard.ActualHeight:0}, chart {_prHistChart?.ActualHeight:0}, title {_prHistTitle?.Text}, sub {_prHistSub?.Text}, strip bottom gap {grid.ActualHeight - (_prEventsStrip?.TranslatePoint(new System.Windows.Point(0, _prEventsStrip.ActualHeight), grid).Y ?? 0):0}"); foreach (var b in _prHistSwitch!.Children.OfType<Wpf.Ui.Controls.Button>().ToList()) b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); AppLogger.Info("PRHIST after click: " + _prHistTitle?.Text); }), System.Windows.Threading.DispatcherPriority.ContextIdle);
             }
-            catch (Exception ex) { AppLogger.Debug($"FitBatteryHistory: {ex.Message}"); }
+            catch (Exception ex) { AppLogger.Error($"FitBatteryHistory: {ex.Message}"); }
         }
 
         private Border BatteryHistoryCard()
@@ -114,7 +116,7 @@ namespace SMDWin.Views
                     RenderBatteryHistory();
                 })), TaskScheduler.Default);
             }
-            catch (Exception ex) { AppLogger.Debug($"UpdateBatteryHistory: {ex.Message}"); }
+            catch (Exception ex) { AppLogger.Error($"UpdateBatteryHistory: {ex.Message}"); }
         }
     }
 }

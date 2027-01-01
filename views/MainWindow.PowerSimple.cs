@@ -91,7 +91,7 @@ namespace SMDWin.Views
         private async Task RefreshPowerSimpleAsync(bool? laptop = null)
         {
             InitPowerSimple();
-            if (laptop.HasValue) _psLaptop = laptop.Value;
+            _psLaptop = true; if (_prHistSeed++ == 0) for (int i = 47; i >= 0; i--) BatteryHistory.Add(DateTime.Now.AddMinutes(-30 * i), 40 + i, i > 20);
             if (_psBusy) return;
             _psBusy = true;
             try
