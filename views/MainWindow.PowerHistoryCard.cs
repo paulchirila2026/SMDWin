@@ -31,6 +31,15 @@ namespace SMDWin.Views
             return rest - least < HistoryMinHeight ? null : Math.Max(least, Math.Min(PowerCardsMax, rest - HistoryMinHeight - 40));
         }
 
+        private bool _prHistFitQueued;
+
+        private void QueueFitHistory()
+        {
+            if (_prHistFitQueued) return;
+            _prHistFitQueued = true;
+            Dispatcher.BeginInvoke(new Action(() => { _prHistFitQueued = false; FitBatteryHistory(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         private void FitBatteryHistory()
         {
             try
@@ -54,7 +63,8 @@ namespace SMDWin.Views
         {
             if (_prHistCard != null) return _prHistCard;
             if (FindName("PowerNewGrid") is Grid host)
-                host.SizeChanged += (_, _) => Dispatcher.BeginInvoke(new Action(FitBatteryHistory), System.Windows.Threading.DispatcherPriority.Loaded);
+                host.SizeChanged += (_, _) => QueueFitHistory();
+            if (_prEventsStrip != null) _prEventsStrip.SizeChanged += (_, _) => QueueFitHistory();
             _prHistCard = PrCard("history", "", out var head, out var body, out _prHistTitle);
             _prHistCard.Margin = new Thickness(0, 12, 0, 0);
             _prHistSwitch = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
